@@ -248,6 +248,18 @@
                     android:textColor="@color/cb_ink"
                     android:textSize="@dimen/cb_text_button" />
 
+                <!-- Google Play build with the request service: Send
+                     feedback's one-press topics (FeedbackSender). -->
+                <TextView
+                    android:id="@+id/about_network_feedback"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/about_network_feedback"
+                    android:textColor="@color/cb_ink"
+                    android:textSize="@dimen/cb_text_button"
+                    android:visibility="gone" />
+
                 <!-- Google Play build with Core Builds Plus on sale or owned:
                      My requests reads issue states from GitHub. -->
                 <TextView

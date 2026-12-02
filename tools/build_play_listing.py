@@ -346,6 +346,18 @@ BROKER_COLLECTED = [
                 "six hours, and after Request all it keys that day's batch count "
                 "for at most 24 hours and 10 minutes",
     },
+    {
+        # About > Send feedback's one-press topics (FeedbackSender.kt). A
+        # tester's verdict on the app, picked from a fixed list: the nearest
+        # type on Play's list for feedback, declared rather than argued away.
+        "type": "App activity > Other user-generated content",
+        "optional": True,
+        "shared": False,
+        "purposes": ["App functionality"],
+        "what": "Send feedback: the topic the user presses, from a fixed list (no "
+                "free text), filed as a public GitHub issue with the build line "
+                "and the TV's model and Android version",
+    },
 ]
 
 
@@ -363,11 +375,20 @@ def data_safety(plus: bool | None = None) -> dict:
         "posts the app name, the component and a device note to the request "
         "broker, which files them as a public GitHub issue; a Core Premium owner's "
         "press also carries the purchase token, which the broker checks with "
-        "Google and never stores. Nothing is shared with a third party, and "
-        "the policy states each field verbatim."
+        "Google and never stores. A Send feedback press posts one topic from a "
+        "fixed list, the build line and the device line, and the broker files "
+        "that as a public GitHub issue too. Nothing is shared with a third "
+        "party, and the policy states each field verbatim."
     )
     answers["user_initiated_icon_request"]["fields"] = [
         "app_name", "component", "device", "plus_token"]
+    # FeedbackSender.post: tests/test_play_listing.py reads the fields from it.
+    answers["user_initiated_feedback"] = {
+        "endpoint_owner": "icon request broker (tools/icon_request_broker), /v1/feedback",
+        "fields": ["topic", "build", "device"],
+        "identifiers": [],
+        "trigger": "the user presses a topic under About > Send feedback (Google Play build)",
+    }
     # The rest of the device note matches no type on Play's list: the list
     # covers identifiers, and a TV model or an Android version identifies no
     # user and no device, much like a browser's User-Agent. It is declared in

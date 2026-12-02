@@ -5,11 +5,12 @@ import { webcrypto } from "node:crypto";
 import {
   validate, issueBody, discordPayload, rateLimitKey, rateLimited, appJwt,
   readCapped, handle, reportKind, sinkFor, plusOwned, verifyPlus, plusConfigured,
-  validateBatch, batchKey, batchAllowed,
+  validateBatch, batchKey, batchAllowed, validateFeedback, feedbackBody, feedbackTitle,
 } from "./worker.mjs";
 import { TITLE_PREFIX, ISSUE_LABEL, MAPPING_LABEL, MAPPING_TITLE_PREFIX,
          PRIORITY_LABEL, PLAY_PACKAGE, PLUS_PRODUCT_ID, WORKER_VERSION,
-         BATCH_MAX, BATCH_PER_DAY } from "./constants.mjs";
+         BATCH_MAX, BATCH_PER_DAY, FEEDBACK_LABEL, FEEDBACK_TITLE_PREFIX,
+         FEEDBACK_TOPICS } from "./constants.mjs";
 
 // ------------------------------------------------------------------ grammar
 
@@ -371,6 +372,128 @@ test("a personal token files the issue directly, with no App token exchange", as
 test("with neither sink configured the broker says 503", async () => {
   const res = await handle(req(OK, "7.7.7.5"), { RATE_KV: mapKv() });
   assert.equal(res.status, 503);
+});
+
+// ----------------------------------------------------------------- feedback
+
+const FB = { topic: "wallpapers", build: "2.7.2 (66) · Google Play",
+             device: "onn. 4K Pro · Android 14" };
+
+function feedbackReq(payload, ip = "1.2.3.4") {
+  return new Request("https://broker.test/v1/feedback", {
+    method: "POST", headers: { "CF-Connecting-IP": ip },
+    body: JSON.stringify(payload),
+  });
+}
+
+function feedbackStub({ open = [] } = {}) {
+  const calls = [];
+  const bodies = [];
+  const f = async (url, init = {}) => {
+    calls.push([String(url), init.method || "GET"]);
+    if (init.body) bodies.push([String(url), JSON.parse(init.body)]);
+    const mk = (status, body) => new Response(JSON.stringify(body), { status });
+    if (url.startsWith("https://api.github.com/search/issues")) return mk(200, { items: open });
+    if (url.includes("/labels/")) return mk(404, {});
+    if (url.endsWith("/labels")) return mk(201, { name: FEEDBACK_LABEL });
+    if (url.endsWith("/issues")) return mk(201, { number: 901 });
+    if (url.includes("/comments")) return mk(201, {});
+    return mk(500, {});
+  };
+  return { f, calls, bodies };
+}
+
+test("validateFeedback accepts the exact payload the Play build sends", () => {
+  const v = validateFeedback(FB);
+  assert.equal(v.ok, true);
+  assert.deepEqual(v.value, FB);
+  assert.equal(validateFeedback({ ...FB, build: "2.7.2 (66) · GitHub" }).ok, true);
+});
+
+for (const [name, bad] of [
+  ["no body", null],
+  ["array body", []],
+  ["free text field", { ...FB, text: "anything at all" }],
+  ["message field", { ...FB, message: "hello" }],
+  ["unknown topic", { ...FB, topic: "spam" }],
+  ["inherited key as topic", { ...FB, topic: "toString" }],
+  ["prose as topic", { ...FB, topic: "It works" }],
+  ["prose in build", { ...FB, build: "please read this" }],
+  ["newline in build", { ...FB, build: "2.7.2 (66) · Google Play\nx" }],
+  ["build from elsewhere", { ...FB, build: "2.7.2 (66) · F-Droid" }],
+  ["newline in device", { ...FB, device: "a\nb" }],
+  ["overlong device", { ...FB, device: "x".repeat(121) }],
+]) {
+  test(`validateFeedback rejects ${name}`, () => {
+    assert.equal(validateFeedback(bad).ok, false);
+  });
+}
+
+test("every topic files under its own exact title, label and form shape", () => {
+  for (const topic of Object.keys(FEEDBACK_TOPICS)) {
+    assert.equal(feedbackTitle(topic), FEEDBACK_TITLE_PREFIX + FEEDBACK_TOPICS[topic].title);
+    const body = feedbackBody({ ...FB, topic });
+    for (const heading of ["### What happened, or what would you change?",
+                           "### Which part of the app?", "### App version and build",
+                           "### Device and Android version"]) {
+      assert.ok(body.includes(heading), `${topic}: ${heading}`);
+    }
+    assert.ok(body.includes(FEEDBACK_TOPICS[topic].summary));
+  }
+  assert.equal(new Set(Object.values(FEEDBACK_TOPICS).map((t) => t.title)).size,
+               Object.keys(FEEDBACK_TOPICS).length, "two topics would share one issue");
+});
+
+test("a topic's area is an option of the GitHub feedback form", () => {
+  const form = readFileSync(new URL("../../.github/ISSUE_TEMPLATE/3.feedback.yml", import.meta.url), "utf8");
+  for (const { area } of Object.values(FEEDBACK_TOPICS)) {
+    if (area) assert.ok(form.includes(`- ${area}\n`), `${area} is not a form option`);
+  }
+});
+
+test("feedback files a new issue labelled feedback when the topic has none open", async () => {
+  const stub = feedbackStub();
+  await withFetch(stub.f, async () => {
+    const res = await handle(feedbackReq(FB, "8.8.8.1"), { GITHUB_TOKEN: "github_pat_x", RATE_KV: mapKv() });
+    assert.equal(res.status, 201);
+    assert.deepEqual(await res.json(), { ok: true, issue: 901, duplicate: false });
+    const [, issue] = stub.bodies.find(([u]) => u.endsWith("/issues"));
+    assert.equal(issue.title, "[Feedback] Wallpapers and live loops");
+    assert.deepEqual(issue.labels, [FEEDBACK_LABEL]);
+    assert.ok(issue.body.includes(FB.build) && issue.body.includes(FB.device));
+  });
+});
+
+test("a second press on an open topic is a +1 comment, not a second issue", async () => {
+  const stub = feedbackStub({ open: [
+    // Fuzzy search returns a near title first: it must not take the vote.
+    { state: "open", number: 40, title: "[Feedback] Missing icons and requests" },
+    { state: "open", number: 41, title: "[Feedback] Wallpapers and live loops" },
+  ] });
+  await withFetch(stub.f, async () => {
+    const res = await handle(feedbackReq(FB, "8.8.8.2"), { GITHUB_TOKEN: "github_pat_x", RATE_KV: mapKv() });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { ok: true, issue: 41, duplicate: true });
+    const [url, comment] = stub.bodies.find(([u]) => u.includes("/comments"));
+    assert.ok(url.includes("/issues/41/comments"));
+    assert.ok(comment.body.includes(FB.build) && comment.body.includes(FB.device));
+    assert.ok(!stub.calls.some(([u, m]) => u.endsWith("/issues") && m === "POST"));
+  });
+});
+
+test("feedback refuses bad payloads, shares the request rate limit, needs a GitHub sink", async () => {
+  const stub = feedbackStub();
+  await withFetch(stub.f, async () => {
+    const env = { GITHUB_TOKEN: "github_pat_x", RATE_KV: mapKv() };
+    assert.equal((await handle(feedbackReq({ ...FB, text: "hi" }, "8.8.8.3"), env)).status, 400);
+    assert.equal((await handle(new Request("https://broker.test/v1/feedback"), env)).status, 405);
+    const limited = { ...env, RATE_LIMIT_PER_HOUR: 1, RATE_KV: mapKv() };
+    assert.equal((await handle(feedbackReq(FB, "8.8.8.4"), limited)).status, 201);
+    assert.equal((await handle(feedbackReq(FB, "8.8.8.4"), limited)).status, 429);
+    const hook = { ICON_REQUEST_DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/t/x", RATE_KV: mapKv() };
+    assert.equal((await handle(feedbackReq(FB, "8.8.8.5"), hook)).status, 501);
+    assert.equal((await handle(feedbackReq(FB, "8.8.8.6"), { RATE_KV: mapKv() })).status, 503);
+  });
 });
 
 // --------------------------------------------------------------- entry exports

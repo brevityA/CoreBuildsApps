@@ -93,7 +93,7 @@
     "has_ads": false,
     "encrypted_in_transit": true,
     "deletion_request_url": "https://github.com/brevityA/CoreBuildsApps/issues",
-    "rationale": "No analytics, advertising or crash SDKs are linked; the app has no account, no identifier and no background upload. A missing-icon press posts the app name, the component and a device note to the request broker, which files them as a public GitHub issue; a Core Premium owner's press also carries the purchase token, which the broker checks with Google and never stores. Nothing is shared with a third party, and the policy states each field verbatim.",
+    "rationale": "No analytics, advertising or crash SDKs are linked; the app has no account, no identifier and no background upload. A missing-icon press posts the app name, the component and a device note to the request broker, which files them as a public GitHub issue; a Core Premium owner's press also carries the purchase token, which the broker checks with Google and never stores. A Send feedback press posts one topic from a fixed list, the build line and the device line, and the broker files that as a public GitHub issue too. Nothing is shared with a third party, and the policy states each field verbatim.",
     "user_initiated_icon_request": {
       "endpoint_owner": "icon request broker (tools/icon_request_broker)",
       "fields": [
@@ -123,8 +123,27 @@
           "App functionality"
         ],
         "what": "Core Premium owners only: the Google Play purchase token, checked with Google and never stored; a SHA-256 of it is cached for at most six hours, and after Request all it keys that day's batch count for at most 24 hours and 10 minutes"
+      },
+      {
+        "type": "App activity > Other user-generated content",
+        "optional": true,
+        "shared": false,
+        "purposes": [
+          "App functionality"
+        ],
+        "what": "Send feedback: the topic the user presses, from a fixed list (no free text), filed as a public GitHub issue with the build line and the TV's model and Android version"
       }
     ],
+    "user_initiated_feedback": {
+      "endpoint_owner": "icon request broker (tools/icon_request_broker), /v1/feedback",
+      "fields": [
+        "topic",
+        "build",
+        "device"
+      ],
+      "identifiers": [],
+      "trigger": "the user presses a topic under About > Send feedback (Google Play build)"
+    },
     "not_a_listed_type": "TV model, Android version and pack version, from the device note; stated in docs/privacy.html"
   },
   "content_rating": {
@@ -143,7 +162,7 @@
     "note": "A wallpaper and icon pack. Nothing here is user-generated, shared or interactive with strangers. 'online_content' is the full-size wallpapers and live loops, downloaded after install from this repo; none of it is rated content. 'purchases' follows the broker: Core Premium is on sale exactly when the broker is baked in, and the answer stays yes while a track still serves such a build (BROKER_SHIPPED)."
   },
   "sources": {
-    "generator": "e35c0614ca944f5fc464c320c76384469935efd9c3f2d635b1820dc94333a103",
+    "generator": "83a9452ce47e46404069e0e4fcfea25c4834b6b6ff13bb6c425a53f18b4166db",
     "branding": "4fa4d2dcbac033c4ca1a1651570529bd7cfe82baf0b837b10f491d58c69f22e6",
     "icon_pack_xml": "f8aa4800c5ab59edc8df6bf06fe5d0d5d14908817935f11486395e1354076cd4",
     "wallpapers_json": "0bc4f85d2ff7d2e2c646088cd450957c5e7a58c0519be85923207356dafb3490",

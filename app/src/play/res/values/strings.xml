@@ -14,6 +14,9 @@
 <resources>
     <string name="about_network_one">1.  Nothing for updates: Google Play updates this app.</string>
     <string name="about_network_two">2.  A request for each wallpaper or live loop you choose to download. Core Builds Glyphs Pack comes from its own Google Play listing.</string>
+    <!-- Play's Suite screen shows no Downloader codes (SuiteActivity), so its
+         Settings row does not promise them. -->
+    <string name="settings_suite_sub">What else from the living-room suite is on this TV, and which version.</string>
     <string name="about_update_label">Updates from Google Play</string>
     <string name="about_update_sub">Google Play updates this app. Press to open its listing.</string>
 
