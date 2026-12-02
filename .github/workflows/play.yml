@@ -44,14 +44,26 @@ jobs:
 
       - name: Say whether Plus is on sale in this build
         # Support sells Core Builds Plus only when a request broker is baked
-        # in (tools/build_issue_prefills.py --endpoint=URL); without one the
-        # card says there is nothing to buy yet. Not an error: a Play build
-        # without Plus is a valid build, but it should never be a surprise.
+        # in; without one the card says there is nothing to buy yet. Not an
+        # error: a Play build without Plus is a valid build, but it should
+        # never be a surprise. The Play build resolves its own override
+        # (app/src/play/res/values/request_service.xml) before main's
+        # generated value, which is empty on purpose so the sideload build
+        # sends nothing: reading main's alone warned on every run, including
+        # the ones that sold Plus. Same order as build_play_listing.play_endpoint.
         run: |
           ENDPOINT=$(python - <<'PY'
+          import pathlib
           import xml.etree.ElementTree as ET
-          root = ET.parse("app/src/main/res/values/issue_prefill.xml").getroot()
-          print("".join(s.text or "" for s in root.iter("string") if s.get("name") == "audit_request_endpoint").strip())
+          for path in ("app/src/play/res/values/request_service.xml",
+                       "app/src/main/res/values/issue_prefill.xml"):
+              if not pathlib.Path(path).is_file():
+                  continue
+              found = [s for s in ET.parse(path).getroot().iter("string")
+                       if s.get("name") == "audit_request_endpoint"]
+              if found:
+                  print((found[0].text or "").strip())
+                  break
           PY
           )
           if [ -z "$ENDPOINT" ]; then
