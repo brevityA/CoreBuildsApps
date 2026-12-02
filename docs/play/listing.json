@@ -76,14 +76,6 @@
         "width": 1920,
         "height": 1080,
         "mode": "RGB"
-      },
-      {
-        "file": "tv-6-suite-1920x1080.png",
-        "frame": "suite",
-        "depicts": "the rest of the Core Builds apps on this TV",
-        "width": 1920,
-        "height": 1080,
-        "mode": "RGB"
       }
     ]
   },
@@ -143,7 +135,7 @@
     "note": "A wallpaper and icon pack. Nothing here is user-generated, shared or interactive with strangers. 'online_content' is the full-size wallpapers and live loops, downloaded after install from this repo; none of it is rated content. 'purchases' follows the broker: Core Premium is on sale exactly when the broker is baked in, and the answer stays yes while a track still serves such a build (BROKER_SHIPPED)."
   },
   "sources": {
-    "generator": "e35c0614ca944f5fc464c320c76384469935efd9c3f2d635b1820dc94333a103",
+    "generator": "e480e8dd4e14ee8cb3d1c15c32a55207117bbfeb94add2b41610e5c84cba9e16",
     "branding": "4fa4d2dcbac033c4ca1a1651570529bd7cfe82baf0b837b10f491d58c69f22e6",
     "icon_pack_xml": "f8aa4800c5ab59edc8df6bf06fe5d0d5d14908817935f11486395e1354076cd4",
     "wallpapers_json": "0bc4f85d2ff7d2e2c646088cd450957c5e7a58c0519be85923207356dafb3490",
@@ -153,8 +145,7 @@
       "app-ui-catalogue-play.png": "37519fadcd1b4150881c4d8b9667442e8818b0097d53c0c41c326d7a19bca42c",
       "app-ui-inspector.png": "6b7a8c01330474b277b591b7ad335f136499194b04339433a9624460e5afca6c",
       "app-ui-auditor.png": "a3efa03143d8bb71ebcadb0c28d054130228f250e35032425886fc41104471e2",
-      "app-ui-launcher-compat.png": "bd90e9e6a7414ea4936b74fb25118dea951f741b073ed6d8b35c765127faa49c",
-      "app-ui-suite.png": "b8ad7266f5f6f8715b720a1bb1b608b8aee25506c1516565705e32b6ba55a68c"
+      "app-ui-launcher-compat.png": "bd90e9e6a7414ea4936b74fb25118dea951f741b073ed6d8b35c765127faa49c"
     }
   }
 }
