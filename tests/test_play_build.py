@@ -109,18 +109,34 @@ class PlayBuild(unittest.TestCase):
         self.assertEqual(names, {"about_network_one", "about_network_two",
                                  "about_update_label", "about_update_sub",
                                  "support_label", "support_kicker", "support_title",
-                                 "support_body", "support_mode", "support_footer"})
+                                 "support_body", "support_mode", "support_footer",
+                                 "settings_suite_sub"})
         self.assertIn("Google Play", play)
         # The Plus token is part of what the Play build sends, so it is on the
-        # list: About's item 4, shown wherever Plus is.
+        # list: About's item 5, shown wherever Plus is. Item 4 is Send
+        # feedback's one-press topics (tests/test_feedback_route.py).
+        main_strings = read(APP / "src/main/res/values/strings.xml")
         tracker = re.search(r'<string name="about_network_tracker">([^<]*)</string>',
-                            read(APP / "src/main/res/values/strings.xml")).group(1)
-        self.assertRegex(tracker, r"^4\.")
+                            main_strings).group(1)
+        self.assertRegex(tracker, r"^5\.")
+        self.assertRegex(re.search(r'<string name="about_network_feedback">([^<]*)</string>',
+                                   main_strings).group(1), r"^4\.")
         self.assertIn("purchase token", tracker)
         self.assertIn("My requests", tracker)
         # Every override is an override: a Play-only name would be missing on GitHub builds.
         main = set(re.findall(r'<string name="([^"]+)"', read(APP / "src/main/res/values/strings.xml")))
         self.assertLessEqual(names, main)
+
+    def test_no_play_visible_string_points_off_play(self):
+        # Settings > Suite promised "each app's Downloader code" on Play while
+        # Play's Suite screen hides every code. A Play override must not name
+        # an install route outside Google Play.
+        play = read(APP / "src/play/res/values/strings.xml")
+        for value in re.findall(r'<string name="[^"]+"[^>]*>([^<]*)</string>', play):
+            for word in ("Downloader", "APK", "GitHub release", "sideload"):
+                self.assertNotIn(word, value)
+        suite = read(KT / "SuiteActivity.kt")
+        self.assertIn("if (onPlay) {\n                codeLine.visibility = View.GONE", suite)
 
     def test_about_lists_plus_traffic_only_where_plus_is(self):
         # Item 3 (the request) is always listed, as main has it; item 4 is the

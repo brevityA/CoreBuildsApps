@@ -423,7 +423,9 @@
     <string name="about_network_one">1.  A request for the update manifest, when update checks are on or when you press Check for updates here, and the update itself when you choose to download it.</string>
     <string name="about_network_two">2.  A request for each wallpaper or live loop you choose to download, and for Core Builds Glyphs Pack the first time you switch the art style to Glyphs.</string>
     <string name="about_network_three">3.  A request when you report a missing icon: the app name, the component it runs as, and a one-line note with this build&#8217;s pack version, the TV&#8217;s model, its Android version and the launcher in use.</string>
-    <string name="about_network_tracker">4.  With Core Premium: a missing-icon report also carries this TV\'s Play purchase token, which the request service checks with Google and never stores, and My requests asks GitHub for each of your requests\' issue, by number.</string>
+    <!-- Google Play build with the request service: Send feedback's one-press topics. -->
+    <string name="about_network_feedback">4.  A request when you press a topic under Send feedback: the topic, this build&#8217;s version and the TV&#8217;s model and Android version, filed as a public GitHub issue.</string>
+    <string name="about_network_tracker">5.  With Core Premium: a missing-icon report also carries this TV\'s Play purchase token, which the request service checks with Google and never stores, and My requests asks GitHub for each of your requests\' issue, by number.</string>
     <string name="about_network_none">That is the whole list. No analytics, no installed-app list, no identifier. Icons ship inside the app and are never fetched.</string>
     <string name="about_links">LINKS</string>
     <!-- About > Check for updates. The row's title is the button through the
@@ -436,12 +438,34 @@
     <string name="about_badge_available_fmt">%1$s AVAILABLE</string>
     <string name="about_update_check_failed_sub_fmt">Could not check: %1$s. Press to try again.</string>
     <string name="about_source_label">Source &amp; issues</string>
-    <!-- Google Play build only: opens Send feedback, the feedback form as a QR. -->
+    <!-- Google Play build only: opens Send feedback, one-press topics and the feedback form as a QR. -->
     <string name="about_feedback_label">Send feedback</string>
     <string name="feedback_kicker">ABOUT</string>
     <string name="feedback_title">Send feedback</string>
-    <string name="feedback_scan">Scan with your phone</string>
-    <string name="feedback_lede">The form opens on GitHub with this build and this TV already filled in. Say what happened or what you would change. Every report is read, and the next changelog lists what it changed.</string>
+    <string name="feedback_scan">In your own words</string>
+    <string name="feedback_lede">Scan with your phone to open the GitHub form, with this build and this TV filled in.</string>
+    <string name="feedback_press_title">One press</string>
+    <string name="feedback_press_lede">Pick what fits. It files a public GitHub issue with this build and this TV&#8217;s model and Android version, and nothing else. No account, no typing.</string>
+    <!-- One-press topics: FeedbackSender.TOPICS, in that order. Each id must be a
+         FEEDBACK_TOPICS key in tools/icon_request_broker/constants.mjs
+         (tests/test_feedback_route.py). -->
+    <string name="feedback_topic_works">It works</string>
+    <string name="feedback_topic_works_sub">Applied, looks right, nothing to report. Worth sending too.</string>
+    <string name="feedback_topic_icons">Icons and banners</string>
+    <string name="feedback_topic_icons_sub">An icon or banner looks wrong, or the launcher kept its own</string>
+    <string name="feedback_topic_requests">Missing icons and requests</string>
+    <string name="feedback_topic_requests_sub">The scan or a request did not do what it said</string>
+    <string name="feedback_topic_wallpapers">Wallpapers and live loops</string>
+    <string name="feedback_topic_wallpapers_sub">One did not download, set or play</string>
+    <string name="feedback_topic_premium">Core Premium</string>
+    <string name="feedback_topic_premium_sub">It did not unlock, or an extra did not work</string>
+    <string name="feedback_topic_hard_to_use">Hard to find or use</string>
+    <string name="feedback_topic_hard_to_use_sub">Something took too long with the remote</string>
+    <string name="feedback_topic_other">Something else</string>
+    <string name="feedback_topic_other_sub">Settings, About, or anything not above. Add the details with the QR code.</string>
+    <string name="feedback_sending">Sending&#8230;</string>
+    <string name="feedback_sent_fmt">Sent as #%1$d. Thank you.</string>
+    <string name="feedback_not_sent">Not sent. Check the connection and press again, or use the QR code.</string>
     <string name="feedback_type_it">No camera? Type this address, then fill in these two lines:</string>
     <!-- The feedback form's own field labels, so each line goes where it says. -->
     <string name="feedback_details_fmt">App version and build: %1$s\nDevice and Android version: %2$s</string>
