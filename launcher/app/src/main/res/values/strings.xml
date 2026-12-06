@@ -299,6 +299,7 @@
     <string name="order_last_used">Last used first</string>
     <string name="order_most_used">Most used</string>
     <string name="order_name">A to Z</string>
+    <string name="order_for_now">For this time of day</string>
     <string name="option_sort_row">Sort this row</string>
     <string name="option_sort_row_meta">OK steps through the orders</string>
     <string name="option_move_auto_meta">Switches this row to your own order, as it is now</string>
@@ -644,6 +645,25 @@
     <string name="setup_status_off">Off</string>
     <string name="setup_status_stopped">Stopped</string>
     <string name="setup_status_blocked">Blocked</string>
+    <string name="status_title">Core on this TV</string>
+    <string name="status_meta">Is Core your Home, and is everything it needs switched on</string>
+    <string name="status_body">Each row is one thing Core needs. OK opens the setting that fixes it.</string>
+    <string name="status_all_set">All set</string>
+    <plurals name="status_to_fix">
+        <item quantity="one">%d to check</item>
+        <item quantity="other">%d to check</item>
+    </plurals>
+    <string name="status_section_home">Home</string>
+    <string name="status_section_remote">Also reading your remote</string>
+    <string name="status_section_extras">Extras</string>
+    <string name="status_home">Core opens on Home</string>
+    <string name="status_home_app">Android opens Core for Home</string>
+    <string name="status_home_redirect">The TV keeps its own Home, and Core Keys opens Core in its place</string>
+    <string name="status_home_switch_off">Customise › Remote buttons › Core is Home is off</string>
+    <string name="status_home_needs_keys">Google TV keeps its own Home: Core Keys is what opens Core in its place</string>
+    <string name="status_keys_on">Quick settings over any app, remote buttons, Core is Home</string>
+    <string name="status_other_keys">%1$s</string>
+    <string name="status_other_keys_meta">Also receives your remote’s buttons. If Home or the gear do the wrong thing, turn off that action in it, or turn it off in Accessibility</string>
     <string name="setup_home">Make Core your Home app</string>
     <string name="setup_home_meta">Google TV keeps its own Home. With Core Keys on, Core opens in its place</string>
     <string name="setup_watch">Continue watching</string>

@@ -55,10 +55,27 @@ internal enum class IconPlate { SOLID, GLASS, NONE }
 internal enum class CardSize(val perRow: Int) { COMPACT(6), STANDARD(5), LARGE(4) }
 
 /** How a row of apps is ordered (Projectivy's per-category sort, Google TV's recent or custom). */
-internal enum class AppOrder { CUSTOM, LAST_USED, MOST_USED, NAME }
+internal enum class AppOrder { CUSTOM, LAST_USED, MOST_USED, NAME, FOR_NOW }
 
-/** When an app was last opened from Home, and how many times. */
-internal data class Usage(val lastMs: Long, val count: Int)
+/**
+ * When an app was last opened from Home, how many times, and how many of
+ * those in each part of the day ([DayPart]). Kept on the TV; nothing is sent.
+ */
+internal data class Usage(val lastMs: Long, val count: Int, val parts: List<Int> = List(DayPart.COUNT) { 0 }) {
+    fun at(part: Int) = parts.getOrElse(part) { 0 }
+}
+
+/** Morning 5-12, afternoon 12-17, evening 17-22, night 22-5: what "For this time of day" sorts by. */
+internal object DayPart {
+    const val COUNT = 4
+    fun of(hour: Int) = when (hour) {
+        in 5..11 -> 0
+        in 12..16 -> 1
+        in 17..21 -> 2
+        else -> 3
+    }
+    fun now() = of(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY))
+}
 
 /** Everything the Customise panel can change. */
 internal data class HomeSettings(
@@ -258,7 +275,13 @@ internal object LauncherPreferences {
     private fun usage(preferences: SharedPreferences): Map<String, Usage> =
         preferences.list(KEY_USAGE).mapNotNull { line ->
             val parts = line.split('\t')
-            if (parts.size != 3) null else parts[0] to Usage(parts[1].toLongOrNull() ?: 0, parts[2].toIntOrNull() ?: 0)
+            if (parts.size !in 3..4) null else parts[0] to Usage(
+                parts[1].toLongOrNull() ?: 0,
+                parts[2].toIntOrNull() ?: 0,
+                // 0.3.x wrote three fields; those launches have no part of the day.
+                parts.getOrNull(3)?.split(',')?.map { it.toIntOrNull() ?: 0 }?.let { p -> List(DayPart.COUNT) { p.getOrElse(it) { 0 } } }
+                    ?: List(DayPart.COUNT) { 0 },
+            )
         }.toMap()
 
     fun saveAppsOrder(context: Context, order: List<String>) {
@@ -448,10 +471,13 @@ internal object LauncherPreferences {
         val updated = (listOf(packageName) + preferences.list(KEY_RECENTS).filterNot { it == packageName })
             .take(RECENTS_LIMIT)
         val usage = usage(preferences).toMutableMap()
-        usage[packageName] = Usage(System.currentTimeMillis(), (usage[packageName]?.count ?: 0) + 1)
+        val before = usage[packageName]
+        val part = DayPart.now()
+        val parts = List(DayPart.COUNT) { (before?.at(it) ?: 0) + if (it == part) 1 else 0 }
+        usage[packageName] = Usage(System.currentTimeMillis(), (before?.count ?: 0) + 1, parts)
         preferences.edit()
             .putList(KEY_RECENTS, updated)
-            .putList(KEY_USAGE, usage.map { (pkg, u) -> "$pkg\t${u.lastMs}\t${u.count}" })
+            .putList(KEY_USAGE, usage.map { (pkg, u) -> "$pkg\t${u.lastMs}\t${u.count}\t${u.parts.joinToString(",")}" })
             .apply()
     }
 

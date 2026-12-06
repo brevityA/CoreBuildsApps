@@ -37,6 +37,10 @@
         <intent>
             <action android:name="com.android.tv.settings.action.KEYSTONE_SETTING" />
         </intent>
+        <!-- Other apps that read the remote (Customise › System › Core on this TV names them). -->
+        <intent>
+            <action android:name="android.accessibilityservice.AccessibilityService" />
+        </intent>
         <!-- The TV's own Home screen, so Core Keys can open Core in its place (Google TV keeps it as Home). -->
         <intent>
             <action android:name="android.intent.action.MAIN" />

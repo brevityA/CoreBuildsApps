@@ -703,6 +703,11 @@ class LauncherActivity : Activity() {
             }
             AppOrder.LAST_USED -> packages.sortedByDescending { usage[it]?.lastMs ?: 0L }
             AppOrder.MOST_USED -> packages.sortedWith(compareByDescending<String> { usage[it]?.count ?: 0 }.thenByDescending { usage[it]?.lastMs ?: 0L })
+            // What you open at this time of day first; a tie (or a new app) falls back to last used.
+            AppOrder.FOR_NOW -> {
+                val part = DayPart.now()
+                packages.sortedWith(compareByDescending<String> { usage[it]?.at(part) ?: 0 }.thenByDescending { usage[it]?.lastMs ?: 0L })
+            }
             AppOrder.NAME -> {
                 val labels = apps.associate { it.packageName to it.label }
                 packages.sortedBy { (labels[it] ?: it).lowercase(Locale.getDefault()) }
@@ -2422,7 +2427,90 @@ class LauncherActivity : Activity() {
         PerfTier.LIGHT -> R.string.perf_light
     })
 
-    private fun systemPage(): PanelPage = page(getString(R.string.group_system), updateItems() + listOf(
+    /** How many of the things that make Core the TV's Home are not working. */
+    private fun statusProblems(): Int {
+        val keys = Bridge.keys(this)
+        val home = isHomeApp() || (keys == Bridge.Keys.ON && state.settings.homeButton)
+        return listOf(!home, keys == Bridge.Keys.STOPPED || keys == Bridge.Keys.RESTRICTED).count { it } + TvStatus.otherKeyListeners(this).size
+    }
+
+    private fun openAccessibilitySettings() =
+        try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
+
+    /** Core on this TV: each piece Core needs, whether it works, and the setting that fixes it. */
+    private fun statusPage(): PanelPage {
+        val on = getString(R.string.setup_status_on)
+        val off = getString(R.string.setup_status_off)
+        val keys = Bridge.keys(this)
+        val homeApp = isHomeApp()
+        val redirect = keys == Bridge.Keys.ON && state.settings.homeButton
+        val items = buildList {
+            add(PanelItem(getString(R.string.status_home), value = if (homeApp || redirect) on else off, section = getString(R.string.status_section_home),
+                meta = getString(when {
+                    homeApp -> R.string.status_home_app
+                    redirect -> R.string.status_home_redirect
+                    keys == Bridge.Keys.ON -> R.string.status_home_switch_off
+                    else -> R.string.status_home_needs_keys
+                })) {
+                if (!homeApp && keys == Bridge.Keys.ON) panel.push { remotePage() } else openHomeSettings()
+            })
+            add(PanelItem(getString(R.string.access_label), value = when (keys) {
+                Bridge.Keys.MISSING -> getString(R.string.addon_not_installed)
+                Bridge.Keys.OFF -> off
+                Bridge.Keys.STOPPED -> getString(R.string.setup_status_stopped)
+                Bridge.Keys.RESTRICTED -> getString(R.string.setup_status_blocked)
+                Bridge.Keys.ON -> on
+            }, meta = getString(when (keys) {
+                Bridge.Keys.MISSING -> R.string.addon_install_meta
+                Bridge.Keys.OFF -> R.string.remote_service_off_meta
+                Bridge.Keys.STOPPED -> R.string.remote_service_stopped_meta
+                Bridge.Keys.RESTRICTED -> R.string.remote_service_restricted_meta
+                Bridge.Keys.ON -> R.string.status_keys_on
+            })) {
+                when (keys) {
+                    Bridge.Keys.MISSING -> startAddon()
+                    Bridge.Keys.RESTRICTED -> try {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + Bridge.addonPackage(this@LauncherActivity))))
+                    } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
+                    else -> openAccessibilitySettings()
+                }
+            })
+            if (keys != Bridge.Keys.MISSING) {
+                add(PanelItem(getString(R.string.keep_keys_on), value = if (Bridge.canWriteSecure(this@LauncherActivity) && Bridge.keepKeysOn(this@LauncherActivity)) on else off,
+                    meta = if (Bridge.canWriteSecure(this@LauncherActivity)) getString(R.string.keep_keys_on_meta) else getString(R.string.keep_keys_grant_meta, packageName)) {
+                    panel.push { remotePage() }
+                })
+            }
+            TvStatus.otherKeyListeners(this@LauncherActivity).forEachIndexed { i, other ->
+                add(PanelItem(getString(R.string.status_other_keys, other.label), meta = getString(R.string.status_other_keys_meta),
+                    section = getString(R.string.status_section_remote).takeIf { i == 0 }) { openAccessibilitySettings() })
+            }
+            val media = Bridge.mediaOn(this@LauncherActivity)
+            add(PanelItem(getString(R.string.setup_media), value = if (media) on else off, meta = getString(R.string.setup_media_meta),
+                section = getString(R.string.status_section_extras)) {
+                if (!Bridge.addonInstalled(this@LauncherActivity)) startAddon()
+                else try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
+            })
+            val watch = WatchNext.granted(this@LauncherActivity)
+            add(PanelItem(getString(R.string.setup_watch), value = if (watch) on else off, meta = getString(R.string.setup_watch_meta)) {
+                if (!watch) try { requestPermissions(arrayOf(WatchNext.PERMISSION), REQUEST_LISTINGS) } catch (_: Exception) { }
+            })
+            if (Updates.available(this@LauncherActivity)) {
+                val can = Updates.canInstall(this@LauncherActivity)
+                add(PanelItem(getString(R.string.setup_updates), value = if (can) on else off, meta = getString(R.string.setup_updates_meta)) {
+                    Updates.openInstallPermission(this@LauncherActivity)
+                })
+            }
+        }
+        return page(getString(R.string.status_title), items, body = getString(R.string.status_body))
+    }
+
+    private fun systemPage(): PanelPage = page(getString(R.string.group_system), listOf(
+        statusProblems().let { n ->
+            PanelItem(getString(R.string.status_title), kind = ItemKind.NAV, meta = getString(R.string.status_meta),
+                value = if (n == 0) getString(R.string.status_all_set) else resources.getQuantityString(R.plurals.status_to_fix, n, n)) { panel.push { statusPage() } }
+        },
+    ) + updateItems() + listOf(
         PanelItem(getString(R.string.setup_again), meta = getString(R.string.setup_again_meta), section = getString(R.string.section_setup)) {
             panel.close(); openSetup()
         },
@@ -2903,6 +2991,7 @@ class LauncherActivity : Activity() {
         AppOrder.LAST_USED -> R.string.order_last_used
         AppOrder.MOST_USED -> R.string.order_most_used
         AppOrder.NAME -> R.string.order_name
+        AppOrder.FOR_NOW -> R.string.order_for_now
     })
 
     private fun blurLabel(level: Int) = getString(when (level) {
