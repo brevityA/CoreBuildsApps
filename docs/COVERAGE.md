@@ -5,20 +5,20 @@
 
 # Coverage and mapping reliability
 
-Generated: 2026-11-29 · pack v2.7.1 · tracker live since 2026-09-21
+Generated: 2026-12-06 · pack v2.7.1 · tracker live since 2026-09-21
 
 ## Headline
 
-- **139** distinct apps reported since the tracker went live; **108** are in the pack now
+- **150** distinct apps reported since the tracker went live; **107** are in the pack now
 - **31/37** closed not-applying reports have the **exact reported component** shipped now (first-fix rate)
 - Median resolution: **2.1 days** on icon requests, **2.5 days** on not-applying (worst 12.3 days)
-- Open backlog: **5** requests, **0** not-applying
+- Open backlog: **20** requests, **1** not-applying
 
 ## Icon requests
 
 | Closed | Count |
 | --- | --- |
-| MAPPED | 93 |
+| MAPPED | 92 |
 | NOT-MAPPED | 25 |
 
 A request counts as MAPPED only when its package (from the component, or a Play store link's `id=`) is in the bundled appfilter; a label hit is reported as NAME-MATCH and never counted.
@@ -84,8 +84,24 @@ account on the reporter side._ | 2 | 1 |
 
 | # | App | Kind | Age (days) | Component |
 | --- | --- | --- | --- | --- |
-| [490](https://github.com/brevityA/CoreBuildsApps/issues/490) | Beeb | request | 13 | `org.beebplayer.android/org.beebplayer.android.MainActivity` |
-| [513](https://github.com/brevityA/CoreBuildsApps/issues/513) | BackWhenTV | request | 1 | `stream.backwhen/stream.backwhen.MainActivity` |
-| [514](https://github.com/brevityA/CoreBuildsApps/issues/514) | Retro Weather | request | 1 | `com.weatherstartv/com.weatherstartv.MainActivity` |
-| [515](https://github.com/brevityA/CoreBuildsApps/issues/515) | CinemaHQ | request | 1 | `com.app.mlounge/com.app.mlounge.MainActivity` |
-| [516](https://github.com/brevityA/CoreBuildsApps/issues/516) | tinyCam PRO | request | 1 | `com.alexvas.dvr.pro/com.alexvas.dvr.activity.TvMainActivity` |
+| [490](https://github.com/brevityA/CoreBuildsApps/issues/490) | Beeb | request | 20 | `org.beebplayer.android/org.beebplayer.android.MainActivity` |
+| [513](https://github.com/brevityA/CoreBuildsApps/issues/513) | BackWhenTV | request | 8 | `stream.backwhen/stream.backwhen.MainActivity` |
+| [514](https://github.com/brevityA/CoreBuildsApps/issues/514) | Retro Weather | request | 8 | `com.weatherstartv/com.weatherstartv.MainActivity` |
+| [515](https://github.com/brevityA/CoreBuildsApps/issues/515) | CinemaHQ | request | 8 | `com.app.mlounge/com.app.mlounge.MainActivity` |
+| [516](https://github.com/brevityA/CoreBuildsApps/issues/516) | tinyCam PRO | request | 8 | `com.alexvas.dvr.pro/com.alexvas.dvr.activity.TvMainActivity` |
+| [517](https://github.com/brevityA/CoreBuildsApps/issues/517) | Claro Música | request | 6 | `` |
+| [518](https://github.com/brevityA/CoreBuildsApps/issues/518) | Claro tv+ | request | 6 | `` |
+| [519](https://github.com/brevityA/CoreBuildsApps/issues/519) | UniTV | request | 6 | `` |
+| [520](https://github.com/brevityA/CoreBuildsApps/issues/520) | RealJF | request | 6 | `dev.realjf.tv/dev.realjf.tv.MainActivity` |
+| [521](https://github.com/brevityA/CoreBuildsApps/issues/521) | Anis FM | request | 5 | `com.anisfm.radio/com.anisfm.MainActivity` |
+| [522](https://github.com/brevityA/CoreBuildsApps/issues/522) | Anis FM | request | 5 | `com.anisfm.radio/com.anisfm.MainActivity` |
+| [525](https://github.com/brevityA/CoreBuildsApps/issues/525) | RTS Planeta | request | 3 | `com.morescreens.atv.rts/com.morescreens.cw.launcher.MainActivity` |
+| [526](https://github.com/brevityA/CoreBuildsApps/issues/526) | RBLive77 | request | 2 | `` |
+| [527](https://github.com/brevityA/CoreBuildsApps/issues/527) | Kino TV | request | 2 | `` |
+| [528](https://github.com/brevityA/CoreBuildsApps/issues/528) | NotFlix | request | 2 | `` |
+| [529](https://github.com/brevityA/CoreBuildsApps/issues/529) | Plex | not applying | 2 | `` |
+| [530](https://github.com/brevityA/CoreBuildsApps/issues/530) | Sofadrop | request | 2 | `` |
+| [531](https://github.com/brevityA/CoreBuildsApps/issues/531) | GeForce NOW | request | 0 | `com.nvidia.geforcenow/com.nvidia.geforcenow.LaunchActivity` |
+| [532](https://github.com/brevityA/CoreBuildsApps/issues/532) | XBPlayer | request | 0 | `eu.hetko.xbplayer/eu.hetko.xbplayer.MainActivity` |
+| [533](https://github.com/brevityA/CoreBuildsApps/issues/533) | Alaraby Plus | request | 0 | `com.fadaatmediagroup.live.tv/com.eurisko.tv.ui.splashscreen.SplashActivity` |
+| [534](https://github.com/brevityA/CoreBuildsApps/issues/534) | Alaraby Plus | request | 0 | `com.fadaatmediagroup.live.tv/com.eurisko.tv.ui.splashscreen.SplashActivity` |
