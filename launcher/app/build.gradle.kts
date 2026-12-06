@@ -16,8 +16,8 @@ android {
         // for 0.2.0. Every screen is opened on API 30-35 in ScreensOpenTest.
         minSdk = 30
         targetSdk = 37
-        versionCode = 4
-        versionName = "0.3.0"
+        versionCode = 5
+        versionName = "0.3.1"
     }
 
     testOptions {
@@ -29,6 +29,21 @@ android {
                 test.maxHeapSize = "2g"
                 // Where the screen tests write their 1920 x 1080 renders.
                 test.systemProperty("launcher.screens.dir", layout.buildDirectory.dir("screens").get().asFile.absolutePath)
+            }
+        }
+    }
+
+    // The suite's release key, the one the icon pack and Core EQ ship with, from
+    // the release workflow's secrets. Without it (a local build) the beta falls
+    // back to the debug key and its in-app updates would be refused by Android.
+    val suiteKey = System.getenv("KEYSTORE_PATH")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        create("suite") {
+            if (suiteKey != null) {
+                storeFile = suiteKey
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
             }
         }
     }
@@ -54,11 +69,14 @@ android {
             matchingFallbacks += listOf("release")
         }
         // The public test build on GitHub: the private build under its own
-        // package, so testers' installs never collide with the XGIMI one.
+        // package, so testers' installs never collide with the XGIMI one, and
+        // signed with the suite key so each beta installs over the last
+        // (Updates.kt offers them in the app).
         create("beta") {
             initWith(getByName("private"))
             applicationIdSuffix = ".beta"
             versionNameSuffix = "-beta"
+            if (suiteKey != null) signingConfig = signingConfigs.getByName("suite")
         }
     }
 

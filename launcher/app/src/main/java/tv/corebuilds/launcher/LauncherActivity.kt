@@ -181,6 +181,8 @@ class LauncherActivity : Activity() {
         refreshApps()
         loadWatchNext()
         loadChannels()
+        Updates.listener = { if (panel.isOpen) panel.refresh() }
+        Updates.checkQuietly(this) { offer -> toast(getString(R.string.toast_update_available, offer.versionName)) }
         if (state.settings.backdrop == Backdrop.MOTION && !Performance.light) motion.resume()
         perfWatch.start()
         backdrop.startDrift()
@@ -208,6 +210,7 @@ class LauncherActivity : Activity() {
     }
 
     override fun onPause() {
+        Updates.listener = null
         // Leaving mid-move keeps the order as it stands, like pressing OK.
         finishMove()
         ticker.removeCallbacks(tick)
@@ -2349,7 +2352,7 @@ class LauncherActivity : Activity() {
         PerfTier.LIGHT -> R.string.perf_light
     })
 
-    private fun systemPage(): PanelPage = page(getString(R.string.group_system), listOf(
+    private fun systemPage(): PanelPage = page(getString(R.string.group_system), updateItems() + listOf(
         cycle(
             getString(R.string.setting_perf), PerfMode.entries, Performance.mode(this), ::perfLabel,
             getString(if (Performance.mode(this) == PerfMode.AUTO && Performance.steppedDown(this)) R.string.setting_perf_meta_stepped else R.string.setting_perf_meta),
@@ -2386,6 +2389,60 @@ class LauncherActivity : Activity() {
             }
         },
     ), body = getString(R.string.customise_footer))
+
+    /** The Updates group at the top of System: what is installed, what is offered, and the one button. */
+    private fun updateItems(): List<PanelItem> {
+        val section = getString(R.string.section_updates)
+        if (!Updates.available(this)) {
+            return listOf(PanelItem(getString(R.string.update_not_channel), meta = getString(R.string.update_not_channel_meta), section = section) {})
+        }
+        val installed = Updates.installedName(this)
+        val main = when (val st = Updates.status) {
+            is Updates.Status.Available -> PanelItem(
+                getString(R.string.update_install, st.offer.versionName),
+                meta = (listOf(getString(R.string.update_install_meta)) + st.offer.highlights.map { "• $it" }).joinToString("\n"),
+                value = getString(R.string.update_available_value, st.offer.versionName),
+                section = section,
+            ) { startUpdate(st.offer) }
+            is Updates.Status.Downloading -> PanelItem(getString(R.string.update_install, st.offer.versionName),
+                value = getString(R.string.update_downloading, st.percent), section = section) {}
+            is Updates.Status.Installing -> PanelItem(getString(R.string.update_install, st.offer.versionName),
+                value = getString(R.string.update_installing), section = section) {}
+            else -> PanelItem(
+                getString(R.string.update_check),
+                meta = (st as? Updates.Status.Failed)?.let { getString(R.string.update_failed, it.reason) }
+                    ?: getString(R.string.update_check_meta, installed),
+                value = when (st) {
+                    is Updates.Status.Checking -> getString(R.string.update_checking)
+                    is Updates.Status.UpToDate -> getString(R.string.update_current)
+                    is Updates.Status.Failed -> getString(R.string.update_failed_value)
+                    else -> installed
+                },
+                section = section,
+            ) { Updates.check(this) }
+        }
+        val items = mutableListOf(main)
+        (Updates.status as? Updates.Status.Available)?.let { st ->
+            items += PanelItem(getString(R.string.update_later), meta = getString(R.string.update_later_meta, st.offer.versionName)) {
+                Updates.dismiss(applicationContext, st.offer.versionCode)
+                panel.back()
+            }
+        }
+        items += toggle(getString(R.string.update_auto), Updates.autoCheck(this), getString(R.string.update_auto_meta)) { on ->
+            Updates.setAutoCheck(applicationContext, on)
+            panel.refresh()
+        }
+        return items
+    }
+
+    private fun startUpdate(offer: Updates.Offer) {
+        if (!Updates.canInstall(this)) {
+            toast(getString(R.string.update_permission))
+            Updates.openInstallPermission(this)
+            return
+        }
+        Updates.install(this, offer)
+    }
 
     // ---------------------------------------------------------------- remote buttons
 

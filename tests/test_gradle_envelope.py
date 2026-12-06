@@ -772,14 +772,28 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         self.assertIn("--prerelease", workflow)
         self.assertIn("--verify-tag", workflow)
         self.assertIn("launcher-v[0-9]*", workflow)
-        # The beta build type (not debuggable, debug-signed, its own package): no
-        # release build, no signing credentials, no suite secrets. Tests run first.
+        # The beta build type (not debuggable, its own package), signed with the
+        # suite release key so betas install over each other and the in-app
+        # updater's signature check passes; a run without the key refuses, and a
+        # debug-signed APK is refused before anything publishes. Tests run first.
         self.assertIn(":app:testDebugUnitTest", workflow)
         self.assertIn(":app:assembleBeta", workflow)
         self.assertIn("tv.corebuilds.launcher.prototype.beta", workflow)
         self.assertNotIn("assembleRelease", workflow)
-        self.assertNotIn("release.jks", workflow)
-        self.assertNotRegex(workflow, r"secrets\.(KEYSTORE|KEY)_")
+        self.assertIn("secrets.KEYSTORE_BASE64", workflow)
+        self.assertIn("refusing to publish a differently signed launcher beta", workflow)
+        self.assertIn('grep -q "CN=Android Debug"', workflow)
+        self.assertLess(workflow.index("decode the release keystore"), workflow.index("Assemble beta APK"))
+        # Installed betas poll Latestrelease/launcher-version.json, which may only
+        # name an APK already on the floating `launcher` release.
+        self.assertIn("releases/download/launcher/core-builds-launcher.apk", workflow)
+        self.assertIn("--prerelease --latest=false", workflow)
+        self.assertLess(workflow.index("Publish the floating launcher release"), workflow.index("Publish the updater manifest"))
+        self.assertIn("generate_release_metadata.py launcher", workflow)
+        updates = (self.SRC / "Updates.kt").read_text(encoding="utf-8")
+        self.assertIn("Latestrelease/launcher-version.json", updates)
+        self.assertIn("PackageManager.GET_SIGNING_CERTIFICATES", updates)
+        self.assertIn('packageName.endsWith(".beta")', updates)
         # The gates run before a tag can ship anything.
         self.assertIn("tools/check_suite_truth.py", workflow)
         self.assertIn("tools/check_gradle_envelope.py", workflow)
@@ -877,7 +891,16 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         }
         # Network and Watch Next only: no QUERY_ALL_PACKAGES, uninstall,
         # process-killing, secure-settings or overlay permission.
-        self.assertEqual(permissions, {"android.permission.INTERNET", "android.permission.READ_TV_LISTINGS"})
+        # REQUEST_INSTALL_PACKAGES is the beta's updater: Android's own installer,
+        # which asks the user to confirm every install.
+        self.assertEqual(permissions, {
+            "android.permission.INTERNET",
+            "android.permission.READ_TV_LISTINGS",
+            "android.permission.REQUEST_INSTALL_PACKAGES",
+        })
+        receivers = self.manifest.findall("application/receiver")
+        self.assertEqual([r.get(f"{{{self.ANDROID}}}name") for r in receivers], [".Updates$ResultReceiver"])
+        self.assertEqual(receivers[0].get(f"{{{self.ANDROID}}}exported"), "false")
         # Two services, each bound only by the system and off until the user
         # grants it in Android's settings.
         services = {
@@ -900,12 +923,13 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
             p.name for p in self.SRC.glob("*.kt")
             if "HttpURLConnection" in p.read_text(encoding="utf-8")
         )
-        # Posters, weather, the wallpaper feed. CoreMotion fetches through WallpaperStore.
-        self.assertEqual(users, ["ContinueWatching.kt", "TopBarWidgets.kt", "WallpaperStore.kt"])
+        # Posters, weather, the wallpaper feed (CoreMotion fetches through
+        # WallpaperStore), and the beta's updater.
+        self.assertEqual(users, ["ContinueWatching.kt", "TopBarWidgets.kt", "Updates.kt", "WallpaperStore.kt"])
         sources = "".join(p.read_text(encoding="utf-8") for p in self.SRC.glob("*.kt"))
         import re as _re
         hosts = set(_re.findall(r'"https://([^/"?]+)', sources))
-        self.assertEqual(hosts, {"raw.githubusercontent.com", "geocoding-api.open-meteo.com", "api.open-meteo.com"})
+        self.assertEqual(hosts, {"raw.githubusercontent.com", "github.com", "geocoding-api.open-meteo.com", "api.open-meteo.com"})
 
     def test_home_never_forces_default_home_or_removes_apps(self):
         sources = "".join(p.read_text(encoding="utf-8") for p in self.SRC.glob("*.kt"))

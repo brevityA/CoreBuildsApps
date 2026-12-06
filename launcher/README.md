@@ -1,6 +1,6 @@
 # Core Builds Launcher — private prototype
 
-An installable, **private-use** Android TV / Google TV HOME launcher experiment. This is not a suite release: it has no `suite.json` entry, store listing, Downloader code, or update feed. The only distribution lane is a dispatch-only GitHub **pre-release** that attaches the public test APK (the `beta` build: not debuggable, debug-signed) for a `launcher-v*` tag; see [Private pre-release lane](#private-pre-release-lane).
+An installable, **private-use** Android TV / Google TV HOME launcher experiment. This is not a suite release: it has no `suite.json` entry or store listing. The only distribution lane is a dispatch-only GitHub **pre-release** that attaches the public test APK (the `beta` build: not debuggable, signed with the suite release key) for a `launcher-v*` tag, plus a floating `launcher` release whose [`core-builds-launcher.apk`](https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk) is always the newest beta and which installed betas update from; see [Private pre-release lane](#private-pre-release-lane).
 
 **Supported Android: 11 (API 30) to the latest.** `minSdk` is 30 and `targetSdk` 37. Home opens with a focused card on API 30, 31, 32, 33, 34 and 35 under Robolectric. 0.3's private build runs on the owner's XGIMI projector, but the device checklist below has not been run against it; see [the device checklist](#required-physical-device-validation-merge-gate).
 
@@ -17,7 +17,9 @@ An installable, **private-use** Android TV / Google TV HOME launcher experiment.
 - **TV inputs** as cards with custom icons, and auto-switch to an input that turns on.
 - **Speed:** Smooth / Balanced / Light performance tiers, stepped down automatically when frames drop, and a cached Home for a quick cold start.
 
-**What it asks for.** 0.2 declared no permission at all; 0.3 declares two. `INTERNET` is used for the Core Builds wallpaper and Motion feeds (raw.githubusercontent.com), Open-Meteo weather and the posters apps publish to Watch Next, all over HTTPS, and nothing about the user is sent. `READ_TV_LISTINGS` reads Watch Next. Two services are off until the user grants them in Android's settings: `CoreKeysService`, an accessibility service that filters remote keys (the Settings key opens Quick Settings over any app; learned buttons; optionally the Home key opens Core) and never reads window content, and `MediaListener`, a notification listener used only so Android shares media sessions for Now playing.
+**Updates (0.3.1).** The GitHub beta checks `Latestrelease/launcher-version.json` at most every twelve hours when Home opens (Customise › System › Updates; it can be turned off). Update downloads the APK from the floating release, checks the feed's SHA-256, that it is this package at the version the feed named, and that it is signed by the key that signed this install, then hands it to Android's installer, which asks you to confirm. The private and debug builds are signed locally, so they say updates come with the GitHub beta instead. [Updates.kt](app/src/main/java/tv/corebuilds/launcher/Updates.kt), [CHANGELOG.md](CHANGELOG.md) (its bold leads are the update's what's-new lines).
+
+**What it asks for.** 0.2 declared no permission at all; 0.3.1 declares three. `INTERNET` is used for the Core Builds wallpaper and Motion feeds (raw.githubusercontent.com), Open-Meteo weather and the posters apps publish to Watch Next, all over HTTPS, and nothing about the user is sent. `READ_TV_LISTINGS` reads Watch Next. `REQUEST_INSTALL_PACKAGES` is the updater's: Android still asks before every install. `INTERNET` also carries the update check. Two services are off until the user grants them in Android's settings: `CoreKeysService`, an accessibility service that filters remote keys (the Settings key opens Quick Settings over any app; learned buttons; optionally the Home key opens Core) and never reads window content, and `MediaListener`, a notification listener used only so Android shares media sessions for Now playing.
 
 ## What 0.2 is
 
@@ -114,10 +116,10 @@ For the PR head, open a successful [Build and lint private launcher Actions run]
 Tagged builds go through [core-launcher-release.yml](../.github/workflows/core-launcher-release.yml). It is **dispatch-only** by design: `tools/check_suite_truth.py` requires every workflow `tags:` glob to match a `tagPrefix` declared in `suite.json`, and the launcher deliberately has no entry there. Publish with:
 
 ```bash
-git tag launcher-v0.3.0 <commit>
-git push origin launcher-v0.3.0
+git tag launcher-v0.3.1 <commit>
+git push origin launcher-v0.3.1
 gh workflow run core-launcher-release.yml \
-  -f tag=launcher-v0.3.0 -f publish=true
+  -f tag=launcher-v0.3.1 -f publish=true
 ```
 
 The workflow runs the unit tests, builds the beta APK from that tag, re-runs the suite-truth, Gradle-envelope and launcher contract gates, writes `BUILD_COMMIT.txt`, and creates a **pre-release** whose assets are the APK copied to `core-builds-launcher-<version>-beta.apk` (a release asset takes its name from the file, not from a `path#label` suffix) plus `BUILD_COMMIT.txt`; the release body also records that APK's SHA-256. Re-running the job repairs an existing release with `gh release upload --clobber` rather than failing on it.
@@ -127,11 +129,11 @@ A client that holds `contents: write` but not `actions: write` can start the sam
 ```bash
 gh api -X POST repos/brevityA/CoreBuildsApps/dispatches \
   -f event_type=launcher-release \
-  -f 'client_payload[tag]=launcher-v0.3.0' \
+  -f 'client_payload[tag]=launcher-v0.3.1' \
   -f 'client_payload[publish]=true'
 ```
 
-There is no release signing key, no `assembleRelease`, no floating "latest" tag, and no update feed; a tag alone publishes nothing until someone dispatches the workflow with `publish=true`. The APK is not debuggable but is signed with the runner's throwaway debug key, so a later beta may need the earlier one uninstalled first; it is sideload-only, and this lane makes no suite-release claim.
+Since 0.3.1 the beta is signed with the suite release key (the repository's `KEYSTORE_*` secrets, as Core EQ uses; the run refuses without them and refuses a debug-signed APK), and a published run also moves the floating `launcher` release and, last, commits `Latestrelease/launcher-version.json` to `main`. There is no `assembleRelease`; a tag alone publishes nothing until someone dispatches the workflow with `publish=true`, from the branch that carries this workflow. launcher-v0.3.0 was signed with the runner's throwaway debug key, so it must be uninstalled once before 0.3.1; later betas install and update over each other. The lane makes no suite-release claim.
 
 To try it as HOME, open **Customise › Set as Home app**, choose the prototype in Android's Home-app settings, then press the remote's Home button. To revert, use the device's **Settings → Apps → Default apps → Home app** screen (wording varies by vendor) and select the previous launcher.
 

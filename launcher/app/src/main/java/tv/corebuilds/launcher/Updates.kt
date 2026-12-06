@@ -1,0 +1,368 @@
+package tv.corebuilds.launcher
+
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.util.Log
+import android.widget.Toast
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.util.Locale
+import java.util.concurrent.Executors
+import java.util.zip.ZipFile
+
+/**
+ * The rules an update offer has to meet, as pure functions a JVM test can hold:
+ * the feed and the APK come only from the suite's own repository, and only a
+ * strictly newer build is offered. Hash, package, version and signature are
+ * checked against the downloaded bytes in [Updates].
+ */
+internal object UpdateRules {
+    const val FEED_URL = "https://raw.githubusercontent.com/brevityA/CoreBuildsApps/main/Latestrelease/launcher-version.json"
+    const val MANIFEST_PREFIX = "https://raw.githubusercontent.com/brevityA/CoreBuildsApps/"
+    const val APK_PREFIX = "https://github.com/brevityA/CoreBuildsApps/releases/download/"
+
+    /** Release assets redirect to GitHub's CDN; a redirect anywhere else ends the download. */
+    val ALLOWED_HOSTS = setOf(
+        "github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+        "github-releases.githubusercontent.com",
+    )
+
+    /**
+     * Only the GitHub beta takes updates: it is the build signed with the suite
+     * key the feed's APK carries. The private and debug builds are signed on
+     * the machine that built them, so Android would refuse the update anyway.
+     */
+    fun channelFor(packageName: String): Boolean = packageName.endsWith(".beta")
+
+    fun isApprovedManifestUrl(url: String) = url.startsWith(MANIFEST_PREFIX) && url.endsWith(".json")
+    fun isApprovedApkUrl(url: String) = url.startsWith(APK_PREFIX)
+    fun isSha256(value: String) = value.matches(Regex("^[0-9a-fA-F]{64}$"))
+    fun isNewer(remote: Long, installed: Long) = remote > installed
+
+    /** Twelve hours between quiet checks on Home; a check the user asks for always runs. */
+    const val QUIET_EVERY_MS = 12 * 3_600_000L
+    fun quietCheckDue(lastMs: Long, nowMs: Long) = lastMs <= 0L || nowMs - lastMs >= QUIET_EVERY_MS || nowMs < lastMs
+}
+
+/**
+ * In-app updates for the GitHub beta, the way the icon pack and Core EQ do it:
+ * read `Latestrelease/launcher-version.json`, and when it names a newer build,
+ * download the APK, prove it is this package, the version the feed named, the
+ * feed's SHA-256 and signed by the key that signed this install, then hand it
+ * to Android's package installer, which asks the user to confirm.
+ *
+ * No library, no service, no analytics: one HTTPS GET at most every twelve
+ * hours when Home opens (and none when the user turns checks off), and a
+ * download only when the user presses Update.
+ */
+internal object Updates {
+    private const val TAG = "CoreUpdate"
+    private const val TIMEOUT_MS = 10_000
+    private const val MAX_FEED_BYTES = 64 * 1024
+    private const val MIN_APK_BYTES = 200_000L
+    private const val MAX_APK_BYTES = 120L * 1024 * 1024
+    private const val ACTION_RESULT = "tv.corebuilds.launcher.UPDATE_RESULT"
+
+    data class Offer(val versionName: String, val versionCode: Long, val apkUrl: String, val sha256: String?, val highlights: List<String>)
+
+    sealed class Status {
+        object Idle : Status()
+        object Checking : Status()
+        data class UpToDate(val versionName: String) : Status()
+        data class Available(val offer: Offer) : Status()
+        data class Downloading(val offer: Offer, val percent: Int) : Status()
+        data class Installing(val offer: Offer) : Status()
+        data class Failed(val reason: String) : Status()
+    }
+
+    @Volatile var status: Status = Status.Idle
+        private set
+
+    /** Told about every change, on the main thread (the open settings page refreshes). */
+    var listener: (() -> Unit)? = null
+
+    private val io = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+
+    fun available(context: Context) = UpdateRules.channelFor(context.packageName)
+
+    private fun prefs(context: Context) = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
+    fun autoCheck(context: Context) = prefs(context).getBoolean("auto", true)
+    fun setAutoCheck(context: Context, on: Boolean) = prefs(context).edit().putBoolean("auto", on).apply()
+    fun dismissed(context: Context) = prefs(context).getLong("dismissed", 0L)
+    fun dismiss(context: Context, code: Long) = prefs(context).edit().putLong("dismissed", code).apply()
+
+    fun installedCode(context: Context): Long =
+        context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
+
+    fun installedName(context: Context): String =
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
+
+    private fun set(s: Status) {
+        status = s
+        main.post { listener?.invoke() }
+    }
+
+    /**
+     * Quiet check when Home opens: at most every twelve hours, only on the beta,
+     * only with checks on. [onOffer] runs on the main thread for a new offer the
+     * user has not already put off with Later.
+     */
+    fun checkQuietly(context: Context, onOffer: (Offer) -> Unit) {
+        val app = context.applicationContext
+        if (!available(app) || !autoCheck(app)) return
+        if (status is Status.Checking || status is Status.Downloading || status is Status.Installing) return
+        val p = prefs(app)
+        val now = System.currentTimeMillis()
+        if (!UpdateRules.quietCheckDue(p.getLong("last", 0L), now)) {
+            (status as? Status.Available)?.offer?.takeIf { it.versionCode > dismissed(app) }?.let(onOffer)
+            return
+        }
+        p.edit().putLong("last", now).apply()
+        check(app) { s -> (s as? Status.Available)?.offer?.takeIf { it.versionCode > dismissed(app) }?.let(onOffer) }
+    }
+
+    /** A check the user asked for. [done] gets the outcome on the main thread. */
+    fun check(context: Context, done: ((Status) -> Unit)? = null) {
+        val app = context.applicationContext
+        if (!available(app)) return
+        set(Status.Checking)
+        io.execute {
+            val result = try {
+                fetchOffer(installedCode(app))?.let { Status.Available(it) } ?: Status.UpToDate(installedName(app))
+            } catch (e: Exception) {
+                Log.w(TAG, "check failed", e)
+                Status.Failed(e.message ?: e.javaClass.simpleName)
+            }
+            set(result)
+            if (done != null) main.post { done(result) }
+        }
+    }
+
+    private fun fetchOffer(installed: Long): Offer? {
+        val feed = UpdateRules.FEED_URL
+        require(UpdateRules.isApprovedManifestUrl(feed)) { "update feed is not the suite's" }
+        val conn = URL(feed).openConnection() as HttpURLConnection
+        val json = try {
+            conn.connectTimeout = TIMEOUT_MS
+            conn.readTimeout = TIMEOUT_MS
+            conn.setRequestProperty("Accept", "application/json")
+            conn.setRequestProperty("User-Agent", "CoreLauncher-Updater")
+            val code = conn.responseCode
+            check(code == 200) { "update feed returned HTTP $code" }
+            JSONObject(String(readBounded(conn, MAX_FEED_BYTES.toLong()), Charsets.UTF_8))
+        } finally {
+            conn.disconnect()
+        }
+        val remote = json.getLong("versionCode")
+        val apk = json.optString("apkUrl")
+        val sha = json.optString("apkSha256").takeIf { it.isNotBlank() }
+        require(remote > 0) { "update feed has no versionCode" }
+        require(UpdateRules.isApprovedApkUrl(apk)) { "update feed points outside the suite's releases" }
+        if (sha != null) require(UpdateRules.isSha256(sha)) { "update feed has a bad SHA-256" }
+        Log.i(TAG, "installed=$installed remote=$remote")
+        if (!UpdateRules.isNewer(remote, installed)) return null
+        val notes = json.optJSONArray("highlights")
+        val highlights = if (notes == null) emptyList() else (0 until notes.length()).mapNotNull { notes.optString(it).trim().ifEmpty { null } }.take(6)
+        return Offer(json.optString("versionName", "?"), remote, apk, sha, highlights)
+    }
+
+    /** Android's "install unknown apps" switch for Core; the system installer needs it. */
+    fun canInstall(context: Context) = context.packageManager.canRequestPackageInstalls()
+
+    fun openInstallPermission(context: Context): Boolean = try {
+        context.startActivity(
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+    /** Download, verify, then hand over to Android's installer, which asks the user to confirm. */
+    fun install(context: Context, offer: Offer) {
+        val app = context.applicationContext
+        if (status is Status.Downloading || status is Status.Installing) return
+        set(Status.Downloading(offer, 0))
+        io.execute {
+            try {
+                var last = -1
+                val file = download(app, offer.apkUrl) { got, total ->
+                    val pct = if (total > 0) (got * 100 / total).toInt() else 0
+                    if (pct != last) { last = pct; set(Status.Downloading(offer, pct)) }
+                }
+                verify(app, file, offer)
+                set(Status.Installing(offer))
+                commit(app, file)
+            } catch (e: Exception) {
+                Log.w(TAG, "update failed", e)
+                set(Status.Failed(e.message ?: e.javaClass.simpleName))
+            }
+        }
+    }
+
+    private fun download(context: Context, apkUrl: String, progress: (Long, Long) -> Unit): File {
+        val dest = File(File(context.cacheDir, "updates").apply { mkdirs() }, "launcher-update.apk")
+        dest.delete()
+        var url = apkUrl
+        var conn: HttpURLConnection? = null
+        for (hop in 0 until 6) {
+            val next = URL(url)
+            check(next.protocol == "https" && next.host in UpdateRules.ALLOWED_HOSTS) { "download left GitHub (${next.host})" }
+            val c = (next.openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = TIMEOUT_MS
+                readTimeout = 30_000
+                setRequestProperty("User-Agent", "CoreLauncher-Updater")
+            }
+            val code = c.responseCode
+            if (code in 300..399) {
+                val location = c.getHeaderField("Location") ?: error("redirect with no Location")
+                c.disconnect()
+                url = URL(next, location).toString()
+                continue
+            }
+            check(code == 200) { "download returned HTTP $code" }
+            conn = c
+            break
+        }
+        val c = conn ?: error("too many redirects")
+        try {
+            val total = c.contentLengthLong
+            check(total <= MAX_APK_BYTES) { "APK is too large" }
+            var got = 0L
+            c.inputStream.use { input ->
+                dest.outputStream().use { out ->
+                    val buf = ByteArray(16 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n <= 0) break
+                        got += n
+                        check(got <= MAX_APK_BYTES) { "APK is too large" }
+                        out.write(buf, 0, n)
+                        progress(got, total)
+                    }
+                }
+            }
+            check(got >= MIN_APK_BYTES) { "download too small to be an APK" }
+            ZipFile(dest).use { checkNotNull(it.getEntry("AndroidManifest.xml")) { "not an APK" } }
+            return dest
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    /** The checks that make an in-app updater safe: the feed's hash, this package, the named version, this install's key. */
+    private fun verify(context: Context, file: File, offer: Offer) {
+        offer.sha256?.let { want ->
+            if (sha256(file) != want.lowercase(Locale.US)) { file.delete(); error("APK checksum does not match the feed") }
+        }
+        val pm = context.packageManager
+        val archive = pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+            ?: run { file.delete(); error("download is not an installable APK") }
+        if (archive.packageName != context.packageName) { file.delete(); error("APK is for ${archive.packageName}") }
+        if (archive.longVersionCode != offer.versionCode || archive.longVersionCode <= installedCode(context)) {
+            file.delete(); error("APK is version ${archive.longVersionCode}, not ${offer.versionCode}")
+        }
+        val mine = certs(pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES))
+        val theirs = certs(archive)
+        if (mine.isEmpty() || mine.intersect(theirs).isEmpty()) {
+            file.delete()
+            error("the update is signed with another key: uninstall this build and install the new one from GitHub")
+        }
+    }
+
+    private fun certs(info: PackageInfo): Set<String> {
+        val signing = info.signingInfo ?: return emptySet()
+        val sigs = if (signing.hasMultipleSigners()) signing.apkContentsSigners else signing.signingCertificateHistory
+        return sigs.orEmpty().map { sha256(it.toByteArray()) }.toSet()
+    }
+
+    /** One session with the system installer; it shows its own confirmation and reports to [ResultReceiver]. */
+    private fun commit(context: Context, file: File) {
+        val installer = context.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(context.packageName)
+            setSize(file.length())
+        }
+        val id = installer.createSession(params)
+        installer.openSession(id).use { session ->
+            file.inputStream().use { input ->
+                session.openWrite("base.apk", 0, file.length()).use { out ->
+                    input.copyTo(out)
+                    session.fsync(out)
+                }
+            }
+            val callback = PendingIntent.getBroadcast(
+                context, id,
+                Intent(ACTION_RESULT).setPackage(context.packageName),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+            )
+            session.commit(callback.intentSender)
+        }
+        file.delete()
+    }
+
+    /** Where the installer answers: ask the user to confirm, or say why it did not take. */
+    class ResultReceiver : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (val code = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+                PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                    @Suppress("DEPRECATION")
+                    val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                    if (confirm != null) context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+                PackageInstaller.STATUS_SUCCESS -> Log.i(TAG, "updated")
+                else -> {
+                    val why = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $code"
+                    Log.w(TAG, "install failed: $why")
+                    set(Status.Failed(if (code == PackageInstaller.STATUS_FAILURE_ABORTED) "update cancelled" else why))
+                    Toast.makeText(context, context.getString(R.string.update_failed, why), Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun readBounded(conn: HttpURLConnection, max: Long): ByteArray {
+        check(conn.contentLengthLong <= max) { "update feed is too large" }
+        val out = java.io.ByteArrayOutputStream()
+        conn.inputStream.use { input ->
+            val buf = ByteArray(4096)
+            while (true) {
+                val n = input.read(buf)
+                if (n <= 0) break
+                out.write(buf, 0, n)
+                check(out.size() <= max) { "update feed is too large" }
+            }
+        }
+        return out.toByteArray()
+    }
+
+    private fun sha256(file: File): String = file.inputStream().use { input ->
+        val md = MessageDigest.getInstance("SHA-256")
+        val buf = ByteArray(64 * 1024)
+        while (true) {
+            val n = input.read(buf)
+            if (n <= 0) break
+            md.update(buf, 0, n)
+        }
+        md.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+}

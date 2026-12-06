@@ -582,4 +582,26 @@
     <string name="hint_letter">Letter</string>
     <string name="watch_hero">Hero</string>
     <string name="watch_hero_meta">The show you are on grows over the rows above, with a Core Builds hex sweep</string>
+
+    <!-- Updates (GitHub beta) -->
+    <string name="section_updates">Updates</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_check_meta">Core %1$s. Updates come from the Core Builds GitHub releases and Android asks before installing.</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_current">Up to date</string>
+    <string name="update_available_value">%1$s available</string>
+    <string name="update_install">Update to %1$s</string>
+    <string name="update_install_meta">Downloads it, checks it is this app signed by the same key, then Android asks you to confirm.</string>
+    <string name="update_downloading">Downloading %1$d%%</string>
+    <string name="update_installing">Installing…</string>
+    <string name="update_later">Later</string>
+    <string name="update_later_meta">Don’t remind me about %1$s</string>
+    <string name="update_auto">Check automatically</string>
+    <string name="update_auto_meta">Looks for a new beta at most twice a day when Home opens.</string>
+    <string name="update_failed">Update failed: %1$s</string>
+    <string name="update_failed_value">Couldn’t check</string>
+    <string name="update_not_channel">Updates come with the GitHub beta</string>
+    <string name="update_not_channel_meta">This build was installed by hand, so it updates the same way.</string>
+    <string name="update_permission">Allow Core to install updates in the screen that opened, then press Update again.</string>
+    <string name="toast_update_available">Core %1$s is available: Customise › System › Updates</string>
 </resources>

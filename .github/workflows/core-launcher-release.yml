@@ -1,7 +1,7 @@
 name: Core Launcher private pre-release
 
 # Publishes the launcher prototype's public test APK as a GitHub pre-release:
-# the `beta` build type (not debuggable, debug-signed, package
+# the `beta` build type (not debuggable, suite-key signed, package
 # tv.corebuilds.launcher.prototype.beta). Tags up to launcher-v0.2.0 shipped
 # the debug APK.
 #
@@ -20,8 +20,10 @@ name: Core Launcher private pre-release
 #         -f 'client_payload[tag]=launcher-v0.1.0' \
 #         -f 'client_payload[publish]=true'
 #
-# The launcher is a prototype: there is no release signing key here, no
-# secrets, and no artifact that claims to be a suite release.
+# The launcher is a prototype, not a suite app: no suite.json entry and no tag
+# trigger. Its beta is signed with the suite release key so it can update in
+# place, and publishes a floating `launcher` release plus
+# Latestrelease/launcher-version.json, which installed betas poll.
 
 on:
   workflow_dispatch:
@@ -141,9 +143,47 @@ jobs:
                       print(f"::error title={case.get('classname')}.{case.get('name')}::{text}")
           PY
 
+      # The suite's release key (the icon pack's and Core EQ's), so every beta
+      # installs over the last and the in-app updater's signature check passes.
+      # A run without it refuses to build rather than ship a differently signed APK.
+      - name: Require signing secrets and decode the release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Required signing secret $name is unavailable; refusing to publish a differently signed launcher beta."
+              exit 1
+            fi
+          done
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/launcher-release.jks"
+          test -s "$RUNNER_TEMP/launcher-release.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/launcher-release.jks" >> "$GITHUB_ENV"
+
       - name: Assemble beta APK
         working-directory: launcher
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew :app:assembleBeta --no-daemon --stacktrace
+
+      - name: Verify the beta is signed with the release key
+        shell: bash
+        run: |
+          set -euo pipefail
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          [[ -x "$APKSIGNER" ]] || APKSIGNER="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner -type f | sort -V | tail -1)"
+          certs="$("$APKSIGNER" verify --print-certs launcher/app/build/outputs/apk/beta/app-beta.apk)"
+          echo "$certs"
+          if grep -q "CN=Android Debug" <<<"$certs"; then
+            echo "::error::the beta APK is debug-signed; the in-app updater would refuse it"
+            exit 1
+          fi
 
       - id: revision
         name: Record the exact source commit
@@ -186,17 +226,21 @@ jobs:
           \`$SHA\`. Not a suite release.
 
           - Install package: \`tv.corebuilds.launcher.prototype.beta\` (version $VERSION_NAME).
-            It installs beside any earlier launcher build rather than over it.
-          - Not debuggable; signed with this workflow's throwaway debug key, so a later beta
-            may need this one uninstalled first. minSdk $MIN_SDK, targetSdk $TARGET_SDK.
-            Sideload only: there is no store listing, Downloader channel, or update feed.
+            It installs beside any private launcher build rather than over it.
+          - Not debuggable; signed with the Core Builds release key, like the icon pack and
+            Core EQ, so each beta installs over the last. From 0.3.1 Core updates itself:
+            Customise › System › Updates. 0.3.0 was signed with a throwaway key, so
+            uninstall it once before installing this. minSdk $MIN_SDK, targetSdk $TARGET_SDK.
+          - Always the newest beta: https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk
           - The APK is built by this workflow from the tagged commit; \`BUILD_COMMIT.txt\`
             records that commit next to it, and its SHA-256 is \`$apk_sha\`.
-          - Permissions: INTERNET (wallpaper and Motion feeds, weather, posters) and
-            READ_TV_LISTINGS (Continue watching). The remote-key accessibility service and
-            the Now playing listener stay off unless you turn them on in Android's settings.
-            Settings, favourites and artwork stay on the device; no account or analytics.
-            It does not take over HOME unless you choose it in Android's Home-app settings.
+          - Permissions: INTERNET (wallpaper and Motion feeds, weather, posters, update
+            checks), READ_TV_LISTINGS (Continue watching) and REQUEST_INSTALL_PACKAGES
+            (updates, which Android asks you to confirm). The remote-key accessibility
+            service and the Now playing listener stay off unless you turn them on in
+            Android's settings. Settings, favourites and artwork stay on the device; no
+            account or analytics. It does not take over HOME unless you choose it in
+            Android's Home-app settings.
 
           Physical-validation status is tracked in \`launcher/README.md\`, not here.
           EOF
@@ -215,3 +259,48 @@ jobs:
               --verify-tag
           fi
           gh release view "$TAG" --json url,assets --jq '"\(.url) " + ([.assets[].name] | join(", "))'
+
+      # The stable URL the updater feed and the Downloader code point at, the way
+      # `coreeq` carries coreeq-release.apk. A pre-release, so it never becomes
+      # the repository's "Latest" (that is the icon pack's).
+      - name: Publish the floating launcher release
+        if: env.PUBLISH == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.revision.outputs.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp launcher/app/build/outputs/apk/beta/app-beta.apk dist/core-builds-launcher.apk
+          git tag -f launcher "$SHA"
+          git push -f origin refs/tags/launcher
+          if gh release view launcher >/dev/null 2>&1; then
+            gh release upload launcher dist/core-builds-launcher.apk --clobber
+          else
+            gh release create launcher dist/core-builds-launcher.apk \
+              --prerelease --latest=false \
+              --title "Core Builds Launcher (latest beta)" \
+              --notes "Always the newest Core Builds Launcher beta. Versioned notes live on the launcher-v* releases. Stable URL: https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk"
+          fi
+
+      # Last on purpose: every installed beta polls this file, so it may only
+      # name an APK that is already downloadable from the release above.
+      - name: Publish the updater manifest
+        if: env.PUBLISH == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/generate_release_metadata.py launcher \
+            --apk dist/core-builds-launcher.apk --out "$RUNNER_TEMP/launcher-version.json"
+          cat "$RUNNER_TEMP/launcher-version.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin main --depth=50
+          git checkout -B _launcher-update-manifest origin/main
+          cp "$RUNNER_TEMP/launcher-version.json" Latestrelease/launcher-version.json
+          if ! git diff --quiet -- Latestrelease/launcher-version.json || ! git ls-files --error-unmatch Latestrelease/launcher-version.json >/dev/null 2>&1; then
+            git add Latestrelease/launcher-version.json
+            git commit -m "chore: publish Core Builds Launcher ${TAG#launcher-v} updater manifest"
+            git push origin _launcher-update-manifest:main
+          fi

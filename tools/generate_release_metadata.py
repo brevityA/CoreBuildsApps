@@ -14,6 +14,9 @@ APPS = {
   # the section this tag is publishing - never from the previous entry, which
   # is what the icon pack gets from app/src/main/assets/version.json.
   'coreeq': {'gradle':'coreeq/app/build.gradle.kts','metadata':'Latestrelease/coreeq-version.json','apk':'coreeq-release.apk','tag':'coreeq','notesTag':'coreeq-v','minSdk':30,'changelog':'coreeq/CHANGELOG.md'},
+  # The launcher beta is not a suite app (no suite.json row), but its installs
+  # update the same way: a floating `launcher` release and this feed.
+  'launcher': {'gradle':'launcher/app/build.gradle.kts','metadata':'Latestrelease/launcher-version.json','apk':'core-builds-launcher.apk','tag':'launcher','notesTag':'launcher-v','minSdk':30,'changelog':'launcher/CHANGELOG.md'},
 }
 
 MAX_HIGHLIGHTS = 8

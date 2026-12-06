@@ -45,6 +45,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Continue watching: reads the Watch Next list other apps publish, as Monet does. -->
     <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
+    <!-- Updates for the GitHub beta: Android's own installer, which asks the user to confirm every install. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <uses-feature
         android:name="android.hardware.touchscreen"
@@ -89,6 +91,10 @@
             </intent-filter>
         </activity>
 
+        <!-- The system installer's answer to an update (Updates.kt); only Android can send it. -->
+        <receiver
+            android:name=".Updates$ResultReceiver"
+            android:exported="false" />
         <!-- Only so Android shares media sessions for Now playing; no notification is read. Off until the user grants it. -->
         <service
             android:name=".MediaListener"
