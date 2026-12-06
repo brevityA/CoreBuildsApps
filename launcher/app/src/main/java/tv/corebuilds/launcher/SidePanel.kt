@@ -266,7 +266,12 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         titles[titles.lastIndex] = page.title
         // Breadcrumb: where this page sits (Customise › Look), the page's own eyebrow on the first page.
         // The first page's title is the menu itself, which the eyebrow already names.
-        val trail = listOf(page.eyebrow) + titles.drop(1).dropLast(1).takeLast(2)
+        // A page and the one it came from can share a name (Background › Background): say it once.
+        // Deeper pages show the two pages above them, from the stack; the first page shows its own eyebrow.
+        val parents = titles.drop(1).dropLast(1)
+            .fold(emptyList<String>()) { acc, t -> if (acc.lastOrNull()?.equals(t, ignoreCase = true) == true) acc else acc + t }
+            .takeLast(2)
+        val trail = parents.ifEmpty { listOf(page.eyebrow) }
         eyebrow.text = trail.joinToString("  \u203A  ").uppercase(java.util.Locale.getDefault())
         title.text = page.title
         body.text = page.body.orEmpty()

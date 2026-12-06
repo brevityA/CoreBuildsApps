@@ -3326,10 +3326,12 @@ class LauncherActivity : Activity() {
     }
 
     private fun loadWallpaper() {
-        runNet {
+        // Its own thread: on the network queue a cold start waited behind weather and feed
+        // downloads, and Home showed a bare background for seconds (emulator: wallpaper at 8 s).
+        Thread({
             val bitmap = WallpaperStore.load(applicationContext)
             runOnUiThread { if (!isDestroyed) { backdrop.wallpaper = bitmap; applyAccent() } }
-        }
+        }, "core-wallpaper").start()
     }
 
     private fun applyWallpaper(bitmap: Bitmap?) {
