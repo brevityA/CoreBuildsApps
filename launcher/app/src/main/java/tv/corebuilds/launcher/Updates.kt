@@ -337,13 +337,21 @@ internal object Updates {
             }
             val callback = PendingIntent.getBroadcast(
                 context, id,
-                Intent(ACTION_RESULT).setPackage(context.packageName),
+                resultIntent(context),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
             )
             session.commit(callback.intentSender)
         }
         file.delete()
     }
+
+    /**
+     * The installer's answer goes to [ResultReceiver] by class. 0.3.1 and 0.3.2 addressed it by
+     * action and package only; a manifest receiver with no intent filter never matches that, so
+     * Android's confirmation never opened and Updates stayed on "Installing…" (emulator, 0.3.1 to 0.3.2).
+     */
+    internal fun resultIntent(context: Context): Intent =
+        Intent(ACTION_RESULT).setClass(context, ResultReceiver::class.java)
 
     /** Where the installer answers: ask the user to confirm, or say why it did not take. */
     class ResultReceiver : BroadcastReceiver() {
