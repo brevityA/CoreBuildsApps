@@ -1,0 +1,15 @@
+{
+  "versionCode": 5,
+  "versionName": "0.3.1",
+  "releaseDate": "2026-12-06",
+  "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
+  "apkSha256": "cdd3d7402be03a4ad170fe0cf4aa1d487e4746a6d876d70311f839a94d0a17fd",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.3.1",
+  "minSdk": 30,
+  "highlights": [
+    "First-run setup.",
+    "Updates in the app.",
+    "Signed with the Core Builds key.",
+    "Up to 6 rows per app"
+  ]
+}
