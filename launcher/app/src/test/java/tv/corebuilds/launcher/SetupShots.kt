@@ -38,7 +38,7 @@ class SetupShots {
                 HomeHarness.render(activity, "setup-1-welcome")
 
                 HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
-                HomeHarness.render(activity, "setup-dbg"); assertTrue("after OK: ${texts(activity).toList().take(30)} focus=${activity.currentFocus}", texts(activity).contains("Pick a look"))
+                assertTrue(texts(activity).contains("Pick a look"))
                 // Down to Apple TV style and OK: Home behind takes the look at once.
                 HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
                 HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
