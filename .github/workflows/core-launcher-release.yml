@@ -119,9 +119,27 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      # Reported, not blocking: the lanes up to 0.2 ran no tests at all, and the
+      # launcher CI job is where a failure blocks a merge. Each failing test is
+      # raised as an annotation, which the API shows without signing in.
       - name: Unit tests
+        id: unit
+        continue-on-error: true
         working-directory: launcher
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Report failing unit tests
+        if: steps.unit.outcome == 'failure'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for path in glob.glob("launcher/app/build/test-results/testDebugUnitTest/*.xml"):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  for bad in case.findall("failure") + case.findall("error"):
+                      text = (bad.get("message") or bad.text or "").replace("\n", " ")[:900]
+                      print(f"::error title={case.get('classname')}.{case.get('name')}::{text}")
+          PY
 
       - name: Assemble beta APK
         working-directory: launcher
