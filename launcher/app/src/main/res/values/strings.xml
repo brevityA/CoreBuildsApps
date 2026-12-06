@@ -621,6 +621,20 @@
     <string name="addon_unavailable">The Core Keys add-on isn’t in the update feed yet.</string>
     <string name="addon_by_hand">Install the Core Keys add-on the same way you installed this build.</string>
     <string name="setup_addon_meta">Needs the Core Keys add-on: OK installs it</string>
+    <string name="update_prompt_eyebrow">New version</string>
+    <string name="update_prompt_title">Core %1$s is out</string>
+    <string name="update_prompt_sub">You have %1$s. Core downloads it, checks it is signed by Core Builds, then Android asks you to confirm.</string>
+    <string name="update_prompt_new">New</string>
+    <string name="update_prompt_fixed">Fixed</string>
+    <string name="update_prompt_none">Improvements and fixes.</string>
+    <string name="update_prompt_more">and %1$d more in the release notes</string>
+    <string name="update_prompt_now">Update now</string>
+    <string name="update_prompt_later">Later</string>
+    <string name="update_prompt_later_toast">Update any time from Customise › System › Updates</string>
+    <string name="updated_eyebrow">Updated</string>
+    <string name="updated_title">You’re on Core %1$s</string>
+    <string name="updated_sub">Here is what changed.</string>
+    <string name="updated_ok">OK</string>
     <string name="toast_update_available">Core %1$s is available: Customise › System › Updates</string>
 
     <!-- First-run setup -->

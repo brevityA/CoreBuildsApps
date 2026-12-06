@@ -1,0 +1,155 @@
+package tv.corebuilds.launcher
+
+import android.content.Context
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+
+/**
+ * The card Home shows over itself when a new version is out ("Core 0.3.4 is
+ * out", what's new, what's fixed, Update now / Later), and once after an
+ * update ("You're on Core 0.3.4"). Focus stays on its buttons: Left and Right
+ * walk them, Back is the last one.
+ */
+internal class UpdatePrompt(context: Context) : FrameLayout(context) {
+    data class Action(val label: String, val primary: Boolean, val run: () -> Unit)
+
+    private val card = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(context.dp(44), context.dp(36), context.dp(44), context.dp(32))
+        background = GradientDrawable().apply {
+            cornerRadius = context.dp(24).toFloat()
+            setColor(0xF50E1318.toInt())
+            setStroke(context.dp(1), 0x6629313D)
+        }
+    }
+    private val buttons = ArrayList<View>()
+    private var actions: List<Action> = emptyList()
+
+    val isOpen: Boolean get() = visibility == VISIBLE
+
+    init {
+        visibility = GONE
+        isClickable = true
+        setBackgroundColor(0xD905080B.toInt())
+        addView(card, LayoutParams(context.dp(800), LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+    }
+
+    fun show(eyebrow: String, title: String, subtitle: String, added: List<Updates.Note>, fixed: List<Updates.Note>, actions: List<Action>) {
+        val c = context
+        this.actions = actions
+        card.removeAllViews()
+        buttons.clear()
+        card.addView(c.tagChip(eyebrow), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        card.addView(c.text(title, 34f, c.getColor(R.color.cb_text), 700).apply { typeface = Voice.display },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(14) })
+        card.addView(c.text(subtitle, 15f, c.getColor(R.color.cb_text2), maxLines = 2),
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(8) })
+
+        val columns = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
+        val lists = listOfNotNull(
+            added.takeIf { it.isNotEmpty() }?.let { c.getString(R.string.update_prompt_new) to it },
+            fixed.takeIf { it.isNotEmpty() }?.let { c.getString(R.string.update_prompt_fixed) to it },
+        )
+        if (lists.isEmpty()) {
+            columns.addView(c.text(c.getString(R.string.update_prompt_none), 16f, c.getColor(R.color.cb_text)))
+        }
+        // Two columns hold four lines each; one column alone holds six.
+        val perColumn = if (lists.size == 2) 4 else 6
+        lists.forEachIndexed { i, (label, notes) ->
+            val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+            // Named in words, not only in colour: the label carries the meaning.
+            col.addView(c.eyebrow(label, Accent.primary, sizeSp = 12f))
+            notes.take(perColumn).forEach { n ->
+                col.addView(c.text(n.title, 17f, c.getColor(R.color.cb_text), 600, maxLines = 2),
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(14) })
+                n.detail?.let {
+                    col.addView(c.text(it, 13f, c.getColor(R.color.cb_text2), maxLines = 2).apply { setLineSpacing(0f, 1.15f) },
+                        LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(3) })
+                }
+            }
+            if (notes.size > perColumn) {
+                col.addView(c.text(c.getString(R.string.update_prompt_more, notes.size - perColumn), 13f, c.getColor(R.color.cb_text2)),
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(10) })
+            }
+            columns.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                if (i == 0 && lists.size == 2) marginEnd = c.dp(36)
+            })
+        }
+        card.addView(columns, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(26) })
+
+        val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false }
+        actions.forEach { a ->
+            val b = button(a)
+            buttons += b
+            row.addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = c.dp(12) })
+        }
+        card.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(30) })
+
+        visibility = VISIBLE
+        alpha = 0f
+        card.translationY = c.dp(24).toFloat()
+        animate().alpha(1f).setDuration(Motion.ms(220)).start()
+        card.animate().translationY(0f).setDuration(Motion.ms(260)).start()
+        buttons.firstOrNull()?.requestFocus()
+    }
+
+    fun close() {
+        if (!isOpen) return
+        visibility = GONE
+        card.removeAllViews()
+        buttons.clear()
+    }
+
+    /** Back: the last action (Later, or OK). */
+    fun back() {
+        val last = actions.lastOrNull()
+        close()
+        last?.run?.invoke()
+    }
+
+    /** Keeps focus on the card's buttons; true when the key was used. */
+    fun handleKey(event: KeyEvent): Boolean {
+        val d = when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> -1
+            KeyEvent.KEYCODE_DPAD_RIGHT -> 1
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> 0
+            else -> return false
+        }
+        if (event.action == KeyEvent.ACTION_DOWN && d != 0) {
+            val at = buttons.indexOfFirst { it.isFocused }.coerceAtLeast(0)
+            buttons.getOrNull((at + d).coerceIn(0, buttons.lastIndex))?.requestFocus()
+        }
+        if (buttons.none { it.isFocused }) buttons.firstOrNull()?.requestFocus()
+        return true
+    }
+
+    private fun button(action: Action): View {
+        val c = context
+        val label = c.text(action.label, 18f, c.getColor(R.color.cb_text), 600)
+        val box = FrameLayout(c).apply {
+            setPadding(c.dp(28), c.dp(12), c.dp(28), c.dp(12))
+            isFocusable = true
+            isClickable = true
+            contentDescription = action.label
+            setOnClickListener { close(); action.run() }
+            addView(label)
+        }
+        fun paint(focused: Boolean) {
+            box.background = GradientDrawable().apply {
+                cornerRadius = c.dp(14).toFloat()
+                when {
+                    focused -> { setColor((Accent.primary and 0x00FFFFFF) or 0x33000000); setStroke(c.dp(2), Accent.primary) }
+                    action.primary -> { setColor(0xCC11161B.toInt()); setStroke(c.dp(1), (Accent.primary and 0x00FFFFFF) or 0x66000000) }
+                    else -> { setColor(0x9911161B.toInt()); setStroke(c.dp(1), 0x6629313D) }
+                }
+            }
+        }
+        paint(false)
+        box.setOnFocusChangeListener { v, has -> paint(has); v.animateFocus(has, 1.04f) }
+        return box
+    }
+}

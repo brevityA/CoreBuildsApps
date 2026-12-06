@@ -87,6 +87,7 @@ class LauncherActivity : Activity() {
     private lateinit var searchButton: View
     private lateinit var quick: QuickSettings
     private lateinit var setup: SetupScreen
+    private lateinit var updatePrompt: UpdatePrompt
     private lateinit var infoBox: LinearLayout
     private lateinit var watchHero: WatchHero
     private lateinit var infoEyebrow: TextView
@@ -198,7 +199,8 @@ class LauncherActivity : Activity() {
         Bridge.restoreKeys(this)
         getSharedPreferences(Bridge.NOW_PLAYING, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(nowPlayingChanged)
         if (::setup.isInitialized && setup.isOpen) setup.refresh()
-        Updates.checkQuietly(this) { offer -> toast(getString(R.string.toast_update_available, offer.versionName)) }
+        showUpdatedNotes()
+        Updates.checkQuietly(this) { offer -> promptUpdate(offer) }
         if (state.settings.backdrop == Backdrop.MOTION && !Performance.light) motion.resume()
         perfWatch.start()
         backdrop.startDrift()
@@ -299,6 +301,7 @@ class LauncherActivity : Activity() {
     /** Back never leaves Home: it closes a panel, ends a move, or returns to the first card. */
     internal fun handleBack() {
         when {
+            updatePrompt.isOpen -> updatePrompt.back()
             setup.isOpen -> setup.back()
             quick.isOpen -> quick.close()
             panel.isOpen -> panel.back()
@@ -561,6 +564,8 @@ class LauncherActivity : Activity() {
         root.addView(quick, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setup = SetupScreen(this) { setupFinished() }
         root.addView(setup, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        updatePrompt = UpdatePrompt(this)
+        root.addView(updatePrompt, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         return root
     }
 
@@ -1578,6 +1583,11 @@ class LauncherActivity : Activity() {
             }
         }
         val direction = direction(event.keyCode)
+        if (::updatePrompt.isInitialized && updatePrompt.isOpen) {
+            if (updatePrompt.handleKey(event)) return true
+            if (event.keyCode == KeyEvent.KEYCODE_SETTINGS || event.keyCode == KeyEvent.KEYCODE_MENU) return true
+            return super.dispatchKeyEvent(event)
+        }
         if (setup.isOpen) {
             if (setup.handleKey(event)) return true
             if (event.keyCode == KeyEvent.KEYCODE_SETTINGS || event.keyCode == KeyEvent.KEYCODE_MENU) return true
@@ -2633,7 +2643,7 @@ class LauncherActivity : Activity() {
         val main = when (val st = Updates.status.takeUnless { forAddon } ?: Updates.Status.Idle) {
             is Updates.Status.Available -> PanelItem(
                 getString(R.string.update_install, st.offer.versionName),
-                meta = (listOf(getString(R.string.update_install_meta)) + st.offer.highlights.map { "• $it" }).joinToString("\n"),
+                meta = (listOf(getString(R.string.update_install_meta)) + (st.offer.added + st.offer.fixed).map { "• ${it.title}" }).joinToString("\n"),
                 value = getString(R.string.update_available_value, st.offer.versionName),
                 section = section,
             ) { startUpdate(st.offer) }
@@ -2698,6 +2708,41 @@ class LauncherActivity : Activity() {
             return
         }
         Updates.installAddon(this) { ok -> if (!ok) toast(getString(R.string.addon_unavailable)) }
+    }
+
+    /** A new version on Home: what's new, what's fixed, Update now or Later. Not over setup or Quick settings. */
+    private fun promptUpdate(offer: Updates.Offer) {
+        if (isFinishing || setup.isOpen || quick.isOpen || updatePrompt.isOpen) return
+        if (!Updates.promptDue(applicationContext, offer)) return
+        Updates.markPrompted(applicationContext, offer)
+        if (panel.isOpen) panel.close()
+        updatePrompt.show(
+            eyebrow = getString(R.string.update_prompt_eyebrow),
+            title = getString(R.string.update_prompt_title, offer.versionName),
+            subtitle = getString(R.string.update_prompt_sub, Updates.installedName(this)),
+            added = offer.added,
+            fixed = offer.fixed,
+            actions = listOf(
+                UpdatePrompt.Action(getString(R.string.update_prompt_now), primary = true) { startUpdate(offer) },
+                UpdatePrompt.Action(getString(R.string.update_prompt_later), primary = false) {
+                    toast(getString(R.string.update_prompt_later_toast))
+                },
+            ),
+        )
+    }
+
+    /** Once, on the first Home after an update Core installed: what changed. */
+    private fun showUpdatedNotes() {
+        if (setup.isOpen || updatePrompt.isOpen) return
+        val notes = Updates.takeUpdatedNotes(applicationContext) ?: return
+        updatePrompt.show(
+            eyebrow = getString(R.string.updated_eyebrow),
+            title = getString(R.string.updated_title, notes.versionName),
+            subtitle = getString(R.string.updated_sub),
+            added = notes.added,
+            fixed = notes.fixed,
+            actions = listOf(UpdatePrompt.Action(getString(R.string.updated_ok), primary = true) {}),
+        )
     }
 
     private fun startUpdate(offer: Updates.Offer) {

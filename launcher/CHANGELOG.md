@@ -1,8 +1,23 @@
 # Core Builds Launcher changelog
 
-Each released section's bold leads become the "what's new" lines the in-app
-updater shows (tools/generate_release_metadata.py reads the section whose
-version the tag publishes).
+Each released section's bold leads become the lines the in-app update prompt
+shows (tools/generate_release_metadata.py reads the section whose version the
+tag publishes). Bullets under `### Fixed` show as fixed, the rest as new; the
+first sentence after a lead is its detail line.
+
+## [0.3.3] — 2026-12-07
+
+### Fixed
+
+- **Updates install.** 0.3.1 and 0.3.2 stopped at "Installing…": Android's answer to the install never reached Core, so its confirmation never opened. Install 0.3.3 once by hand (Downloader code `9745273`); later versions install from Core.
+- **Photos the right way up.** Portrait phone photos set as the wallpaper showed sideways. Core now follows the photo's orientation tag.
+- **Wallpaper on start.** After a restart the wallpaper came up seconds after the rows (8 s on the emulator), behind weather and feed downloads. It now loads on its own.
+- **Customise titles.** The panel heading read "BACKGROUND › BACKGROUND › BACKGROUND". Repeats are gone.
+
+### New
+
+- **New version prompt.** When an update is out, Home shows what's new and what's fixed, with Update now and Later. Later asks again after 3 days; Customise › System › Updates › Later stops it for that version.
+- **What changed, after updating.** The first Home after an in-app update lists the new version's changes once.
 
 ## [0.3.2] — 2026-12-06
 

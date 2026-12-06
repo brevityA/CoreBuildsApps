@@ -73,11 +73,25 @@ internal object Updates {
     private const val TAG = "CoreUpdate"
     private const val TIMEOUT_MS = 10_000
     private const val MAX_FEED_BYTES = 64 * 1024
+    private const val MAX_NOTES = 6
+    internal const val PROMPT_AGAIN_MS = 3L * 24 * 60 * 60 * 1000
     private const val MIN_APK_BYTES = 200_000L
     private const val MAX_APK_BYTES = 120L * 1024 * 1024
     private const val ACTION_RESULT = "tv.corebuilds.launcher.UPDATE_RESULT"
 
-    data class Offer(val versionName: String, val versionCode: Long, val apkUrl: String, val sha256: String?, val highlights: List<String>, val packageName: String)
+    /** One line of release notes: the changelog bullet's bold lead and its first sentence. */
+    data class Note(val title: String, val detail: String?)
+
+    data class Offer(
+        val versionName: String,
+        val versionCode: Long,
+        val apkUrl: String,
+        val sha256: String?,
+        val highlights: List<String>,
+        val packageName: String,
+        val added: List<Note> = emptyList(),
+        val fixed: List<Note> = emptyList(),
+    )
 
     sealed class Status {
         object Idle : Status()
@@ -192,9 +206,62 @@ internal object Updates {
         if (sha != null) require(UpdateRules.isSha256(sha)) { "update feed has a bad SHA-256" }
         Log.i(TAG, "installed=$installed remote=$remote")
         if (!UpdateRules.isNewer(remote, installed)) return null
-        val notes = json.optJSONArray("highlights")
-        val highlights = if (notes == null) emptyList() else (0 until notes.length()).mapNotNull { notes.optString(it).trim().ifEmpty { null } }.take(6)
-        return Offer(json.optString("versionName", "?"), remote, apk, sha, highlights, context.packageName)
+        val (added, fixed) = notesFrom(json)
+        return Offer(json.optString("versionName", "?"), remote, apk, sha, added.map { it.title }.take(6), context.packageName, added, fixed)
+    }
+
+    /**
+     * The feed's "new" and "fixed" lists (0.3.3 and later). A feed from before
+     * them has only "highlights": those count as new, without details.
+     */
+    internal fun notesFrom(json: JSONObject): Pair<List<Note>, List<Note>> {
+        fun list(key: String): List<Note> {
+            val arr = json.optJSONArray(key) ?: return emptyList()
+            return (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i)
+                val title = (o?.optString("title") ?: arr.optString(i)).trim()
+                if (title.isEmpty()) null else Note(title, o?.optString("detail")?.trim()?.ifEmpty { null })
+            }.take(MAX_NOTES)
+        }
+        val added = list("new")
+        val fixed = list("fixed")
+        if (added.isNotEmpty() || fixed.isNotEmpty()) return added to fixed
+        return list("highlights") to emptyList()
+    }
+
+    /** The prompt on Home: once per version, again after [PROMPT_AGAIN_MS] if the user chose Later, never after Customise's Later. */
+    fun promptDue(context: Context, offer: Offer, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (offer.versionCode <= dismissed(context)) return false
+        val p = prefs(context)
+        if (offer.versionCode > p.getLong("prompted_code", 0L)) return true
+        val at = p.getLong("prompted_at", 0L)
+        return nowMs - at >= PROMPT_AGAIN_MS || nowMs < at
+    }
+
+    fun markPrompted(context: Context, offer: Offer, nowMs: Long = System.currentTimeMillis()) {
+        prefs(context).edit().putLong("prompted_code", offer.versionCode).putLong("prompted_at", nowMs).apply()
+    }
+
+    /** Kept when an install starts, so the first Home after it can say what changed. */
+    fun rememberNotes(context: Context, offer: Offer) {
+        fun arr(notes: List<Note>) = org.json.JSONArray().apply { notes.forEach { put(JSONObject().put("title", it.title).put("detail", it.detail ?: "")) } }
+        val json = JSONObject().put("versionCode", offer.versionCode).put("versionName", offer.versionName)
+            .put("new", arr(offer.added)).put("fixed", arr(offer.fixed))
+        prefs(context).edit().putString("installing_notes", json.toString()).apply()
+    }
+
+    /** The notes of the version now installed, once: null when there are none or they were shown. */
+    fun takeUpdatedNotes(context: Context): Offer? {
+        val p = prefs(context)
+        val raw = p.getString("installing_notes", null) ?: return null
+        val json = try { JSONObject(raw) } catch (_: Exception) { p.edit().remove("installing_notes").apply(); return null }
+        val code = json.optLong("versionCode")
+        val installed = installedCode(context)
+        if (installed < code) return null // not installed yet: the user may still confirm it
+        p.edit().remove("installing_notes").apply()
+        if (installed != code) return null
+        val (added, fixed) = notesFrom(json)
+        return Offer(json.optString("versionName", installedName(context)), code, "", null, added.map { it.title }, context.packageName, added, fixed)
     }
 
     /** Android's "install unknown apps" switch for Core; the system installer needs it. */
@@ -225,6 +292,7 @@ internal object Updates {
         val app = context.applicationContext
         if (status is Status.Downloading || status is Status.Installing) return
         set(Status.Downloading(offer, 0))
+        if (offer.packageName == app.packageName) rememberNotes(app, offer)
         io.execute {
             try {
                 var last = -1
