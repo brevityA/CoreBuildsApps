@@ -86,6 +86,7 @@ class LauncherActivity : Activity() {
     private lateinit var quickButton: View
     private lateinit var searchButton: View
     private lateinit var quick: QuickSettings
+    private lateinit var setup: SetupScreen
     private lateinit var infoBox: LinearLayout
     private lateinit var watchHero: WatchHero
     private lateinit var infoEyebrow: TextView
@@ -126,6 +127,10 @@ class LauncherActivity : Activity() {
         showInfoText(getString(R.string.info_scanning_title), getString(R.string.info_scanning_meta), eyebrow = "")
         customiseButton.requestFocus()
         showCachedHome()
+        val setupAt = intent?.getIntExtra(EXTRA_SETUP_STEP, -1) ?: -1
+        intent?.removeExtra(EXTRA_SETUP_STEP)
+        if (setupAt >= 0) setup.post { openSetup(setupAt, focusSelected = true) }
+        else if (!Setup.done(this)) setup.post { if (!Setup.done(this)) openSetup() }
         android.util.Log.i("CoreStart", "created at ${since()}ms")
         // One line when the first frame is drawn, then the listener goes.
         window.decorView.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener {
@@ -182,6 +187,7 @@ class LauncherActivity : Activity() {
         loadWatchNext()
         loadChannels()
         Updates.listener = { if (panel.isOpen) panel.refresh() }
+        if (::setup.isInitialized && setup.isOpen) setup.refresh()
         Updates.checkQuietly(this) { offer -> toast(getString(R.string.toast_update_available, offer.versionName)) }
         if (state.settings.backdrop == Backdrop.MOTION && !Performance.light) motion.resume()
         perfWatch.start()
@@ -268,6 +274,7 @@ class LauncherActivity : Activity() {
     /** Back never leaves Home: it closes a panel, ends a move, or returns to the first card. */
     internal fun handleBack() {
         when {
+            setup.isOpen -> setup.back()
             quick.isOpen -> quick.close()
             panel.isOpen -> panel.back()
             moving != null -> finishMove()
@@ -527,6 +534,8 @@ class LauncherActivity : Activity() {
             onCustomise = { openCustomise() }
         }
         root.addView(quick, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        setup = SetupScreen(this) { setupFinished() }
+        root.addView(setup, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         return root
     }
 
@@ -793,8 +802,11 @@ class LauncherActivity : Activity() {
             // Type and text colours are in every view already made: rebuild, keeping Customise open.
             builtStyle = styleKey(settings.style)
             val reopen = ::panel.isInitialized && panel.isOpen
+            val setupAt = if (::setup.isInitialized && setup.isOpen) setup.index else -1
             window.decorView.post {
                 if (reopen) intent.putExtra(EXTRA_OPEN_CUSTOMISE, true)
+                // Setup carries on at the same step (a new look rebuilds Home under it).
+                intent.putExtra(EXTRA_SETUP_STEP, setupAt)
                 recreate()
             }
         }
@@ -1442,6 +1454,11 @@ class LauncherActivity : Activity() {
             }
         }
         val direction = direction(event.keyCode)
+        if (setup.isOpen) {
+            if (setup.handleKey(event)) return true
+            if (event.keyCode == KeyEvent.KEYCODE_SETTINGS || event.keyCode == KeyEvent.KEYCODE_MENU) return true
+            return super.dispatchKeyEvent(event)
+        }
         if (event.keyCode == KeyEvent.KEYCODE_SETTINGS) {
             // The remote's Settings key opens our sheet while Home is in front.
             if (event.action == KeyEvent.ACTION_UP) {
@@ -2353,6 +2370,12 @@ class LauncherActivity : Activity() {
     })
 
     private fun systemPage(): PanelPage = page(getString(R.string.group_system), updateItems() + listOf(
+        PanelItem(getString(R.string.setup_again), meta = getString(R.string.setup_again_meta), section = getString(R.string.section_setup)) {
+            panel.close(); openSetup()
+        },
+        PanelItem(getString(R.string.setup_tour_open), meta = getString(R.string.setup_tour_open_meta)) {
+            panel.close(); openSetup(start = SETUP_TOUR)
+        },
         cycle(
             getString(R.string.setting_perf), PerfMode.entries, Performance.mode(this), ::perfLabel,
             getString(if (Performance.mode(this) == PerfMode.AUTO && Performance.steppedDown(this)) R.string.setting_perf_meta_stepped else R.string.setting_perf_meta),
@@ -2443,6 +2466,119 @@ class LauncherActivity : Activity() {
         }
         Updates.install(this, offer)
     }
+
+    // ---------------------------------------------------------------- first-run setup
+
+    private var favouritesAfterSetup = false
+
+    internal fun openSetup(start: Int = 0, focusSelected: Boolean = false) {
+        if (panel.isOpen) panel.close()
+        if (quick.isOpen) quick.close()
+        shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        favouritesAfterSetup = false
+        setup.open(listOf(::setupWelcome, ::setupLook, ::setupConnect, ::setupTour), start, focusSelected)
+    }
+
+    private fun setupFinished() {
+        Setup.markDone(applicationContext)
+        shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        if (favouritesAfterSetup) openFavouritesPicker(asRoot = true) else goToTop()
+    }
+
+    private fun setupWelcome() = SetupStep(
+        eyebrow = getString(R.string.setup_welcome_eyebrow),
+        title = getString(R.string.setup_welcome_title),
+        body = getString(R.string.setup_welcome_body),
+        choices = listOf(
+            SetupChoice(getString(R.string.setup_start), getString(R.string.setup_start_meta), primary = true) { setup.next() },
+            SetupChoice(getString(R.string.setup_skip), getString(R.string.setup_skip_meta)) { setup.finish() },
+        ),
+    )
+
+    private fun setupLook(): SetupStep {
+        val current = state.settings.theme
+        return SetupStep(
+            eyebrow = getString(R.string.setup_look_eyebrow),
+            title = getString(R.string.setup_look_title),
+            body = getString(R.string.setup_look_body),
+            choices = LauncherTheme.entries.map { theme ->
+                SetupChoice(themeLabel(theme), themeMeta(theme), selected = theme == current) {
+                    updateSettings { it.copy(theme = theme) }
+                    setup.refresh()
+                }
+            } + SetupChoice(getString(R.string.setup_next), primary = true) { setup.next() },
+        )
+    }
+
+    private fun isHomeApp(): Boolean = try {
+        packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.packageName == packageName
+    } catch (_: Exception) { false }
+
+    private fun notificationAccess(): Boolean =
+        Settings.Secure.getString(contentResolver, "enabled_notification_listeners")?.contains("$packageName/") == true
+
+    private fun setupConnect(): SetupStep {
+        val on = getString(R.string.setup_status_on)
+        val off = getString(R.string.setup_status_off)
+        fun status(v: Boolean) = if (v) on else off
+        val home = isHomeApp()
+        val watch = WatchNext.granted(this)
+        val keys = KeyRemap.serviceOn(this)
+        val media = notificationAccess()
+        val choices = mutableListOf(
+            SetupChoice(getString(R.string.setup_home), getString(R.string.setup_home_meta), status(home), home) { openHomeSettings() },
+            SetupChoice(getString(R.string.setup_watch), getString(R.string.setup_watch_meta), status(watch), watch) {
+                if (!watch) try { requestPermissions(arrayOf(WatchNext.PERMISSION), REQUEST_LISTINGS) } catch (_: Exception) { }
+            },
+            SetupChoice(getString(R.string.setup_keys), getString(R.string.setup_keys_meta), status(keys), keys) {
+                try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
+            },
+            SetupChoice(getString(R.string.setup_media), getString(R.string.setup_media_meta), status(media), media) {
+                try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
+            },
+        )
+        if (Updates.available(this)) {
+            val can = Updates.canInstall(this)
+            choices += SetupChoice(getString(R.string.setup_updates), getString(R.string.setup_updates_meta), status(can), can) {
+                Updates.openInstallPermission(this)
+            }
+        }
+        choices += SetupChoice(getString(R.string.setup_next), getString(R.string.setup_connect_later), primary = true) { setup.next() }
+        return SetupStep(
+            eyebrow = getString(R.string.setup_connect_eyebrow),
+            title = getString(R.string.setup_connect_title),
+            body = getString(R.string.setup_connect_body),
+            choices = choices,
+        )
+    }
+
+    private fun setupTour() = SetupStep(
+        eyebrow = getString(R.string.setup_tour_eyebrow),
+        title = getString(R.string.setup_tour_title),
+        body = getString(R.string.setup_tour_body),
+        features = listOf(
+            R.string.feat_looks to R.string.feat_looks_where,
+            R.string.feat_background to R.string.feat_background_where,
+            R.string.feat_watch to R.string.feat_watch_where,
+            R.string.feat_rows to R.string.feat_rows_where,
+            R.string.feat_hold to R.string.feat_hold_where,
+            R.string.feat_scroll to R.string.feat_scroll_where,
+            R.string.feat_qs to R.string.feat_qs_where,
+            R.string.feat_remote to R.string.feat_remote_where,
+            R.string.feat_inputs to R.string.feat_inputs_where,
+            R.string.feat_top to R.string.feat_top_where,
+            R.string.feat_backup to R.string.feat_backup_where,
+            R.string.feat_updates to R.string.feat_updates_where,
+        ).map { (t, w) -> SetupFeature(getString(t), getString(w)) },
+        wide = true,
+        choices = listOf(
+            SetupChoice(getString(R.string.setup_finish), primary = true) { setup.finish() },
+            SetupChoice(getString(R.string.setup_pick_favourites)) { favouritesAfterSetup = true; setup.finish() },
+        ),
+    )
 
     // ---------------------------------------------------------------- remote buttons
 
@@ -2856,6 +2992,7 @@ class LauncherActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_LISTINGS) loadWatchNext()
+        if (::setup.isInitialized) setup.refresh()
     }
 
     private fun loadWatchArt(pills: List<WatchCard>) {
@@ -3801,11 +3938,14 @@ class LauncherActivity : Activity() {
     })
 
     internal companion object {
+        /** The rundown's place among the setup steps (Customise › System opens it on its own). */
+        const val SETUP_TOUR = 3
         private const val REQUEST_LISTINGS = 44
         private const val REQUEST_RESTORE = 45
         private const val PILL_H_DP = 64
         /** The TV overscan-safe margins: 48dp at the sides, 27dp top and bottom. */
         const val EXTRA_OPEN_CUSTOMISE = "tv.corebuilds.launcher.OPEN_CUSTOMISE"
+        const val EXTRA_SETUP_STEP = "tv.corebuilds.launcher.SETUP_STEP"
         const val SAFE_X = 48
         const val SAFE_Y = 27
         const val TOP_BAR_DP = 54

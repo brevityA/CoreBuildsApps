@@ -1,0 +1,95 @@
+package tv.corebuilds.launcher
+
+import android.view.KeyEvent
+import android.widget.TextView
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** First-run setup: it opens on a fresh install, walks with the remote, and stays done. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = HomeHarness.TV)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class SetupShots {
+    @Before
+    fun tv() {
+        HomeHarness.prepareTv()
+        Setup.markDone(ApplicationProvider.getApplicationContext(), false)
+    }
+
+    private fun texts(activity: LauncherActivity) =
+        HomeHarness.descendants(activity.window.decorView).filterIsInstance<TextView>().filter { it.isShown }.map { it.text.toString() }
+
+    @Test
+    fun setupWalksFromWelcomeToTheTour() {
+        ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                HomeHarness.waitForApps(activity)
+                HomeHarness.settle()
+                assertTrue("setup opens on a fresh install: ${texts(activity).take(40)}", texts(activity).contains("Your TV, the Core Builds way"))
+                HomeHarness.render(activity, "setup-1-welcome")
+
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+                HomeHarness.render(activity, "setup-dbg"); assertTrue("after OK: ${texts(activity).toList().take(30)} focus=${activity.currentFocus}", texts(activity).contains("Pick a look"))
+                // Down to Apple TV style and OK: Home behind takes the look at once.
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+                assertEquals(LauncherTheme.APPLE_TV, LauncherPreferences.readSettings(activity).theme)
+                HomeHarness.render(activity, "setup-2-look")
+                // Back to Core for the remaining shots, then Next (the last button).
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_UP)
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_UP)
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+                repeat(6) { HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN) }
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+
+                assertTrue(texts(activity).contains("Connect the extras"))
+                HomeHarness.render(activity, "setup-3-connect")
+                repeat(8) { HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN) }
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+
+                assertTrue(texts(activity).contains("What Core can do"))
+                HomeHarness.render(activity, "setup-4-tour")
+                // Back steps back a page; OK on Start using Core finishes.
+                HomeHarness.press(activity, KeyEvent.KEYCODE_BACK)
+                assertTrue(texts(activity).contains("Connect the extras"))
+                repeat(8) { HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN) }
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+                assertFalse(texts(activity).contains("What Core can do"))
+                assertTrue(Setup.done(activity))
+            }
+        }
+        // Done means done: the next start goes straight to Home.
+        ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                HomeHarness.waitForApps(activity)
+                HomeHarness.settle()
+                assertFalse(texts(activity).contains("Your TV, the Core Builds way"))
+            }
+        }
+    }
+
+    @Test
+    fun skipLeavesSetupAtOnce() {
+        ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                HomeHarness.waitForApps(activity)
+                HomeHarness.settle()
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+                assertTrue(Setup.done(activity))
+                assertFalse(texts(activity).contains("Your TV, the Core Builds way"))
+            }
+        }
+    }
+}

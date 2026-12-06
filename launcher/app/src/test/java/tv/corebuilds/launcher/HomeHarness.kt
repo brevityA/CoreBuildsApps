@@ -82,6 +82,8 @@ object HomeHarness {
         Look.current = Look.of(HomeSettings().theme)
         FocusCard.restOpacity = HomeSettings().cardOpacity / 100f
         apps.forEach { install(it) }
+        // First-run setup covers Home; tests that want it (SetupShots) clear this.
+        Setup.markDone(app)
     }
 
     private var nextResource = 0x7f990001

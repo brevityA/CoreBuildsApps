@@ -6,6 +6,7 @@ version the tag publishes).
 
 ## [0.3.1] — 2026-12-06
 
+- **First-run setup.** Pick a look, connect the extras (Home app, Continue watching, Quick settings, Now playing, updates) and a tour of what Core can do. Run it again from Customise › System.
 - **Updates in the app.** Customise › System › Updates checks the Core Builds releases, downloads the new beta, checks it is this app signed with the same key, and Android asks you to confirm.
 - **Signed with the Core Builds key.** Betas now install over each other. 0.3.0 used a throwaway key: uninstall it once.
 - **Up to 6 rows per app** from a Home feed.
