@@ -53,6 +53,13 @@ internal object WallpaperStore {
         null
     }
 
+    /** Saves a picture from a wallpaper plugin; [key] says which plugin it came from. */
+    fun importBytes(context: Context, bytes: ByteArray, key: String): Bitmap? = try {
+        saveBytes(context, bytes)?.also { keyFile(context).writeText(key) }
+    } catch (_: Exception) {
+        null
+    }
+
     /** Downloads a Core Builds wallpaper and saves it. */
     fun importCore(context: Context, wallpaper: CoreWallpaper): Bitmap? = try {
         saveBytes(context, fetch(wallpaper.url))?.also { keyFile(context).writeText(wallpaper.key) }

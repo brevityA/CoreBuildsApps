@@ -645,6 +645,13 @@
     <string name="setup_status_off">Off</string>
     <string name="setup_status_stopped">Stopped</string>
     <string name="setup_status_blocked">Blocked</string>
+    <string name="plugin_section">From wallpaper apps</string>
+    <string name="plugin_meta">A Projectivy wallpaper plugin. Changes with the slideshow</string>
+    <string name="plugin_meta_chosen">In use. Changes with the slideshow</string>
+    <string name="plugin_settings">%1$s settings</string>
+    <string name="plugin_set">Wallpaper from %1$s</string>
+    <string name="plugin_nothing">%1$s sent no picture Core can show (video and animations are not supported yet)</string>
+    <string name="plugin_missing">That wallpaper app is no longer installed</string>
     <string name="status_title">Core on this TV</string>
     <string name="status_meta">Is Core your Home, and is everything it needs switched on</string>
     <string name="status_body">Each row is one thing Core needs. OK opens the setting that fixes it.</string>

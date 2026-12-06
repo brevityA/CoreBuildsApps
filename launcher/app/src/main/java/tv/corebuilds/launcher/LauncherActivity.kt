@@ -188,6 +188,12 @@ class LauncherActivity : Activity() {
         ticker.removeCallbacks(resumeLoads)
         if (returningFromApp) ticker.postDelayed(resumeLoads, RESUME_LOADS_DELAY_MS) else resumeLoads.run()
         Updates.listener = { if (panel.isOpen) panel.refresh() }
+        if (!pluginReceiverOn) {
+            // Sent by plugin apps, so exported; it only ever drops a cached list.
+            val f = IntentFilter(WallpaperPlugins.ACTION_UPDATED)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) registerReceiver(pluginUpdated, f, RECEIVER_EXPORTED) else registerReceiver(pluginUpdated, f)
+            pluginReceiverOn = true
+        }
         // Android switches an accessibility service off on a force-stop; with the user's grant, Core puts it back.
         Bridge.restoreKeys(this)
         getSharedPreferences(Bridge.NOW_PLAYING, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(nowPlayingChanged)
@@ -220,7 +226,8 @@ class LauncherActivity : Activity() {
             val s = state.settings
             if (s.slideshow > 0 && s.backdrop == Backdrop.WALLPAPER && System.currentTimeMillis() - lastSlideAt >= s.slideshow * 60_000L) {
                 lastSlideAt = System.currentTimeMillis()
-                nextSlide()
+                val plugin = WallpaperPlugins.selected(this@LauncherActivity)
+                if (plugin != null) pluginSlide(plugin) else nextSlide()
             }
             ticker.postDelayed(this, 20_000)
         }
@@ -255,6 +262,7 @@ class LauncherActivity : Activity() {
 
     override fun onDestroy() {
         rescanRequested = false
+        if (pluginReceiverOn) { try { unregisterReceiver(pluginUpdated) } catch (_: IllegalArgumentException) { }; pluginReceiverOn = false }
         AppFeeds.stop(this, feedObserver)
         feedObserver = null
         // Let any queued preference write finish; never start new work.
@@ -1034,6 +1042,64 @@ class LauncherActivity : Activity() {
                 if (isDestroyed || state.settings.backdrop != Backdrop.WALLPAPER) return@runOnUiThread
                 backdrop.wallpaper = bitmap
                 applyAccent()
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- wallpaper plugins
+
+    /** The selected plugin's last answer, kept for its itemsCacheDurationMillis. */
+    private var pluginItems: List<WallpaperPlugins.Item> = emptyList()
+    private var pluginFetchedAt = 0L
+    private var pluginFetchedFrom: ComponentName? = null
+    private var pluginReceiverOn = false
+
+    /** A plugin asked for a refresh (prefs or data changed): drop its cached answer and show a new one. */
+    private val pluginUpdated = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val selected = WallpaperPlugins.selected(context) ?: return
+            val uuid = WallpaperPlugins.list(context).firstOrNull { it.component == selected }?.uuid
+            if (uuid == null || uuid != intent.getStringExtra(WallpaperPlugins.EXTRA_PROVIDER_ID)) return
+            pluginFetchedAt = 0L
+            if (state.settings.backdrop == Backdrop.WALLPAPER) pluginSlide(selected)
+        }
+    }
+
+    /** Shows one wallpaper from [plugin] (another than the current one when it has several). */
+    private fun pluginSlide(plugin: ComponentName, announce: Boolean = false) {
+        runNet {
+            val ctx = applicationContext
+            val info = WallpaperPlugins.list(ctx).firstOrNull { it.component == plugin }
+            if (info == null) {
+                runOnUiThread { if (announce) toast(getString(R.string.plugin_missing)) }
+                return@runNet
+            }
+            val stale = pluginFetchedFrom != plugin || System.currentTimeMillis() - pluginFetchedAt > info.cacheMs || pluginItems.isEmpty()
+            if (stale) {
+                pluginItems = WallpaperPlugins.fetch(ctx, plugin).filter { it.supported }
+                pluginFetchedAt = System.currentTimeMillis()
+                pluginFetchedFrom = plugin
+            }
+            val current = WallpaperStore.currentKey(ctx)
+            val choices = pluginItems.filter { "plugin:${plugin.packageName}:${it.uri}" != current }.ifEmpty { pluginItems }
+            var shown: android.graphics.Bitmap? = null
+            for (item in choices.shuffled().take(3)) {
+                val bytes = WallpaperPlugins.picture(ctx, item) ?: continue
+                shown = WallpaperStore.importBytes(ctx, bytes, "plugin:${plugin.packageName}:${item.uri}") ?: continue
+                break
+            }
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                if (shown == null) {
+                    if (announce) toast(getString(R.string.plugin_nothing, info.name))
+                    return@runOnUiThread
+                }
+                backdrop.preview = null
+                backdrop.wallpaper = shown
+                lastSlideAt = System.currentTimeMillis()
+                if (state.settings.backdrop != Backdrop.WALLPAPER) updateSettings { it.copy(backdrop = Backdrop.WALLPAPER) }
+                applyAccent()
+                if (announce) { toast(getString(R.string.plugin_set, info.name)); if (panel.isOpen) panel.refresh() }
             }
         }
     }
@@ -3274,6 +3340,8 @@ class LauncherActivity : Activity() {
         backdrop.preview = null
         backdrop.wallpaper = bitmap
         lastSlideAt = System.currentTimeMillis()
+        // A picture or a Core Builds wallpaper chosen by hand ends a plugin's slideshow.
+        WallpaperPlugins.select(this, null)
         updateSettings { it.copy(backdrop = Backdrop.WALLPAPER) }
         applyAccent()
         toast(getString(R.string.wallpaper_set))
@@ -3289,8 +3357,24 @@ class LauncherActivity : Activity() {
             })
             add(PanelItem(getString(R.string.wallpaper_core), meta = getString(R.string.wallpaper_core_meta), kind = ItemKind.NAV) { panel.push { seriesPage() } })
             add(PanelItem(getString(R.string.wallpaper_pick), meta = getString(R.string.wallpaper_pick_meta)) { pickWallpaper() })
+            val selectedPlugin = WallpaperPlugins.selected(this@LauncherActivity)
+            WallpaperPlugins.list(this@LauncherActivity).forEachIndexed { i, plugin ->
+                val chosen = plugin.component == selectedPlugin
+                add(PanelItem(plugin.name, meta = getString(if (chosen) R.string.plugin_meta_chosen else R.string.plugin_meta),
+                    selected = chosen && state.settings.backdrop == Backdrop.WALLPAPER,
+                    section = getString(R.string.plugin_section).takeIf { i == 0 }) {
+                    WallpaperPlugins.select(this@LauncherActivity, plugin.component)
+                    pluginFetchedAt = 0L
+                    pluginSlide(plugin.component, announce = true)
+                })
+                if (chosen && plugin.settings != null) add(PanelItem(getString(R.string.plugin_settings, plugin.name)) {
+                    try { startActivity(Intent().setComponent(plugin.settings).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    catch (_: Exception) { toast(getString(R.string.qs_unavailable)) }
+                })
+            }
             if (has) add(PanelItem(getString(R.string.wallpaper_remove)) {
                 WallpaperStore.clear(this@LauncherActivity)
+                WallpaperPlugins.select(this@LauncherActivity, null)
                 backdrop.wallpaper = null
                 if (state.settings.backdrop == Backdrop.WALLPAPER) updateSettings { it.copy(backdrop = Backdrop.CORE_BUILDS) }
                 panel.refresh(0)

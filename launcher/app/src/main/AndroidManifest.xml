@@ -37,6 +37,10 @@
         <intent>
             <action android:name="com.android.tv.settings.action.KEYSTONE_SETTING" />
         </intent>
+        <!-- Wallpaper plugins written for Projectivy (WallpaperPlugins.kt). -->
+        <intent>
+            <action android:name="tv.projectivy.plugin.WALLPAPER_PROVIDER" />
+        </intent>
         <!-- Other apps that read the remote (Customise › System › Core on this TV names them). -->
         <intent>
             <action android:name="android.accessibilityservice.AccessibilityService" />
