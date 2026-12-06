@@ -9,6 +9,7 @@ version the tag publishes).
 - **Installs past Play Protect.** Google Play Protect blocked 0.3.1 ("App blocked to protect your device") because it declared an accessibility service and a notification listener. The launcher now declares neither.
 - **Core Keys add-on.** Quick settings over any app, remote buttons, auto-switch, start-up and Now playing moved into an optional add-on, offered in setup and Customise › System. It uses the launcher's settings; Play Protect may still block it.
 - **App name.** The beta shows as Core Builds Launcher, not "Private".
+- **Sharper app thumbnails.** The app art in Customise lists (adding favourites, per-app pages) looked pixelated: card-size art was squeezed into a 32 dp thumbnail in one step. It is now scaled down in filtered halves and kept.
 - `tests/test_gradle_envelope.py` holds the launcher to no services and the add-on to exactly the two.
 
 ## [0.3.1] — 2026-12-06

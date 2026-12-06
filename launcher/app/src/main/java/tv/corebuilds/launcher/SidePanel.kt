@@ -543,10 +543,10 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         val image = ImageView(context).apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             if (art.banner != null) {
-                setImageBitmap(art.banner)
+                setImageBitmap(art.thumbnail(context.dp(32)))
                 scaleType = ImageView.ScaleType.CENTER_CROP
             } else {
-                setImageBitmap(art.icon)
+                setImageBitmap(art.thumbnail(context.dp(24)))
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 setPadding(context.dp(4), context.dp(4), context.dp(4), context.dp(4))
             }

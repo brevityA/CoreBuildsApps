@@ -23,7 +23,36 @@ internal class CardArt(
     val backdrop: Bitmap?,
     /** Where the art came from: the app itself, the chosen icon pack, or the user's pick for this app. */
     val source: ArtSource,
-)
+) {
+    @Volatile private var small: Bitmap? = null
+
+    /**
+     * The art at [height] px tall for the side panel's small thumbnails (the
+     * favourites picker, per-app pages). Card-size art squeezed into 32 dp in
+     * one step looked pixelated: a hardware bitmap is sampled without mipmaps,
+     * so most of its pixels are skipped. This halves it a step at a time, each
+     * step filtered, and keeps the result.
+     */
+    fun thumbnail(height: Int): Bitmap? {
+        val src = banner ?: icon ?: return null
+        small?.takeIf { it.height == height }?.let { return it }
+        if (height <= 0 || src.height <= height * 2) return src
+        return try {
+            var cur = GpuBitmaps.readable(src)
+            while (cur.height / 2 >= height) {
+                val next = Bitmap.createScaledBitmap(cur, cur.width / 2, cur.height / 2, true)
+                if (cur !== src) cur.recycle()
+                cur = next
+            }
+            val width = (cur.width * height.toFloat() / cur.height).toInt().coerceAtLeast(1)
+            val done = Bitmap.createScaledBitmap(cur, width, height, true)
+            if (cur !== src && cur !== done) cur.recycle()
+            (GpuBitmaps.of(done) ?: done).also { small = it }
+        } catch (_: RuntimeException) {
+            src
+        }
+    }
+}
 
 internal enum class ArtSource { APP, PACK, CUSTOM }
 
