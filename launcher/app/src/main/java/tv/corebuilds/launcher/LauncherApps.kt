@@ -15,9 +15,37 @@ internal data class LaunchableApp(
     val art: CardArt,
     /** The user's artwork choice for this app, as stored; empty for none. */
     val artKey: String = "",
+    /** One of the TV's own tools (its updater, keystone, a vendor app), which Home hides by default. */
+    val utility: Boolean = false,
 ) {
     /** Changes whenever what the card shows could change: a new label, entry point, update or art. */
     val renderKey: String get() = "$packageName/$activityName:$label:$tvOptimized:$lastUpdateTime:${art.source}:$artKey"
+}
+
+/**
+ * The TV maker's own tools: preinstalled, and nothing you would open from
+ * Home (the system updater, keystone correction, factory and diagnostics
+ * apps, a chip vendor's utilities). Preinstalled streaming apps (Netflix,
+ * Prime Video, YouTube Music, Play Store) are system apps too, and stay.
+ */
+internal object SystemApps {
+    private val TOOL = Regex(
+        "updat|upgrad|\\bota\\b|fota|factory|diagnos|trapezoid|keystone|bugreport|feedback|setupwizard|logger|\\btest|\\bdemo|user ?manual|remote ?service",
+        RegexOption.IGNORE_CASE,
+    )
+    /** Chip and panel makers' packages: tools, never streaming apps. */
+    private val VENDORS = listOf(
+        "com.mediatek.", "com.xgimi.", "com.amlogic.", "com.droidlogic.", "com.realtek.", "com.hisilicon.",
+        "com.rockchip.", "com.mstar.", "com.tcl.", "com.hisense.", "com.skyworth.", "com.changhong.",
+    )
+    /** Kept whatever the rules say: you do want to reach the TV's settings. */
+    private val KEEP = setOf("com.android.tv.settings", "com.google.android.tv.settings")
+
+    fun isUtility(packageName: String, label: String, flags: Int): Boolean {
+        val system = flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
+        if (!system || packageName in KEEP) return false
+        return TOOL.containsMatchIn(packageName) || TOOL.containsMatchIn(label) || VENDORS.any { packageName.startsWith(it) }
+    }
 }
 
 internal object LauncherAppCatalog {
@@ -73,7 +101,8 @@ internal object LauncherAppCatalog {
                     appIcon = { loadSafely { resolved.loadIcon(pm) } ?: pm.defaultActivityIcon },
                 )
             }.also { synchronized(artCache) { artCache[cacheKey] = it } }
-            LaunchableApp(packageName, activity.name, label, tvOptimized, updated, art, pick?.stored().orEmpty())
+            LaunchableApp(packageName, activity.name, label, tvOptimized, updated, art, pick?.stored().orEmpty(),
+                utility = SystemApps.isUtility(packageName, label, activity.applicationInfo?.flags ?: 0))
         }
         synchronized(artCache) { artCache.keys.retainAll(liveKeys) }
         return apps.sortedWith(

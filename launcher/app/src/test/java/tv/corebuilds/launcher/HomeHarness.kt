@@ -73,6 +73,14 @@ object HomeHarness {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         val app = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_LEANBACK, true)
+        // Styling lives in objects that outlast a test: start each one from the defaults,
+        // so a test that sets light cards, a font or a focus colour cannot leak into the next.
+        Motion.level = MotionLevel.FULL
+        Palette.use(SurfaceTone.DARK, TextTone.BRIGHT, false)
+        Fonts.use(app, FontChoice.CORE_SERIF, FontChoice.OUTFIT)
+        Accent.reset()
+        Look.current = Look.of(HomeSettings().theme)
+        FocusCard.restOpacity = HomeSettings().cardOpacity / 100f
         apps.forEach { install(it) }
     }
 
@@ -153,10 +161,13 @@ object HomeHarness {
             if (!expectCards || cards(activity).isNotEmpty()) break
             Thread.sleep(10)
         }
-        // Let a coalesced second scan (onResume after onCreate) land too.
-        repeat(20) {
+        // Let a coalesced second scan (onResume after onCreate) land too, however long a busy machine takes:
+        // the loader must be empty, and stay empty across a main-looper pass that may queue more.
+        var quiet = 0
+        while (quiet < 3 && System.currentTimeMillis() < deadline + 8_000) {
             idle()
             Thread.sleep(5)
+            quiet = if ((activity as? LauncherActivity)?.loaderBusy == true) 0 else quiet + 1
         }
         settle()
     }

@@ -1,0 +1,128 @@
+package tv.corebuilds.launcher
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import org.json.JSONObject
+import java.io.File
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** One Core Builds wallpaper from the icon pack's published manifest. */
+internal data class CoreWallpaper(val name: String, val series: String, val url: String, val thumb: String) {
+    val key: String get() = url.substringAfterLast('/').substringBeforeLast('.')
+}
+
+/**
+ * The home background image. A picked image or a downloaded Core Builds
+ * wallpaper is decoded once to screen size and kept as one JPEG in files/,
+ * so the home never decodes a 4K PNG again. Network use is limited to the
+ * suite's own wallpaper feed on raw.githubusercontent.com, only when the user
+ * opens the wallpaper browser.
+ */
+internal object WallpaperStore {
+    private const val MANIFEST = "https://raw.githubusercontent.com/brevityA/CoreBuildsApps/main/Wallpapers/manifest.json"
+    private const val HOST = "raw.githubusercontent.com"
+    private const val MAX_W = 1920
+    private const val MAX_H = 1080
+
+    private fun file(context: Context) = File(context.filesDir, "wallpaper.jpg")
+    private fun keyFile(context: Context) = File(context.filesDir, "wallpaper.key")
+
+    /** The Core Builds wallpaper on screen, or null for a picked image. */
+    fun currentKey(context: Context): String? = keyFile(context).takeIf { it.isFile }?.readText()
+    private fun thumbDir(context: Context) = File(context.cacheDir, "wall_thumbs").apply { mkdirs() }
+
+    fun has(context: Context): Boolean = file(context).isFile
+
+    /** The saved wallpaper at screen size, or null. Disk work: call off the main thread. */
+    fun load(context: Context): Bitmap? = file(context).takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path) }
+
+    fun clear(context: Context) {
+        file(context).delete()
+        keyFile(context).delete()
+    }
+
+    /** Saves an image the user picked on the TV. */
+    fun importUri(context: Context, uri: Uri): Bitmap? = try {
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+        saveBytes(context, bytes)?.also { keyFile(context).delete() }
+    } catch (_: Exception) {
+        null
+    }
+
+    /** Downloads a Core Builds wallpaper and saves it. */
+    fun importCore(context: Context, wallpaper: CoreWallpaper): Bitmap? = try {
+        saveBytes(context, fetch(wallpaper.url))?.also { keyFile(context).writeText(wallpaper.key) }
+    } catch (_: Exception) {
+        null
+    }
+
+    /** The feed's wallpapers in feed order; cached so the browser opens instantly the second time. */
+    fun catalog(context: Context): List<CoreWallpaper> {
+        val cache = File(context.cacheDir, "wall_manifest.json")
+        val text = try {
+            String(fetch(MANIFEST)).also { cache.writeText(it) }
+        } catch (_: Exception) {
+            cache.takeIf { it.isFile }?.readText() ?: return emptyList()
+        }
+        return try {
+            val array = JSONObject(text).getJSONArray("wallpapers")
+            (0 until array.length()).mapNotNull { i ->
+                val o = array.getJSONObject(i)
+                val url = o.optString("url")
+                if (url.isEmpty()) null
+                else CoreWallpaper(o.optString("name"), o.optString("series"), url, o.optString("thumb"))
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    /** A small preview of [wallpaper], cached on disk after the first fetch. */
+    fun thumb(context: Context, wallpaper: CoreWallpaper): Bitmap? = try {
+        val cached = File(thumbDir(context), wallpaper.key + ".jpg")
+        if (!cached.isFile && wallpaper.thumb.isNotEmpty()) cached.writeBytes(fetch(wallpaper.thumb))
+        BitmapFactory.decodeFile(cached.path)
+    } catch (_: Exception) {
+        null
+    }
+
+    /** "series-2-motion" reads as "Motion". */
+    fun seriesLabel(series: String): String =
+        series.replace(Regex("^series-\\d+-"), "").split('-').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+
+    private fun saveBytes(context: Context, bytes: ByteArray): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0) return null
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= MAX_W && bounds.outHeight / (sample * 2) >= MAX_H) sample *= 2
+        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+            ?: return null
+        val scale = minOf(1f, maxOf(MAX_W.toFloat() / decoded.width, MAX_H.toFloat() / decoded.height))
+        val sized = if (scale < 1f) Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt(), (decoded.height * scale).toInt(), true) else decoded
+        val target = file(context)
+        val tmp = File(target.path + ".tmp")
+        tmp.outputStream().use { sized.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        tmp.renameTo(target)
+        return sized
+    }
+
+    fun fetch(url: String): ByteArray {
+        val parsed = URL(url)
+        require(parsed.protocol == "https" && parsed.host == HOST) { "unexpected host" }
+        val connection = parsed.openConnection() as HttpURLConnection
+        connection.connectTimeout = 8000
+        connection.readTimeout = 20000
+        connection.instanceFollowRedirects = false
+        try {
+            if (connection.responseCode != 200) error("HTTP ${connection.responseCode}")
+            return connection.inputStream.use(InputStream::readBytes)
+        } finally {
+            connection.disconnect()
+        }
+    }
+}

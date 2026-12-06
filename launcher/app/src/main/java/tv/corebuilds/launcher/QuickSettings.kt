@@ -1,0 +1,597 @@
+package tv.corebuilds.launcher
+
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
+import android.media.tv.TvContract
+import android.media.tv.TvInputInfo
+import android.media.tv.TvInputManager
+import android.os.Build
+import android.provider.Settings
+import android.text.format.DateFormat
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.animation.DecelerateInterpolator
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Toast
+import java.util.Locale
+
+/**
+ * Material You (Monet) tonal roles for the Quick Settings sheet. [CORE] is the
+ * dark scheme Material 3 derives from the Core Builds cyan seed; [SYSTEM] reads
+ * the device's own Monet palette (Android 12+), so the sheet follows whatever
+ * accent the system has picked.
+ */
+internal data class MonetScheme(
+    val primary: Int,
+    val onPrimary: Int,
+    val primaryContainer: Int,
+    val onPrimaryContainer: Int,
+    val surface: Int,
+    val surfaceContainer: Int,
+    val surfaceContainerHigh: Int,
+    val surfaceContainerHighest: Int,
+    val onSurface: Int,
+    val onSurfaceVariant: Int,
+    val outline: Int,
+) {
+    companion object {
+        /** The configurator's tokens: #11161B cards, #29313D lines, #22D3EE signal over an #06B6D4 tint. */
+        val CORE = MonetScheme(
+            primary = 0xFF22D3EE.toInt(),
+            onPrimary = 0xFF04131A.toInt(),
+            primaryContainer = 0xFF0F2C35.toInt(),
+            onPrimaryContainer = 0xFFCFFAFE.toInt(),
+            surface = 0xFF0A0D10.toInt(),
+            surfaceContainer = 0xFF11161B.toInt(),
+            surfaceContainerHigh = 0xFF182129.toInt(),
+            surfaceContainerHighest = 0xFF212B35.toInt(),
+            onSurface = 0xFFE6EDF3.toInt(),
+            onSurfaceVariant = 0xFFAAB4C0.toInt(),
+            outline = 0xFF29313D.toInt(),
+        )
+
+        fun system(context: Context): MonetScheme? {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+            return try {
+                fun c(id: Int) = context.getColor(id)
+                MonetScheme(
+                    primary = c(android.R.color.system_accent1_200),
+                    onPrimary = c(android.R.color.system_accent1_800),
+                    primaryContainer = c(android.R.color.system_accent1_700),
+                    onPrimaryContainer = c(android.R.color.system_accent1_100),
+                    surface = c(android.R.color.system_neutral1_900),
+                    surfaceContainer = CardArtFactory.mix(c(android.R.color.system_neutral1_900), c(android.R.color.system_neutral1_800), 0.45f),
+                    surfaceContainerHigh = c(android.R.color.system_neutral1_800),
+                    surfaceContainerHighest = c(android.R.color.system_neutral1_700),
+                    onSurface = c(android.R.color.system_neutral1_100),
+                    onSurfaceVariant = c(android.R.color.system_neutral2_200),
+                    outline = c(android.R.color.system_neutral2_400),
+                )
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+}
+
+/**
+ * The Quick Settings sheet: a Google TV-style panel on the right with the time,
+ * a volume slider, the TV's inputs, and tiles for picture, sound, Core EQ,
+ * keystone and the usual system pages. Every arrow is decided here: the sheet
+ * is a list of lines, Left/Right walk a line (or move the slider), Up/Down
+ * change line to the tile in the same column.
+ */
+/** Everything Quick Settings can hold, in the user's order. */
+internal enum class QsTile { VOLUME, INPUTS, PICTURE, SOUND, CORE_EQ, KEYSTONE, NETWORK, ACCESSIBILITY, DATE_TIME, ALL_SETTINGS, CUSTOMISE, THEME }
+
+/** Sheet width, tile height and whether tiles carry a second line. */
+internal enum class QsSize(val widthDp: Int, val tileDp: Int, val meta: Boolean, val clockSp: Float) {
+    SMALL(296, 50, false, 26f), MEDIUM(348, 58, true, 32f), LARGE(420, 68, true, 40f)
+}
+
+internal data class QsConfig(
+    val size: QsSize = QsSize.SMALL,
+    /** The sheet as tall as its tiles (a floating card), or the full screen height. */
+    val fit: Boolean = true,
+    val clock: Boolean = true,
+    val sections: Boolean = false,
+    val order: List<QsTile> = QsTile.entries,
+    val hidden: Set<QsTile> = setOf(QsTile.ACCESSIBILITY, QsTile.DATE_TIME),
+) {
+    val shown: List<QsTile> get() = order.filterNot { it in hidden }
+
+    companion object {
+        private const val KEY_SIZE = "qs_size"
+        private const val KEY_FIT = "qs_fit"
+        private const val KEY_CLOCK = "qs_clock"
+        private const val KEY_SECTIONS = "qs_sections"
+        private const val KEY_ORDER = "qs_order"
+        private const val KEY_HIDDEN = "qs_hidden"
+
+        fun read(context: Context): QsConfig {
+            val p = context.getSharedPreferences(QuickSettings.PREFS, Context.MODE_PRIVATE)
+            val d = QsConfig()
+            fun tiles(raw: String?) = raw.orEmpty().split(',').mapNotNull { n -> QsTile.entries.firstOrNull { it.name == n } }
+            val saved = tiles(p.getString(KEY_ORDER, null)).distinct()
+            return QsConfig(
+                size = QsSize.entries.firstOrNull { it.name == p.getString(KEY_SIZE, null) } ?: d.size,
+                fit = p.getBoolean(KEY_FIT, d.fit),
+                clock = p.getBoolean(KEY_CLOCK, d.clock),
+                sections = p.getBoolean(KEY_SECTIONS, d.sections),
+                order = saved + QsTile.entries.filterNot { it in saved },
+                hidden = if (p.contains(KEY_HIDDEN)) tiles(p.getString(KEY_HIDDEN, null)).toSet() else d.hidden,
+            )
+        }
+
+        fun write(context: Context, c: QsConfig) {
+            context.getSharedPreferences(QuickSettings.PREFS, Context.MODE_PRIVATE).edit()
+                .putString(KEY_SIZE, c.size.name)
+                .putBoolean(KEY_FIT, c.fit)
+                .putBoolean(KEY_CLOCK, c.clock)
+                .putBoolean(KEY_SECTIONS, c.sections)
+                .putString(KEY_ORDER, c.order.joinToString(",") { it.name })
+                .putString(KEY_HIDDEN, c.hidden.joinToString(",") { it.name })
+                .apply()
+        }
+    }
+}
+
+internal class QuickSettings(context: Context) : FrameLayout(context) {
+
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val audio = context.getSystemService(AudioManager::class.java)
+    private val sheet = LinearLayout(context)
+    private val scroller = ScrollView(context)
+    private val content = LinearLayout(context)
+    private val lines = ArrayList<List<View>>()
+    private var slider: VolumeSlider? = null
+    private var scheme = MonetScheme.CORE
+    private var config = QsConfig()
+
+    var returnFocus: (() -> View?)? = null
+    var onClosed: (() -> Unit)? = null
+    /** Opens the launcher's own Customise sheet. */
+    var onCustomise: (() -> Unit)? = null
+    /** Runs once the close animation has finished and the sheet is gone. */
+    var onHidden: (() -> Unit)? = null
+
+    private var closing = false
+    private val scrim = View(context).apply { setBackgroundColor(0x66000000) }
+
+    val isOpen: Boolean get() = visibility == VISIBLE && !closing
+
+    init {
+        visibility = GONE
+        isClickable = true
+        addView(scrim, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        sheet.orientation = LinearLayout.VERTICAL
+        sheet.setPadding(context.dp(12), context.dp(16), context.dp(12), context.dp(8))
+        scroller.isVerticalScrollBarEnabled = false
+        scroller.overScrollMode = OVER_SCROLL_NEVER
+        scroller.isVerticalFadingEdgeEnabled = true
+        scroller.setFadingEdgeLength(context.dp(20))
+        scroller.clipToPadding = false
+        content.orientation = LinearLayout.VERTICAL
+        content.clipChildren = false
+        content.clipToPadding = false
+        // Room for a focused tile's lift, so its edge is never clipped.
+        content.setPadding(context.dp(8), context.dp(4), context.dp(8), context.dp(8))
+        scroller.addView(content, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(sheet, LayoutParams(context.dp(SHEET_WIDTH_DP), LayoutParams.MATCH_PARENT, Gravity.END).apply {
+            setMargins(0, context.dp(16), context.dp(16), context.dp(16))
+        })
+    }
+
+    fun open() {
+        scheme = if (prefs.getBoolean(KEY_SYSTEM_MONET, false)) MonetScheme.system(context) ?: MonetScheme.CORE else MonetScheme.CORE
+        config = QsConfig.read(context)
+        (sheet.layoutParams as LayoutParams).apply {
+            width = context.dp(config.size.widthDp)
+            height = if (config.fit) LayoutParams.WRAP_CONTENT else LayoutParams.MATCH_PARENT
+            gravity = Gravity.END or Gravity.TOP
+            sheet.layoutParams = this
+        }
+        closing = false
+        sheet.animate().cancel()
+        scrim.animate().cancel()
+        build()
+        visibility = VISIBLE
+        sheet.descendantFocusability = FOCUS_AFTER_DESCENDANTS
+        // The sheet glides in from the right edge; the scrim fades up under it.
+        sheet.translationX = context.dp(config.size.widthDp + 16).toFloat()
+        sheet.alpha = 0.4f
+        sheet.animate().translationX(0f).alpha(1f).setDuration(Motion.SHEET_MS).setInterpolator(Motion.EASE).start()
+        scrim.alpha = 0f
+        scrim.animate().alpha(1f).setDuration(Motion.SHEET_MS).start()
+        // Then each line rises in, one after another.
+        for (i in 0 until content.childCount) {
+            content.getChildAt(i).apply {
+                alpha = 0f
+                translationX = context.dp(28).toFloat()
+                animate().alpha(1f).translationX(0f).setStartDelay(60L + i * 28L).setDuration(300).setInterpolator(Motion.EASE).start()
+            }
+        }
+        lines.firstOrNull()?.firstOrNull()?.requestFocus()
+    }
+
+    fun close() {
+        if (!isOpen) return
+        closing = true
+        lines.clear()
+        slider = null
+        sheet.descendantFocusability = FOCUS_BLOCK_DESCENDANTS
+        onClosed?.invoke()
+        returnFocus?.invoke()?.requestFocus()
+        scrim.animate().alpha(0f).setDuration(180).start()
+        sheet.animate().translationX(context.dp(config.size.widthDp + 16).toFloat()).alpha(0.3f)
+            .setDuration(200).setInterpolator(DecelerateInterpolator())
+            .withEndAction {
+                if (!closing) return@withEndAction
+                closing = false
+                visibility = GONE
+                content.removeAllViews()
+                sheet.removeAllViews()
+                onHidden?.invoke()
+            }.start()
+    }
+
+    /** Arrow keys while open. Always consumed. */
+    fun move(direction: Int) {
+        val (row, col) = position() ?: run { lines.firstOrNull()?.firstOrNull()?.requestFocus(); return }
+        val line = lines[row]
+        val focused = line[col]
+        when (direction) {
+            View.FOCUS_LEFT -> if (focused === slider) slider?.step(-1) else line.getOrNull(col - 1)?.requestFocus()
+            View.FOCUS_RIGHT -> if (focused === slider) slider?.step(1) else line.getOrNull(col + 1)?.requestFocus()
+            View.FOCUS_UP, View.FOCUS_DOWN -> {
+                val next = lines.getOrNull(if (direction == View.FOCUS_UP) row - 1 else row + 1) ?: return
+                // Same column when the next line has it, else its last tile.
+                val target = next[col.coerceAtMost(next.lastIndex)]
+                target.requestFocus()
+                reveal(target)
+            }
+        }
+    }
+
+    /** The hardware volume keys move the slider too, so it never shows a stale level. */
+    fun syncVolume() = slider?.sync()
+
+    private fun position(): Pair<Int, Int>? {
+        lines.forEachIndexed { r, line -> line.forEachIndexed { c, v -> if (v.isFocused) return r to c } }
+        return null
+    }
+
+    private fun reveal(view: View) {
+        val rect = android.graphics.Rect()
+        view.getDrawingRect(rect)
+        content.offsetDescendantRectToMyCoords(view, rect)
+        val pad = context.dp(24)
+        val top = rect.top - pad
+        val bottom = rect.bottom + pad - scroller.height
+        when {
+            top < scroller.scrollY -> scroller.smoothScrollTo(0, top.coerceAtLeast(0))
+            bottom > scroller.scrollY -> scroller.smoothScrollTo(0, bottom)
+        }
+    }
+
+    // ------------------------------------------------------------ layout
+
+    private fun build() {
+        sheet.removeAllViews()
+        content.removeAllViews()
+        lines.clear()
+        val small = config.size == QsSize.SMALL
+        // The configurator's card: its panel colour, a hairline, an 18px-style radius.
+        sheet.background = GradientDrawable().apply {
+            cornerRadius = context.dp(if (small) 20 else 24).toFloat()
+            setColor((scheme.surfaceContainer and 0x00FFFFFF) or (0xF2 shl 24))
+            setStroke(context.dp(1), scheme.outline)
+        }
+
+        // Header: the time, the date beside it, the configurator's tag on the right.
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(context.dp(8), 0, context.dp(4), 0)
+        }
+        if (config.clock) {
+            header.addView(CoreClock(context, "h:mm", "HH:mm").apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, config.size.clockSp)
+                setTextColor(scheme.onSurface)
+                typeface = Type.outfit(context, 500)
+                includeFontPadding = false
+            })
+            header.addView(CoreClock(context, DateFormat.getBestDateTimePattern(Locale.getDefault(), if (small) "EEEdMMM" else "EEEEdMMMM")).apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (small) 11f else 13f)
+                setTextColor(scheme.onSurfaceVariant)
+                typeface = Type.outfit(context, 400)
+                includeFontPadding = false
+                maxLines = 1
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = context.dp(10) })
+        } else {
+            header.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+        }
+        header.addView(context.tagChip(context.getString(R.string.qs_title), sizeSp = 9f))
+        sheet.addView(header)
+        sheet.addView(scroller, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            if (config.fit) LinearLayout.LayoutParams.WRAP_CONTENT else 0,
+            if (config.fit) 0f else 1f,
+        ).apply { topMargin = context.dp(10) })
+        scroller.scrollTo(0, 0)
+
+        // Tiles in the user's order, two to a line; the volume slider and section titles take a line each.
+        val pending = ArrayList<View>()
+        fun flush() {
+            if (pending.isNotEmpty()) { line(pending.toList()); pending.clear() }
+        }
+        fun add(v: View?) {
+            v ?: return
+            pending += v
+            if (pending.size == 2) flush()
+        }
+        fun header(title: Int) {
+            if (!config.sections) return
+            flush(); section(title)
+        }
+        val systemMonet = prefs.getBoolean(KEY_SYSTEM_MONET, false)
+        var lastGroup = -1
+        for (t in config.shown) {
+            val group = when (t) {
+                QsTile.VOLUME -> 0
+                QsTile.INPUTS -> 1
+                QsTile.PICTURE, QsTile.SOUND, QsTile.CORE_EQ, QsTile.KEYSTONE -> 2
+                QsTile.NETWORK, QsTile.ACCESSIBILITY, QsTile.DATE_TIME, QsTile.ALL_SETTINGS -> 3
+                QsTile.CUSTOMISE, QsTile.THEME -> 4
+            }
+            if (group != lastGroup && group != 0) {
+                header(when (group) { 1 -> R.string.qs_inputs; 2 -> R.string.qs_display_sound; 3 -> R.string.qs_device; else -> R.string.qs_launcher })
+            }
+            lastGroup = group
+            when (t) {
+                QsTile.VOLUME -> {
+                    flush()
+                    slider = VolumeSlider(context).also { line(listOf(it), heightDp = if (small) 48 else 56) }
+                }
+                QsTile.INPUTS -> hdmiInputs().forEach { input ->
+                    add(tile(R.drawable.qs_input, input.label, input.device ?: context.getString(R.string.qs_input_meta)) { openInput(input.id) })
+                }
+                QsTile.PICTURE -> add(tile(R.drawable.qs_picture, context.getString(R.string.qs_picture), context.getString(R.string.qs_picture_meta)) {
+                    launch(Intent(Settings.ACTION_DISPLAY_SETTINGS))
+                })
+                QsTile.SOUND -> add(tile(R.drawable.qs_volume, context.getString(R.string.qs_sound), context.getString(R.string.qs_sound_meta)) {
+                    launch(Intent(Settings.ACTION_SOUND_SETTINGS))
+                })
+                QsTile.CORE_EQ -> launchIntent(CORE_EQ)?.let { eq ->
+                    add(tile(R.drawable.qs_eq, context.getString(R.string.qs_core_eq), context.getString(R.string.qs_core_eq_meta)) { launch(eq) })
+                }
+                QsTile.KEYSTONE -> Intent(ACTION_KEYSTONE).takeIf { resolves(it) }?.let { keystone ->
+                    add(tile(R.drawable.qs_keystone, context.getString(R.string.qs_keystone), context.getString(R.string.qs_keystone_meta)) { launch(keystone) })
+                }
+                QsTile.NETWORK -> add(tile(R.drawable.qs_wifi, context.getString(R.string.qs_network), context.getString(R.string.qs_network_meta)) {
+                    launch(Intent(Settings.ACTION_WIFI_SETTINGS))
+                })
+                QsTile.ACCESSIBILITY -> add(tile(R.drawable.qs_accessibility, context.getString(R.string.qs_accessibility), null) {
+                    launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                })
+                QsTile.DATE_TIME -> add(tile(R.drawable.qs_clock, context.getString(R.string.qs_date_time), null) {
+                    launch(Intent(Settings.ACTION_DATE_SETTINGS))
+                })
+                QsTile.ALL_SETTINGS -> add(tile(R.drawable.qs_settings, context.getString(R.string.qs_all_settings), null) {
+                    launch(Intent(Settings.ACTION_SETTINGS))
+                })
+                QsTile.CUSTOMISE -> add(tile(R.drawable.ic_customise, context.getString(R.string.customise), context.getString(R.string.qs_customise_meta)) {
+                    close(); onCustomise?.invoke()
+                })
+                QsTile.THEME -> if (MonetScheme.system(context) != null) add(tile(
+                    R.drawable.qs_palette,
+                    context.getString(R.string.qs_theme),
+                    context.getString(if (systemMonet) R.string.qs_theme_system else R.string.qs_theme_core),
+                    active = systemMonet,
+                ) {
+                    prefs.edit().putBoolean(KEY_SYSTEM_MONET, !systemMonet).apply()
+                    val (r, c) = position() ?: (0 to 0)
+                    open()
+                    lines.getOrNull(r)?.getOrNull(c)?.let { it.requestFocus(); post { reveal(it) } }
+                })
+            }
+        }
+        flush()
+    }
+
+    private fun section(title: Int) {
+        content.addView(context.eyebrow(context.getString(title), scheme.onSurfaceVariant, sizeSp = 11f, tracking = 0.18f),
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = context.dp(18); bottomMargin = context.dp(8); marginStart = context.dp(4)
+            })
+    }
+
+    private fun line(views: List<View>, heightDp: Int = config.size.tileDp) {
+        val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false }
+        views.forEachIndexed { i, v ->
+            row.addView(v, LinearLayout.LayoutParams(0, context.dp(heightDp), 1f).apply {
+                if (i > 0) marginStart = context.dp(8)
+            })
+        }
+        // A lone tile keeps half width so tiles line up as a grid.
+        if (views.size == 1 && views.first() !is VolumeSlider) row.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = context.dp(8) })
+        content.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = context.dp(8)
+        })
+        lines += views
+    }
+
+    /** A tonal tile: icon in a round badge, a label and a one-line state. */
+    private fun tile(icon: Int, label: String, meta: String?, active: Boolean = false, onClick: () -> Unit): View {
+        val badge = FrameLayout(context)
+        val glyph = ImageView(context).apply {
+            setImageResource(icon)
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val small = config.size == QsSize.SMALL
+        badge.addView(glyph, LayoutParams(context.dp(if (small) 16 else 20), context.dp(if (small) 16 else 20), Gravity.CENTER))
+        val title = context.text(label, if (small) 13f else 15f, scheme.onSurface, weight = 500)
+        val sub = meta?.takeIf { config.size.meta }?.let { context.text(it, 12f, scheme.onSurfaceVariant) }
+        val tile = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(context.dp(if (small) 8 else 12), 0, context.dp(if (small) 8 else 12), 0)
+            isFocusable = true
+            isFocusableInTouchMode = true
+            isClickable = true
+            contentDescription = listOfNotNull(label, meta).joinToString(". ")
+            val b = if (small) 32 else 40
+            addView(badge, LinearLayout.LayoutParams(context.dp(b), context.dp(b)).apply { marginEnd = context.dp(if (small) 8 else 12) })
+            val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            column.addView(title)
+            sub?.let { column.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(3) }) }
+            addView(column, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            setOnClickListener { onClick() }
+        }
+        fun paint(focused: Boolean) {
+            tile.background = GradientDrawable().apply {
+                cornerRadius = context.dp(if (small) 12 else 16).toFloat()
+                setColor(if (focused) scheme.primaryContainer else scheme.surfaceContainerHigh)
+                setStroke(context.dp(if (focused) 2 else 1), if (focused) scheme.primary else scheme.outline)
+            }
+            badge.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(when {
+                    focused || active -> scheme.primary
+                    else -> scheme.surfaceContainerHighest
+                })
+            }
+            glyph.imageTintList = ColorStateList.valueOf(if (focused || active) scheme.onPrimary else scheme.onSurfaceVariant)
+            title.setTextColor(if (focused) scheme.onPrimaryContainer else scheme.onSurface)
+            sub?.setTextColor(if (focused) scheme.onPrimaryContainer else scheme.onSurfaceVariant)
+        }
+        paint(false)
+        tile.setOnFocusChangeListener { v, focused -> paint(focused); v.animateFocus(focused, 1.03f) }
+        return tile
+    }
+
+    // ------------------------------------------------------------ actions
+
+    private fun versionName(): String = try {
+        "v" + (context.packageManager.packageInfoOrNull(context.packageName)?.versionName ?: "")
+    } catch (_: Exception) {
+        ""
+    }
+
+    private fun hdmiInputs(): List<HdmiInput> = TvInputs.hdmi(context)
+
+    private fun openInput(id: String) = launch(TvInputs.intent(context, id))
+
+    private fun launchIntent(pkg: String): Intent? =
+        context.packageManager.getLeanbackLaunchIntentForPackage(pkg) ?: context.packageManager.getLaunchIntentForPackage(pkg)
+
+    private fun resolves(intent: Intent) = context.packageManager.queryActivities(intent).isNotEmpty()
+
+    private fun launch(intent: Intent) {
+        try {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            close()
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, R.string.qs_unavailable, Toast.LENGTH_SHORT).show()
+        } catch (_: SecurityException) {
+            Toast.makeText(context, R.string.qs_unavailable, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // ------------------------------------------------------------ volume
+
+    /** A Material 3 slider pill: icon, a filled track and the level. Left/Right step it. */
+    private inner class VolumeSlider(context: Context) : FrameLayout(context) {
+        private val track = View(context)
+        private val fill = View(context)
+        private val level = context.text("", 14f, scheme.onSurface, weight = 600)
+        private val icon = ImageView(context).apply {
+            setImageResource(R.drawable.qs_volume)
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+
+        init {
+            isFocusable = true
+            isFocusableInTouchMode = true
+            val trackBox = FrameLayout(context)
+            trackBox.addView(track, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            trackBox.addView(fill, LayoutParams(0, LayoutParams.MATCH_PARENT))
+            addView(trackBox, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(context.dp(18), 0, context.dp(18), 0)
+            }
+            row.addView(icon, LinearLayout.LayoutParams(context.dp(22), context.dp(22)))
+            row.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+            row.addView(level)
+            addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            paint(false)
+            setOnFocusChangeListener { _, focused -> paint(focused) }
+            addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> sync() }
+        }
+
+        private fun paint(focused: Boolean) {
+            val r = context.dp(28).toFloat()
+            track.background = GradientDrawable().apply {
+                cornerRadius = r
+                setColor(scheme.surfaceContainerHigh)
+                setStroke(context.dp(if (focused) 2 else 1), if (focused) scheme.primary else scheme.outline)
+            }
+            fill.background = GradientDrawable().apply {
+                cornerRadius = r
+                setColor(if (focused) scheme.primary else scheme.primaryContainer)
+            }
+            icon.imageTintList = ColorStateList.valueOf(if (focused) scheme.onPrimary else scheme.onPrimaryContainer)
+            sync()
+        }
+
+        fun step(delta: Int) {
+            audio?.adjustStreamVolume(
+                AudioManager.STREAM_MUSIC,
+                if (delta > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
+                0,
+            )
+            post { sync() }
+        }
+
+        fun sync() {
+            val am = audio ?: return
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val now = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val muted = am.isStreamMute(AudioManager.STREAM_MUSIC)
+            val fraction = if (muted) 0f else now.toFloat() / max
+            level.text = if (muted) context.getString(R.string.qs_muted) else "${(fraction * 100).toInt()}%"
+            level.setTextColor(scheme.onSurface)
+            contentDescription = context.getString(R.string.qs_volume_description, level.text)
+            val w = width
+            if (w > 0) {
+                // Never narrower than the pill's height, so the icon always sits on the fill.
+                val min = height
+                val target = (min + (w - min) * fraction).toInt().coerceIn(min, w)
+                val lp = fill.layoutParams as LayoutParams
+                if (lp.width != target) {
+                    lp.width = target
+                    fill.layoutParams = lp
+                }
+            }
+        }
+    }
+
+    companion object {
+        const val SHEET_WIDTH_DP = 420
+        const val PREFS = "quick_settings"
+        const val KEY_SYSTEM_MONET = "system_monet"
+        const val CORE_EQ = "tv.corebuilds.eq"
+        const val ACTION_KEYSTONE = "com.android.tv.settings.action.KEYSTONE_SETTING"
+    }
+}

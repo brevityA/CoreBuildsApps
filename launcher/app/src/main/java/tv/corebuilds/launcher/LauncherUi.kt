@@ -15,6 +15,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.PathInterpolator
 import android.widget.TextView
 
 /**
@@ -69,17 +70,93 @@ internal fun PackageManager.applicationInfoOrNull(packageName: String): Applicat
 
 /** Outfit, the Core Builds brand face, at a fixed weight (400-700). */
 internal object Type {
-    private val cache = HashMap<Int, Typeface>()
+    /** The body face (Outfit unless Customise → Text says otherwise). */
+    fun outfit(context: Context, weight: Int): Typeface = Fonts.body(context, weight)
+}
 
-    fun outfit(context: Context, weight: Int): Typeface = cache.getOrPut(weight) {
-        val family = try {
-            context.resources.getFont(R.font.outfit)
-        } catch (_: RuntimeException) {
-            Typeface.SANS_SERIF
+/** The configurator's two other voices: a serif display face for headings, a mono face for labels. */
+internal object Voice {
+    /** The headline face; set from the Text settings at start. */
+    var display: Typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+    val mono: Typeface = Typeface.MONOSPACE
+}
+
+/** The configurator's motion curves: a soft spring for focus, a plain ease-out for everything else. */
+/** Whole-launcher themes. Each one is a [Look]: focus treatment, shapes, type, background and motion. */
+internal enum class LauncherTheme { CORE, GOOGLE_TV, APPLE_TV, MINIMAL }
+
+/** How a focused card is marked. */
+internal enum class FocusStyle {
+    /** The configurator's conic cyan-to-blue ring and a cyan glow. */
+    GRADIENT_RING,
+    /** A crisp white ring and a quick lift, like Google TV's cards. */
+    WHITE_RING,
+    /** No ring: a big lift with a deep soft shadow, like Apple TV's tiles. */
+    LIFT,
+    /** No ring: the card brightens and lifts a little. */
+    TINT,
+}
+
+internal data class Look(
+    val focus: FocusStyle,
+    val scale: Float,
+    val radiusDp: Int,
+    /** Raised height of a focused card; its shadow colour comes from [glow]. */
+    val liftDp: Int,
+    val glow: Int,
+    /** A 1dp line round resting cards. */
+    val edges: Boolean,
+    /** The configurator's honeycomb and top wash on the background. */
+    val pattern: Boolean,
+    /** Serif headline (Core) or the sans. */
+    val serif: Boolean,
+    /** Mono caps row titles and the tag chip over the headline (Core), or plain sans titles. */
+    val mono: Boolean,
+    val titleSp: Float,
+    val focusMs: Long,
+    val curve: android.view.animation.Interpolator,
+    /** How far a new headline slides in; 0 is a plain cross-fade. */
+    val slideDp: Int,
+) {
+    companion object {
+        fun of(theme: LauncherTheme): Look = when (theme) {
+            LauncherTheme.CORE -> Look(FocusStyle.GRADIENT_RING, 1.06f, 16, 12, 0xFF22D3EE.toInt(), edges = true, pattern = true,
+                serif = true, mono = true, titleSp = 12f, focusMs = 240, curve = PathInterpolator(0.2f, 0.8f, 0.2f, 1.15f), slideDp = 14)
+            LauncherTheme.GOOGLE_TV -> Look(FocusStyle.WHITE_RING, 1.08f, 12, 0, 0, edges = false, pattern = false,
+                serif = false, mono = false, titleSp = 16f, focusMs = 150, curve = DecelerateInterpolator(1.6f), slideDp = 0)
+            LauncherTheme.APPLE_TV -> Look(FocusStyle.LIFT, 1.13f, 10, 22, 0xFF000000.toInt(), edges = false, pattern = false,
+                serif = false, mono = false, titleSp = 15f, focusMs = 320, curve = PathInterpolator(0.25f, 0.9f, 0.25f, 1.06f), slideDp = 0)
+            LauncherTheme.MINIMAL -> Look(FocusStyle.TINT, 1.04f, 20, 0, 0, edges = false, pattern = false,
+                serif = false, mono = false, titleSp = 14f, focusMs = 200, curve = PathInterpolator(0.2f, 0.8f, 0.2f, 1f), slideDp = 8)
         }
-        Typeface.create(family, weight, false)
+
+        /** The theme in use. Set before cards are built; views read it as they are made. */
+        var current: Look = of(LauncherTheme.CORE)
     }
 }
+
+internal object Motion {
+    /** Customise → Look → Animations. Off turns every transition into a cut; Reduced keeps only the essentials. */
+    var level = MotionLevel.FULL
+    val full get() = level == MotionLevel.FULL
+    val off get() = level == MotionLevel.OFF
+
+    /** [ms], or nothing when animations are off. */
+    fun ms(ms: Long) = if (off) 0L else ms
+
+    /** cubic-bezier(.2,.8,.2,1.15): settles with a little overshoot. */
+    val SPRING = PathInterpolator(0.2f, 0.8f, 0.2f, 1.15f)
+    /** cubic-bezier(.2,.8,.2,1). */
+    val EASE = PathInterpolator(0.2f, 0.8f, 0.2f, 1f)
+    const val FOCUS_MS = 240L
+    const val SHEET_MS = 260L
+}
+
+/** A small caps label in the mono voice: the configurator's eyebrows and tags. */
+internal fun Context.eyebrow(value: CharSequence, color: Int, sizeSp: Float = 11f, tracking: Float = 0.2f): TextView =
+    text(value.toString().uppercase(java.util.Locale.getDefault()), sizeSp, color, tracking = tracking).apply {
+        typeface = Voice.mono
+    }
 
 /** A TextView in the launcher's type: Outfit at [weight], [sizeSp], one colour. */
 internal fun Context.text(
@@ -92,7 +169,12 @@ internal fun Context.text(
 ): TextView = TextView(this).apply {
     text = value
     setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
-    setTextColor(color)
+    // The two text colours follow Customise → Colours; anything else is used as given.
+    setTextColor(when (color) {
+        getColor(R.color.cb_text) -> Palette.text(this@text)
+        getColor(R.color.cb_text2) -> Palette.text2(this@text)
+        else -> color
+    })
     typeface = Type.outfit(context, weight)
     includeFontPadding = false
     letterSpacing = tracking
@@ -101,13 +183,77 @@ internal fun Context.text(
     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
 }
 
-/** The focus lift every focusable shares: [scale] up over 150 ms, back down the same way. */
-internal fun View.animateFocus(focused: Boolean, scale: Float) {
+/** The configurator's link blue, the far end of its cyan gradient. */
+internal const val CB_BLUE = 0xFF4FACFE.toInt()
+
+/** Paints text with the configurator's 100deg cyan-to-blue gradient ("Builds" in the wordmark). */
+internal class GradientSpan(private val from: Int, private val to: Int) : android.text.style.CharacterStyle(), android.text.style.UpdateAppearance {
+    override fun updateDrawState(tp: android.text.TextPaint) {
+        val w = tp.textSize * 3.2f
+        tp.shader = android.graphics.LinearGradient(0f, 0f, w, tp.textSize * 0.4f, from, to, android.graphics.Shader.TileMode.MIRROR)
+    }
+}
+
+/** The configurator's tag: mono caps in a thin cyan-bordered chip ("SETUP", "NEW HERE"). */
+internal fun Context.tagChip(value: String = "", sizeSp: Float = 10f): TextView =
+    eyebrow(value, getColor(R.color.cb_cyan), sizeSp = sizeSp, tracking = 0.12f).apply {
+        setPadding(dp(8), dp(4), dp(8), dp(4))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = dp(6).toFloat()
+            setStroke(dp(1), 0x6622D3EE)
+        }
+    }
+
+/** The focus lift every focusable shares: a soft spring up to [scale], an ease back down. */
+internal fun View.animateFocus(focused: Boolean, scale: Float, restAlpha: Float = 1f) {
+    val look = Look.current
     animate().cancel()
     animate()
+        .alpha(if (focused) 1f else restAlpha)
         .scaleX(if (focused) scale else 1f)
         .scaleY(if (focused) scale else 1f)
-        .setDuration(150)
-        .setInterpolator(DecelerateInterpolator())
+        .setDuration(Motion.ms(if (focused) look.focusMs else (look.focusMs * 3 / 4)))
+        .setInterpolator(if (focused) look.curve else DecelerateInterpolator())
         .start()
+}
+
+/**
+ * The time (or date) in [pattern12] / [pattern24], re-read at each minute
+ * while on screen. Not a TextClock: that registers a settings observer the
+ * system can keep hold of after its screen is gone, and with it the whole old
+ * Home (seen in a heap dump after a few theme changes), and it works out its
+ * date pattern on the main thread as Home starts. A 12/24-hour change shows
+ * from the next minute.
+ */
+internal class CoreClock(context: android.content.Context, private var pattern12: String, private var pattern24: String = pattern12) :
+    android.widget.TextView(context) {
+    private val tick = object : Runnable {
+        override fun run() {
+            update()
+            val now = System.currentTimeMillis()
+            postDelayed(this, 60_000 - now % 60_000 + 20)
+        }
+    }
+
+    /** New patterns (a locale's best date pattern, worked out off the main thread), shown at once. */
+    fun setPatterns(twelve: String, twentyFour: String = twelve) {
+        pattern12 = twelve; pattern24 = twentyFour; update()
+    }
+
+    fun update() {
+        val pattern = if (android.text.format.DateFormat.is24HourFormat(context)) pattern24 else pattern12
+        val now = android.text.format.DateFormat.format(pattern, System.currentTimeMillis())
+        if (text?.toString() != now.toString()) text = now
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        removeCallbacks(tick)
+        tick.run()
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(tick)
+        super.onDetachedFromWindow()
+    }
 }

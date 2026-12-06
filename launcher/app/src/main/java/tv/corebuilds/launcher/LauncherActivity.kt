@@ -9,6 +9,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Rect
 import android.net.Uri
@@ -27,7 +28,6 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextClock
 import android.widget.TextView
 import android.widget.Toast
 import android.window.OnBackInvokedCallback
@@ -49,7 +49,10 @@ class LauncherActivity : Activity() {
     /** A shelf as the remote sees it: its cards in order, and the view the scroll lines up. */
     private class NavRow(val kind: RowKind, val anchor: View, val cards: MutableList<FocusCard>, val scroller: HorizontalScrollView?)
 
-    private val appLoader = Executors.newSingleThreadExecutor()
+    private val appLoader = java.util.concurrent.ThreadPoolExecutor(1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS, java.util.concurrent.LinkedBlockingQueue())
+
+    /** True while a catalog scan, cache write or artwork job is queued or running (tests wait on it). */
+    internal val loaderBusy get() = appLoader.activeCount > 0 || appLoader.queue.isNotEmpty()
 
     private var apps = emptyList<LaunchableApp>()
     private var state = HomeState(emptyList(), emptySet(), emptyList(), HomeSettings())
@@ -67,7 +70,24 @@ class LauncherActivity : Activity() {
     private lateinit var backdrop: BackdropView
     private lateinit var topBar: LinearLayout
     private lateinit var clockColumn: LinearLayout
+    private lateinit var clockTime: TextView
+    private lateinit var clockDate: TextView
+    private lateinit var weatherText: TextView
+    private lateinit var brandRow: LinearLayout
+    private lateinit var topCentre: LinearLayout
+    private lateinit var statusCapsule: LinearLayout
+    private var weatherShown: Weather? = null
+    private lateinit var nowText: TextView
+    private lateinit var motion: MotionView
+    private val ticker = android.os.Handler(android.os.Looper.getMainLooper())
+    private var lastSlideAt = 0L
+    private var nowPlaying: NowPlaying? = null
     private lateinit var customiseButton: View
+    private lateinit var quickButton: View
+    private lateinit var searchButton: View
+    private lateinit var quick: QuickSettings
+    private lateinit var infoBox: LinearLayout
+    private lateinit var watchHero: WatchHero
     private lateinit var infoEyebrow: TextView
     private lateinit var infoTitle: TextView
     private lateinit var infoMeta: TextView
@@ -90,12 +110,48 @@ class LauncherActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        createdAt = android.os.SystemClock.elapsedRealtime()
         pendingArtApp = savedInstanceState?.getString(STATE_PENDING_ART_APP)
-        setContentView(buildHome())
+        // How much this TV can take decides the costly effects, so it comes before anything is drawn.
+        android.util.Log.i("CorePerf", "tier ${Performance.apply(this)} (${Performance.mode(this)}, hardware ${Performance.detect(this)})")
+        perfWatch = Performance.Watch(this) { renderedKey = null; applySettings(state.settings); toast(getString(R.string.perf_stepped)) }
+        // Fonts, text colours and surfaces are read as views are made, so they are set first.
+        LauncherPreferences.readSettings(this).style.let { applyStyle(it); builtStyle = styleKey(it) }
+        android.util.Log.i("CoreStart", "style at ${since()}ms")
+        val home = buildHome()
+        android.util.Log.i("CoreStart", "built at ${since()}ms")
+        setContentView(home)
         enterImmersiveMode()
         registerHomeBackHandler()
         showInfoText(getString(R.string.info_scanning_title), getString(R.string.info_scanning_meta), eyebrow = "")
         customiseButton.requestFocus()
+        showCachedHome()
+        android.util.Log.i("CoreStart", "created at ${since()}ms")
+        // One line when the first frame is drawn, then the listener goes.
+        window.decorView.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener {
+            override fun onDraw() {
+                android.util.Log.i("CoreStart", "first frame at ${since()}ms")
+                val observer = window.decorView.viewTreeObserver
+                window.decorView.post { if (observer.isAlive) observer.removeOnDrawListener(this) }
+            }
+        })
+        if (intent?.getBooleanExtra(EXTRA_OPEN_CUSTOMISE, false) == true) customiseButton.post { openCustomise() }
+    }
+
+    /** Lays out the 960 x 540dp design on this screen's real pixels: 720p, 1080p and 4K look the same. */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        applyOverrideConfiguration(Screen.override(newBase))
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // A new output (another resolution) needs a new scale: rebuild at it.
+        if (Screen.stale(this)) { recreate(); return }
+        if (!loaded) return
+        applySettings(state.settings)
+        renderedKey = null
+        refreshApps()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -105,6 +161,7 @@ class LauncherActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        android.util.Log.i("CoreStart", "resume at ${since()}ms")
         if (!receiverRegistered) {
             val filter = IntentFilter().apply {
                 addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -122,11 +179,42 @@ class LauncherActivity : Activity() {
             receiverRegistered = true
         }
         refreshApps()
+        loadWatchNext()
+        loadChannels()
+        if (state.settings.backdrop == Backdrop.MOTION && !Performance.light) motion.resume()
+        perfWatch.start()
+        backdrop.startDrift()
+        if (returningFromApp) {
+            returningFromApp = false
+            riseRows(gentle = true)
+        }
+        lastSlideAt = lastSlideAt.takeIf { it > 0 } ?: System.currentTimeMillis()
+        ticker.removeCallbacks(tick)
+        ticker.post(tick)
+        android.util.Log.i("CoreStart", "resumed at ${since()}ms")
+    }
+
+    /** Every 20 seconds while Home is in front: now playing, weather when stale, the slideshow when due. */
+    private val tick: Runnable = object : Runnable {
+        override fun run() {
+            refreshWidgets()
+            val s = state.settings
+            if (s.slideshow > 0 && s.backdrop == Backdrop.WALLPAPER && System.currentTimeMillis() - lastSlideAt >= s.slideshow * 60_000L) {
+                lastSlideAt = System.currentTimeMillis()
+                nextSlide()
+            }
+            ticker.postDelayed(this, 20_000)
+        }
     }
 
     override fun onPause() {
         // Leaving mid-move keeps the order as it stands, like pressing OK.
         finishMove()
+        ticker.removeCallbacks(tick)
+        if (::motion.isInitialized) motion.pause()
+        if (::backdrop.isInitialized) backdrop.stopDrift()
+        if (::perfWatch.isInitialized) perfWatch.stop()
+        KeyRemap.learner = null
         if (receiverRegistered) {
             unregisterReceiver(packageReceiver)
             receiverRegistered = false
@@ -141,8 +229,12 @@ class LauncherActivity : Activity() {
 
     override fun onDestroy() {
         rescanRequested = false
+        AppFeeds.stop(this, feedObserver)
+        feedObserver = null
         // Let any queued preference write finish; never start new work.
         appLoader.shutdown()
+        netLoader.shutdown()
+        window.decorView.viewTreeObserver.takeIf { it.isAlive }?.removeOnGlobalFocusChangeListener(focusListener)
         super.onDestroy()
     }
 
@@ -150,6 +242,7 @@ class LauncherActivity : Activity() {
     public override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) goToTop()
+        if (intent.getBooleanExtra(EXTRA_OPEN_CUSTOMISE, false)) openCustomise()
     }
 
     // ---------------------------------------------------------------- back
@@ -172,6 +265,7 @@ class LauncherActivity : Activity() {
     /** Back never leaves Home: it closes a panel, ends a move, or returns to the first card. */
     internal fun handleBack() {
         when {
+            quick.isOpen -> quick.close()
             panel.isOpen -> panel.back()
             moving != null -> finishMove()
             else -> goToTop()
@@ -179,6 +273,7 @@ class LauncherActivity : Activity() {
     }
 
     private fun goToTop() {
+        if (quick.isOpen) quick.close()
         if (panel.isOpen) panel.close()
         finishMove()
         val first = navRows.firstOrNull()?.cards?.firstOrNull()
@@ -191,82 +286,173 @@ class LauncherActivity : Activity() {
 
     private fun buildHome(): View {
         val root = FrameLayout(this)
-        backdrop = BackdropView(this)
+        root.setBackgroundColor(CardArtFactory.VOID)
+        motion = MotionView(this)
+        root.addView(motion, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        backdrop = BackdropView(this).apply { drift = Motion.full && Performance.drift }
         root.addView(backdrop, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
+        // The root keeps clipping its children: the shelves must stay inside their own scroll area.
         topBar = LinearLayout(this).apply {
+            clipChildren = false
+            clipToPadding = false
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        topBar.addView(ImageView(this).apply {
-            setImageResource(R.drawable.core_builds_mark)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(10) })
-        topBar.addView(text(getString(R.string.brand_name), 17f, getColor(R.color.cb_text), weight = 600))
-        topBar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        clockColumn = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.END
+        // Left: the wordmark. Centre: Monet's status capsule (time, date, two round buttons).
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }.also { brandRow = it }
+        // The configurator's animated mark: breathing hexagon, pulsing gem, rippling ring.
+        brand.addView(CoreMark(this), LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(10) })
+        // The configurator's wordmark: serif, "Builds" in signal cyan.
+        brand.addView(text(android.text.SpannableString(getString(R.string.brand_name)).apply {
+            val split = indexOf(' ').takeIf { it > 0 } ?: length
+            setSpan(GradientSpan(getColor(R.color.cb_cyan), CB_BLUE), split, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }, 21f, getColor(R.color.cb_text)).apply {
+            typeface = Voice.display
+            letterSpacing = -0.02f
+        })
+        topBar.addView(brand, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        // Three columns: the wordmark and the status capsule take equal shares, so whatever sits
+        // in the middle slot (the weather, when it is set to Centre) is centred on the screen.
+        topCentre = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        clockColumn.addView(TextClock(this).apply {
+        topBar.addView(topCentre, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+        val capsule = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            clipChildren = false
+            clipToPadding = false
+            setPadding(dp(20), dp(6), dp(7), dp(6))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(30).toFloat()
+                setColor(0xD911161B.toInt())
+                setStroke(dp(1), getColor(R.color.cb_line))
+            }
+            elevation = dp(6).toFloat()
+        }.also { statusCapsule = it }
+        clockColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.BOTTOM
+        }
+        clockColumn.addView(CoreClock(this, "h:mm", "HH:mm").also { clockTime = it }.apply {
             isSingleLine = true
-            format12Hour = "h:mm"
-            format24Hour = "HH:mm"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
             setTextColor(getColor(R.color.cb_text))
             typeface = Type.outfit(context, 600)
             includeFontPadding = false
-            gravity = Gravity.END
+            rollOnChange(this)
         })
-        clockColumn.addView(TextClock(this).apply {
+        // The locale's own date pattern costs ICU's start-up on the main thread: use the one saved last time
+        // (or a plain one), and work out the real one in the background.
+        val datePrefs = getSharedPreferences(LauncherPreferences.FILE, MODE_PRIVATE)
+        val dateKey = "date_pattern_" + Locale.getDefault().toLanguageTag()
+        clockColumn.addView(CoreClock(this, datePrefs.getString(dateKey, null) ?: "EEE d MMM").also { clockDate = it }.apply {
+            runNet {
+                val best = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMM")
+                if (best != datePrefs.getString(dateKey, null)) {
+                    datePrefs.edit().putString(dateKey, best).apply()
+                    runOnUiThread { (clockDate as? CoreClock)?.setPatterns(best) }
+                }
+            }
             isSingleLine = true
-            val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMM")
-            format12Hour = pattern
-            format24Hour = pattern
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            setTextColor(getColor(R.color.cb_muted))
-            typeface = Type.outfit(context, 500)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            setTextColor(getColor(R.color.cb_text2))
+            typeface = Voice.mono
+            letterSpacing = 0.08f
             includeFontPadding = false
-            gravity = Gravity.END
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(3)
+            marginStart = dp(10); bottomMargin = dp(3)
         })
-        topBar.addView(clockColumn)
-        customiseButton = pillButton(R.drawable.ic_customise, getString(R.string.customise), getString(R.string.customise_description)).apply {
-            setOnClickListener { openCustomise() }
+        // Now playing, from the active media session: a quiet line before the time.
+        nowText = text("", 12f, getColor(R.color.cb_text2), weight = 500, maxLines = 1).apply {
+            maxWidth = dp(220)
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            visibility = View.GONE
+        }
+        capsule.addView(nowText, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            marginEnd = dp(14)
+        })
+        capsule.addView(clockColumn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            marginEnd = dp(14)
+        })
+        weatherText = text("", 14f, getColor(R.color.cb_text), weight = 600, maxLines = 1).apply { visibility = View.GONE }
+        capsule.addView(weatherText, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            marginEnd = dp(14)
+        })
+        searchButton = circleButton(R.drawable.set_search, getString(R.string.search_description)).apply {
+            setOnClickListener { openSearch(voice = false) }
+            setOnLongClickListener { openSearch(voice = true); true }
+            val paintFocus = onFocusChangeListener
             setOnFocusChangeListener { view, focused ->
-                view.animateFocus(focused, 1.06f)
+                paintFocus?.onFocusChange(view, focused)
+                if (focused) showInfoText(getString(R.string.search_title), getString(R.string.search_meta), eyebrow = "")
+            }
+        }
+        capsule.addView(searchButton, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(8) })
+        quickButton = circleButton(R.drawable.qs_settings, getString(R.string.qs_button_description)).apply {
+            setOnClickListener { openQuickSettings() }
+            // Hold OK: straight to Quick settings' own customisation.
+            setOnLongClickListener { openCustomise(); panel.push { qsPage() }; true }
+            val paintFocus = onFocusChangeListener
+            setOnFocusChangeListener { view, focused ->
+                paintFocus?.onFocusChange(view, focused)
+                if (focused) showInfoText(getString(R.string.qs_title), getString(R.string.qs_info_meta), eyebrow = "")
+            }
+        }
+        capsule.addView(quickButton, LinearLayout.LayoutParams(dp(40), dp(40)))
+        customiseButton = circleButton(R.drawable.ic_customise, getString(R.string.customise_description)).apply {
+            setOnClickListener { openCustomise() }
+            setOnLongClickListener { openCustomise(); panel.push { themePage() }; true }
+            val paintFocus = onFocusChangeListener
+            setOnFocusChangeListener { view, focused ->
+                paintFocus?.onFocusChange(view, focused)
                 if (focused) showInfoText(getString(R.string.info_customise_title), getString(R.string.info_customise_meta), eyebrow = "")
             }
         }
-        topBar.addView(customiseButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)).apply {
-            marginStart = dp(24)
-        })
-        root.addView(topBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(48)).apply {
-            leftMargin = dp(SAFE_X); rightMargin = dp(SAFE_X); topMargin = dp(SAFE_Y)
+        capsule.addView(customiseButton, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginStart = dp(8) })
+        // Status top right, as on Google TV and Projectivy; the wordmark keeps the left.
+        val right = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL or Gravity.END
+            clipChildren = false
+            clipToPadding = false
+        }
+        right.addView(capsule, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        topBar.addView(right, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        root.addView(topBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(TOP_BAR_DP)).apply {
+            leftMargin = sidePx(); rightMargin = sidePx(); topMargin = dp(SAFE_Y)
         })
 
         // The info area sits on the shelves' top edge and grows upward, so a
         // two-line name never pushes the shelves around.
-        val info = LinearLayout(this).apply {
+        val info = LinearLayout(this).also { infoBox = it }.apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.BOTTOM
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        infoEyebrow = text("", 12f, getColor(R.color.cb_cyan), weight = 600, tracking = 0.12f)
+        infoEyebrow = tagChip()
         infoTitle = text("", TITLE_MAX_SP, getColor(R.color.cb_text), weight = 700, maxLines = 2).apply {
+            typeface = Voice.display
+            letterSpacing = -0.035f
             setLineSpacing(0f, 0.95f)
         }
-        infoMeta = text("", 15f, 0xFFB8C2CC.toInt(), weight = 400)
-        info.addView(infoEyebrow)
+        infoMeta = text("", 15f, getColor(R.color.cb_text2), weight = 400)
+        // The configurator's header: a mono tag chip, the serif name, one sans meta line.
+        info.addView(infoEyebrow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         info.addView(infoTitle, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(6)
+            topMargin = dp(10)
         })
         info.addView(infoMeta, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(8)
         })
         root.addView(info, FrameLayout.LayoutParams(dp(INFO_WIDTH_DP), dp(SHELVES_TOP_DP - INFO_TOP_DP - 8)).apply {
-            leftMargin = dp(SAFE_X); topMargin = dp(INFO_TOP_DP)
+            leftMargin = sidePx(); topMargin = dp(INFO_TOP_DP)
         })
 
         shelvesContent = LinearLayout(this).apply {
@@ -276,16 +462,29 @@ class LauncherActivity : Activity() {
             // The fade band sits above the first row, so a row's title is never faded.
             setPadding(0, dp(FADE_DP), 0, dp(40))
         }
-        shelves = ScrollView(this).apply {
+        shelves = object : ScrollView(this) {
+            // Edge fade Off drops the top fade; Fade at the bottom off drops the bottom one.
+            override fun getTopFadingEdgeStrength() = if (state.settings.edgeFade == EdgeFade.OFF) 0f else super.getTopFadingEdgeStrength()
+            override fun getBottomFadingEdgeStrength() = if (state.settings.fadeBottom) super.getBottomFadingEdgeStrength() else 0f
+        }.apply {
             isVerticalScrollBarEnabled = false
             // A row scrolled half under the info area fades out instead of ending in a hard cut.
             isVerticalFadingEdgeEnabled = true
             setFadingEdgeLength(dp(FADE_DP))
             overScrollMode = View.OVER_SCROLL_NEVER
-            clipChildren = false
+            // Clip at the shelves' top: a row scrolled past it must not keep drawing under the
+            // headline (the first row's glow has the fade band above it, inside the bounds).
+            clipChildren = true
             isFocusable = false
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             addView(shelvesContent, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+            setOnScrollChangeListener { _, _, _, _, _ -> updateChrome() }
+            // New rows, or rows that changed size, get their fade worked out once they have a place.
+            shelvesContent.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+                updateChrome()
+                // Locked to the bottom: rows added or taken away move the whole stack.
+                if (state.settings.rowsPlace == RowsPlace.BOTTOM && bottom - top != oldBottom - oldTop) shelves.post { applyLayout(state.settings) }
+            }
         }
         root.addView(shelves, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply {
             topMargin = dp(SHELVES_TOP_DP)
@@ -293,17 +492,55 @@ class LauncherActivity : Activity() {
 
         panel = SidePanel(this).apply {
             returnFocus = { cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton }
+            onPop = { endPreview(); KeyRemap.learner = null }
+            onOpened = { recede(true); hideHero() }
             onClosed = {
+                recede(false)
+                endPreview()
+                KeyRemap.learner = null
+                carrying = null
+                carryingTile = null
+                backdrop.preview = null
+                previewKey = null
                 resetArmed = false
                 shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
                 topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             }
         }
+        // A rebuilt home must not leave the last one's registration behind on the window.
+        window.decorView.viewTreeObserver.takeIf { it.isAlive }?.removeOnGlobalFocusChangeListener(focusListener)
+        root.viewTreeObserver.addOnGlobalFocusChangeListener(focusListener)
+        // Over the shelves, under the panel: the Continue Watching hero.
+        watchHero = WatchHero(this)
+        root.addView(watchHero, root.indexOfChild(panel), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(200)))
         root.addView(panel, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+
+        quick = QuickSettings(this).apply {
+            returnFocus = { quickButton.takeIf { quickOpenedFromButton } ?: cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: quickButton }
+            onClosed = {
+                shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+                topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+            }
+            onCustomise = { openCustomise() }
+        }
+        root.addView(quick, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         return root
     }
 
     // ---------------------------------------------------------------- catalog
+
+    /**
+     * Kept so it can be taken off again: a rebuild (a theme change, say) hands
+     * this window to the next instance of this activity, and a listener left on
+     * its view tree would keep this whole instance alive.
+     */
+    private val focusListener = android.view.ViewTreeObserver.OnGlobalFocusChangeListener { _, _ -> updateChrome() }
+
+    private lateinit var perfWatch: Performance.Watch
+
+    /** When this activity was made, for the start-up timings logged under "CoreStart". */
+    private var createdAt = 0L
+    private fun since() = android.os.SystemClock.elapsedRealtime() - createdAt
 
     /** Loads one catalog snapshot and coalesces refreshes requested while it is running. */
     private fun refreshApps() {
@@ -326,6 +563,8 @@ class LauncherActivity : Activity() {
                 val customArt = LauncherPreferences.readCustomArt(applicationContext)
                 val loadedApps = LauncherAppCatalog.load(applicationContext, spec.copy(source = pack?.packageName ?: "app"), pack, customArt)
                 val snapshot = LauncherPreferences.snapshot(applicationContext, loadedApps.map { it.packageName })
+                val homeKey = loadedApps.joinToString("|") { it.renderKey }.hashCode()
+                val scanned = since()
                 runOnUiThread {
                     scanning = false
                     if (isFinishing || isDestroyed) {
@@ -339,11 +578,17 @@ class LauncherActivity : Activity() {
                     loaded = true
                     applySettings(snapshot.settings)
                     val key = renderKey()
-                    if (key != renderedKey) {
+                    val rebuilt = key != renderedKey
+                    if (rebuilt) {
                         renderedKey = key
                         renderShelves()
                     }
+                    android.util.Log.i("CoreStart", "scan ${loadedApps.size} apps at ${scanned}ms, ${if (rebuilt) "rebuilt" else "unchanged"} at ${since()}ms")
                     if (panel.isOpen) panel.refresh()
+                    if (homeKey != savedHomeKey) {
+                        savedHomeKey = homeKey
+                        try { appLoader.execute { HomeCache.save(applicationContext, loadedApps) } } catch (_: RejectedExecutionException) { }
+                    }
                     // Render this snapshot before starting the one coalesced follow-up.
                     if (rescanRequested) {
                         rescanRequested = false
@@ -358,83 +603,487 @@ class LauncherActivity : Activity() {
         }
     }
 
+    /** Paints the last home from disk while the first scan runs, so a cold start is never empty. */
+    private fun showCachedHome() {
+        try {
+            appLoader.execute {
+                val cached = HomeCache.load(applicationContext)
+                android.util.Log.i("CoreStart", "cache ${cached.size} apps read at ${since()}ms")
+                if (cached.isEmpty()) return@execute
+                val snapshot = LauncherPreferences.snapshot(applicationContext, cached.map { it.packageName })
+                runOnUiThread {
+                    if (loaded || isFinishing || isDestroyed) return@runOnUiThread
+                    apps = cached
+                    state = snapshot
+                    loaded = true
+                    applySettings(snapshot.settings)
+                    renderedKey = renderKey()
+                    renderShelves()
+                    android.util.Log.i("CoreStart", "cache drawn at ${since()}ms")
+                }
+            }
+        } catch (_: RejectedExecutionException) {
+        }
+    }
+
+    private var savedHomeKey = 0
+
+    /** [packages] in [order]; ties and never-opened apps keep their place. */
+    private fun ordered(packages: List<String>, order: AppOrder, custom: List<String>): List<String> {
+        val usage = state.usage
+        return when (order) {
+            AppOrder.CUSTOM -> {
+                val placed = custom.filter { it in packages.toSet() }
+                placed + packages.filterNot { it in placed.toSet() }
+            }
+            AppOrder.LAST_USED -> packages.sortedByDescending { usage[it]?.lastMs ?: 0L }
+            AppOrder.MOST_USED -> packages.sortedWith(compareByDescending<String> { usage[it]?.count ?: 0 }.thenByDescending { usage[it]?.lastMs ?: 0L })
+            AppOrder.NAME -> {
+                val labels = apps.associate { it.packageName to it.label }
+                packages.sortedBy { (labels[it] ?: it).lowercase(Locale.getDefault()) }
+            }
+        }
+    }
+
+    private fun favouritesShown(): List<String> = ordered(state.favourites, state.settings.favOrder, state.favourites)
+
+    private fun allAppsShown(): List<LaunchableApp> {
+        val byPackage = apps.associateBy { it.packageName }
+        val visible = apps.filterNot { it.packageName in state.hidden || (state.settings.hideSystem && it.utility) }.map { it.packageName }
+        return ordered(visible, state.settings.appsOrder, state.appsOrder).mapNotNull { byPackage[it] }
+    }
+
     private fun renderKey(): String = buildString {
         apps.forEach { append(it.renderKey).append('|') }
-        append(state.favourites).append(state.recents).append(state.hidden.sorted())
-        append(state.settings.cardSize).append(state.settings.showRecents)
+        append(favouritesShown()).append(state.recents).append(state.hidden.sorted())
+        append(allAppsShown().joinToString(",") { it.packageName })
+        val s = state.settings
+        append(s.cardSize).append(s.showRecents).append(s.rowOrder).append(s.showInputs)
+        append(s.showAllApps).append(s.allAppsGrid).append(s.rowSpacing).append(s.showContinue).append(s.showNames)
+        append(s.cardOpacity).append(s.iconPlate).append(s.theme).append(s.style)
+        append(s.sideMargin).append(s.rowsAlign).append(resources.configuration.screenWidthDp).append('x').append(resources.configuration.screenHeightDp)
+        watching.forEach { append(it.id).append(':').append(it.positionMs).append(',') }
+        channels.forEach { ch -> append('#').append(ch.id); ch.items.forEach { append(it.hashCode()).append(',') } }
     }
 
     /** Card and icon pixel sizes for the chosen card size, from this screen's width. */
     private fun artSpec(settings: HomeSettings): ArtSpec {
-        val (w, h) = cardSizeDp(settings.cardSize)
+        val (w, h) = cardSizeDp(settings.cardSize, settings.sideMargin)
         return ArtSpec(dp(w), dp(h), dp(h * 0.42f), source = "", cornerRadius = dp(12).toFloat())
     }
 
-    private fun cardSizeDp(size: CardSize): Pair<Float, Float> {
-        val usable = resources.configuration.screenWidthDp - SAFE_X * 2
-        val gap = gapDp(size)
-        val width = (usable - gap * (size.perRow - 1)).toFloat() / size.perRow
+    private fun cardSizeDp(size: CardSize, side: Int = state.settings.sideMargin): Pair<Float, Float> =
+        cardSizeDp(size.perRow, side)
+
+    private fun cardSizeDp(perRow: Int, side: Int = state.settings.sideMargin): Pair<Float, Float> {
+        // Cards divide whatever width this screen has, so they keep their shape on any output.
+        val usable = resources.configuration.screenWidthDp - sideDp(side) * 2
+        val gap = gapDp(perRow)
+        val width = (usable - gap * (perRow - 1)).toFloat() / perRow
         return width to width * 9f / 16f
     }
 
-    private fun gapDp(size: CardSize): Int = if (size == CardSize.COMPACT) 14 else 16
+    // Google TV's card gap is 20dp; six or more to a row keep a tighter one.
+    private fun gapDp(size: CardSize): Int = gapDp(size.perRow)
+
+    private fun gapDp(perRow: Int): Int = if (perRow >= 6) 16 else 20
+
+    /** Cards across the screen for [kind] with [count] cards: its own size, the global one, or Fit (all of them, 3 to 8). */
+    private fun perRow(kind: RowKind, count: Int): Int = when (state.settings.style.row(kind).size) {
+        RowSize.AUTO -> state.settings.cardSize.perRow
+        RowSize.COMPACT -> CardSize.COMPACT.perRow
+        RowSize.STANDARD -> CardSize.STANDARD.perRow
+        RowSize.LARGE -> CardSize.LARGE.perRow
+        RowSize.FIT -> count.coerceIn(3, 8)
+    }
+
+    /** All apps grid columns; Fit packs seven to a row so more of the grid is on screen. */
+    private fun allAppsPerRow(): Int =
+        if (state.settings.style.row(RowKind.ALL_APPS).size == RowSize.FIT) 7 else perRow(RowKind.ALL_APPS, 0)
+
+    private fun plateFor(kind: RowKind): IconPlate = when (state.settings.style.row(kind).plate) {
+        RowPlate.AUTO -> state.settings.iconPlate
+        RowPlate.SOLID -> IconPlate.SOLID
+        RowPlate.GLASS -> IconPlate.GLASS
+        RowPlate.NONE -> IconPlate.NONE
+    }
+
+    /** The side margin in dp on this screen: a share of its width, never under 24dp. */
+    private fun sideDp(percent: Int = state.settings.sideMargin): Int =
+        (resources.configuration.screenWidthDp * percent / 100f).toInt().coerceAtLeast(24)
+
+    private fun sidePx(): Int = dp(sideDp())
+
+    /**
+     * Places the headline and the rows from the settings, as shares of this
+     * screen, so a bigger or smaller output keeps the same proportions.
+     */
+    private fun applyLayout(settings: HomeSettings) {
+        if (!::shelves.isInitialized) return
+        val screenH = resources.configuration.screenHeightDp
+        val infoTop = SAFE_Y + TOP_BAR_DP + 8
+        // Fill: the rows start under the top bar (the fade band tucks under it). Bottom: the rows
+        // end at the screen's bottom edge, measured, and climb no higher than Fill would put them.
+        val fillTop = SAFE_Y + TOP_BAR_DP + 8 - FADE_DP
+        val top = when (settings.rowsPlace) {
+            RowsPlace.HEADLINE -> (screenH * settings.rowsTop / 100f).toInt()
+            RowsPlace.FILL -> fillTop
+            RowsPlace.BOTTOM -> {
+                val content = (shelvesContent.height / resources.displayMetrics.density).toInt()
+                if (content <= 0) (screenH * settings.rowsTop / 100f).toInt() else (screenH - content).coerceIn(fillTop, screenH - 80)
+            }
+        }
+        val infoH = top - infoTop - 8
+        (shelves.layoutParams as FrameLayout.LayoutParams).let {
+            if (it.topMargin != dp(top)) { it.topMargin = dp(top); shelves.layoutParams = it }
+        }
+        (infoBox.layoutParams as FrameLayout.LayoutParams).let {
+            it.topMargin = dp(infoTop)
+            it.height = dp(infoH.coerceAtLeast(1))
+            val side = dp(sideDp(settings.sideMargin))
+            it.gravity = Gravity.TOP or when (settings.rowsAlign) {
+                RowsAlign.LEFT -> Gravity.START
+                RowsAlign.CENTRE -> Gravity.CENTER_HORIZONTAL
+                RowsAlign.RIGHT -> Gravity.END
+            }
+            it.leftMargin = if (settings.rowsAlign == RowsAlign.LEFT) side else 0
+            it.rightMargin = if (settings.rowsAlign == RowsAlign.RIGHT) side else 0
+            infoBox.layoutParams = it
+        }
+        val textGravity = when (settings.rowsAlign) {
+            RowsAlign.LEFT -> Gravity.START
+            RowsAlign.CENTRE -> Gravity.CENTER_HORIZONTAL
+            RowsAlign.RIGHT -> Gravity.END
+        }
+        infoBox.gravity = Gravity.BOTTOM or textGravity
+        infoTitle.gravity = textGravity
+        infoMeta.gravity = textGravity
+        // Rows pushed too high leave no room for the name: it steps aside rather than overlap.
+        infoBox.visibility = if (settings.showHeadline && infoH >= MIN_INFO_DP) View.VISIBLE else View.GONE
+        (topBar.layoutParams as FrameLayout.LayoutParams).let {
+            it.leftMargin = dp(sideDp(settings.sideMargin)); it.rightMargin = it.leftMargin
+            topBar.layoutParams = it
+        }
+    }
+
+    /** What was baked into the views at build time: changing any of it rebuilds the activity. */
+    private var builtStyle: String? = null
+
+    private fun styleKey(s: StyleSettings) = listOf(s.headlineFont, s.bodyFont, s.textScale, s.textTone, s.surface, s.highContrast,
+        Fonts.hasFile(this, FontRole.HEADLINE), Fonts.hasFile(this, FontRole.BODY), fontImports).joinToString()
+
+    /** Imported font files since start, so a new file of the same choice still rebuilds. */
+    private var fontImports = 0
+
+    private fun applyStyle(s: StyleSettings) {
+        Motion.level = Performance.motion(s.motion)
+        if (::backdrop.isInitialized) backdrop.drift = Motion.full && Performance.drift
+        Fonts.use(this, s.headlineFont, s.bodyFont)
+        val before = Palette.highContrast
+        Palette.use(s.surface, s.textTone, s.highContrast)
+        if (before != s.highContrast) Accent.refresh()
+    }
 
     private fun applySettings(settings: HomeSettings) {
-        backdrop.mode = settings.backdrop
+        applyStyle(settings.style)
+        if (builtStyle != null && builtStyle != styleKey(settings.style)) {
+            // Type and text colours are in every view already made: rebuild, keeping Customise open.
+            builtStyle = styleKey(settings.style)
+            val reopen = ::panel.isInitialized && panel.isOpen
+            window.decorView.post {
+                if (reopen) intent.putExtra(EXTRA_OPEN_CUSTOMISE, true)
+                recreate()
+            }
+        }
+        Look.current = Look.of(settings.theme)
+        applyLayout(settings)
+        FocusCard.restOpacity = settings.cardOpacity / 100f
+        if (::infoTitle.isInitialized) {
+            // A headline font the user chose wins over the theme's own.
+            val serif = Look.current.serif || settings.style.headlineFont != FontChoice.CORE_SERIF
+            infoTitle.typeface = if (serif) Voice.display else Type.outfit(this, 700)
+            infoTitle.letterSpacing = if (serif) -0.035f else -0.02f
+        }
+        if (::backdrop.isInitialized) backdrop.invalidate()
+        // Light: the Core Motion video gives way to the still Core Builds backdrop.
+        val motionOn = settings.backdrop == Backdrop.MOTION && !Performance.light
+        backdrop.mode = if (settings.backdrop == Backdrop.MOTION && !motionOn) Backdrop.CORE_BUILDS else settings.backdrop
         backdrop.dim = settings.dim
+        if (settings.backdrop == Backdrop.WALLPAPER && backdrop.wallpaper == null) loadWallpaper()
         clockColumn.visibility = if (settings.showClock) View.VISIBLE else View.GONE
+        searchButton.visibility = if (settings.showSearch) View.VISIBLE else View.GONE
+        backdrop.blur = Performance.blur(settings.wallBlur)
+        motion.play(if (motionOn) CoreMotion.path(this) else null)
+        applyClockStyle(settings.clockStyle)
+        placeWeather(settings.weatherPlace)
+        weatherShown?.let { showWeather(it) }
+        if (!settings.weather) weatherText.visibility = View.GONE
+        if (!settings.nowPlaying) nowText.visibility = View.GONE
+        applyAccent()
+    }
+
+    private fun applyClockStyle(style: ClockStyle) {
+        when (style) {
+            ClockStyle.CAPSULE -> { clockTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f); clockDate.visibility = View.VISIBLE }
+            ClockStyle.LARGE -> { clockTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32f); clockDate.visibility = View.VISIBLE }
+            ClockStyle.MINIMAL -> { clockTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f); clockDate.visibility = View.GONE }
+        }
+    }
+
+    // ---------------------------------------------------------------- accent
+
+    private var accentSource: Any? = null
+
+    /** Core's cyan, or the colour of the wallpaper; the focused-app mode follows focus in [updateInfo]. */
+    private fun applyAccent() {
+        when (state.settings.accent) {
+            AccentMode.CORE -> setAccent(null)
+            AccentMode.CUSTOM -> {
+                val before = Accent.generation
+                accentSource = null
+                Accent.exact(state.settings.style.accentColor)
+                if (Accent.generation != before) { window.currentFocus?.invalidate(); shelvesContent.invalidate() }
+            }
+            AccentMode.APP -> Unit
+            AccentMode.WALLPAPER -> {
+                val source: Any? = when (state.settings.backdrop) {
+                    Backdrop.WALLPAPER -> backdrop.wallpaper
+                    Backdrop.MOTION -> CoreMotion.currentKey(this)
+                    else -> null
+                }
+                if (source == null) { setAccent(null); return }
+                if (source == accentSource) return
+                accentSource = source
+                runNet {
+                    val bitmap = (source as? Bitmap) ?: (source as? String)?.let { key ->
+                        java.io.File(cacheDir, "motion_thumbs/$key.jpg").takeIf { it.isFile }?.let { android.graphics.BitmapFactory.decodeFile(it.path) }
+                    }
+                    val colour = bitmap?.let { Accent.dominant(it) }
+                    runOnUiThread { if (accentSource === source) setAccent(colour) }
+                }
+            }
+        }
+    }
+
+    private fun setAccent(colour: Int?) {
+        val before = Accent.generation
+        if (colour == null) { Accent.reset(); accentSource = null } else Accent.from(colour)
+        if (Accent.generation != before) {
+            window.currentFocus?.invalidate()
+            shelvesContent.invalidate()
+        }
+    }
+
+    // ---------------------------------------------------------------- top bar widgets
+
+    private var weatherLoading = false
+
+    private fun refreshWidgets() {
+        val s = state.settings
+        if (s.nowPlaying) {
+            val now = NowPlayingReader.current(this)
+            nowPlaying = now
+            nowText.text = now?.let { (if (it.playing) "\u25B6  " else "\u2759\u2759  ") + listOfNotNull(it.title, it.subtitle).joinToString(" \u00B7 ") }.orEmpty()
+            nowText.visibility = if (now != null) View.VISIBLE else View.GONE
+        }
+        if (s.weather) {
+            WeatherStore.cached(this)?.let { showWeather(it) }
+            if (!WeatherStore.fresh(this) && !weatherLoading && Build.FINGERPRINT != "robolectric") {
+                weatherLoading = true
+                runNet {
+                    val w = WeatherStore.load(applicationContext)
+                    runOnUiThread {
+                        weatherLoading = false
+                        if (w != null && state.settings.weather) showWeather(w)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showWeather(w: Weather) {
+        weatherShown = w
+        val unit = state.settings.tempUnit
+        // The bare degree sign while the unit follows the region; a chosen unit is spelled out.
+        val sign = if (unit == TempUnit.AUTO) "°" else w.shortUnit(unit)
+        weatherText.text = "${w.symbol()} ${w.degrees(unit)}$sign".trim()
+        weatherText.contentDescription = "${w.degrees(unit)} degrees ${if (w.fahrenheit(unit)) "Fahrenheit" else "Celsius"}, ${w.label()}"
+        weatherText.visibility = View.VISIBLE
+    }
+
+    private var weatherPlaced: WeatherPlace? = null
+
+    /**
+     * Left: after the wordmark. Centre: its own small capsule in the middle of the top bar.
+     * Right: inside the status capsule, before the two round buttons (the default).
+     */
+    private fun placeWeather(place: WeatherPlace) {
+        if (weatherPlaced == place) return
+        weatherPlaced = place
+        (weatherText.parent as? ViewGroup)?.removeView(weatherText)
+        weatherText.background = null
+        weatherText.setPadding(0, 0, 0, 0)
+        weatherText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
+        when (place) {
+            WeatherPlace.LEFT -> {
+                weatherText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                brandRow.addView(weatherText, LinearLayout.LayoutParams(wrap, wrap).apply { marginStart = dp(18) })
+            }
+            WeatherPlace.CENTRE -> {
+                weatherText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                weatherText.setPadding(dp(18), dp(10), dp(18), dp(10))
+                weatherText.background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = dp(30).toFloat()
+                    setColor(0xD911161B.toInt())
+                    setStroke(dp(1), getColor(R.color.cb_line))
+                }
+                topCentre.addView(weatherText, LinearLayout.LayoutParams(wrap, wrap))
+            }
+            WeatherPlace.RIGHT -> {
+                statusCapsule.addView(weatherText, statusCapsule.indexOfChild(searchButton).coerceAtLeast(0),
+                    LinearLayout.LayoutParams(wrap, wrap).apply { marginEnd = dp(14) })
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- slideshow
+
+    /** The next Core Builds wallpaper after the one on screen, in the feed's order. */
+    private fun nextSlide() {
+        runNet {
+            val list = catalog ?: WallpaperStore.catalog(applicationContext).also { catalog = it }
+            if (list.isEmpty()) return@runNet
+            val at = list.indexOfFirst { it.key == WallpaperStore.currentKey(applicationContext) }
+            val next = list[(at + 1) % list.size]
+            val bitmap = WallpaperStore.importCore(applicationContext, next) ?: return@runNet
+            runOnUiThread {
+                if (isDestroyed || state.settings.backdrop != Backdrop.WALLPAPER) return@runOnUiThread
+                backdrop.wallpaper = bitmap
+                applyAccent()
+            }
+        }
     }
 
     // ---------------------------------------------------------------- shelves
 
     private fun renderShelves() {
         val restore = if (panel.isOpen) null else focusedIdentity() ?: lastCard
+        // Removing the shelves hands focus to the top bar; a card that had focus must get it back.
+        val cardHadFocus = window.currentFocus is FocusCard
         val firstRender = !userInteracted && navRows.isEmpty()
         navRows.clear()
         shelvesContent.removeAllViews()
+        val nextBuilt = HashMap<String, BuiltRow>()
+        // Anything that changes how every card looks: the settings, and the screen they are laid out on.
+        val look = "${state.settings.hashCode()}:${resources.configuration.screenWidthDp}x${resources.configuration.screenHeightDp}:${state.hidden.hashCode()}"
+        fun keyOf(app: LaunchableApp?) = app?.renderKey ?: "-"
 
-        val (cardW, cardH) = cardSizeDp(state.settings.cardSize).let { dp(it.first) to dp(it.second) }
-        val gap = dp(gapDp(state.settings.cardSize))
         val byPackage = apps.associateBy { it.packageName }
-
-        // Favourites, then the Add card.
-        val favouriteCards = state.favourites.mapNotNull { byPackage[it] }.map { appCard(it, RowKind.FAVOURITES) }
-        val addCard = AddCard(this).apply {
-            setOnClickListener { openFavouritesPicker(asRoot = true) }
-            setOnFocusChangeListener { view, focused -> onCardFocus(view as FocusCard, focused) }
-        }
-        addShelf(getString(R.string.row_favourites), RowKind.FAVOURITES, favouriteCards + addCard, cardW, cardH, gap)
-
-        if (state.settings.showRecents && state.recents.isNotEmpty()) {
-            val recentCards = state.recents.mapNotNull { byPackage[it] }.map { appCard(it, RowKind.RECENT) }
-            if (recentCards.isNotEmpty()) addShelf(getString(R.string.row_recent), RowKind.RECENT, recentCards, cardW, cardH, gap)
+        // Each row has its own size: Auto (the global Card size), a size of its own, or Fit.
+        fun sizeFor(kind: RowKind, count: Int): Triple<Int, Int, Int> {
+            val n = perRow(kind, count)
+            val (w, h) = cardSizeDp(n)
+            return Triple(dp(w), dp(h), dp(gapDp(n)))
         }
 
-        val visible = apps.filterNot { it.packageName in state.hidden }
-        if (visible.isNotEmpty()) {
-            val title = shelfTitle(getString(R.string.row_all_apps_count, visible.size))
-            shelvesContent.addView(title, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                leftMargin = dp(SAFE_X); topMargin = dp(ROW_GAP_DP)
-            })
-            visible.chunked(state.settings.cardSize.perRow).forEachIndexed { index, chunk ->
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    clipChildren = false
-                    clipToPadding = false
-                    setPadding(dp(SAFE_X), dp(CARD_PAD_DP), dp(SAFE_X), dp(CARD_PAD_DP))
+        val settings = state.settings
+        for (kind in settings.rowOrder) when (kind) {
+            RowKind.FAVOURITES -> reuseRow("fav|$look|${favouritesShown().joinToString { keyOf(byPackage[it]) }}|${apps.isEmpty()}", nextBuilt) {
+                val favouriteCards = favouritesShown().mapNotNull { byPackage[it] }.map { appCard(it, RowKind.FAVOURITES) }
+                val addCard = AddCard(this).apply {
+                    setOnClickListener { openFavouritesPicker(asRoot = true) }
+                    setOnLongClickListener { openRowSettings(this); true }
+                    setOnFocusChangeListener { view, focused -> onCardFocus(view as FocusCard, focused) }
+                }.takeIf { settings.style.addCard || favouriteCards.isEmpty() && !settings.showAllApps }
+                val cards = favouriteCards + listOfNotNull(addCard)
+                if (cards.isNotEmpty()) {
+                    val (w, h, g) = sizeFor(kind, cards.size)
+                    addShelf(getString(R.string.row_favourites), kind, cards, w, h, g)
                 }
-                val cards = chunk.map { appCard(it, RowKind.ALL_APPS) }
-                cards.forEachIndexed { i, card ->
-                    row.addView(card, LinearLayout.LayoutParams(cardW, cardH).apply { if (i > 0) marginStart = gap })
+            }
+            RowKind.CONTINUE -> if (settings.showContinue && watching.isNotEmpty()) reuseRow("cw|$look|${watching.hashCode()}|${watching.joinToString { keyOf(it.packageName?.let(byPackage::get)) }}", nextBuilt) {
+                val info = settings.style.watch
+                val (w, h, g) = sizeFor(kind, watching.size)
+                val cards = watching.map { item ->
+                    val app = item.packageName?.let { byPackage[it] }
+                    WatchCard(this, item, info, app?.art?.banner ?: app?.art?.icon, app?.label).apply {
+                        setOnClickListener { resume(item) }
+                        setOnLongClickListener { openRowSettings(this); true }
+                        setOnFocusChangeListener { view, focused -> onCardFocus(view as FocusCard, focused) }
+                    }
                 }
-                shelvesContent.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-                navRows += NavRow(RowKind.ALL_APPS, if (index == 0) title else row, cards.toMutableList(), scroller = null)
+                if (info.layout == WatchLayout.CARD) {
+                    // Wide cards: the row's card size, artwork filling each one.
+                    addShelf(getString(R.string.row_continue), kind, cards, w, h, g)
+                } else {
+                    // Monet-style pills: round ends, artwork with progress, show and episode beside it.
+                    val fit = settings.style.row(kind).size == RowSize.FIT
+                    val usable = resources.configuration.screenWidthDp - sideDp() * 2
+                    val pillW = if (fit) {
+                        val n = watching.size.coerceIn(2, 5)
+                        dp((usable - gapDp(n) * (n - 1)).toFloat() / n)
+                    } else (w * 1.45f).toInt().coerceAtLeast(dp(300))
+                    addShelf(getString(R.string.row_continue), kind, cards, pillW, dp(PILL_H_DP), g)
+                }
+                loadWatchArt(cards)
+            }
+            RowKind.INPUTS -> if (settings.showInputs) {
+                val ports = TvInputs.hdmi(this)
+                reuseRow("in|$look|$ports|${ports.joinToString { state.customArt[inputArtKey(it)]?.stored().orEmpty() }}", nextBuilt) {
+                // Monet's HDMI Source tile, one card per HDMI port (the Xbox names itself over CEC).
+                val inputCards = ports.map { input ->
+                    val custom = state.customArt[inputArtKey(input)]
+                    InputCard(this, input, custom?.let { inputArt(it) }, glyph = custom is CustomArt.PackResource && custom.packageName == packageName).apply {
+                        setOnClickListener { switchInput(input) }
+                        setOnLongClickListener { openInputOptions(this); true }
+                        setOnFocusChangeListener { view, focused -> onCardFocus(view as FocusCard, focused) }
+                    }
+                }
+                if (inputCards.isNotEmpty()) {
+                    val (w, h, g) = sizeFor(kind, inputCards.size)
+                    addShelf(getString(R.string.row_inputs), kind, inputCards, w, h, g)
+                }
+                }
+            }
+            RowKind.RECENT -> if (settings.showRecents && state.recents.isNotEmpty()) reuseRow("rec|$look|${state.recents.joinToString { keyOf(byPackage[it]) }}", nextBuilt) {
+                val recentCards = state.recents.mapNotNull { byPackage[it] }.map { appCard(it, RowKind.RECENT) }
+                if (recentCards.isNotEmpty()) {
+                    val (w, h, g) = sizeFor(kind, recentCards.size)
+                    addShelf(getString(R.string.row_recent), kind, recentCards, w, h, g)
+                }
+            }
+            RowKind.CHANNELS -> if (settings.showChannels) {
+                // One row per app channel, Google TV style: wide artwork cards, the title beneath.
+                val info = WatchInfo(layout = WatchLayout.CARD, episode = true, timeLeft = false, doneBy = false, progress = true, appName = false)
+                for (ch in channels) reuseRow("ch|$look|${ch.hashCode()}|${keyOf(byPackage[ch.packageName])}", nextBuilt) {
+                    val app = byPackage[ch.packageName]
+                    val cards = ch.items.map { item ->
+                        WatchCard(this, item, info, app?.art?.banner ?: app?.art?.icon, app?.label, RowKind.CHANNELS).apply {
+                            setOnClickListener { resume(item) }
+                            setOnLongClickListener { openRowSettings(this); true }
+                            setOnFocusChangeListener { view, focused -> onCardFocus(view as FocusCard, focused) }
+                        }
+                    }
+                    val (w, h, g) = sizeFor(kind, cards.size)
+                    addShelf(channelTitle(ch), kind, cards, w, h, g)
+                    loadWatchArt(cards)
+                }
+            }
+            RowKind.ALL_APPS -> if (settings.showAllApps) reuseRow("all|$look|${allAppsShown().joinToString { it.renderKey }}", nextBuilt) {
+                val n = allAppsPerRow()
+                val (w, h) = cardSizeDp(n)
+                addAllApps(dp(w), dp(h), dp(gapDp(n)))
             }
         }
+
+        builtRows = nextBuilt
 
         if (apps.isEmpty()) {
             showInfoText(getString(R.string.info_empty_title), getString(R.string.info_empty_meta), eyebrow = "")
         }
+
+        if (firstRender) riseRows(gentle = false)
 
         if (panel.isOpen) return
         val target = when {
@@ -442,8 +1091,72 @@ class LauncherActivity : Activity() {
             else -> cardFor(restore)
         } ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton
         val current = window.currentFocus
-        if (firstRender || current == null || !current.isAttachedToWindow || current is FocusCard) {
+        if (firstRender || cardHadFocus || current == null || !current.isAttachedToWindow || current is FocusCard) {
             target.requestFocus()
+        }
+    }
+
+    /** The views and focus rows one row of the home was built into, for reuse while its content stays the same. */
+    private class BuiltRow(val views: List<View>, val rows: List<NavRow>)
+
+    /** Rows of the last render, by a key of everything they show. */
+    private var builtRows = HashMap<String, BuiltRow>()
+
+    /**
+     * Adds the row last built under [key] when there is one, else builds it.
+     * A render happens for every change anywhere on Home (a channel updating,
+     * Continue Watching arriving); rebuilding every card each time is what
+     * kept a slow TV's icons from showing for seconds after it woke.
+     */
+    private inline fun reuseRow(key: String, next: HashMap<String, BuiltRow>, build: () -> Unit) {
+        val old = builtRows[key]
+        if (old != null && old.views.isNotEmpty() && old.views.all { it.parent == null }) {
+            old.views.forEachIndexed { i, view ->
+                val lp = view.layoutParams as LinearLayout.LayoutParams
+                // Only a row's first view is spaced from the row above, and the first row from nothing.
+                if (i == 0) lp.topMargin = if (navRows.isNotEmpty()) dp(state.settings.rowSpacing.dp) else 0
+                shelvesContent.addView(view, lp)
+            }
+            navRows += old.rows
+            next[key] = old
+            return
+        }
+        val firstView = shelvesContent.childCount
+        val firstRow = navRows.size
+        build()
+        if (shelvesContent.childCount > firstView) {
+            next[key] = BuiltRow((firstView until shelvesContent.childCount).map { shelvesContent.getChildAt(it) }, navRows.subList(firstRow, navRows.size).toList())
+        }
+    }
+
+    private fun addAllApps(cardW: Int, cardH: Int, gap: Int) {
+        val visible = allAppsShown()
+        if (visible.isEmpty()) return
+        val label = getString(R.string.row_all_apps_count, visible.size)
+        if (!state.settings.allAppsGrid) {
+            addShelf(label, RowKind.ALL_APPS, visible.map { appCard(it, RowKind.ALL_APPS) }, cardW, cardH, gap)
+            return
+        }
+        val title: View = if (state.settings.style.row(RowKind.ALL_APPS).title) shelfTitle(label) else View(this)
+        val columns = allAppsPerRow()
+        shelvesContent.addView(title, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            leftMargin = sidePx() + alignShift(minOf(columns, visible.size), cardW, gap)
+            if (navRows.isNotEmpty()) topMargin = dp(state.settings.rowSpacing.dp)
+        })
+        visible.chunked(columns).forEachIndexed { index, chunk ->
+            val shift = alignShift(chunk.size, cardW, gap)
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                clipChildren = false
+                clipToPadding = false
+                setPadding(sidePx() + shift, dp(CARD_PAD_DP), sidePx(), dp(CARD_PAD_DP))
+            }
+            val cards = chunk.map { appCard(it, RowKind.ALL_APPS) }
+            cards.forEachIndexed { i, card ->
+                row.addView(card, LinearLayout.LayoutParams(cardW, cardH).apply { if (i > 0) marginStart = gap })
+            }
+            shelvesContent.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            navRows += NavRow(RowKind.ALL_APPS, if (index == 0 && title.tag == SHELF_TITLE) title else row, cards.toMutableList(), scroller = null)
         }
     }
 
@@ -453,14 +1166,19 @@ class LauncherActivity : Activity() {
             clipChildren = false
             clipToPadding = false
         }
-        container.addView(shelfTitle(title), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            leftMargin = dp(SAFE_X)
+        val style = state.settings.style.row(kind)
+        val shift = alignShift(cards.size, cardW, gap)
+        if (style.title) container.addView(shelfTitle(title), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            leftMargin = sidePx() + shift
         })
+        // Carousel: room after the last card, so even it can slide to the focus position at the left.
+        // A row that fits and is centred or right-aligned stays put instead.
+        val endPad = if (shift == 0 && style.carousel && cards.size > 1) (resources.displayMetrics.widthPixels - sidePx() - cardW).coerceAtLeast(sidePx()) else sidePx()
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             clipChildren = false
             clipToPadding = false
-            setPadding(dp(SAFE_X), dp(CARD_PAD_DP), dp(SAFE_X), dp(CARD_PAD_DP))
+            setPadding(sidePx() + shift, dp(CARD_PAD_DP), endPad, dp(CARD_PAD_DP))
         }
         cards.forEachIndexed { i, card ->
             row.addView(card, LinearLayout.LayoutParams(cardW, cardH).apply { if (i > 0) marginStart = gap })
@@ -475,12 +1193,20 @@ class LauncherActivity : Activity() {
         }
         container.addView(scroller, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         shelvesContent.addView(container, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            if (navRows.isNotEmpty()) topMargin = dp(ROW_GAP_DP)
+            if (navRows.isNotEmpty()) topMargin = dp(state.settings.rowSpacing.dp)
         })
         navRows += NavRow(kind, container, cards.toMutableList(), scroller)
     }
 
-    private fun appCard(app: LaunchableApp, kind: RowKind): AppCard = AppCard(this, app, kind).apply {
+    /** How far a row of [count] cards moves right to sit centred or right-aligned; 0 when left-aligned or it fills the width. */
+    private fun alignShift(count: Int, cardW: Int, gap: Int): Int {
+        if (state.settings.rowsAlign == RowsAlign.LEFT || count <= 0) return 0
+        val spare = resources.displayMetrics.widthPixels - sidePx() * 2 - (count * cardW + (count - 1) * gap)
+        if (spare <= 0) return 0
+        return if (state.settings.rowsAlign == RowsAlign.CENTRE) spare / 2 else spare
+    }
+
+    private fun appCard(app: LaunchableApp, kind: RowKind): AppCard = AppCard(this, app, kind, state.settings.showNames, plateFor(kind)).apply {
         setOnClickListener { launchApp(app) }
         setOnLongClickListener {
             openAppOptions(this)
@@ -491,22 +1217,134 @@ class LauncherActivity : Activity() {
 
     private fun onCardFocus(card: FocusCard, focused: Boolean) {
         if (!focused) return
-        lastCard = card.kind to (card as? AppCard)?.app?.packageName
+        lightTitles(navRows.firstOrNull { r -> r.cards.any { it === card } })
+        lastCard = card.kind to cardKey(card)
         updateInfo(card)
         revealCard(card)
+        syncHero(card)
+    }
+
+    private fun heroWanted(card: FocusCard?) =
+        card is WatchCard && card.kind == RowKind.CONTINUE && state.settings.style.watch.hero && state.settings.showHeadline
+
+    /** Where the shelves are scrolling to; the hero is placed against it rather than the mid-animation position. */
+    private var shelvesTarget = 0
+
+    /**
+     * A show in Continue Watching with focus: the hero rises over the rows above
+     * it, from under the top bar to just over the row, and the headline steps
+     * aside for it. Anything else with focus: it goes. Too little room (rows set
+     * high, or Fill screen) and it stays away, the headline doing the job.
+     */
+    private fun syncHero(card: FocusCard?) {
+        if (!::watchHero.isInitialized) return
+        val row = if (heroWanted(card)) navRows.firstOrNull { r -> r.cards.any { it === card } } else null
+        if (row == null || card !is WatchCard || panel.isOpen) { hideHero(); return }
+        val rect = Rect()
+        row.anchor.getDrawingRect(rect)
+        shelvesContent.offsetDescendantRectToMyCoords(row.anchor, rect)
+        val top = dp(SAFE_Y + TOP_BAR_DP + 12)
+        val bottom = shelves.top + rect.top - shelvesTarget - dp(6)
+        if (bottom - top < dp(HERO_MIN_DP)) { hideHero(); return }
+        (watchHero.layoutParams as FrameLayout.LayoutParams).let {
+            val side = sidePx()
+            if (it.topMargin != top || it.height != bottom - top || it.leftMargin != side) {
+                it.topMargin = top; it.height = bottom - top; it.leftMargin = side; it.rightMargin = side
+                watchHero.layoutParams = it
+            }
+        }
+        val app = apps.firstOrNull { it.packageName == card.item.packageName }
+        watchHero.show(card.item, card.showArt ?: WatchNext.cachedArt(card.item), watchMeta(card.item), card.heroTone(),
+            label = app?.label ?: getString(R.string.info_eyebrow_continue))
+        infoBox.animate().alpha(0f).setDuration(Motion.ms(160)).start()
+    }
+
+    private fun hideHero() {
+        if (!::watchHero.isInitialized || watchHero.visibility != View.VISIBLE) return
+        watchHero.hide()
+        infoBox.animate().alpha(1f).setDuration(Motion.ms(200)).start()
+    }
+
+    /** The focused row's title at full strength, every other title quiet. */
+    private fun lightTitles(row: NavRow?) {
+        val lit = row?.let { titleOf(it) }
+        for (r in navRows) {
+            val title = titleOf(r) ?: continue
+            title.animate().alpha(if (title === lit) 1f else SHELF_TITLE_REST).setDuration(200).start()
+        }
+    }
+
+    private fun titleOf(row: NavRow): View? {
+        val anchor = row.anchor
+        if (anchor.tag == SHELF_TITLE) return anchor
+        if (anchor is ViewGroup) (anchor.getChildAt(0))?.takeIf { it.tag == SHELF_TITLE }?.let { return it }
+        // A later grid row: its title is the first row's anchor.
+        val first = navRows.firstOrNull { it.kind == row.kind && it.anchor.tag == SHELF_TITLE }
+        return first?.anchor
+    }
+
+    /** Scrolled down: the top bar steps out of the way, unless it has focus. */
+    private fun updateChrome() {
+        if (!::topBar.isInitialized) return
+        // A row leaving upward is gone before it reaches the fade band. The band alone is not
+        // enough: elevated cards draw their plates and shadows past a ScrollView's fading edge,
+        // which left a sliver of the row above showing under the headline on real hardware.
+        val fade = dp(FADE_DP).toFloat()
+        // The fade a leaving row takes: Off is a clean cut, Long a slow one.
+        val ramp = when (state.settings.edgeFade) {
+            EdgeFade.OFF -> 1f
+            EdgeFade.SOFT -> fade
+            EdgeFade.LONG -> dp(EdgeFade.LONG.dp).toFloat()
+        }
+        val focus = window.currentFocus
+        val focusedBlock = (0 until shelvesContent.childCount).firstOrNull { i -> focus != null && isInside(focus, shelvesContent.getChildAt(i)) }
+        val above = when (state.settings.rowsAbove) {
+            RowsAbove.SHOW -> 1f
+            RowsAbove.DIM -> 0.35f
+            RowsAbove.HIDE -> 0f
+        }
+        for (i in 0 until shelvesContent.childCount) {
+            val block = shelvesContent.getChildAt(i)
+            // Not laid out yet: leave it alone (it would read as scrolled off the top).
+            if (block.height == 0) continue
+            val below = block.bottom - shelves.scrollY - fade
+            var a = (below / ramp).coerceIn(0f, 1f)
+            // Rows above the focused one, still on screen, follow Rows above.
+            if (focusedBlock != null && i < focusedBlock) a = minOf(a, above)
+            if (block.alpha != a) block.alpha = a
+        }
+        val hide = shelves.scrollY > dp(24) && !topBar.hasFocus()
+        val target = if (hide) 0f else 1f
+        if (topBar.alpha != target && topBar.tag != target) {
+            topBar.tag = target
+            topBar.animate().alpha(target).setDuration(220).setInterpolator(Motion.EASE).withEndAction { topBar.tag = null }.start()
+        }
+    }
+
+    private fun isInside(view: View, ancestor: View): Boolean {
+        var v: View? = view
+        while (v != null) {
+            if (v === ancestor) return true
+            v = v.parent as? View
+        }
+        return false
     }
 
     private fun focusedIdentity(): Pair<RowKind, String?>? {
         val card = window.currentFocus as? FocusCard ?: return null
-        return card.kind to (card as? AppCard)?.app?.packageName
+        return card.kind to cardKey(card)
     }
+
+    /** What identifies a card across re-renders: its app's package, or its input's id. */
+    private fun cardKey(card: FocusCard): String? =
+        (card as? AppCard)?.app?.packageName ?: (card as? InputCard)?.input?.id ?: (card as? WatchCard)?.let { if (it.kind == RowKind.CHANNELS) "ch:${it.item.id}" else "watch:${it.item.title}" }
 
     /** The card for (row, package) after a re-render: the same row first, then the same app anywhere. */
     private fun cardFor(identity: Pair<RowKind, String?>?): FocusCard? {
         identity ?: return null
         val (kind, packageName) = identity
         val all = navRows.flatMap { it.cards }
-        return all.firstOrNull { it.kind == kind && (it as? AppCard)?.app?.packageName == packageName && (packageName != null || it is AddCard) }
+        return all.firstOrNull { it.kind == kind && cardKey(it) == packageName && (packageName != null || it is AddCard) }
             ?: packageName?.let { pkg -> all.firstOrNull { (it as? AppCard)?.app?.packageName == pkg } }
     }
 
@@ -522,22 +1360,54 @@ class LauncherActivity : Activity() {
             card is AppCard -> {
                 val eyebrow = getString(when (card.kind) {
                     RowKind.FAVOURITES -> R.string.info_eyebrow_favourite
+                    RowKind.CONTINUE -> R.string.info_eyebrow_continue
+                    RowKind.INPUTS -> R.string.info_eyebrow_input
                     RowKind.RECENT -> R.string.info_eyebrow_recent
+                    RowKind.CHANNELS -> R.string.info_eyebrow_channel
                     RowKind.ALL_APPS -> R.string.info_eyebrow_all_apps
                 })
                 val type = getString(if (card.app.tvOptimized) R.string.info_tv_app else R.string.info_app)
                 showInfoText(card.app.label, getString(R.string.info_meta, type, getString(R.string.info_hint)), eyebrow)
                 backdrop.show(card.app.art)
+                if (state.settings.accent == AccentMode.APP) setAccent(card.app.art.tint)
+            }
+            card is InputCard -> {
+                showInfoText(card.input.label, getString(R.string.info_input_meta, card.input.device ?: getString(R.string.qs_input_meta)), getString(R.string.info_eyebrow_input))
+                backdrop.show(null)
+            }
+            card is WatchCard && card.kind == RowKind.CHANNELS -> {
+                val app = card.item.packageName?.let { pkg -> apps.firstOrNull { it.packageName == pkg } }
+                showInfoText(card.item.title, listOfNotNull(card.item.episodeTitle, app?.label, getString(R.string.info_channel_hint)).joinToString(" \u00B7 "),
+                    channelName(card))
+                backdrop.show((card.showArt ?: WatchNext.cachedArt(card.item))?.let { AppChannels.backdrop(it) } ?: app?.art)
+            }
+            card is WatchCard -> {
+                showInfoText(card.item.title, watchMeta(card.item), getString(R.string.info_eyebrow_continue))
+                val art = card.showArt ?: WatchNext.cachedArt(card.item)
+                val owner = apps.firstOrNull { it.packageName == card.item.packageName }?.art
+                backdrop.show(if (art != null) CardArt(null, null, owner?.tint ?: 0xFF11161B.toInt(), art, ArtSource.APP) else owner)
             }
             card is AddCard -> showInfoText(getString(R.string.info_add_title), getString(R.string.info_add_meta), eyebrow = getString(R.string.info_eyebrow_favourite))
         }
     }
 
     private fun showInfoText(title: String, meta: String, eyebrow: String) {
-        infoEyebrow.text = eyebrow
-        infoEyebrow.visibility = if (eyebrow.isEmpty()) View.INVISIBLE else View.VISIBLE
+        val changed = infoTitle.text.toString() != title
+        infoEyebrow.text = eyebrow.uppercase(Locale.getDefault())
+        infoEyebrow.visibility = when {
+            !Look.current.mono -> View.GONE
+            eyebrow.isEmpty() -> View.INVISIBLE
+            else -> View.VISIBLE
+        }
         fitTitle(title)
         infoMeta.text = meta
+        // A new name slides in from the left and fades up.
+        if (changed && infoBox.isLaidOut) {
+            infoBox.animate().cancel()
+            infoBox.alpha = 0.15f
+            infoBox.translationX = -dp(Look.current.slideDp).toFloat()
+            infoBox.animate().alpha(1f).translationX(0f).setDuration(Look.current.focusMs + 40).setInterpolator(Motion.EASE).start()
+        }
     }
 
     /**
@@ -547,7 +1417,7 @@ class LauncherActivity : Activity() {
      */
     private fun fitTitle(title: String) {
         val width = dp(INFO_WIDTH_DP).toFloat()
-        val paint = Paint().apply { typeface = Type.outfit(this@LauncherActivity, 700) }
+        val paint = Paint().apply { typeface = Voice.display; letterSpacing = -0.035f }
         var size = TITLE_MAX_SP
         while (size > TITLE_MIN_SP) {
             paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, resources.displayMetrics)
@@ -562,7 +1432,30 @@ class LauncherActivity : Activity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) userInteracted = true
+        KeyRemap.learner?.let { learn ->
+            if (KeyRemap.learnable(event.keyCode) && event.keyCode != KeyEvent.KEYCODE_BACK) {
+                if (event.action == KeyEvent.ACTION_UP) learn(event)
+                return true
+            }
+        }
         val direction = direction(event.keyCode)
+        if (event.keyCode == KeyEvent.KEYCODE_SETTINGS) {
+            // The remote's Settings key opens our sheet while Home is in front.
+            if (event.action == KeyEvent.ACTION_UP) {
+                if (quick.isOpen) quick.close() else { if (panel.isOpen) panel.close(); openQuickSettings(fromButton = false) }
+            }
+            return true
+        }
+        if (quick.isOpen) {
+            if (direction != null) {
+                if (event.action == KeyEvent.ACTION_DOWN) quick.move(direction)
+                return true
+            }
+            val handled = super.dispatchKeyEvent(event)
+            if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
+                event.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE) quick.postDelayed({ quick.syncVolume() }, 120)
+            return handled
+        }
         if (panel.isOpen) {
             if (direction != null) {
                 if (event.action == KeyEvent.ACTION_DOWN) panel.move(direction)
@@ -610,8 +1503,15 @@ class LauncherActivity : Activity() {
      * comes back to the card you left.
      */
     internal fun navigate(focused: View?, direction: Int) {
-        if (focused === customiseButton) {
-            if (direction == View.FOCUS_DOWN) (cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull())?.requestFocus()
+        // The status capsule's buttons, left to right; hidden ones are skipped.
+        val bar = listOf(searchButton, quickButton, customiseButton).filter { it.visibility == View.VISIBLE }
+        val at = bar.indexOfFirst { it === focused }
+        if (at >= 0) {
+            when (direction) {
+                View.FOCUS_DOWN -> (cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull())?.requestFocus()
+                View.FOCUS_LEFT -> bar.getOrNull(at - 1)?.requestFocus()
+                View.FOCUS_RIGHT -> bar.getOrNull(at + 1)?.requestFocus()
+            }
             return
         }
         val card = focused as? FocusCard
@@ -623,8 +1523,8 @@ class LauncherActivity : Activity() {
         val row = navRows[rowIndex]
         val col = row.cards.indexOf(card)
         when (direction) {
-            View.FOCUS_LEFT -> row.cards.getOrNull(col - 1)?.requestFocus()
-            View.FOCUS_RIGHT -> row.cards.getOrNull(col + 1)?.requestFocus()
+            View.FOCUS_LEFT -> (row.cards.getOrNull(col - 1) ?: row.cards.lastOrNull()?.takeIf { carousel(row) })?.requestFocus()
+            View.FOCUS_RIGHT -> (row.cards.getOrNull(col + 1) ?: row.cards.firstOrNull()?.takeIf { carousel(row) })?.requestFocus()
             View.FOCUS_UP -> if (rowIndex == 0) customiseButton.requestFocus() else nearest(navRows[rowIndex - 1], card)?.requestFocus()
             View.FOCUS_DOWN -> navRows.getOrNull(rowIndex + 1)?.let { nearest(it, card)?.requestFocus() }
         }
@@ -649,15 +1549,27 @@ class LauncherActivity : Activity() {
         shelvesContent.offsetDescendantRectToMyCoords(row.anchor, rect)
         val maxScroll = (shelvesContent.height - shelves.height).coerceAtLeast(0)
         // The row's top lands just under the fade band, where the first row sits unscrolled.
-        animateScroll(shelves, "scrollY", (rect.top - dp(FADE_DP)).coerceIn(0, maxScroll))
+        // With the hero, or Glide, the rows above stay where they are: scroll only as far as the row needs.
+        val targetY = if (heroWanted(card) || state.settings.scrollMode == ScrollMode.GLIDE) {
+            val current = shelves.scrollY
+            when {
+                rect.top - dp(FADE_DP) < current -> rect.top - dp(FADE_DP)
+                rect.bottom > current + shelves.height -> rect.bottom - shelves.height
+                else -> current
+            }.coerceIn(0, maxScroll)
+        } else (rect.top - dp(FADE_DP)).coerceIn(0, maxScroll)
+        shelvesTarget = targetY
+        animateScroll(shelves, "scrollY", targetY)
 
         val scroller = row.scroller ?: return
-        val margin = dp(SAFE_X)
+        val margin = sidePx()
         val left = card.left
         val right = card.right
         val view = scroller.scrollX
         val visibleWidth = scroller.width
         val target = when {
+            // Carousel: the focused card always sits at the row's start; the row moves, not the focus.
+            carousel(row) -> left - margin
             left - margin < view -> left - margin
             right + margin > view + visibleWidth -> right + margin - visibleWidth
             else -> return
@@ -666,17 +1578,83 @@ class LauncherActivity : Activity() {
         animateScroll(scroller, "scrollX", target.coerceIn(0, maxX))
     }
 
+    /** A row set to Carousel in its row settings (a one-card row has nothing to carry round). */
+    private fun carousel(row: NavRow) = row.cards.size > 1 && state.settings.style.row(row.kind).carousel
+
     private fun animateScroll(view: View, property: String, target: Int) {
         val current = if (property == "scrollY") view.scrollY else view.scrollX
         if (current == target) return
         ObjectAnimator.ofInt(view, property, current, target).apply {
-            duration = 220
-            interpolator = DecelerateInterpolator()
+            duration = 320
+            interpolator = Motion.EASE
             start()
         }
     }
 
     // ---------------------------------------------------------------- launch + actions
+
+    private fun switchInput(input: HdmiInput) {
+        try {
+            startActivity(TvInputs.intent(this, input.id), growFrom())
+            returningFromApp = true
+        } catch (_: ActivityNotFoundException) {
+            toast(getString(R.string.qs_unavailable))
+        } catch (_: SecurityException) {
+            toast(getString(R.string.qs_unavailable))
+        }
+    }
+
+    /** Set when Home hands over to an app or input, so the rows slide back in on return. */
+    private var returningFromApp = false
+
+    /**
+     * Rows rise into place one after another: fully on the first paint, a shorter
+     * lift on the way back from an app. Off: rows just appear.
+     */
+    private fun riseRows(gentle: Boolean) {
+        if (Motion.off || (gentle && !Motion.full) || panel.isOpen) return
+        val lift = dp(if (gentle) 18 else 36).toFloat()
+        for (i in 0 until shelvesContent.childCount) {
+            shelvesContent.getChildAt(i).apply {
+                if (height == 0 && gentle) return@apply
+                animate().cancel()
+                alpha = 0f
+                translationY = lift
+                animate().alpha(1f).translationY(0f)
+                    .setStartDelay(if (gentle) 40L + i * 50L else 80L + i * 70L)
+                    .setDuration(if (gentle) 380 else 520).setInterpolator(Motion.EASE)
+                    .withEndAction { updateChrome() }.start()
+            }
+        }
+    }
+
+    /** The scale-up from the focused card, unless animations are off. */
+    private fun growFrom(): android.os.Bundle? {
+        if (Motion.off) return null
+        val from = window.currentFocus as? FocusCard ?: return null
+        return android.app.ActivityOptions.makeScaleUpAnimation(from, 0, 0, from.width, from.height).toBundle()
+    }
+
+    /** Google TV search (katniss): typed, or straight to the microphone on a hold. */
+    private fun openSearch(voice: Boolean) {
+        val tries = if (voice) listOf(
+            Intent(android.speech.RecognizerIntent.ACTION_WEB_SEARCH),
+            Intent(android.app.SearchManager.INTENT_ACTION_GLOBAL_SEARCH),
+        ) else listOf(
+            Intent(android.app.SearchManager.INTENT_ACTION_GLOBAL_SEARCH),
+            Intent(android.speech.RecognizerIntent.ACTION_WEB_SEARCH),
+        )
+        for (intent in tries) {
+            try {
+                startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), growFrom())
+                returningFromApp = true
+                return
+            } catch (_: ActivityNotFoundException) {
+            } catch (_: SecurityException) {
+            }
+        }
+        toast(getString(R.string.search_unavailable))
+    }
 
     private fun launchApp(app: LaunchableApp) {
         val intent = Intent(Intent.ACTION_MAIN)
@@ -684,7 +1662,9 @@ class LauncherActivity : Activity() {
             .setComponent(ComponentName(app.packageName, app.activityName))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
-            startActivity(intent)
+            // The app grows out of its card.
+            startActivity(intent, growFrom())
+            returningFromApp = true
             LauncherPreferences.recordLaunch(applicationContext, app.packageName)
         } catch (_: ActivityNotFoundException) {
             toast(getString(R.string.app_no_longer_available, app.label))
@@ -737,9 +1717,37 @@ class LauncherActivity : Activity() {
         refreshApps()
     }
 
+    /** The saved settings while a page previews another value on the home behind it. */
+    private var previewBase: HomeSettings? = null
+
+    /** Shows [change] on the home without saving it; Back or closing the panel puts the saved look back. */
+    private fun preview(change: (HomeSettings) -> HomeSettings) {
+        val base = previewBase ?: state.settings.also { previewBase = it }
+        show(change(base))
+    }
+
+    private fun endPreview() {
+        val base = previewBase ?: return
+        previewBase = null
+        show(base)
+    }
+
+    private fun show(settings: HomeSettings) {
+        if (settings == state.settings) return
+        state = state.copy(settings = settings)
+        applySettings(settings)
+        val key = renderKey()
+        if (key != renderedKey) {
+            renderedKey = key
+            renderShelves()
+        }
+    }
+
     private fun updateSettings(change: (HomeSettings) -> HomeSettings) {
-        val next = change(state.settings)
-        if (next == state.settings) return
+        val saved = previewBase ?: state.settings
+        previewBase = null
+        val next = change(saved)
+        if (next == saved && state.settings == saved) return
         LauncherPreferences.saveSettings(applicationContext, next)
         state = state.copy(settings = next)
         applySettings(next)
@@ -749,10 +1757,30 @@ class LauncherActivity : Activity() {
 
     // ---------------------------------------------------------------- move mode
 
-    private fun startMove(card: AppCard) {
+    private fun startMove(start: AppCard) {
         panel.close()
+        val pkg = start.app.packageName
+        var card = start
+        if (start.kind == RowKind.FAVOURITES && state.settings.favOrder != AppOrder.CUSTOM) {
+            val shown = favouritesShown()
+            LauncherPreferences.reorderFavourites(applicationContext, shown, installedInOrder())
+            state = state.copy(favourites = shown)
+            updateSettings { it.copy(favOrder = AppOrder.CUSTOM) }
+            renderedKey = renderKey(); renderShelves()
+            card = cardFor(RowKind.FAVOURITES to pkg) as? AppCard ?: return
+        }
+        if (start.kind == RowKind.ALL_APPS) {
+            val shown = allAppsShown().map { it.packageName }
+            if (state.settings.appsOrder != AppOrder.CUSTOM || state.appsOrder != shown) {
+                state = state.copy(appsOrder = shown)
+                LauncherPreferences.saveAppsOrder(applicationContext, shown)
+                if (state.settings.appsOrder != AppOrder.CUSTOM) updateSettings { it.copy(appsOrder = AppOrder.CUSTOM) }
+                renderedKey = renderKey(); renderShelves()
+                card = cardFor(RowKind.ALL_APPS to pkg) as? AppCard ?: return
+            }
+        }
         moving = card
-        movingOrder = state.favourites.toMutableList()
+        movingOrder = (if (card.kind == RowKind.ALL_APPS) state.appsOrder else state.favourites).toMutableList()
         card.moving = true
         card.describe()
         card.requestFocus()
@@ -762,6 +1790,7 @@ class LauncherActivity : Activity() {
     /** Left/Right swap the moving favourite with its neighbour; the Add card stays last. */
     private fun moveFavourite(direction: Int) {
         val card = moving ?: return
+        if (card.kind == RowKind.ALL_APPS) { moveInAllApps(card, direction); return }
         val order = movingOrder ?: return
         val row = navRows.firstOrNull { it.kind == RowKind.FAVOURITES } ?: return
         val index = row.cards.indexOf(card)
@@ -791,6 +1820,36 @@ class LauncherActivity : Activity() {
         card.post { revealCard(card) }
     }
 
+    /**
+     * All apps: Left and Right step one place; in the grid Up and Down step a
+     * whole row. The row is rebuilt each step and the carried app keeps focus.
+     */
+    private fun moveInAllApps(card: AppCard, direction: Int) {
+        val order = movingOrder ?: return
+        val from = order.indexOf(card.app.packageName)
+        if (from < 0) return
+        val perRow = if (state.settings.allAppsGrid) allAppsPerRow() else 0
+        val to = from + when (direction) {
+            View.FOCUS_LEFT -> -1
+            View.FOCUS_RIGHT -> 1
+            View.FOCUS_UP -> -perRow
+            View.FOCUS_DOWN -> perRow
+            else -> 0
+        }
+        if (to == from || to !in order.indices) return
+        order.removeAt(from)
+        order.add(to, card.app.packageName)
+        state = state.copy(appsOrder = order.toList())
+        lastCard = RowKind.ALL_APPS to card.app.packageName
+        renderedKey = renderKey()
+        renderShelves()
+        val again = cardFor(RowKind.ALL_APPS to card.app.packageName) as? AppCard ?: return
+        moving = again
+        again.moving = true
+        again.requestFocus()
+        again.post { revealCard(again) }
+    }
+
     private fun finishMove() {
         val card = moving ?: return
         val order = movingOrder
@@ -798,6 +1857,11 @@ class LauncherActivity : Activity() {
         movingOrder = null
         card.moving = false
         card.describe()
+        if (card.kind == RowKind.ALL_APPS) {
+            if (order != null) LauncherPreferences.saveAppsOrder(applicationContext, order)
+            if (card.isFocused) updateInfo(card)
+            return
+        }
         if (order != null && order != state.favourites) {
             LauncherPreferences.reorderFavourites(applicationContext, order, installedInOrder())
             state = state.copy(favourites = order.toList())
@@ -815,6 +1879,12 @@ class LauncherActivity : Activity() {
         panel.open(page)
     }
 
+    /** Hold OK on a Continue Watching, input or Add card: straight to that row's settings. */
+    private fun openRowSettings(card: FocusCard) {
+        lastCard = card.kind to cardKey(card)
+        openPanel { rowStylePage(card.kind) }
+    }
+
     private fun openAppOptions(card: AppCard) {
         lastCard = card.kind to card.app.packageName
         val app = card.app
@@ -824,14 +1894,33 @@ class LauncherActivity : Activity() {
             val hidden = app.packageName in state.hidden
             val items = buildList {
                 add(PanelItem(getString(R.string.option_open)) { panel.close(); launchApp(app) })
+                // Hold OK on any card: this row's own size, title, carousel and style.
+                add(PanelItem(getString(R.string.row_settings), value = rowName(kind), meta = getString(R.string.option_row_settings_meta),
+                    kind = ItemKind.NAV) { panel.push { rowStylePage(kind) } })
                 if (favourite) {
                     add(PanelItem(getString(R.string.option_remove_favourite)) { panel.close(); setFavourite(app, false, announce = true) })
                 } else {
                     add(PanelItem(getString(R.string.option_add_favourite)) { panel.close(); setFavourite(app, true, announce = true) })
                 }
                 if (kind == RowKind.FAVOURITES && state.favourites.size > 1) {
-                    add(PanelItem(getString(R.string.option_move), meta = getString(R.string.option_move_meta)) {
+                    add(PanelItem(getString(R.string.option_move), meta = getString(
+                        if (state.settings.favOrder == AppOrder.CUSTOM) R.string.option_move_meta else R.string.option_move_auto_meta)) {
                         cardFor(RowKind.FAVOURITES to app.packageName)?.let { startMove(it as AppCard) }
+                    })
+                }
+                if (kind == RowKind.ALL_APPS) {
+                    add(PanelItem(getString(R.string.option_move), meta = getString(
+                        if (state.settings.appsOrder == AppOrder.CUSTOM) R.string.option_move_meta else R.string.option_move_auto_meta)) {
+                        cardFor(RowKind.ALL_APPS to app.packageName)?.let { startMove(it as AppCard) }
+                    })
+                }
+                if (kind == RowKind.FAVOURITES || kind == RowKind.ALL_APPS) {
+                    val current = if (kind == RowKind.FAVOURITES) state.settings.favOrder else state.settings.appsOrder
+                    add(PanelItem(getString(R.string.option_sort_row), value = orderLabel(current), meta = getString(R.string.option_sort_row_meta)) {
+                        val next = AppOrder.entries[(current.ordinal + 1) % AppOrder.entries.size]
+                        updateSettings { if (kind == RowKind.FAVOURITES) it.copy(favOrder = next) else it.copy(appsOrder = next) }
+                        renderedKey = null
+                        refreshApps()
                     })
                 }
                 if (hidden) {
@@ -848,6 +1937,9 @@ class LauncherActivity : Activity() {
                 add(PanelItem(getString(R.string.option_app_info), meta = getString(R.string.option_app_info_meta)) {
                     panel.close(); openAppInfo(app)
                 })
+                // Monet's shortcut: from a card to the settings that shape it.
+                add(PanelItem(getString(R.string.option_style_cards), meta = getString(R.string.option_style_cards_meta), kind = ItemKind.NAV) { panel.push { cardsPage() } })
+                add(PanelItem(getString(R.string.option_style_rows), meta = getString(R.string.option_style_rows_meta), kind = ItemKind.NAV) { panel.push { rowsPage() } })
             }
             PanelPage(
                 eyebrow = getString(R.string.options_eyebrow),
@@ -858,59 +1950,697 @@ class LauncherActivity : Activity() {
         }
     }
 
+    private var quickOpenedFromButton = true
+
+    private fun openQuickSettings(fromButton: Boolean = true) {
+        quickOpenedFromButton = fromButton
+        if (!fromButton) (window.currentFocus as? FocusCard)?.let { lastCard = focusedIdentity() }
+        finishMove()
+        shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        quick.open()
+    }
+
     private fun openCustomise() {
         openPanel { customisePage() }
     }
 
+    // ---------------------------------------------------------------- customise: one page per area
+
+    /** Left and Right step through [values]; OK steps forward and wraps. */
+    private fun <T> cycle(title: String, values: List<T>, current: T, label: (T) -> String, meta: String? = null, set: (T) -> Unit): PanelItem {
+        val i = values.indexOf(current).coerceAtLeast(0)
+        return PanelItem(
+            title,
+            meta = meta,
+            value = label(current),
+            kind = ItemKind.CYCLE,
+            level = i.toFloat(),
+            steps = values.size,
+            onDirection = { d ->
+                val step = when (d) { View.FOCUS_LEFT -> -1; View.FOCUS_RIGHT -> 1; else -> 0 }
+                if (step == 0) false else {
+                    val n = (i + step).coerceIn(0, values.lastIndex)
+                    if (n != i) set(values[n])
+                    true
+                }
+            },
+        ) { set(values[(i + 1) % values.size]) }
+    }
+
+    private fun toggle(title: String, value: Boolean, meta: String? = null, set: (Boolean) -> Unit) =
+        PanelItem(title, meta = meta, kind = ItemKind.TOGGLE, on = value) { set(!value) }
+
+    private fun page(title: String, items: List<PanelItem>, body: String? = null) =
+        PanelPage(eyebrow = getString(R.string.customise_eyebrow), title = title, body = body, items = items)
+
+    /** Every area with what it is set to now, so the first page already tells the story. */
     private fun customisePage(): PanelPage {
         val s = state.settings
-        val hiddenCount = state.hidden.count { pkg -> apps.any { it.packageName == pkg } }
+        val rowsOn = s.rowOrder.count { rowShown(it) }
+        val mapped = KeyRemap.keys(this).size
         return PanelPage(
             eyebrow = getString(R.string.customise_eyebrow),
             title = getString(R.string.customise_title),
             items = listOf(
-                PanelItem(getString(R.string.setting_artwork), value = artworkLabel()) { panel.push { artworkPage() } },
-                PanelItem(getString(R.string.setting_background), value = backgroundLabel(s.backdrop)) { panel.push { backgroundPage() } },
-                PanelItem(getString(R.string.setting_dim), value = dimLabel(s.dim)) { panel.push { dimPage() } },
-                PanelItem(getString(R.string.setting_card_size), value = cardSizeLabel(s.cardSize)) { panel.push { cardSizePage() } },
-                PanelItem(getString(R.string.setting_recent), value = onOff(s.showRecents)) { updateSettings { it.copy(showRecents = !it.showRecents) } },
-                PanelItem(getString(R.string.setting_clock), value = onOff(s.showClock)) { updateSettings { it.copy(showClock = !it.showClock) } },
-                PanelItem(getString(R.string.setting_favourites), value = resources.getQuantityString(R.plurals.setting_favourites_value, state.favourites.size, state.favourites.size)) {
-                    openFavouritesPicker(asRoot = false)
-                },
-                PanelItem(
-                    getString(R.string.setting_hidden),
-                    value = if (hiddenCount == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.setting_hidden_value, hiddenCount, hiddenCount),
-                ) { panel.push { hiddenPage() } },
-                PanelItem(
-                    getString(R.string.setting_custom_art),
-                    value = customArtCount().let { n ->
-                        if (n == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.setting_favourites_value, n, n)
-                    },
-                ) { panel.push { customArtPage() } },
-                PanelItem(getString(R.string.setting_set_home), meta = getString(R.string.setting_set_home_meta)) {
-                    panel.close(); openHomeSettings()
-                },
-                PanelItem(
-                    getString(R.string.setting_reset),
-                    meta = getString(if (resetArmed) R.string.setting_reset_confirm else R.string.setting_reset_meta),
-                ) {
-                    if (!resetArmed) {
-                        resetArmed = true
-                        panel.refresh()
-                    } else {
-                        LauncherPreferences.reset(applicationContext)
-                        CustomArtStore.clearAll(applicationContext)
-                        state = HomeState(emptyList(), emptySet(), emptyList(), HomeSettings())
-                        renderedKey = null
-                        panel.close()
-                        toast(getString(R.string.toast_reset))
-                        refreshApps()
-                    }
-                },
+                PanelItem(getString(R.string.group_look), value = themeLabel(s.theme), meta = getString(R.string.group_look_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour, section = getString(R.string.section_appearance)) { panel.push { lookPage() } },
+                PanelItem(getString(R.string.group_background), value = backgroundLabel(s.backdrop), meta = getString(R.string.group_background_meta), kind = ItemKind.NAV, icon = R.drawable.qs_picture) { panel.push { backgroundGroupPage() } },
+                PanelItem(getString(R.string.group_layout), value = resources.getQuantityString(R.plurals.rows_count, rowsOn, rowsOn), meta = getString(R.string.group_layout_meta), kind = ItemKind.NAV, icon = R.drawable.set_layout) { panel.push { rowsPage() } },
+                PanelItem(getString(R.string.group_apps), value = resources.getQuantityString(R.plurals.setting_favourites_value, state.favourites.size, state.favourites.size), meta = getString(R.string.group_apps_meta), kind = ItemKind.NAV, icon = R.drawable.set_apps, section = getString(R.string.section_content)) { panel.push { appsPage() } },
+                PanelItem(getString(R.string.group_top), value = if (s.showClock) clockStyleLabel(s.clockStyle) else getString(R.string.value_off), meta = getString(R.string.group_top_meta), kind = ItemKind.NAV, icon = R.drawable.set_topbar) { panel.push { topBarPage() } },
+                PanelItem(getString(R.string.group_inputs), value = autoSwitchLabel(AutoInput.read(this).mode), meta = getString(R.string.group_inputs_meta),
+                    kind = ItemKind.NAV, icon = R.drawable.set_input, section = getString(R.string.section_controls)) { panel.push { inputsPage() } },
+                PanelItem(getString(R.string.group_startup), value = startupSummary(), meta = getString(R.string.group_startup_meta),
+                    kind = ItemKind.NAV, icon = R.drawable.set_motion) { panel.push { startupPage() } },
+                PanelItem(getString(R.string.group_remote), value = if (mapped == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.remote_mapped, mapped, mapped), meta = getString(R.string.group_remote_meta), kind = ItemKind.NAV, icon = R.drawable.set_remote) { panel.push { remotePage() } },
+                PanelItem(getString(R.string.qs_setting), value = qsSizeLabel(QsConfig.read(this).size), meta = getString(R.string.qs_setting_meta), kind = ItemKind.NAV, icon = R.drawable.set_tune) { panel.push { qsPage() } },
+                PanelItem(getString(R.string.group_system), meta = getString(R.string.group_system_meta), kind = ItemKind.NAV, icon = R.drawable.set_info, section = getString(R.string.section_about)) { panel.push { systemPage() } },
             ),
-            footer = getString(R.string.customise_footer),
         )
+    }
+
+    /** Theme, focus colour and how cards look. */
+    private fun lookPage(): PanelPage {
+        val s = state.settings
+        return page(getString(R.string.group_look), listOf(
+            PanelItem(getString(R.string.setting_theme), value = themeLabel(s.theme), meta = getString(R.string.setting_theme_meta), kind = ItemKind.NAV, icon = R.drawable.set_theme) { panel.push { themePage() } },
+            PanelItem(getString(R.string.group_colours), value = accentLabel(s.accent), meta = getString(R.string.group_colours_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour) { panel.push { coloursPage() } },
+            PanelItem(getString(R.string.group_text), value = fontLabel(s.style.headlineFont), meta = getString(R.string.group_text_meta), kind = ItemKind.NAV, icon = R.drawable.set_text) { panel.push { textPage() } },
+            PanelItem(getString(R.string.setting_card_size), value = cardSizeLabel(s.cardSize), kind = ItemKind.NAV, icon = R.drawable.set_cards) { panel.push { cardSizePage() } },
+            cycle(getString(R.string.cards_plate), IconPlate.entries, s.iconPlate, ::plateLabel, getString(R.string.cards_plate_meta)) { v -> updateSettings { it.copy(iconPlate = v) } },
+            slider(getString(R.string.cards_opacity), s.cardOpacity, OPACITY_MIN, 100, 10, getString(R.string.cards_opacity_meta)) { v -> updateSettings { it.copy(cardOpacity = v) } },
+            toggle(getString(R.string.rows_card_names), s.showNames) { v -> updateSettings { it.copy(showNames = v) } },
+            cycle(getString(R.string.setting_motion), MotionLevel.entries, s.style.motion, ::motionLabel, getString(R.string.setting_motion_meta)) { v -> updateStyle { it.copy(motion = v) } },
+        ))
+    }
+
+    private fun motionLabel(m: MotionLevel) = getString(when (m) {
+        MotionLevel.FULL -> R.string.motion_full
+        MotionLevel.REDUCED -> R.string.motion_reduced
+        MotionLevel.OFF -> R.string.motion_off
+    })
+
+    /**
+     * Depth behind Customise: Home steps back a little and dims while the
+     * panel is open, and comes forward again when it closes.
+     */
+    private fun recede(back: Boolean) {
+        // Home's cards keep their places (nothing on them moves); the picture behind pushes in a little
+        // and the rows dim, so the panel reads as a layer above.
+        val views = listOf<View>(shelves, topBar, infoBox)
+        if (!Motion.full) {
+            views.forEach { it.alpha = 1f }
+            backdrop.scaleX = 1f; backdrop.scaleY = 1f
+            return
+        }
+        val ms = Motion.SHEET_MS + 80
+        views.forEach { v -> v.animate().alpha(if (back) 0.6f else 1f).setDuration(ms).setInterpolator(Motion.EASE).start() }
+        backdrop.animate().scaleX(if (back) 1.05f else 1f).scaleY(if (back) 1.05f else 1f).setDuration(ms * 2).setInterpolator(Motion.EASE).start()
+    }
+
+    /** The clock's minute rolls up into place when it changes. */
+    private fun rollOnChange(clock: TextView) {
+        var last: CharSequence? = null
+        clock.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) {
+                val now = s?.toString()
+                val before = last
+                last = now
+                if (before == null || before == now || Motion.off || !clock.isAttachedToWindow) return
+                clock.translationY = clock.height * 0.45f
+                clock.alpha = 0f
+                clock.animate().translationY(0f).alpha(1f).setDuration(420).setInterpolator(Motion.SPRING).start()
+            }
+        })
+    }
+
+    /** Card style from an app's options lands on the same page. */
+    private fun cardsPage(): PanelPage = lookPage()
+
+    private fun updateStyle(change: (StyleSettings) -> StyleSettings) = updateSettings { it.copy(style = change(it.style)) }
+
+    // ---------------------------------------------------------------- colours
+
+    private fun coloursPage(): PanelPage {
+        val s = state.settings
+        val st = s.style
+        val items = buildList {
+            add(cycle(getString(R.string.setting_accent), AccentMode.entries, s.accent, ::accentLabel, getString(R.string.setting_accent_meta)) { v ->
+                updateSettings { it.copy(accent = v) }
+                accentSource = null
+                applyAccent()
+            })
+            if (s.accent == AccentMode.CUSTOM) add(cycle(getString(R.string.colour_custom), ACCENT_SWATCHES, st.accentColor.takeIf { it in ACCENT_SWATCHES } ?: ACCENT_SWATCHES[0], ::swatchLabel) { v ->
+                updateStyle { it.copy(accentColor = v) }
+                applyAccent()
+            })
+            add(cycle(getString(R.string.colour_surface), SurfaceTone.entries, st.surface, ::surfaceLabel, getString(R.string.colour_surface_meta)) { v -> updateStyle { it.copy(surface = v) } })
+            add(cycle(getString(R.string.colour_text), TextTone.entries, st.textTone, ::textToneLabel) { v -> updateStyle { it.copy(textTone = v) } })
+            add(toggle(getString(R.string.colour_contrast), st.highContrast, getString(R.string.colour_contrast_meta)) { v -> updateStyle { it.copy(highContrast = v) } })
+            add(PanelItem(getString(R.string.colour_reset)) {
+                updateSettings { it.copy(accent = AccentMode.CORE, style = it.style.copy(surface = SurfaceTone.DARK, textTone = TextTone.BRIGHT, highContrast = false, accentColor = ACCENT_SWATCHES[0])) }
+                accentSource = null
+                applyAccent()
+            })
+        }
+        return page(getString(R.string.group_colours), items, body = getString(R.string.colours_body))
+    }
+
+    private fun swatchLabel(color: Int) = getString(when (ACCENT_SWATCHES.indexOf(color)) {
+        0 -> R.string.swatch_cyan; 1 -> R.string.swatch_blue; 2 -> R.string.swatch_violet; 3 -> R.string.swatch_pink
+        4 -> R.string.swatch_rose; 5 -> R.string.swatch_amber; 6 -> R.string.swatch_lime; 7 -> R.string.swatch_green
+        else -> R.string.swatch_white
+    })
+
+    private fun surfaceLabel(t: SurfaceTone) = getString(when (t) {
+        SurfaceTone.DARK -> R.string.surface_dark; SurfaceTone.TINTED -> R.string.surface_tinted; SurfaceTone.LIGHT -> R.string.surface_light
+    })
+
+    private fun textToneLabel(t: TextTone) = getString(when (t) {
+        TextTone.BRIGHT -> R.string.text_bright; TextTone.SOFT -> R.string.text_soft; TextTone.TINTED -> R.string.text_tinted
+    })
+
+    // ---------------------------------------------------------------- text and fonts
+
+    private fun textPage(): PanelPage {
+        val st = state.settings.style
+        val headChoices = FontChoice.entries.filter { it != FontChoice.CUSTOM || Fonts.hasFile(this, FontRole.HEADLINE) }
+        val bodyChoices = FontChoice.entries.filter { it != FontChoice.CORE_SERIF && (it != FontChoice.CUSTOM || Fonts.hasFile(this, FontRole.BODY)) }
+        return page(getString(R.string.group_text), listOf(
+            slider(getString(R.string.text_size), st.textScale, StyleSettings.TEXT_MIN, StyleSettings.TEXT_MAX, 5, getString(R.string.text_size_meta)) { v ->
+                updateStyle { it.copy(textScale = v) }
+            },
+            cycle(getString(R.string.font_headline), headChoices, st.headlineFont, ::fontLabel) { v -> updateStyle { it.copy(headlineFont = v) } },
+            cycle(getString(R.string.font_body), bodyChoices, st.bodyFont.takeIf { it in bodyChoices } ?: FontChoice.OUTFIT, ::fontLabel) { v -> updateStyle { it.copy(bodyFont = v) } },
+            PanelItem(getString(R.string.font_import_headline), meta = getString(R.string.font_import_meta)) { pickFont(FontRole.HEADLINE) },
+            PanelItem(getString(R.string.font_import_body)) { pickFont(FontRole.BODY) },
+            PanelItem(getString(R.string.text_reset)) {
+                updateStyle { it.copy(textScale = 100, headlineFont = FontChoice.CORE_SERIF, bodyFont = FontChoice.OUTFIT) }
+            },
+        ))
+    }
+
+    private fun fontLabel(f: FontChoice) = getString(when (f) {
+        FontChoice.CORE_SERIF -> R.string.font_core_serif; FontChoice.OUTFIT -> R.string.font_outfit; FontChoice.SANS -> R.string.font_sans
+        FontChoice.CONDENSED -> R.string.font_condensed; FontChoice.SERIF -> R.string.font_serif; FontChoice.MONO -> R.string.font_mono
+        FontChoice.CASUAL -> R.string.font_casual; FontChoice.CUSTOM -> R.string.font_custom
+    })
+
+    private var pendingFont: FontRole? = null
+
+    /** A .ttf or .otf from any file app (a USB stick, Downloads, a cloud drive), copied into the launcher. */
+    private fun pickFont(role: FontRole) {
+        pendingFont = role
+        val pick = Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
+        try {
+            startActivityForResult(Intent.createChooser(pick, getString(R.string.font_pick)), REQUEST_PICK_FONT)
+        } catch (_: Exception) {
+            toast(getString(R.string.font_no_picker))
+        }
+    }
+
+    private fun importFont(uri: android.net.Uri) {
+        val role = pendingFont ?: return
+        pendingFont = null
+        runNet {
+            val ok = try {
+                val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buf = ByteArray(64 * 1024)
+                    var total = 0
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > 20 * 1024 * 1024) return@use null
+                        out.write(buf, 0, n)
+                    }
+                    out.toByteArray()
+                }
+                if (bytes == null || !Fonts.looksLikeFont(bytes)) false else {
+                    val file = Fonts.file(this, role)
+                    file.parentFile?.mkdirs()
+                    file.writeBytes(bytes)
+                    // A file the platform cannot read as a face is not kept.
+                    try { android.graphics.Typeface.createFromFile(file); true } catch (_: Exception) { file.delete(); false }
+                }
+            } catch (_: Exception) {
+                false
+            }
+            runOnUiThread {
+                if (!ok) { toast(getString(R.string.font_failed)); return@runOnUiThread }
+                Fonts.reload()
+                fontImports++
+                updateStyle { if (role == FontRole.HEADLINE) it.copy(headlineFont = FontChoice.CUSTOM) else it.copy(bodyFont = FontChoice.CUSTOM) }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- per-row settings
+
+    private fun rowSettingsPage(): PanelPage = page(getString(R.string.row_settings), RowKind.entries.map { kind ->
+        val st = state.settings.style.row(kind)
+        PanelItem(rowName(kind), value = rowSizeLabel(st.size), kind = ItemKind.NAV) { panel.push { rowStylePage(kind) } }
+    })
+
+    private fun rowSizeLabel(size: RowSize) = when (size) {
+        RowSize.AUTO -> getString(R.string.row_size_auto, cardSizeLabel(state.settings.cardSize))
+        RowSize.COMPACT -> cardSizeLabel(CardSize.COMPACT)
+        RowSize.STANDARD -> cardSizeLabel(CardSize.STANDARD)
+        RowSize.LARGE -> cardSizeLabel(CardSize.LARGE)
+        RowSize.FIT -> getString(R.string.row_size_fit)
+    }
+
+    private fun rowPlateLabel(p: RowPlate) = when (p) {
+        RowPlate.AUTO -> getString(R.string.row_size_auto, plateLabel(state.settings.iconPlate))
+        RowPlate.SOLID -> plateLabel(IconPlate.SOLID)
+        RowPlate.GLASS -> plateLabel(IconPlate.GLASS)
+        RowPlate.NONE -> plateLabel(IconPlate.NONE)
+    }
+
+    private fun rowStylePage(kind: RowKind): PanelPage {
+        val st = state.settings.style.row(kind)
+        val watch = state.settings.style.watch
+        fun set(change: (RowStyle) -> RowStyle) = updateStyle { it.withRow(kind, change(it.row(kind))) }
+        fun setWatch(change: (WatchInfo) -> WatchInfo) = updateStyle { it.copy(watch = change(it.watch)) }
+        val items = buildList {
+            add(cycle(getString(R.string.row_size), RowSize.entries, st.size, ::rowSizeLabel, getString(R.string.row_size_meta)) { v -> set { it.copy(size = v) } })
+            if (kind == RowKind.INPUTS) {
+                add(PanelItem(getString(R.string.auto_switch), value = autoSwitchLabel(AutoInput.read(this@LauncherActivity).mode),
+                    meta = getString(R.string.auto_switch_meta), kind = ItemKind.NAV) { panel.push { inputsPage() } })
+            }
+            add(toggle(getString(R.string.row_title), st.title) { v -> set { it.copy(title = v) } })
+            val grid = kind == RowKind.ALL_APPS && state.settings.allAppsGrid
+            add(toggle(getString(R.string.row_carousel), st.carousel,
+                getString(if (grid) R.string.row_carousel_grid_meta else R.string.row_carousel_meta)) { v -> set { it.copy(carousel = v) } })
+            if (kind == RowKind.FAVOURITES || kind == RowKind.RECENT || kind == RowKind.ALL_APPS) {
+                add(cycle(getString(R.string.cards_plate), RowPlate.entries, st.plate, ::rowPlateLabel) { v -> set { it.copy(plate = v) } })
+            }
+            if (kind == RowKind.FAVOURITES) {
+                add(toggle(getString(R.string.row_add_card), state.settings.style.addCard, getString(R.string.row_add_card_meta)) { v -> updateStyle { it.copy(addCard = v) } })
+            }
+            if (kind == RowKind.CONTINUE) {
+                add(cycle(getString(R.string.watch_layout), WatchLayout.entries, watch.layout,
+                    { getString(if (it == WatchLayout.PILL) R.string.watch_layout_pill else R.string.watch_layout_card) }) { v -> setWatch { it.copy(layout = v) } })
+                add(cycle(getString(R.string.watch_colour), WatchColour.entries, watch.colour, { getString(when (it) {
+                    WatchColour.SHOW -> R.string.watch_colour_show
+                    WatchColour.THEME -> R.string.watch_colour_theme
+                    WatchColour.NEUTRAL -> R.string.watch_colour_neutral
+                }) }, getString(R.string.watch_colour_meta)) { v -> setWatch { it.copy(colour = v) } })
+                add(toggle(getString(R.string.watch_hero), watch.hero, getString(R.string.watch_hero_meta)) { v -> setWatch { it.copy(hero = v) } })
+                add(toggle(getString(R.string.watch_show_episode), watch.episode) { v -> setWatch { it.copy(episode = v) } })
+                add(toggle(getString(R.string.watch_show_left), watch.timeLeft) { v -> setWatch { it.copy(timeLeft = v) } })
+                add(toggle(getString(R.string.watch_show_done), watch.doneBy) { v -> setWatch { it.copy(doneBy = v) } })
+                add(toggle(getString(R.string.watch_show_progress), watch.progress) { v -> setWatch { it.copy(progress = v) } })
+                add(toggle(getString(R.string.watch_show_app), watch.appName) { v -> setWatch { it.copy(appName = v) } })
+            }
+            add(PanelItem(getString(R.string.row_reset)) {
+                updateStyle { it.withRow(kind, RowStyle()).let { s -> if (kind == RowKind.CONTINUE) s.copy(watch = WatchInfo()) else if (kind == RowKind.FAVOURITES) s.copy(addCard = true) else s } }
+            })
+        }
+        return page(rowName(kind), items)
+    }
+
+    private fun backgroundGroupPage(): PanelPage {
+        val s = state.settings
+        val items = buildList {
+            add(PanelItem(getString(R.string.setting_background), value = backgroundLabel(s.backdrop), kind = ItemKind.NAV) { panel.push { backgroundPage() } })
+            when (s.backdrop) {
+                Backdrop.WALLPAPER -> add(PanelItem(getString(R.string.wallpaper_choose), kind = ItemKind.NAV) { panel.push { wallpaperPage() } })
+                Backdrop.MOTION -> add(PanelItem(getString(R.string.motion_choose), kind = ItemKind.NAV) { panel.push { motionPage() } })
+                else -> Unit
+            }
+            add(PanelItem(getString(R.string.setting_dim), value = dimLabel(s.dim), kind = ItemKind.NAV) { panel.push { dimPage() } })
+            if (s.backdrop == Backdrop.WALLPAPER) {
+                add(cycle(getString(R.string.setting_blur), listOf(0, 1, 2, 3), s.wallBlur, ::blurLabel, getString(R.string.setting_blur_meta)) { v -> updateSettings { it.copy(wallBlur = v) } })
+                add(cycle(getString(R.string.setting_slideshow), listOf(0, 5, 15, 30, 60), s.slideshow, ::slideshowLabel, getString(R.string.setting_slideshow_meta)) { v ->
+                    updateSettings { it.copy(slideshow = v) }
+                    lastSlideAt = System.currentTimeMillis()
+                })
+            }
+        }
+        return page(getString(R.string.group_background), items)
+    }
+
+    /** Favourites and All apps: what is in them, their order, their artwork. */
+    private fun appsPage(): PanelPage {
+        val s = state.settings
+        val hiddenCount = state.hidden.count { pkg -> apps.any { it.packageName == pkg } }
+        val custom = customArtCount()
+        return page(getString(R.string.group_apps), listOf(
+            PanelItem(getString(R.string.setting_favourites), value = resources.getQuantityString(R.plurals.setting_favourites_value, state.favourites.size, state.favourites.size)) {
+                openFavouritesPicker(asRoot = false)
+            },
+            cycle(getString(R.string.order_favourites), AppOrder.entries, s.favOrder, ::orderLabel, getString(R.string.order_meta)) { v -> updateSettings { it.copy(favOrder = v) } },
+            cycle(getString(R.string.order_all_apps), AppOrder.entries, s.appsOrder, ::orderLabel) { v -> updateSettings { it.copy(appsOrder = v) } },
+            PanelItem(
+                getString(R.string.setting_hidden),
+                value = if (hiddenCount == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.setting_hidden_value, hiddenCount, hiddenCount),
+            ) { panel.push { hiddenPage() } },
+            toggle(
+                getString(R.string.setting_hide_system), s.hideSystem,
+                apps.filter { it.utility }.joinToString(", ") { it.label }.ifEmpty { getString(R.string.setting_hide_system_none) },
+            ) { v -> updateSettings { it.copy(hideSystem = v) } },
+            PanelItem(getString(R.string.setting_artwork), value = artworkLabel(), kind = ItemKind.NAV) { panel.push { artworkPage() } },
+            PanelItem(
+                getString(R.string.setting_custom_art),
+                value = if (custom == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.setting_favourites_value, custom, custom),
+            ) { panel.push { customArtPage() } },
+        ))
+    }
+
+    private fun topBarPage(): PanelPage {
+        val s = state.settings
+        val items = buildList {
+            add(toggle(getString(R.string.setting_search), s.showSearch, getString(R.string.search_meta)) { v -> updateSettings { it.copy(showSearch = v) } })
+            add(toggle(getString(R.string.setting_clock), s.showClock) { v -> updateSettings { it.copy(showClock = v) } })
+            if (s.showClock) add(cycle(getString(R.string.setting_clock_style), ClockStyle.entries, s.clockStyle, ::clockStyleLabel) { v -> updateSettings { it.copy(clockStyle = v) } })
+            add(toggle(getString(R.string.setting_weather), s.weather, getString(R.string.setting_weather_meta)) { v ->
+                updateSettings { it.copy(weather = v) }
+                refreshWidgets()
+            })
+            if (s.weather) {
+                add(cycle(getString(R.string.setting_weather_place), WeatherPlace.entries, s.weatherPlace, ::weatherPlaceLabel) { v -> updateSettings { it.copy(weatherPlace = v) } })
+                add(cycle(getString(R.string.setting_temp_unit), TempUnit.entries, s.tempUnit, ::tempUnitLabel) { v -> updateSettings { it.copy(tempUnit = v) } })
+            }
+            add(toggle(
+                getString(R.string.setting_now_playing), s.nowPlaying,
+                getString(if (NowPlayingReader.allowed(this@LauncherActivity)) R.string.setting_now_playing_meta else R.string.setting_now_playing_access),
+            ) { v ->
+                updateSettings { it.copy(nowPlaying = v) }
+                refreshWidgets()
+            })
+        }
+        return page(getString(R.string.group_top), items)
+    }
+
+    private fun perfLabel(mode: PerfMode): String = when (mode) {
+        PerfMode.AUTO -> getString(R.string.perf_auto, tierLabel(Performance.autoTier(this)))
+        PerfMode.SMOOTH -> tierLabel(PerfTier.SMOOTH)
+        PerfMode.BALANCED -> tierLabel(PerfTier.BALANCED)
+        PerfMode.LIGHT -> tierLabel(PerfTier.LIGHT)
+    }
+
+    private fun tierLabel(tier: PerfTier): String = getString(when (tier) {
+        PerfTier.SMOOTH -> R.string.perf_smooth
+        PerfTier.BALANCED -> R.string.perf_balanced
+        PerfTier.LIGHT -> R.string.perf_light
+    })
+
+    private fun systemPage(): PanelPage = page(getString(R.string.group_system), listOf(
+        cycle(
+            getString(R.string.setting_perf), PerfMode.entries, Performance.mode(this), ::perfLabel,
+            getString(if (Performance.mode(this) == PerfMode.AUTO && Performance.steppedDown(this)) R.string.setting_perf_meta_stepped else R.string.setting_perf_meta),
+        ) { v ->
+            Performance.setMode(applicationContext, v)
+            renderedKey = null
+            applySettings(state.settings)
+            panel.refresh()
+        },
+        PanelItem(getString(R.string.setting_set_home), meta = getString(R.string.setting_set_home_meta)) {
+            panel.close(); openHomeSettings()
+        },
+        PanelItem(getString(R.string.setting_backup), meta = getString(R.string.setting_backup_meta)) {
+            val where = LauncherBackup.saveToDownloads(applicationContext)
+            toast(if (where != null) getString(R.string.toast_backup_saved, where) else getString(R.string.toast_backup_failed))
+        },
+        PanelItem(getString(R.string.setting_restore), meta = getString(R.string.setting_restore_meta)) { restoreBackup() },
+        PanelItem(
+            getString(R.string.setting_reset),
+            meta = getString(if (resetArmed) R.string.setting_reset_confirm else R.string.setting_reset_meta),
+        ) {
+            if (!resetArmed) {
+                resetArmed = true
+                panel.refresh()
+            } else {
+                LauncherPreferences.reset(applicationContext)
+                CustomArtStore.clearAll(applicationContext)
+                KeyRemap.clearAll(applicationContext)
+                state = HomeState(emptyList(), emptySet(), emptyList(), HomeSettings())
+                renderedKey = null
+                panel.close()
+                toast(getString(R.string.toast_reset))
+                refreshApps()
+            }
+        },
+    ), body = getString(R.string.customise_footer))
+
+    // ---------------------------------------------------------------- remote buttons
+
+    private fun autoSwitchLabel(m: AutoSwitch) = getString(when (m) {
+        AutoSwitch.OFF -> R.string.value_off
+        AutoSwitch.CONSOLES -> R.string.auto_switch_consoles
+        AutoSwitch.ANY -> R.string.auto_switch_any
+        AutoSwitch.CHOSEN -> R.string.auto_switch_chosen
+    })
+
+    private fun updateAutoInput(change: (AutoInputSettings) -> AutoInputSettings) {
+        AutoInput.write(this, change(AutoInput.read(this)))
+        panel.refresh()
+    }
+
+    /** Inputs: switch to a console (or any device) when it turns on, and the Inputs row. */
+    private fun inputsPage(): PanelPage {
+        val a = AutoInput.read(this)
+        val ports = TvInputs.hdmi(this)
+        return page(getString(R.string.group_inputs), buildList {
+            add(cycle(getString(R.string.auto_switch), AutoSwitch.entries, a.mode, ::autoSwitchLabel, getString(R.string.auto_switch_meta)) { v ->
+                updateAutoInput { it.copy(mode = v) }
+            })
+            if (a.mode != AutoSwitch.OFF) {
+                add(toggle(getString(R.string.auto_switch_home_only), a.homeOnly, getString(R.string.auto_switch_home_only_meta)) { v ->
+                    updateAutoInput { it.copy(homeOnly = v) }
+                })
+            }
+            // One switch per HDMI port: on means that device switches the TV when it comes on.
+            ports.forEachIndexed { i, input ->
+                val on = AutoInput.wants(a, input)
+                add(PanelItem(input.device ?: input.label,
+                    meta = listOfNotNull(input.label.takeIf { input.device != null },
+                        getString(if (AutoInput.isConsole(input.device)) R.string.auto_switch_console_found else R.string.auto_switch_device)).joinToString(" · "),
+                    kind = ItemKind.TOGGLE, on = on,
+                    section = getString(R.string.auto_switch_devices).takeIf { i == 0 }) {
+                    // Changing one device makes the choice explicit: start from what is switching now.
+                    updateAutoInput { s ->
+                        val current = ports.filter { AutoInput.wants(s, it) }.map { it.id }.toSet()
+                        s.copy(mode = AutoSwitch.CHOSEN, chosen = if (on) current - input.id else current + input.id)
+                    }
+                })
+            }
+            add(toggle(getString(R.string.rows_inputs_row), state.settings.showInputs) { v -> updateSettings { it.copy(showInputs = v) } })
+        }, body = getString(R.string.auto_switch_body))
+    }
+
+    private fun startupWhenLabel(w: StartupWhen) = getString(when (w) {
+        StartupWhen.OFF -> R.string.value_off
+        StartupWhen.BOOT -> R.string.startup_boot
+        StartupWhen.WAKE -> R.string.startup_wake
+        StartupWhen.BOTH -> R.string.startup_both
+    })
+
+    private fun startupSummary(): String =
+        if (Startup.whenRuns(this) == StartupWhen.OFF) getString(R.string.value_off) else actionLabel(Startup.action(this) ?: KeyAction.CoreHome)
+
+    /** Start-up: what opens when the TV turns on or wakes. */
+    private fun startupPage(): PanelPage {
+        val runs = Startup.whenRuns(this)
+        return page(getString(R.string.group_startup), buildList {
+            add(cycle(getString(R.string.startup_when), StartupWhen.entries, runs, ::startupWhenLabel, getString(R.string.startup_when_meta)) { v ->
+                Startup.set(this@LauncherActivity, runs = v); panel.refresh()
+            })
+            if (runs != StartupWhen.OFF) {
+                add(PanelItem(getString(R.string.startup_open), value = actionLabel(Startup.action(this@LauncherActivity) ?: KeyAction.CoreHome),
+                    kind = ItemKind.NAV) { panel.push { startupActionPage() } })
+            }
+        }, body = getString(R.string.startup_body))
+    }
+
+    private fun startupActionPage(): PanelPage {
+        val current = Startup.action(this) ?: KeyAction.CoreHome
+        fun choose(action: KeyAction) { Startup.set(this, action = action); panel.back() }
+        val items = buildList {
+            listOf(KeyAction.CoreHome, KeyAction.QuickSettings).forEach { a -> add(PanelItem(actionLabel(a), selected = current == a) { choose(a) }) }
+            TvInputs.hdmi(this@LauncherActivity).forEachIndexed { i, input ->
+                val a = KeyAction.Input(input.id)
+                add(PanelItem(input.device ?: input.label, meta = input.label, selected = current == a,
+                    section = getString(R.string.row_inputs).takeIf { i == 0 }) { choose(a) })
+            }
+            apps.sortedBy { it.label.lowercase(Locale.getDefault()) }.forEachIndexed { i, app ->
+                val a = KeyAction.OpenApp(app.packageName)
+                add(PanelItem(app.label, art = app.art, selected = current == a,
+                    section = getString(R.string.row_all_apps).takeIf { i == 0 }) { choose(a) })
+            }
+        }
+        return page(getString(R.string.startup_open), items)
+    }
+
+    private fun remotePage(): PanelPage {
+        val s = state.settings
+        val items = buildList {
+            if (!KeyRemap.serviceOn(this@LauncherActivity)) {
+                add(PanelItem(getString(R.string.remote_service_off), meta = getString(R.string.remote_service_off_meta)) {
+                    try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
+                })
+            }
+            add(toggle(getString(R.string.setting_home_button), s.homeButton, getString(R.string.setting_home_button_meta)) { v -> updateSettings { it.copy(homeButton = v) } })
+            for (code in KeyRemap.keys(this@LauncherActivity)) {
+                val short = KeyRemap.find(this@LauncherActivity, code, Press.SHORT)
+                val long = KeyRemap.find(this@LauncherActivity, code, Press.LONG)
+                val summary = listOfNotNull(
+                    short?.let { getString(R.string.remote_summary_press, actionLabel(it)) },
+                    long?.let { getString(R.string.remote_summary_hold, actionLabel(it)) },
+                ).joinToString(" \u00B7 ")
+                add(PanelItem(KeyRemap.keyName(code), meta = summary, kind = ItemKind.NAV) { panel.push { buttonPage(code) } })
+            }
+            add(PanelItem(getString(R.string.remote_add), meta = getString(R.string.remote_add_meta), kind = ItemKind.NAV) { panel.push { learnPage() } })
+        }
+        return page(getString(R.string.group_remote), items, body = getString(R.string.remote_body))
+    }
+
+    /** Waits for the next remote button. D-pad and OK still move; Back cancels. */
+    private fun learnPage(): PanelPage {
+        KeyRemap.learner = { event -> runOnUiThread { learned(event.keyCode) } }
+        return page(getString(R.string.remote_learn_title), listOf(
+            PanelItem(getString(R.string.remote_learn_cancel)) { panel.back() },
+        ), body = getString(R.string.remote_learn_body))
+    }
+
+    private fun learned(keyCode: Int) {
+        if (KeyRemap.learner == null) return
+        KeyRemap.learner = null
+        if (!panel.isOpen) return
+        panel.back()
+        panel.push { buttonPage(keyCode) }
+    }
+
+    private fun buttonPage(keyCode: Int): PanelPage {
+        val short = KeyRemap.find(this, keyCode, Press.SHORT)
+        val long = KeyRemap.find(this, keyCode, Press.LONG)
+        // Back, Home and the gear keep their normal short press while a hold is set; other buttons cannot be replayed.
+        val keepsNormal = keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_HOME ||
+            keyCode == KeyEvent.KEYCODE_SETTINGS || keyCode == KeyEvent.KEYCODE_BUTTON_6
+        return page(KeyRemap.keyName(keyCode), listOf(
+            PanelItem(getString(R.string.remote_press), value = actionLabel(short),
+                meta = if (short == null && long != null && !keepsNormal) getString(R.string.remote_press_lost) else null) {
+                panel.push { actionPage(keyCode, Press.SHORT) }
+            },
+            PanelItem(getString(R.string.remote_hold), value = actionLabel(long), meta = getString(R.string.remote_hold_meta)) {
+                panel.push { actionPage(keyCode, Press.LONG) }
+            },
+            PanelItem(getString(R.string.remote_reset_button)) {
+                KeyRemap.set(this, keyCode, Press.SHORT, null)
+                KeyRemap.set(this, keyCode, Press.LONG, null)
+                panel.back()
+            },
+        ), body = getString(R.string.remote_button_body))
+    }
+
+    private fun actionPage(keyCode: Int, press: Press): PanelPage {
+        val current = KeyRemap.find(this, keyCode, press)
+        fun choose(action: KeyAction?) {
+            KeyRemap.set(this, keyCode, press, action)
+            panel.back()
+        }
+        val items = buildList {
+            add(PanelItem(getString(R.string.remote_action_normal), selected = current == null) { choose(null) })
+            KeyAction.SIMPLE.forEach { action -> add(PanelItem(actionLabel(action), selected = current == action) { choose(action) }) }
+            TvInputs.hdmi(this@LauncherActivity).forEach { input ->
+                val action = KeyAction.Input(input.id)
+                add(PanelItem(input.device ?: input.label, meta = input.label, selected = current == action) { choose(action) })
+            }
+            apps.sortedBy { it.label.lowercase(Locale.getDefault()) }.forEach { app ->
+                val action = KeyAction.OpenApp(app.packageName)
+                add(PanelItem(app.label, art = app.art, selected = current == action) { choose(action) })
+            }
+        }
+        val title = getString(if (press == Press.SHORT) R.string.remote_press else R.string.remote_hold)
+        return PanelPage(eyebrow = KeyRemap.keyName(keyCode).uppercase(Locale.getDefault()), title = title, items = items)
+    }
+
+    private fun actionLabel(action: KeyAction?): String = when (action) {
+        null -> getString(R.string.remote_action_normal)
+        KeyAction.Nothing -> getString(R.string.remote_action_nothing)
+        KeyAction.CoreHome -> getString(R.string.remote_action_home)
+        KeyAction.QuickSettings -> getString(R.string.qs_title)
+        KeyAction.Customise -> getString(R.string.customise_title)
+        KeyAction.Back -> getString(R.string.remote_action_back)
+        KeyAction.RecentApps -> getString(R.string.remote_action_recents)
+        KeyAction.Notifications -> getString(R.string.remote_action_notifications)
+        KeyAction.PlayPause -> getString(R.string.remote_action_playpause)
+        KeyAction.Mute -> getString(R.string.remote_action_mute)
+        is KeyAction.OpenApp -> apps.firstOrNull { it.packageName == action.packageName }?.label ?: action.packageName
+        is KeyAction.Input -> TvInputs.hdmi(this).firstOrNull { it.id == action.id }?.let { it.device ?: it.label } ?: getString(R.string.row_inputs)
+        else -> ""
+    }
+
+    private fun orderLabel(order: AppOrder) = getString(when (order) {
+        AppOrder.CUSTOM -> R.string.order_custom
+        AppOrder.LAST_USED -> R.string.order_last_used
+        AppOrder.MOST_USED -> R.string.order_most_used
+        AppOrder.NAME -> R.string.order_name
+    })
+
+    private fun blurLabel(level: Int) = getString(when (level) {
+        1 -> R.string.blur_soft
+        2 -> R.string.blur_medium
+        3 -> R.string.blur_strong
+        else -> R.string.value_off
+    })
+
+    private fun slideshowLabel(minutes: Int) =
+        if (minutes == 0) getString(R.string.value_off) else getString(R.string.slideshow_every, minutes)
+
+    private fun accentLabel(mode: AccentMode) = getString(when (mode) {
+        AccentMode.CORE -> R.string.accent_core
+        AccentMode.WALLPAPER -> R.string.accent_wallpaper
+        AccentMode.APP -> R.string.accent_app
+        AccentMode.CUSTOM -> R.string.accent_custom
+    })
+
+    private fun weatherPlaceLabel(place: WeatherPlace) = getString(when (place) {
+        WeatherPlace.LEFT -> R.string.place_left
+        WeatherPlace.CENTRE -> R.string.place_centre
+        WeatherPlace.RIGHT -> R.string.place_right
+    })
+
+    private fun tempUnitLabel(unit: TempUnit) = when (unit) {
+        TempUnit.AUTO -> getString(R.string.temp_auto, if (WeatherStore.regionFahrenheit()) "°F" else "°C")
+        TempUnit.CELSIUS -> getString(R.string.temp_celsius)
+        TempUnit.FAHRENHEIT -> getString(R.string.temp_fahrenheit)
+    }
+
+    private fun clockStyleLabel(style: ClockStyle) = getString(when (style) {
+        ClockStyle.CAPSULE -> R.string.clock_capsule
+        ClockStyle.LARGE -> R.string.clock_large
+        ClockStyle.MINIMAL -> R.string.clock_minimal
+    })
+
+    /** This install's own backup in Downloads if it is there; otherwise the system file picker. */
+    private fun restoreBackup() {
+        val own = LauncherBackup.ownBackup(applicationContext)
+        if (own != null) {
+            applyBackup(LauncherBackup.read(applicationContext, own))
+            return
+        }
+        val pick = Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
+        try {
+            startActivityForResult(Intent.createChooser(pick, getString(R.string.setting_restore)), REQUEST_RESTORE)
+        } catch (_: android.content.ActivityNotFoundException) {
+            toast(getString(R.string.toast_restore_none))
+        }
+    }
+
+    private fun applyBackup(json: String?) {
+        if (json == null || !LauncherBackup.restore(applicationContext, json)) {
+            toast(getString(R.string.toast_restore_failed))
+            return
+        }
+        panel.close()
+        renderedKey = null
+        toast(getString(R.string.toast_restored))
+        refreshApps()
     }
 
     private fun artworkLabel(): String = activePack?.let { packLabel(it) } ?: getString(R.string.artwork_app)
@@ -943,7 +2673,652 @@ class LauncherActivity : Activity() {
         getString(R.string.background_title),
         Backdrop.entries.map { mode ->
             PanelItem(backgroundLabel(mode), meta = backgroundMeta(mode), selected = state.settings.backdrop == mode) {
-                updateSettings { it.copy(backdrop = mode) }
+                when (mode) {
+                    Backdrop.WALLPAPER -> panel.push { wallpaperPage() }
+                    Backdrop.MOTION -> panel.push { motionPage() }
+                    else -> updateSettings { it.copy(backdrop = mode) }
+                }
+            }
+        },
+    )
+
+    // ---------------------------------------------------------------- wallpaper
+
+    private val netLoader = Executors.newSingleThreadExecutor()
+    private var catalog: List<CoreWallpaper>? = null
+    private var catalogLoading = false
+    private var previewKey: String? = null
+
+    private fun runNet(work: () -> Unit) {
+        try { netLoader.execute(work) } catch (_: RejectedExecutionException) { }
+    }
+
+    // ---------------------------------------------------------------- continue watching
+
+    /** Watch Next entries, newest first. Empty until the list loads or when READ_TV_LISTINGS is not granted. */
+    internal var watching: List<WatchItem> = emptyList()
+    private var askedForListings = false
+
+    private fun loadWatchNext() {
+        if (!WatchNext.granted(this)) {
+            if (!askedForListings && state.settings.showContinue) {
+                askedForListings = true
+                try { requestPermissions(arrayOf(WatchNext.PERMISSION), REQUEST_LISTINGS) } catch (_: Exception) { }
+            }
+            return
+        }
+        runNet {
+            val items = WatchNext.load(applicationContext)
+            runOnUiThread { showWatching(items) }
+        }
+    }
+
+    /** App channels (Google TV's app rows), loaded with Continue Watching. */
+    internal var channels: List<AppChannel> = emptyList()
+
+    private fun loadChannels() {
+        if (!state.settings.showChannels) {
+            if (channels.isNotEmpty()) showChannels(emptyList())
+            return
+        }
+        val hidden = state.settings.hiddenChannels
+        runNet {
+            val sources = AppFeeds.sources(applicationContext)
+            val list = AppChannels.load(applicationContext, hidden)
+            runOnUiThread {
+                watchFeeds(sources)
+                showChannels(list)
+            }
+        }
+    }
+
+    /** The home feeds being watched, and the observer that reloads the rows when one changes. */
+    private var watchedFeeds: List<AppFeeds.Source> = emptyList()
+    private var feedObserver: android.database.ContentObserver? = null
+
+    private fun watchFeeds(sources: List<AppFeeds.Source>) {
+        if (isDestroyed || sources == watchedFeeds) return
+        AppFeeds.stop(this, feedObserver)
+        watchedFeeds = sources
+        feedObserver = AppFeeds.watch(this, sources) { if (!isDestroyed) loadChannels() }
+    }
+
+    internal fun showChannels(list: List<AppChannel>) {
+        if (isDestroyed || list == channels) return
+        channels = list
+        if (!loaded) return
+        val key = renderKey()
+        if (key != renderedKey) {
+            renderedKey = key
+            renderShelves()
+        }
+    }
+
+    /** "YouTube · Recommended": the app, then the channel's own name when it adds something. */
+    private fun channelTitle(ch: AppChannel): String {
+        val app = apps.firstOrNull { it.packageName == ch.packageName }?.label
+        return when {
+            app == null -> ch.name
+            ch.name.isBlank() || ch.name.equals(app, ignoreCase = true) -> app
+            else -> "$app \u00B7 ${ch.name}"
+        }
+    }
+
+    private fun channelName(card: WatchCard): String =
+        channels.firstOrNull { ch -> ch.items.any { it === card.item } }?.let(::channelTitle) ?: getString(R.string.row_channels)
+
+    /** Every app channel with a switch: off keeps that channel's row off Home. */
+    private fun channelsPage(): PanelPage {
+        val hidden = state.settings.hiddenChannels
+        val all = AppChannels.all(this)
+        return PanelPage(
+            eyebrow = getString(R.string.customise_eyebrow),
+            title = getString(R.string.channels_choose),
+            items = all.map { (id, pkg, name) ->
+                val app = apps.firstOrNull { it.packageName == pkg }
+                PanelItem(name.ifBlank { app?.label ?: pkg }, meta = app?.label ?: pkg, art = app?.art, kind = ItemKind.TOGGLE, on = id !in hidden) {
+                    updateSettings { it.copy(hiddenChannels = if (id in hidden) hidden - id else hidden + id) }
+                    loadChannels()
+                }
+            },
+            empty = getString(if (WatchNext.granted(this)) R.string.channels_none else R.string.channels_no_permission),
+        )
+    }
+
+    internal fun showWatching(items: List<WatchItem>) {
+        if (isDestroyed || items == watching) return
+        watching = items
+        if (!loaded) return
+        val key = renderKey()
+        if (key != renderedKey) {
+            renderedKey = key
+            renderShelves()
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_LISTINGS) loadWatchNext()
+    }
+
+    private fun loadWatchArt(pills: List<WatchCard>) {
+        val missing = pills.filter { WatchNext.cachedArt(it.item) == null && it.item.art != null }
+        if (missing.isEmpty()) return
+        runNet {
+            for (pill in missing) {
+                val bitmap = WatchNext.art(applicationContext, pill.item) ?: continue
+                runOnUiThread {
+                    if (!pill.isAttachedToWindow) return@runOnUiThread
+                    pill.setArt(bitmap)
+                    if (pill.isFocused) { updateInfo(pill); syncHero(pill) }
+                }
+            }
+        }
+    }
+
+    /** "Season 1 · Episode 6 — The Eye · 34 min left · done by 17:57". */
+    private fun watchMeta(item: WatchItem): String {
+        val parts = mutableListOf<String>()
+        val info = state.settings.style.watch
+        if (info.episode) item.longLine().takeIf { it.isNotEmpty() }?.let(parts::add)
+        if (item.durationMs > 0 && item.remainingMs > 0) {
+            val minutes = ((item.remainingMs + 59_999) / 60_000).toInt()
+            if (info.timeLeft) parts += getString(R.string.watch_left, minutes)
+            val done = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(System.currentTimeMillis() + item.remainingMs))
+            if (info.doneBy) parts += getString(R.string.watch_done_by, done)
+        }
+        if (info.appName) item.packageName?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.label }?.let(parts::add)
+        if (parts.isEmpty()) parts += getString(R.string.watch_resume)
+        return parts.joinToString(" · ")
+    }
+
+    private fun resume(item: WatchItem) {
+        val intent = item.intent() ?: item.packageName?.let { packageManager.getLeanbackLaunchIntentForPackage(it) ?: packageManager.getLaunchIntentForPackage(it) }
+        if (intent == null) {
+            Toast.makeText(this, R.string.watch_cannot_open, Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            Toast.makeText(this, R.string.watch_cannot_open, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun loadWallpaper() {
+        runNet {
+            val bitmap = WallpaperStore.load(applicationContext)
+            runOnUiThread { if (!isDestroyed) { backdrop.wallpaper = bitmap; applyAccent() } }
+        }
+    }
+
+    private fun applyWallpaper(bitmap: Bitmap?) {
+        if (bitmap == null) {
+            toast(getString(R.string.wallpaper_failed))
+            return
+        }
+        backdrop.preview = null
+        backdrop.wallpaper = bitmap
+        lastSlideAt = System.currentTimeMillis()
+        updateSettings { it.copy(backdrop = Backdrop.WALLPAPER) }
+        applyAccent()
+        toast(getString(R.string.wallpaper_set))
+    }
+
+    private fun wallpaperPage(): PanelPage {
+        backdrop.preview = null
+        val has = WallpaperStore.has(this)
+        val items = buildList {
+            if (has) add(PanelItem(getString(R.string.wallpaper_current), selected = state.settings.backdrop == Backdrop.WALLPAPER) {
+                updateSettings { it.copy(backdrop = Backdrop.WALLPAPER) }
+                if (backdrop.wallpaper == null) loadWallpaper()
+            })
+            add(PanelItem(getString(R.string.wallpaper_core), meta = getString(R.string.wallpaper_core_meta), kind = ItemKind.NAV) { panel.push { seriesPage() } })
+            add(PanelItem(getString(R.string.wallpaper_pick), meta = getString(R.string.wallpaper_pick_meta)) { pickWallpaper() })
+            if (has) add(PanelItem(getString(R.string.wallpaper_remove)) {
+                WallpaperStore.clear(this@LauncherActivity)
+                backdrop.wallpaper = null
+                if (state.settings.backdrop == Backdrop.WALLPAPER) updateSettings { it.copy(backdrop = Backdrop.CORE_BUILDS) }
+                panel.refresh(0)
+            })
+        }
+        return PanelPage(getString(R.string.background_title).uppercase(), getString(R.string.wallpaper_title), items = items,
+            footer = getString(R.string.wallpaper_footer))
+    }
+
+    private fun pickWallpaper() {
+        val pick = Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
+        try {
+            startActivityForResult(Intent.createChooser(pick, getString(R.string.wallpaper_pick)), REQUEST_PICK_WALLPAPER)
+        } catch (_: ActivityNotFoundException) {
+            toast(getString(R.string.wallpaper_no_picker))
+        }
+    }
+
+    private fun seriesPage(): PanelPage {
+        backdrop.preview = null
+        val list = catalog
+        if (list == null && !catalogLoading) {
+            catalogLoading = true
+            runNet {
+                val loaded = WallpaperStore.catalog(applicationContext)
+                runOnUiThread {
+                    catalogLoading = false
+                    catalog = loaded
+                    if (!isDestroyed) panel.refresh(0)
+                }
+            }
+        }
+        val series = list.orEmpty().groupBy { it.series }
+        return PanelPage(
+            eyebrow = getString(R.string.wallpaper_title).uppercase(),
+            title = getString(R.string.wallpaper_core),
+            items = series.map { (name, walls) ->
+                PanelItem(WallpaperStore.seriesLabel(name), value = walls.size.toString(), kind = ItemKind.NAV) { panel.push { wallsPage(name) } }
+            },
+            empty = getString(if (list == null) R.string.wallpaper_loading else R.string.wallpaper_offline),
+        )
+    }
+
+    private fun wallsPage(series: String): PanelPage {
+        val walls = catalog.orEmpty().filter { it.series == series }
+        return PanelPage(
+            eyebrow = getString(R.string.wallpaper_core).uppercase(),
+            title = WallpaperStore.seriesLabel(series),
+            body = getString(R.string.wallpaper_browse_body),
+            items = walls.map { wall ->
+                PanelItem(wall.name, onFocus = { previewWall(wall) }) {
+                    toast(getString(R.string.wallpaper_downloading))
+                    runNet {
+                        val bitmap = WallpaperStore.importCore(applicationContext, wall)
+                        runOnUiThread { if (!isDestroyed) applyWallpaper(bitmap) }
+                    }
+                }
+            },
+        )
+    }
+
+    // ---------------------------------------------------------------- core motion
+
+    private var motionCatalog: List<MotionLoop>? = null
+    private var motionLoading = false
+
+    private fun motionPage(): PanelPage {
+        backdrop.preview = null
+        val list = motionCatalog
+        if (list == null && !motionLoading) {
+            motionLoading = true
+            runNet {
+                val loaded = CoreMotion.catalog(applicationContext)
+                runOnUiThread {
+                    motionLoading = false
+                    motionCatalog = loaded
+                    if (!isDestroyed && panel.isOpen) panel.refresh(0)
+                }
+            }
+        }
+        val current = CoreMotion.currentKey(this)
+        val items = buildList {
+            if (CoreMotion.has(this@LauncherActivity)) add(PanelItem(getString(R.string.motion_current), selected = state.settings.backdrop == Backdrop.MOTION) {
+                updateSettings { it.copy(backdrop = Backdrop.MOTION) }
+            })
+            list.orEmpty().forEach { loop ->
+                add(PanelItem(loop.title, meta = loop.group, selected = loop.key == current && state.settings.backdrop == Backdrop.MOTION,
+                    onFocus = { previewLoop(loop) }) {
+                    toast(getString(R.string.motion_downloading))
+                    runNet {
+                        val ok = CoreMotion.download(applicationContext, loop)
+                        runOnUiThread {
+                            if (isDestroyed) return@runOnUiThread
+                            if (!ok) { toast(getString(R.string.wallpaper_failed)); return@runOnUiThread }
+                            backdrop.preview = null
+                            motion.play(null)
+                            accentSource = null
+                            updateSettings { it.copy(backdrop = Backdrop.MOTION) }
+                            motion.play(CoreMotion.path(this@LauncherActivity))
+                            toast(getString(R.string.motion_set))
+                            if (panel.isOpen) panel.refresh()
+                        }
+                    }
+                })
+            }
+        }
+        return PanelPage(
+            eyebrow = getString(R.string.background_title).uppercase(),
+            title = getString(R.string.motion_title),
+            body = getString(R.string.motion_body),
+            items = items,
+            empty = getString(if (list == null) R.string.wallpaper_loading else R.string.wallpaper_offline),
+        )
+    }
+
+    private fun previewLoop(loop: MotionLoop) {
+        previewKey = loop.key
+        backdrop.postDelayed({
+            if (previewKey != loop.key || !panel.isOpen) return@postDelayed
+            runNet {
+                val bitmap = CoreMotion.thumb(applicationContext, loop)
+                runOnUiThread { if (previewKey == loop.key && panel.isOpen) backdrop.preview = bitmap }
+            }
+        }, 220)
+    }
+
+    /** Shows [wall]'s thumbnail behind the panel shortly after focus settles on it. */
+    private fun previewWall(wall: CoreWallpaper) {
+        previewKey = wall.key
+        backdrop.postDelayed({
+            if (previewKey != wall.key || !panel.isOpen) return@postDelayed
+            runNet {
+                val bitmap = WallpaperStore.thumb(applicationContext, wall)
+                runOnUiThread { if (previewKey == wall.key && panel.isOpen) backdrop.preview = bitmap }
+            }
+        }, 220)
+    }
+
+    // ---------------------------------------------------------------- rows
+
+    private fun rowName(kind: RowKind): String = getString(when (kind) {
+        RowKind.FAVOURITES -> R.string.row_favourites
+        RowKind.CONTINUE -> R.string.row_continue
+        RowKind.INPUTS -> R.string.row_inputs
+        RowKind.RECENT -> R.string.row_recent
+        RowKind.CHANNELS -> R.string.row_channels
+        RowKind.ALL_APPS -> R.string.row_all_apps
+    })
+
+    /** Where the rows sit and how they are spaced. Which rows, and their order, is one level down. */
+    private fun rowsPage(): PanelPage {
+        val s = state.settings
+        val rowsOn = s.rowOrder.count { rowShown(it) }
+        return page(getString(R.string.group_layout), listOf(
+            PanelItem(getString(R.string.rows_shown), value = resources.getQuantityString(R.plurals.rows_count, rowsOn, rowsOn), meta = getString(R.string.rows_shown_meta), kind = ItemKind.NAV) {
+                panel.push { rowsShownPage() }
+            },
+            PanelItem(getString(R.string.row_settings), meta = getString(R.string.row_settings_meta), kind = ItemKind.NAV) { panel.push { rowSettingsPage() } },
+            cycle(getString(R.string.rows_place), RowsPlace.entries, s.rowsPlace, ::placeLabel, getString(R.string.rows_place_meta)) { v ->
+                updateSettings { it.copy(rowsPlace = v) }; panel.refresh()
+            },
+            cycle(getString(R.string.rows_align), RowsAlign.entries, s.rowsAlign, ::alignLabel, getString(R.string.rows_align_meta)) { v -> updateSettings { it.copy(rowsAlign = v) } },
+            cycle(getString(R.string.scroll_mode), ScrollMode.entries, s.scrollMode, { getString(if (it == ScrollMode.SNAP) R.string.scroll_snap else R.string.scroll_glide) },
+                getString(R.string.scroll_mode_meta)) { v -> updateSettings { it.copy(scrollMode = v) } },
+            cycle(getString(R.string.rows_above), RowsAbove.entries, s.rowsAbove, { getString(when (it) {
+                RowsAbove.SHOW -> R.string.above_show
+                RowsAbove.DIM -> R.string.above_dim
+                RowsAbove.HIDE -> R.string.above_hide
+            }) }, getString(R.string.rows_above_meta)) { v -> updateSettings { it.copy(rowsAbove = v) }; updateChrome() },
+            cycle(getString(R.string.edge_fade), EdgeFade.entries, s.edgeFade, { getString(when (it) {
+                EdgeFade.OFF -> R.string.fade_off
+                EdgeFade.SOFT -> R.string.fade_soft
+                EdgeFade.LONG -> R.string.fade_long
+            }) }, getString(R.string.edge_fade_meta)) { v -> updateSettings { it.copy(edgeFade = v) }; updateChrome() },
+            toggle(getString(R.string.fade_bottom), s.fadeBottom, getString(R.string.fade_bottom_meta)) { v -> updateSettings { it.copy(fadeBottom = v) }; shelves.invalidate() },
+            slider(getString(R.string.rows_position), s.rowsTop, ROWS_TOP_MIN, ROWS_TOP_MAX, 2,
+                getString(if (s.rowsPlace == RowsPlace.HEADLINE) R.string.rows_position_meta else R.string.rows_position_unused)) { v -> updateSettings { it.copy(rowsTop = v) } },
+            slider(getString(R.string.rows_side), s.sideMargin, SIDE_MIN, SIDE_MAX, 1, getString(R.string.rows_side_meta)) { v -> updateSettings { it.copy(sideMargin = v) } },
+            cycle(getString(R.string.rows_spacing), RowSpacing.entries, s.rowSpacing, ::spacingLabel) { v -> updateSettings { it.copy(rowSpacing = v) } },
+            toggle(getString(R.string.rows_headline), s.showHeadline,
+                if (s.showHeadline && !headlineFits(s)) getString(R.string.rows_headline_no_room) else null) { v -> updateSettings { it.copy(showHeadline = v) } },
+            cycle(getString(R.string.rows_all_apps_layout), listOf(true, false), s.allAppsGrid,
+                { grid -> getString(if (grid) R.string.rows_layout_grid else R.string.rows_layout_row) }) { v -> updateSettings { it.copy(allAppsGrid = v) } },
+            PanelItem(getString(R.string.rows_reset_layout)) {
+                updateSettings { it.copy(rowsTop = ROWS_TOP_DEFAULT, sideMargin = SIDE_DEFAULT, showHeadline = true, rowSpacing = RowSpacing.STANDARD,
+                    rowsPlace = RowsPlace.HEADLINE, rowsAlign = RowsAlign.LEFT, scrollMode = ScrollMode.SNAP, rowsAbove = RowsAbove.SHOW,
+                    edgeFade = EdgeFade.SOFT, fadeBottom = true) }
+            },
+        ))
+    }
+
+    private fun rowsShownPage(): PanelPage {
+        val s = state.settings
+        return page(getString(R.string.rows_shown), listOf(
+            PanelItem(getString(R.string.rows_order), meta = getString(R.string.rows_order_meta), kind = ItemKind.NAV) { panel.push { rowOrderPage() } },
+            toggle(getString(R.string.row_continue), s.showContinue) { v -> updateSettings { it.copy(showContinue = v) } },
+            toggle(getString(R.string.row_inputs), s.showInputs) { v -> updateSettings { it.copy(showInputs = v) } },
+            toggle(getString(R.string.row_recent), s.showRecents) { v -> updateSettings { it.copy(showRecents = v) } },
+            toggle(getString(R.string.row_channels), s.showChannels, getString(R.string.row_channels_meta)) { v -> updateSettings { it.copy(showChannels = v) } },
+            PanelItem(getString(R.string.channels_choose), meta = getString(R.string.channels_choose_meta), kind = ItemKind.NAV) { panel.push { channelsPage() } },
+            toggle(getString(R.string.row_all_apps), s.showAllApps) { v -> updateSettings { it.copy(showAllApps = v) } },
+            toggle(getString(R.string.setting_row_titles), RowKind.entries.any { s.style.row(it).title }, getString(R.string.setting_row_titles_meta)) { v ->
+                updateStyle { st -> RowKind.entries.fold(st) { acc, k -> acc.withRow(k, acc.row(k).copy(title = v)) } }
+            },
+        ))
+    }
+
+    /** The row being carried on the Row order page, or null. */
+    private var carrying: RowKind? = null
+
+    /**
+     * Projectivy's way: OK picks a row up, Up and Down carry it, OK puts it
+     * down. The home behind the panel re-orders live.
+     */
+    private fun rowOrderPage(): PanelPage = PanelPage(
+        eyebrow = getString(R.string.setting_rows).uppercase(),
+        title = getString(R.string.rows_order),
+        body = getString(if (carrying == null) R.string.rows_order_body else R.string.rows_order_carrying),
+        items = state.settings.rowOrder.mapIndexed { index, kind ->
+            val held = carrying == kind
+            PanelItem(
+                "${index + 1}   ${rowName(kind)}",
+                value = if (held) "▲▼" else null,
+                selected = held,
+                meta = if (rowShown(kind)) null else getString(R.string.rows_order_hidden),
+                onDirection = { direction ->
+                    if (carrying != kind) false
+                    else {
+                        val step = when (direction) { View.FOCUS_UP -> -1; View.FOCUS_DOWN -> 1; else -> 0 }
+                        val order = state.settings.rowOrder.toMutableList()
+                        val from = order.indexOf(kind)
+                        val to = from + step
+                        if (step != 0 && to in order.indices) {
+                            order.removeAt(from)
+                            order.add(to, kind)
+                            updateSettings { it.copy(rowOrder = order) }
+                            panel.refresh(to)
+                        }
+                        true
+                    }
+                },
+            ) {
+                carrying = if (carrying == kind) null else kind
+                panel.refresh(index)
+            }
+        },
+    )
+
+    // ---------------------------------------------------------------- quick settings customisation
+
+    private fun updateQs(change: (QsConfig) -> QsConfig) {
+        QsConfig.write(applicationContext, change(QsConfig.read(applicationContext)))
+        panel.refresh()
+    }
+
+    private fun qsSizeLabel(size: QsSize) = getString(when (size) {
+        QsSize.SMALL -> R.string.qs_size_small
+        QsSize.MEDIUM -> R.string.qs_size_medium
+        QsSize.LARGE -> R.string.qs_size_large
+    })
+
+    private fun qsTileName(tile: QsTile) = getString(when (tile) {
+        QsTile.VOLUME -> R.string.qs_tile_volume
+        QsTile.INPUTS -> R.string.qs_inputs
+        QsTile.PICTURE -> R.string.qs_picture
+        QsTile.SOUND -> R.string.qs_sound
+        QsTile.CORE_EQ -> R.string.qs_core_eq
+        QsTile.KEYSTONE -> R.string.qs_keystone
+        QsTile.NETWORK -> R.string.qs_network
+        QsTile.ACCESSIBILITY -> R.string.qs_accessibility
+        QsTile.DATE_TIME -> R.string.qs_date_time
+        QsTile.ALL_SETTINGS -> R.string.qs_all_settings
+        QsTile.CUSTOMISE -> R.string.customise
+        QsTile.THEME -> R.string.qs_theme
+    })
+
+    private fun qsPage(): PanelPage {
+        val c = QsConfig.read(this)
+        return PanelPage(
+            eyebrow = getString(R.string.customise_eyebrow),
+            title = getString(R.string.qs_setting),
+            items = listOf(
+                PanelItem(
+                    getString(R.string.qs_size),
+                    value = "\u25C0  ${qsSizeLabel(c.size)}  \u25B6",
+                    onDirection = { d ->
+                        val step = when (d) { View.FOCUS_LEFT -> -1; View.FOCUS_RIGHT -> 1; else -> 0 }
+                        if (step == 0) false else {
+                            val next = QsSize.entries[(c.size.ordinal + step).coerceIn(0, QsSize.entries.lastIndex)]
+                            updateQs { it.copy(size = next) }
+                            true
+                        }
+                    },
+                ) { updateQs { it.copy(size = QsSize.entries[(c.size.ordinal + 1) % QsSize.entries.size]) } },
+                PanelItem(getString(R.string.qs_fit), value = getString(if (c.fit) R.string.qs_fit_card else R.string.qs_fit_full)) { updateQs { it.copy(fit = !it.fit) } },
+                PanelItem(getString(R.string.qs_clock), kind = ItemKind.TOGGLE, on = c.clock) { updateQs { it.copy(clock = !it.clock) } },
+                PanelItem(getString(R.string.qs_sections), kind = ItemKind.TOGGLE, on = c.sections) { updateQs { it.copy(sections = !it.sections) } },
+                PanelItem(getString(R.string.qs_tiles), value = "${c.shown.size} / ${QsTile.entries.size}", kind = ItemKind.NAV) { panel.push { qsTilesPage() } },
+                PanelItem(getString(R.string.qs_tile_order), meta = getString(R.string.rows_order_meta), kind = ItemKind.NAV) { panel.push { qsOrderPage() } },
+                PanelItem(getString(R.string.qs_try), meta = getString(R.string.qs_try_meta)) {
+                    panel.close(); openQuickSettings()
+                },
+            ),
+        )
+    }
+
+    private fun qsTilesPage(): PanelPage {
+        val c = QsConfig.read(this)
+        return PanelPage(
+            eyebrow = getString(R.string.qs_setting).uppercase(),
+            title = getString(R.string.qs_tiles),
+            body = getString(R.string.qs_tiles_body),
+            items = c.order.map { tile ->
+                val on = tile !in c.hidden
+                PanelItem(qsTileName(tile), kind = ItemKind.TOGGLE, on = on) {
+                    updateQs { it.copy(hidden = if (on) it.hidden + tile else it.hidden - tile) }
+                }
+            },
+        )
+    }
+
+    private var carryingTile: QsTile? = null
+
+    private fun qsOrderPage(): PanelPage {
+        val c = QsConfig.read(this)
+        return PanelPage(
+            eyebrow = getString(R.string.qs_setting).uppercase(),
+            title = getString(R.string.qs_tile_order),
+            body = getString(if (carryingTile == null) R.string.rows_order_body else R.string.rows_order_carrying),
+            items = c.order.mapIndexed { index, tile ->
+                val held = carryingTile == tile
+                PanelItem(
+                    "${index + 1}   ${qsTileName(tile)}",
+                    value = if (held) "\u25B2\u25BC" else null,
+                    selected = held,
+                    meta = if (tile in c.hidden) getString(R.string.rows_order_hidden) else null,
+                    onDirection = { d ->
+                        if (carryingTile != tile) false else {
+                            val step = when (d) { View.FOCUS_UP -> -1; View.FOCUS_DOWN -> 1; else -> 0 }
+                            val order = c.order.toMutableList()
+                            val to = index + step
+                            if (step != 0 && to in order.indices) {
+                                order.removeAt(index)
+                                order.add(to, tile)
+                                updateQs { it.copy(order = order) }
+                                panel.refresh(to)
+                            }
+                            true
+                        }
+                    },
+                ) {
+                    carryingTile = if (held) null else tile
+                    panel.refresh(index)
+                }
+            },
+        )
+    }
+
+    private fun themeLabel(theme: LauncherTheme) = getString(when (theme) {
+        LauncherTheme.CORE -> R.string.theme_core
+        LauncherTheme.GOOGLE_TV -> R.string.theme_google
+        LauncherTheme.APPLE_TV -> R.string.theme_apple
+        LauncherTheme.MINIMAL -> R.string.theme_minimal
+    })
+
+    private fun themeMeta(theme: LauncherTheme) = getString(when (theme) {
+        LauncherTheme.CORE -> R.string.theme_core_meta
+        LauncherTheme.GOOGLE_TV -> R.string.theme_google_meta
+        LauncherTheme.APPLE_TV -> R.string.theme_apple_meta
+        LauncherTheme.MINIMAL -> R.string.theme_minimal_meta
+    })
+
+    /** Focusing a theme previews it on the home behind the panel; OK keeps it, Back returns to the saved one. */
+    private fun themePage(): PanelPage = choicePage(
+        getString(R.string.setting_theme),
+        LauncherTheme.entries.map { theme ->
+            PanelItem(themeLabel(theme), meta = themeMeta(theme), selected = (previewBase ?: state.settings).theme == theme,
+                onFocus = { preview { it.copy(theme = theme) } }) {
+                updateSettings { it.copy(theme = theme) }
+            }
+        },
+    )
+
+    private fun plateLabel(plate: IconPlate) = getString(when (plate) {
+        IconPlate.SOLID -> R.string.plate_solid
+        IconPlate.GLASS -> R.string.plate_glass
+        IconPlate.NONE -> R.string.plate_none
+    })
+
+    private fun rowShown(kind: RowKind): Boolean = when (kind) {
+        RowKind.FAVOURITES -> true
+        RowKind.CONTINUE -> state.settings.showContinue
+        RowKind.INPUTS -> state.settings.showInputs
+        RowKind.RECENT -> state.settings.showRecents
+        RowKind.CHANNELS -> state.settings.showChannels
+        RowKind.ALL_APPS -> state.settings.showAllApps
+    }
+
+    /** A Left/Right slider row: the value steps by [step] between [min] and [max], live. */
+    private fun slider(title: String, value: Int, min: Int, max: Int, step: Int, meta: String, set: (Int) -> Unit): PanelItem =
+        PanelItem(
+            title,
+            meta = meta,
+            value = "$value%",
+            kind = ItemKind.SLIDER,
+            level = if (max > min) (value - min).toFloat() / (max - min) else 0f,
+            onDirection = { direction ->
+                val delta = when (direction) { View.FOCUS_LEFT -> -step; View.FOCUS_RIGHT -> step; else -> 0 }
+                if (delta == 0) false else {
+                    val next = (value + delta).coerceIn(min, max)
+                    if (next != value) set(next)
+                    true
+                }
+            },
+        ) { }
+
+    private fun headlineFits(s: HomeSettings): Boolean =
+        resources.configuration.screenHeightDp * s.rowsTop / 100 - (SAFE_Y + TOP_BAR_DP + 16) >= MIN_INFO_DP
+
+    private fun placeLabel(place: RowsPlace) = getString(when (place) {
+        RowsPlace.HEADLINE -> R.string.place_headline
+        RowsPlace.FILL -> R.string.place_fill
+        RowsPlace.BOTTOM -> R.string.place_bottom
+    })
+
+    private fun alignLabel(align: RowsAlign) = getString(when (align) {
+        RowsAlign.LEFT -> R.string.align_left
+        RowsAlign.CENTRE -> R.string.align_centre
+        RowsAlign.RIGHT -> R.string.align_right
+    })
+
+    private fun spacingLabel(spacing: RowSpacing) = getString(when (spacing) {
+        RowSpacing.TIGHT -> R.string.spacing_tight
+        RowSpacing.STANDARD -> R.string.spacing_standard
+        RowSpacing.ROOMY -> R.string.spacing_roomy
+    })
+
+    private fun spacingPage(): PanelPage = choicePage(
+        getString(R.string.rows_spacing),
+        RowSpacing.entries.map { spacing ->
+            PanelItem(spacingLabel(spacing), selected = (previewBase ?: state.settings).rowSpacing == spacing, onFocus = { preview { it.copy(rowSpacing = spacing) } }) {
+                updateSettings { it.copy(rowSpacing = spacing) }
             }
         },
     )
@@ -951,7 +3326,9 @@ class LauncherActivity : Activity() {
     private fun dimPage(): PanelPage = choicePage(
         getString(R.string.dim_title),
         Dim.entries.map { level ->
-            PanelItem(dimLabel(level), selected = state.settings.dim == level) { updateSettings { it.copy(dim = level) } }
+            PanelItem(dimLabel(level), selected = (previewBase ?: state.settings).dim == level, onFocus = { preview { it.copy(dim = level) } }) {
+                updateSettings { it.copy(dim = level) }
+            }
         },
     )
 
@@ -967,23 +3344,55 @@ class LauncherActivity : Activity() {
     private fun choicePage(title: String, items: List<PanelItem>) =
         PanelPage(eyebrow = getString(R.string.customise_eyebrow), title = title, items = items)
 
+    /**
+     * Adding apps, after Niagara: your favourites pinned at the top in their
+     * order, then every app A to Z under big letters, with a letter rail beside
+     * the list. Left / Right jump a letter; OK adds or takes away, and the row
+     * you are on stays under focus as the favourites above it grow or shrink.
+     */
     private fun openFavouritesPicker(asRoot: Boolean) {
+        val collator = java.text.Collator.getInstance(Locale.getDefault()).apply { strength = java.text.Collator.PRIMARY }
+        fun letterOf(label: String): Char {
+            val c = java.text.Normalizer.normalize(label.trim().take(1), java.text.Normalizer.Form.NFD).firstOrNull()?.uppercaseChar() ?: '#'
+            return if (c in 'A'..'Z') c else '#'
+        }
         val page = {
+            val pickable = apps.filterNot { state.settings.hideSystem && it.utility }
+            val byPackage = pickable.associateBy { it.packageName }
+            val favourites = state.favourites.mapNotNull { byPackage[it] }
+            val sorted = pickable.sortedWith { a, b -> collator.compare(a.label, b.label) }
+            val items = ArrayList<PanelItem>()
+            fun toggle(app: LaunchableApp, inFavourites: Boolean) {
+                val adding = app.packageName !in state.favourites
+                val at = panel.focusedIndex
+                setFavourite(app, adding, announce = false)
+                // The favourites section sits above the A–Z list: a row in the list moves with it.
+                panel.refresh(if (inFavourites) at else at + if (adding) 1 else -1)
+            }
+            favourites.forEachIndexed { i, app ->
+                items += PanelItem(app.label, art = app.art, selected = true, letter = '\u2605',
+                    section = if (i == 0) getString(R.string.favourites_pinned, favourites.size) else null) { toggle(app, inFavourites = true) }
+            }
+            var last: Char? = null
+            for (app in sorted) {
+                val letter = letterOf(app.label)
+                val favourite = app.packageName in state.favourites
+                items += PanelItem(
+                    app.label,
+                    meta = if (favourite) getString(R.string.favourite_state_on) else null,
+                    art = app.art,
+                    selected = favourite,
+                    letter = letter,
+                    section = if (letter != last) letter.toString() else null,
+                ) { toggle(app, inFavourites = false) }
+                last = letter
+            }
             PanelPage(
                 eyebrow = getString(R.string.customise_eyebrow),
                 title = getString(R.string.favourites_title),
-                body = getString(R.string.favourites_body),
-                items = apps.map { app ->
-                    val favourite = app.packageName in state.favourites
-                    PanelItem(
-                        app.label,
-                        value = if (favourite) getString(R.string.favourite_state_on) else null,
-                        art = app.art,
-                    ) {
-                        setFavourite(app, !favourite, announce = false)
-                        panel.refresh()
-                    }
-                },
+                body = getString(R.string.favourites_body_rail),
+                items = items,
+                rail = true,
             )
         }
         if (asRoot) openPanel(page) else panel.push(page)
@@ -991,7 +3400,110 @@ class LauncherActivity : Activity() {
 
     // ---------------------------------------------------------------- custom artwork
 
-    private fun customArtCount(): Int = state.customArt.keys.count { pkg -> apps.any { it.packageName == pkg } }
+    private fun customArtCount(): Int = state.customArt.keys.count { key -> key.startsWith(INPUT_ART) || apps.any { it.packageName == key } }
+
+    // ---------------------------------------------------------------- input icons
+
+    private fun inputArtKey(input: HdmiInput) = INPUT_ART + input.id
+
+    /** Decoded input icons, by stored choice: the Inputs row redraws often and a picture need only be read once. */
+    private val inputArtCache = HashMap<String, android.graphics.drawable.Drawable?>()
+
+    private fun inputArt(art: CustomArt) = inputArtCache.getOrPut(art.stored()) { CustomArtStore.load(this, art) }
+
+    private fun openInputOptions(card: InputCard) {
+        lastCard = card.kind to card.input.id
+        val input = card.input
+        openPanel {
+            PanelPage(
+                eyebrow = getString(R.string.options_eyebrow),
+                title = input.label,
+                body = input.device ?: getString(R.string.qs_input_meta),
+                items = listOf(
+                    PanelItem(getString(R.string.input_switch)) { panel.close(); switchInput(input) },
+                    PanelItem(getString(R.string.input_change_icon),
+                        meta = getString(if (inputArtKey(input) in state.customArt) R.string.option_artwork_custom else R.string.option_artwork_default),
+                        kind = ItemKind.NAV) { openInputArtPicker(input) },
+                    PanelItem(getString(R.string.row_settings), value = rowName(card.kind), meta = getString(R.string.option_row_settings_meta),
+                        kind = ItemKind.NAV) { panel.push { rowStylePage(card.kind) } },
+                ),
+            )
+        }
+    }
+
+    /** Core's own glyphs, then each icon pack's browser, then a picture from the TV's storage. */
+    private fun openInputArtPicker(input: HdmiInput) {
+        val key = inputArtKey(input)
+        val current = state.customArt[key]
+        val glyphs = listOf(
+            R.string.input_icon_console to "qs_game",
+            R.string.input_icon_hdmi to "qs_input",
+            R.string.input_icon_screen to "qs_picture",
+            R.string.input_icon_sound to "qs_volume",
+        )
+        try {
+            appLoader.execute {
+                val browsable = packs.filter { info ->
+                    packageManager.queryActivities(Intent(CustomArtStore.PICK_ICON_ACTION).setPackage(info.packageName)).isNotEmpty()
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed || !panel.isOpen) return@runOnUiThread
+                    panel.push {
+                        val items = ArrayList<PanelItem>()
+                        items += PanelItem(getString(R.string.art_default), meta = getString(R.string.input_icon_default_meta), selected = current == null) {
+                            setInputArt(input, null)
+                        }
+                        for ((label, name) in glyphs) {
+                            val choice = CustomArt.PackResource(packageName, name)
+                            items += PanelItem(getString(label), meta = getString(R.string.input_icon_glyph_meta), selected = current == choice) {
+                                setInputArt(input, choice)
+                            }
+                        }
+                        for (info in browsable) {
+                            items += PanelItem(getString(R.string.art_browse, packLabel(info)), meta = getString(R.string.art_browse_meta)) {
+                                pendingArtApp = key
+                                try {
+                                    @Suppress("DEPRECATION")
+                                    startActivityForResult(Intent(CustomArtStore.PICK_ICON_ACTION).setPackage(info.packageName), REQUEST_PICK_ICON)
+                                } catch (_: ActivityNotFoundException) {
+                                    pendingArtApp = null
+                                    toast(getString(R.string.art_browse_failed, packLabel(info)))
+                                }
+                            }
+                        }
+                        items += PanelItem(getString(R.string.art_image), meta = getString(R.string.input_icon_image_meta), selected = current is CustomArt.Image) {
+                            pendingArtApp = key
+                            try {
+                                @Suppress("DEPRECATION")
+                                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQUEST_PICK_IMAGE)
+                            } catch (_: ActivityNotFoundException) {
+                                pendingArtApp = null
+                                toast(getString(R.string.art_no_image_picker))
+                            }
+                        }
+                        PanelPage(
+                            eyebrow = getString(R.string.options_eyebrow),
+                            title = getString(R.string.art_title, input.label),
+                            body = getString(R.string.input_icon_body),
+                            items = items,
+                        )
+                    }
+                }
+            }
+        } catch (_: RejectedExecutionException) { }
+    }
+
+    private fun setInputArt(input: HdmiInput, art: CustomArt?) {
+        val key = inputArtKey(input)
+        val previous = LauncherPreferences.setCustomArt(applicationContext, key, art)
+        if (panel.isOpen) panel.close()
+        if (previous == art) return
+        CustomArtStore.discard(applicationContext, previous)
+        previous?.let { inputArtCache.remove(it.stored()) }
+        state = state.copy(customArt = if (art == null) state.customArt - key else state.customArt + (key to art))
+        toast(getString(if (art == null) R.string.toast_artwork_default else R.string.toast_artwork_custom, input.label))
+        renderShelves()
+    }
 
     /**
      * Artwork for one app. The packs' own suggestions for it (the Core Builds
@@ -1081,13 +3593,47 @@ class LauncherActivity : Activity() {
     @Deprecated("Activity results without AndroidX; this launcher has no AndroidX dependency.")
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQUEST_PICK_FONT) {
+            super.onActivityResult(requestCode, resultCode, data)
+            val uri = data?.data
+            if (resultCode == RESULT_OK && uri != null) importFont(uri) else pendingFont = null
+            return
+        }
+        if (requestCode == REQUEST_RESTORE) {
+            super.onActivityResult(requestCode, resultCode, data)
+            data?.data?.takeIf { resultCode == RESULT_OK }?.let { uri -> applyBackup(LauncherBackup.read(applicationContext, uri)) }
+            return
+        }
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_PICK_WALLPAPER) {
+            val uri = data?.data
+            if (resultCode == RESULT_OK && uri != null) runNet {
+                val bitmap = WallpaperStore.importUri(applicationContext, uri)
+                runOnUiThread { if (!isDestroyed) applyWallpaper(bitmap) }
+            }
+            return
+        }
         if (requestCode != REQUEST_PICK_ICON && requestCode != REQUEST_PICK_IMAGE) return
         val packageName = pendingArtApp ?: return
         pendingArtApp = null
         if (resultCode != RESULT_OK) return
-        val app = apps.firstOrNull { it.packageName == packageName } ?: return
         val uri = data?.data
+        if (packageName.startsWith(INPUT_ART)) {
+            val input = TvInputs.hdmi(this).firstOrNull { inputArtKey(it) == packageName } ?: return
+            try {
+                appLoader.execute {
+                    val art = if (requestCode == REQUEST_PICK_IMAGE) uri?.let { CustomArtStore.importImage(applicationContext, it, "input") }
+                        else CustomArtStore.fromPickResult(applicationContext, data, "input")
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        if (art == null) toast(getString(if (requestCode == REQUEST_PICK_IMAGE) R.string.art_image_failed else R.string.art_nothing_returned))
+                        else setInputArt(input, art)
+                    }
+                }
+            } catch (_: RejectedExecutionException) { }
+            return
+        }
+        val app = apps.firstOrNull { it.packageName == packageName } ?: return
         try {
             appLoader.execute {
                 // Decoding and saving an image is disk work; keep it off the main thread.
@@ -1125,11 +3671,14 @@ class LauncherActivity : Activity() {
 
     private fun customArtPage(): PanelPage {
         val custom = apps.filter { it.packageName in state.customArt }
+        val inputs = TvInputs.hdmi(this).filter { inputArtKey(it) in state.customArt }
         return PanelPage(
             eyebrow = getString(R.string.customise_eyebrow),
             title = getString(R.string.custom_art_title),
             body = getString(R.string.custom_art_body),
-            items = custom.map { app ->
+            items = inputs.map { input ->
+                PanelItem(input.label, value = getString(R.string.custom_art_state)) { setInputArt(input, null); panel.push { customArtPage() } }
+            } + custom.map { app ->
                 PanelItem(app.label, value = getString(R.string.custom_art_state), art = app.art) {
                     LauncherPreferences.setCustomArt(applicationContext, app.packageName, null)
                         ?.let { CustomArtStore.discard(applicationContext, it) }
@@ -1161,15 +3710,19 @@ class LauncherActivity : Activity() {
     private fun onOff(value: Boolean) = getString(if (value) R.string.value_on else R.string.value_off)
 
     private fun backgroundLabel(mode: Backdrop) = getString(when (mode) {
+        Backdrop.WALLPAPER -> R.string.background_wallpaper
         Backdrop.FOCUSED_APP -> R.string.background_focused
         Backdrop.CORE_BUILDS -> R.string.background_core
         Backdrop.VOID -> R.string.background_void
+        Backdrop.MOTION -> R.string.background_motion
     })
 
     private fun backgroundMeta(mode: Backdrop) = getString(when (mode) {
+        Backdrop.WALLPAPER -> R.string.background_wallpaper_meta
         Backdrop.FOCUSED_APP -> R.string.background_focused_meta
         Backdrop.CORE_BUILDS -> R.string.background_core_meta
         Backdrop.VOID -> R.string.background_void_meta
+        Backdrop.MOTION -> R.string.background_motion_meta
     })
 
     private fun dimLabel(level: Dim) = getString(when (level) {
@@ -1191,12 +3744,20 @@ class LauncherActivity : Activity() {
     })
 
     internal companion object {
+        private const val REQUEST_LISTINGS = 44
+        private const val REQUEST_RESTORE = 45
+        private const val PILL_H_DP = 64
         /** The TV overscan-safe margins: 48dp at the sides, 27dp top and bottom. */
+        const val EXTRA_OPEN_CUSTOMISE = "tv.corebuilds.launcher.OPEN_CUSTOMISE"
         const val SAFE_X = 48
         const val SAFE_Y = 27
-        const val INFO_TOP_DP = 76
-        const val INFO_WIDTH_DP = 600
-        const val SHELVES_TOP_DP = 212
+        const val TOP_BAR_DP = 54
+        const val MIN_INFO_DP = 96
+        /** The hero needs this much height between the top bar and the row, or it stays away. */
+        const val HERO_MIN_DP = 150
+        const val INFO_WIDTH_DP = 540
+        const val SHELVES_TOP_DP = 292
+        const val INFO_TOP_DP = SAFE_Y + TOP_BAR_DP + 8
         /** The band at the shelves' top where a row scrolled up fades out. */
         const val FADE_DP = 24
         const val ROW_GAP_DP = 6
@@ -1204,10 +3765,14 @@ class LauncherActivity : Activity() {
         const val CARD_PAD_DP = 12
         const val REQUEST_PICK_ICON = 41
         const val REQUEST_PICK_IMAGE = 42
+        const val REQUEST_PICK_WALLPAPER = 43
+        const val REQUEST_PICK_FONT = 47
         const val STATE_PENDING_ART_APP = "pending_art_app"
+        /** Input icons share the custom-art store, keyed by the input's id under this prefix. */
+        const val INPUT_ART = "input:"
         /** At most this many suggestions per pack for one app: banner, glyph and an alternate. */
         const val MAX_SUGGESTIONS = 3
-        const val TITLE_MAX_SP = 44f
-        const val TITLE_MIN_SP = 30f
+        const val TITLE_MAX_SP = 34f
+        const val TITLE_MIN_SP = 24f
     }
 }

@@ -16,8 +16,8 @@ android {
         // for 0.2.0. Every screen is opened on API 30-35 in ScreensOpenTest.
         minSdk = 30
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.2.0"
+        versionCode = 4
+        versionName = "0.3.0"
     }
 
     testOptions {
@@ -35,12 +35,30 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = ".xgimi" // private XGIMI build; sits beside the older .debug install
             versionNameSuffix = "-private"
         }
         release {
             isMinifyEnabled = false
             isShrinkResources = false
+        }
+        // The XGIMI build as it should run day to day: the same package and
+        // signing key as debug, so it installs over it and keeps its settings
+        // and accessibility service, but not debuggable. A debuggable app runs
+        // in ART's slow interpreter: the app scan took 18 s on the projector.
+        create("private") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".xgimi"
+            versionNameSuffix = "-private"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
+        // The public test build on GitHub: the private build under its own
+        // package, so testers' installs never collide with the XGIMI one.
+        create("beta") {
+            initWith(getByName("private"))
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta"
         }
     }
 

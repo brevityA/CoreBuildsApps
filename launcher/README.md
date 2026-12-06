@@ -1,8 +1,23 @@
 # Core Builds Launcher — private prototype
 
-An installable, **private-use** Android TV / Google TV HOME launcher experiment. This is not a suite release: it has no `suite.json` entry, store listing, Downloader code, or update feed. The only distribution lane is a dispatch-only GitHub **pre-release** that attaches the debug-signed APK for a `launcher-v*` tag; see [Private pre-release lane](#private-pre-release-lane).
+An installable, **private-use** Android TV / Google TV HOME launcher experiment. This is not a suite release: it has no `suite.json` entry, store listing, Downloader code, or update feed. The only distribution lane is a dispatch-only GitHub **pre-release** that attaches the public test APK (the `beta` build: not debuggable, debug-signed) for a `launcher-v*` tag; see [Private pre-release lane](#private-pre-release-lane).
 
-**Supported Android: 11 (API 30) to the latest.** `minSdk` is 30 and `targetSdk` 37. Home opens with a focused card on API 30, 31, 32, 33, 34 and 35 under Robolectric. No device has run 0.2 yet; see [the device checklist](#required-physical-device-validation-merge-gate).
+**Supported Android: 11 (API 30) to the latest.** `minSdk` is 30 and `targetSdk` 37. Home opens with a focused card on API 30, 31, 32, 33, 34 and 35 under Robolectric. 0.3's private build runs on the owner's XGIMI projector, but the device checklist below has not been run against it; see [the device checklist](#required-physical-device-validation-merge-gate).
+
+## What 0.3 adds
+
+0.3 is the first public test build. It keeps 0.2's home screen and remote rules and adds:
+
+- **Looks:** Core, Google TV style, Apple TV style and Minimal themes; accent from Core, the wallpaper or the focused app; per-row card size, titles and plates; fonts, text size, palettes and high contrast.
+- **Background:** the Core Builds wallpaper feed with blur and slideshow, or a Core Motion video loop.
+- **Rows:** Continue watching from Android's Watch Next list (with an optional hero), app channel rows, and **Home feeds**: an app can hand Core its own rows (LIVE badges, kick-off times, a guide card) through the contract in [docs/core-home-feed.md](docs/core-home-feed.md). Up to 6 rows per app, each one hideable.
+- **Scrolling:** focus Snap or Glide, rows above Show / Dim / Hide, top edge fade Off / Soft / Long, bottom fade on or off.
+- **Top bar:** clock styles, Open-Meteo weather, Now playing, and search.
+- **Quick settings and remote buttons**, through an optional accessibility service (below).
+- **TV inputs** as cards with custom icons, and auto-switch to an input that turns on.
+- **Speed:** Smooth / Balanced / Light performance tiers, stepped down automatically when frames drop, and a cached Home for a quick cold start.
+
+**What it asks for.** 0.2 declared no permission at all; 0.3 declares two. `INTERNET` is used for the Core Builds wallpaper and Motion feeds (raw.githubusercontent.com), Open-Meteo weather and the posters apps publish to Watch Next, all over HTTPS, and nothing about the user is sent. `READ_TV_LISTINGS` reads Watch Next. Two services are off until the user grants them in Android's settings: `CoreKeysService`, an accessibility service that filters remote keys (the Settings key opens Quick Settings over any app; learned buttons; optionally the Home key opens Core) and never reads window content, and `MediaListener`, a notification listener used only so Android shares media sessions for Now playing.
 
 ## What 0.2 is
 
@@ -72,8 +87,8 @@ The launcher CI job runs `:app:testDebugUnitTest` before lint and assemble. Thes
   - custom-art storage, and both kinds of pack-browser result.
 - [tests/test_gradle_envelope.py](../tests/test_gradle_envelope.py) pins the source and manifest invariants:
   - the HOME and launcher entry points;
-  - zero permissions and narrow queries;
-  - no uninstall, kill or network code, and no forced Home role;
+  - exactly two permissions (INTERNET, READ_TV_LISTINGS), narrow queries, and two system-bound services;
+  - HTTPS to three named hosts only, from three named files; no uninstall or kill code, and no forced Home role;
   - the Android 11 floor, the coalesced off-main-thread scan, the icon-pack contract, branding, and the release lane.
 
 The 1920×1080 design illustrations and the [single-file offline HTML preview](../docs/mockups/core-launcher-offline.html) in [`docs/mockups`](../docs/mockups/README.md) are 0.1-era concepts, clearly labelled as such; the renders from `HomeScreenTest` show 0.2 itself.
@@ -88,7 +103,7 @@ cd launcher
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The debug APK installs as `tv.corebuilds.launcher.prototype.debug`, so it can sit beside a future non-debug build. Open **Core Builds Launcher · Private** from the TV app list.
+Up to 0.2 the debug APK installed as `tv.corebuilds.launcher.prototype.debug`. From 0.3 the debug and `private` builds install as `tv.corebuilds.launcher.prototype.xgimi` and the public `beta` build (`:app:assembleBeta`) as `tv.corebuilds.launcher.prototype.beta`, so each sits beside the others. Open **Core Builds Launcher · Private** from the TV app list.
 
 ## Obtain the exact debug APK for hardware validation
 
@@ -99,28 +114,28 @@ For the PR head, open a successful [Build and lint private launcher Actions run]
 Tagged builds go through [core-launcher-release.yml](../.github/workflows/core-launcher-release.yml). It is **dispatch-only** by design: `tools/check_suite_truth.py` requires every workflow `tags:` glob to match a `tagPrefix` declared in `suite.json`, and the launcher deliberately has no entry there. Publish with:
 
 ```bash
-git tag launcher-v0.2.0 <commit>
-git push origin launcher-v0.2.0
+git tag launcher-v0.3.0 <commit>
+git push origin launcher-v0.3.0
 gh workflow run core-launcher-release.yml \
-  -f tag=launcher-v0.2.0 -f publish=true
+  -f tag=launcher-v0.3.0 -f publish=true
 ```
 
-The workflow rebuilds the debug APK from that tag, re-runs the suite-truth, Gradle-envelope and launcher contract gates, writes `BUILD_COMMIT.txt`, and creates a **pre-release** whose assets are the APK copied to `core-builds-launcher-<version>-debug.apk` (a release asset takes its name from the file, not from a `path#label` suffix) plus `BUILD_COMMIT.txt`; the release body also records that APK's SHA-256. Re-running the job repairs an existing release with `gh release upload --clobber` rather than failing on it.
+The workflow runs the unit tests, builds the beta APK from that tag, re-runs the suite-truth, Gradle-envelope and launcher contract gates, writes `BUILD_COMMIT.txt`, and creates a **pre-release** whose assets are the APK copied to `core-builds-launcher-<version>-beta.apk` (a release asset takes its name from the file, not from a `path#label` suffix) plus `BUILD_COMMIT.txt`; the release body also records that APK's SHA-256. Re-running the job repairs an existing release with `gh release upload --clobber` rather than failing on it.
 
 A client that holds `contents: write` but not `actions: write` can start the same job through `repository_dispatch`:
 
 ```bash
 gh api -X POST repos/brevityA/CoreBuildsApps/dispatches \
   -f event_type=launcher-release \
-  -f 'client_payload[tag]=launcher-v0.2.0' \
+  -f 'client_payload[tag]=launcher-v0.3.0' \
   -f 'client_payload[publish]=true'
 ```
 
-There is no release signing key, no `assembleRelease`, no floating "latest" tag, and no update feed; a tag alone publishes nothing until someone dispatches the workflow with `publish=true`. The APK stays debug-signed and sideload-only, and this lane makes no suite-release claim.
+There is no release signing key, no `assembleRelease`, no floating "latest" tag, and no update feed; a tag alone publishes nothing until someone dispatches the workflow with `publish=true`. The APK is not debuggable but is signed with the runner's throwaway debug key, so a later beta may need the earlier one uninstalled first; it is sideload-only, and this lane makes no suite-release claim.
 
 To try it as HOME, open **Customise › Set as Home app**, choose the prototype in Android's Home-app settings, then press the remote's Home button. To revert, use the device's **Settings → Apps → Default apps → Home app** screen (wording varies by vendor) and select the previous launcher.
 
-Some televisions restrict third-party HOME selection. Google TV is one: a Chromecast with Google TV on Android 14 has no Home-app picker ([report, January 2026](https://www.celsoazevedo.com/?p=3564)), so **Set as Home app** cannot make the prototype Home there. On Google TV, open the launcher from the app list, or put it on the remote's assignable button where the remote has one. This prototype intentionally does not use ADB, `WRITE_SECURE_SETTINGS`, root, or an accessibility service to bypass those restrictions; if the system does not offer it, keep the app as a manually launched dashboard.
+Some televisions restrict third-party HOME selection. Google TV is one: a Chromecast with Google TV on Android 14 has no Home-app picker ([report, January 2026](https://www.celsoazevedo.com/?p=3564)), so **Set as Home app** cannot make the prototype Home there. On Google TV, open the launcher from the app list, or put it on the remote's assignable button where the remote has one. This prototype does not use ADB, `WRITE_SECURE_SETTINGS` or root to bypass those restrictions. From 0.3, if you turn on its accessibility service yourself, **Customise › System › Home button opens Core** sends the remote's Home key to Core; otherwise keep the app as a manually launched dashboard.
 
 ## Required physical-device validation: merge gate
 
@@ -134,7 +149,7 @@ Some televisions restrict third-party HOME selection. Google TV is one: a Chrome
 
 **Validation owner:** Repository owner.
 
-**Target completion date:** Before `launcher-v0.2.0` is tagged.
+**Target completion date:** Not met for 0.2 or 0.3: `launcher-v0.3.0` is published as a beta for testers before this checklist has been run. Record their results below.
 
 **Estimated effort:** About 45 minutes per device after the APK and device are set up.
 

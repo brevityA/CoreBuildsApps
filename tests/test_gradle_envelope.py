@@ -689,7 +689,7 @@ class LauncherGradleDiagnosticExtraction(unittest.TestCase):
 
 
 class PrivateLauncherPrototypeContract(unittest.TestCase):
-    """Source and manifest invariants of the private launcher (0.2).
+    """Source and manifest invariants of the launcher prototype (0.3).
 
     Behaviour - what the remote reaches, that focus never drops or jumps, that
     panels trap focus, that favourites keep their order and survive uninstalls,
@@ -752,7 +752,7 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
             self.assertEqual(image[:8], b"\x89PNG\r\n\x1a\n")
             self.assertEqual(struct.unpack(">II", image[16:24]), (1920, 1080))
 
-    def test_private_release_lane_is_dispatch_only_debug_only_and_prerelease(self):
+    def test_release_lane_is_dispatch_only_beta_build_and_prerelease(self):
         workflow = (ROOT / ".github/workflows/core-launcher-release.yml").read_text(encoding="utf-8")
         readme = (ROOT / "launcher/README.md").read_text(encoding="utf-8")
         suite = (ROOT / "suite.json").read_text(encoding="utf-8")
@@ -772,8 +772,11 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         self.assertIn("--prerelease", workflow)
         self.assertIn("--verify-tag", workflow)
         self.assertIn("launcher-v[0-9]*", workflow)
-        # Debug-only: no release build, no signing credentials, no suite secrets.
-        self.assertIn(":app:assembleDebug", workflow)
+        # The beta build type (not debuggable, debug-signed, its own package): no
+        # release build, no signing credentials, no suite secrets. Tests run first.
+        self.assertIn(":app:testDebugUnitTest", workflow)
+        self.assertIn(":app:assembleBeta", workflow)
+        self.assertIn("tv.corebuilds.launcher.prototype.beta", workflow)
         self.assertNotIn("assembleRelease", workflow)
         self.assertNotIn("release.jks", workflow)
         self.assertNotRegex(workflow, r"secrets\.(KEYSTORE|KEY)_")
@@ -797,13 +800,13 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         # display label), so the APK is copied to the version-named file, and the
         # release body records that exact file's hash.
         self.assertIn(
-            'apk="launcher/app/build/outputs/apk/debug/core-builds-launcher-$version-debug.apk"',
+            'apk="launcher/app/build/outputs/apk/beta/core-builds-launcher-$version-beta.apk"',
             workflow,
         )
-        self.assertIn('cp launcher/app/build/outputs/apk/debug/app-debug.apk "$apk"', workflow)
+        self.assertIn('cp launcher/app/build/outputs/apk/beta/app-beta.apk "$apk"', workflow)
         self.assertIn('apk_sha="$(sha256sum "$apk"', workflow)
         self.assertIn('"$apk"', workflow)
-        self.assertNotIn("app-debug.apk#core-builds-launcher", workflow)
+        self.assertNotIn("app-beta.apk#core-builds-launcher", workflow)
         # A re-run repairs an existing release instead of failing on it.
         self.assertIn('if gh release view "$TAG"', workflow)
         self.assertIn("--clobber", workflow)
@@ -847,7 +850,7 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         self.assertIn("rendered column count", preview_readme)
         self.assertIn("not evidence of Android remote behavior", preview_readme)
 
-    def test_app_visibility_is_narrow_and_offline(self):
+    def test_app_visibility_and_permissions_are_narrow(self):
         query_pairs = set()
         for node in self.manifest.findall("queries/intent"):
             action = node.find("action")
@@ -856,21 +859,53 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
                 action.get(f"{{{self.ANDROID}}}name") if action is not None else None,
                 category.get(f"{{{self.ANDROID}}}name") if category is not None else None,
             ))
-        # Launchable activities, plus icon packs through the open launcher contract.
+        # Launchable activities, icon packs through the open launcher contract,
+        # home feeds (docs/core-home-feed.md) and the keystone settings page.
         self.assertEqual(query_pairs, {
             ("android.intent.action.MAIN", "android.intent.category.LEANBACK_LAUNCHER"),
             ("android.intent.action.MAIN", "android.intent.category.LAUNCHER"),
             ("org.adw.launcher.THEMES", None),
             ("org.adw.launcher.icons.ACTION_PICK_ICON", None),
+            ("tv.corebuilds.action.HOME_FEED", None),
+            ("com.android.tv.settings.action.KEYSTONE_SETTING", None),
         })
+        packages = {node.get(f"{{{self.ANDROID}}}name") for node in self.manifest.findall("queries/package")}
+        self.assertEqual(packages, {"tv.corebuilds.eq", "com.mediatek.tv.oneworld.tvcenter"})
         permissions = {
             node.get(f"{{{self.ANDROID}}}name")
             for node in self.manifest.findall("uses-permission")
         }
-        # No permission at all: no QUERY_ALL_PACKAGES, INTERNET, uninstall,
-        # process-killing, secure-settings or accessibility grant.
-        self.assertEqual(permissions, set())
-        self.assertEqual(self.manifest.findall("application/service"), [])
+        # Network and Watch Next only: no QUERY_ALL_PACKAGES, uninstall,
+        # process-killing, secure-settings or overlay permission.
+        self.assertEqual(permissions, {"android.permission.INTERNET", "android.permission.READ_TV_LISTINGS"})
+        # Two services, each bound only by the system and off until the user
+        # grants it in Android's settings.
+        services = {
+            node.get(f"{{{self.ANDROID}}}name"): node
+            for node in self.manifest.findall("application/service")
+        }
+        self.assertEqual(set(services), {".MediaListener", ".CoreKeysService"})
+        self.assertEqual(
+            services[".MediaListener"].get(f"{{{self.ANDROID}}}permission"),
+            "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE",
+        )
+        keys = services[".CoreKeysService"]
+        self.assertEqual(keys.get(f"{{{self.ANDROID}}}permission"), "android.permission.BIND_ACCESSIBILITY_SERVICE")
+        self.assertEqual(keys.get(f"{{{self.ANDROID}}}exported"), "false")
+        access = (ROOT / "launcher/app/src/main/res/xml/core_access.xml").read_text(encoding="utf-8")
+        self.assertIn('android:canRetrieveWindowContent="false"', access)
+
+    def test_network_is_https_and_limited_to_named_features(self):
+        users = sorted(
+            p.name for p in self.SRC.glob("*.kt")
+            if "HttpURLConnection" in p.read_text(encoding="utf-8")
+        )
+        # Posters, weather, the wallpaper feed. CoreMotion fetches through WallpaperStore.
+        self.assertEqual(users, ["ContinueWatching.kt", "TopBarWidgets.kt", "WallpaperStore.kt"])
+        sources = "".join(p.read_text(encoding="utf-8") for p in self.SRC.glob("*.kt"))
+        import re as _re
+        hosts = set(_re.findall(r'"https://([^/"?]+)', sources))
+        self.assertEqual(hosts, {"raw.githubusercontent.com", "geocoding-api.open-meteo.com", "api.open-meteo.com"})
 
     def test_home_never_forces_default_home_or_removes_apps(self):
         sources = "".join(p.read_text(encoding="utf-8") for p in self.SRC.glob("*.kt"))
@@ -880,7 +915,7 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         # App actions are local: App info through Android Settings, no uninstall or kill.
         self.assertIn("Settings.ACTION_APPLICATION_DETAILS_SETTINGS", sources)
         self.assertIn('Uri.fromParts("package", app.packageName, null)', sources)
-        for forbidden in ("Intent.ACTION_DELETE", "ACTION_UNINSTALL_PACKAGE", "killBackgroundProcesses", "HttpURLConnection", "java.net.URL"):
+        for forbidden in ("Intent.ACTION_DELETE", "ACTION_UNINSTALL_PACKAGE", "killBackgroundProcesses", "WRITE_SECURE_SETTINGS"):
             self.assertNotIn(forbidden, sources)
 
     def test_android_11_is_the_floor_and_the_old_crash_stays_fixed(self):
@@ -982,16 +1017,20 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
 
     def test_launcher_branding_starts_from_core_builds_icon_pack_assets(self):
         application = self.manifest.find("application")
-        self.assertEqual(application.get(f"{{{self.ANDROID}}}icon"), "@drawable/core_builds_mark")
-        self.assertEqual(application.get(f"{{{self.ANDROID}}}banner"), "@drawable/core_builds_banner")
+        # 0.3 draws its own mark (a hexagon round 2 x 2 app tiles) beside the pack's.
+        self.assertEqual(application.get(f"{{{self.ANDROID}}}icon"), "@drawable/core_launcher_mark")
+        self.assertEqual(application.get(f"{{{self.ANDROID}}}banner"), "@drawable/core_launcher_banner")
+        self.assertTrue((ROOT / "launcher/app/src/main/res/drawable-nodpi/core_launcher_mark.webp").is_file())
+        self.assertTrue((ROOT / "launcher/app/src/main/res/drawable-nodpi/core_launcher_banner.webp").is_file())
         self.assertTrue((ROOT / "launcher/app/src/main/res/drawable-nodpi/core_builds_mark.webp").is_file())
         self.assertTrue((ROOT / "launcher/app/src/main/res/drawable-nodpi/core_builds_banner.webp").is_file())
         colors = ET.parse(ROOT / "launcher/app/src/main/res/values/colors.xml").getroot()
         palette = {node.get("name"): node.text for node in colors.findall("color")}
-        self.assertEqual(palette["cb_background"], "#04070F")
-        self.assertEqual(palette["cb_night"], "#0D1117")
-        self.assertEqual(palette["cb_panel"], "#151923")
-        self.assertEqual(palette["cb_cyan"], "#00D4FF")
+        # 0.3 takes the Core Builds configurator's tokens (brevitya.github.io/Core-Builds/configurator).
+        self.assertEqual(palette["cb_background"], "#0A0D10")
+        self.assertEqual(palette["cb_night"], "#11161B")
+        self.assertEqual(palette["cb_panel"], "#182129")
+        self.assertEqual(palette["cb_cyan"], "#22D3EE")
         # Outfit, the brand face Core EQ ships, under its licence.
         self.assertTrue((ROOT / "launcher/app/src/main/res/font/outfit.xml").is_file())
         self.assertTrue((ROOT / "launcher/app/src/main/assets/licenses/Outfit-OFL.txt").is_file())

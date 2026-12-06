@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: sample app channels for the emulator, triggered from adb (DUMP is held by the shell, not by apps). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA" />
+    <application>
+        <receiver
+            android:name="tv.corebuilds.launcher.SampleChannels"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="tv.corebuilds.launcher.SAMPLE_CHANNELS" />
+            </intent-filter>
+        </receiver>
+        <!-- A stand-in home feed (AppFeeds); empty until switched on with the SAMPLE_CHANNELS broadcast and the boolean extra feed=true. -->
+        <provider
+            android:name="tv.corebuilds.launcher.SampleFeed"
+            android:authorities="${applicationId}.samplefeed"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="tv.corebuilds.action.HOME_FEED" />
+            </intent-filter>
+        </provider>
+    </application>
+</manifest>

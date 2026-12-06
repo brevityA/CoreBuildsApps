@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.view.KeyEvent
 import android.view.View
-import android.widget.TextClock
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -233,6 +232,7 @@ class HomeScreenTest {
             assertTrue(appCards(activity, RowKind.ALL_APPS).none { it.app.label == "Beacon Music" })
             // Customise › Hidden apps lists it, and OK brings it back.
             openCustomise(activity)
+            clickRow(activity, R.string.group_apps)
             clickRow(activity, R.string.setting_hidden)
             HomeHarness.render(activity, "06-hidden-apps")
             val panel = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SidePanel>().single()
@@ -252,7 +252,9 @@ class HomeScreenTest {
             press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
             HomeHarness.render(activity, "07-recent")
             openCustomise(activity)
-            clickRow(activity, R.string.setting_recent)
+            clickRow(activity, R.string.group_layout)
+            clickRow(activity, R.string.rows_shown)
+            clickRow(activity, R.string.row_recent)
             HomeHarness.waitForApps(activity)
             assertTrue(appCards(activity, RowKind.RECENT).isEmpty())
         }
@@ -264,11 +266,13 @@ class HomeScreenTest {
             assertEquals(5, allAppsFirstRow(activity).size)
             openCustomise(activity)
             HomeHarness.render(activity, "08-customise")
+            clickRow(activity, R.string.group_look)
             clickRow(activity, R.string.setting_card_size)
             HomeHarness.render(activity, "09-card-size")
             clickRow(activity, R.string.card_size_large)
             HomeHarness.waitForApps(activity)
             assertEquals(4, allAppsFirstRow(activity).size)
+            activity.handleBack()
             activity.handleBack()
             activity.handleBack()
             HomeHarness.settle()
@@ -282,13 +286,17 @@ class HomeScreenTest {
         val backdrop = HomeHarness.descendants(activity.window.decorView).filterIsInstance<BackdropView>().single()
         assertEquals(Backdrop.FOCUSED_APP, backdrop.mode)
         openCustomise(activity)
+        clickRow(activity, R.string.group_background)
         clickRow(activity, R.string.setting_background)
         clickRow(activity, R.string.background_core)
         assertEquals(Backdrop.CORE_BUILDS, backdrop.mode)
         activity.handleBack()
+        activity.handleBack()
+        clickRow(activity, R.string.group_top)
         clickRow(activity, R.string.setting_clock)
-        val clock = HomeHarness.descendants(activity.window.decorView).filterIsInstance<TextClock>().first()
+        val clock = HomeHarness.descendants(activity.window.decorView).filterIsInstance<CoreClock>().first()
         assertFalse(clock.isShown)
+        activity.handleBack()
         activity.handleBack()
         HomeHarness.settle()
         HomeHarness.render(activity, "11-core-builds-background")
@@ -375,6 +383,7 @@ class HomeScreenTest {
 
         // Customise › Custom artwork lists it; OK puts it back and deletes the copy.
         openCustomise(activity)
+        clickRow(activity, R.string.group_apps)
         clickRow(activity, R.string.setting_custom_art)
         val files = java.io.File(activity.filesDir, "custom_art").listFiles().orEmpty()
         assertEquals(1, files.size)
@@ -382,7 +391,8 @@ class HomeScreenTest {
         HomeHarness.descendants(panel).first { it.contentDescription?.startsWith("Glide Files") == true }.performClick()
         HomeHarness.waitForApps(activity)
         assertEquals(ArtSource.APP, appCards(activity, RowKind.ALL_APPS).first { it.app.label == "Glide Files" }.app.art.source)
-        assertEquals(0, java.io.File(activity.filesDir, "custom_art").listFiles().orEmpty().size)
+        val left = java.io.File(activity.filesDir, "custom_art").listFiles().orEmpty()
+        assertEquals("left: ${left.map { it.name }} before: ${files.map { it.name }} prefs: ${activity.getSharedPreferences(LauncherPreferences.FILE, 0).all.filterKeys { it.contains("art") }}", 0, left.size)
     }
 
     /** The artwork page opens after the packs are read on the loader thread. */

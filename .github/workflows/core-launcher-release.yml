@@ -1,6 +1,9 @@
 name: Core Launcher private pre-release
 
-# Publishes the private launcher prototype's debug APK as a GitHub pre-release.
+# Publishes the launcher prototype's public test APK as a GitHub pre-release:
+# the `beta` build type (not debuggable, debug-signed, package
+# tv.corebuilds.launcher.prototype.beta). Tags up to launcher-v0.2.0 shipped
+# the debug APK.
 #
 # No tag trigger on purpose: tools/check_suite_truth.py requires every `tags:`
 # glob in any workflow to be a `tagPrefix` declared in suite.json, and the
@@ -17,8 +20,8 @@ name: Core Launcher private pre-release
 #         -f 'client_payload[tag]=launcher-v0.1.0' \
 #         -f 'client_payload[publish]=true'
 #
-# The launcher is a debug-only private prototype: there is no release signing
-# here, no secrets, and no artifact that claims to be a suite release.
+# The launcher is a prototype: there is no release signing key here, no
+# secrets, and no artifact that claims to be a suite release.
 
 on:
   workflow_dispatch:
@@ -28,7 +31,7 @@ on:
         type: string
         required: true
       publish:
-        description: 'Create the GitHub pre-release and attach the debug APK'
+        description: 'Create the GitHub pre-release and attach the beta APK'
         type: boolean
         default: false
   repository_dispatch:
@@ -39,7 +42,7 @@ permissions:
 
 jobs:
   release:
-    name: Build launcher debug APK for a tag
+    name: Build launcher beta APK for a tag
     runs-on: ubuntu-latest
     env:
       # Same job for both triggers: the UI inputs when present, otherwise the
@@ -73,7 +76,12 @@ jobs:
           version_name="$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)".*/\1/p' "$gradle")"
           min_sdk="$(sed -nE 's/^[[:space:]]*minSdk = ([0-9]+).*/\1/p' "$gradle")"
           target_sdk="$(sed -nE 's/^[[:space:]]*targetSdk = ([0-9]+).*/\1/p' "$gradle")"
-          suffix="$(sed -nE 's/^[[:space:]]*versionNameSuffix = "([^"]+)".*/\1/p' "$gradle")"
+          # The beta build type's suffix (debug and private carry -private).
+          suffix="-beta"
+          if ! grep -q 'versionNameSuffix = "-beta"' "$gradle"; then
+            echo "::error::$gradle has no beta build type with versionNameSuffix -beta"
+            exit 1
+          fi
           if [ -z "$version_name" ] || [ -z "$min_sdk" ] || [ -z "$target_sdk" ]; then
             echo "::error::could not read versionName, minSdk and targetSdk from $gradle"
             exit 1
@@ -111,9 +119,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Assemble debug APK
+      - name: Unit tests
         working-directory: launcher
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Assemble beta APK
+        working-directory: launcher
+        run: ./gradlew :app:assembleBeta --no-daemon --stacktrace
 
       - id: revision
         name: Record the exact source commit
@@ -121,16 +133,16 @@ jobs:
         run: |
           sha="$(git rev-parse HEAD)"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          printf '%s\n' "$sha" > launcher/app/build/outputs/apk/debug/BUILD_COMMIT.txt
-          cat launcher/app/build/outputs/apk/debug/BUILD_COMMIT.txt
+          printf '%s\n' "$sha" > launcher/app/build/outputs/apk/beta/BUILD_COMMIT.txt
+          cat launcher/app/build/outputs/apk/beta/BUILD_COMMIT.txt
 
       - name: Upload the build for inspection
         uses: actions/upload-artifact@v4
         with:
-          name: core-builds-launcher-debug-${{ steps.revision.outputs.sha }}
+          name: core-builds-launcher-beta-${{ steps.revision.outputs.sha }}
           path: |
-            launcher/app/build/outputs/apk/debug/app-debug.apk
-            launcher/app/build/outputs/apk/debug/BUILD_COMMIT.txt
+            launcher/app/build/outputs/apk/beta/app-beta.apk
+            launcher/app/build/outputs/apk/beta/BUILD_COMMIT.txt
           if-no-files-found: error
           retention-days: 14
 
@@ -147,28 +159,32 @@ jobs:
           version="${TAG#launcher-v}"
           # gh sets an asset's *label* from `path#label`, never its filename, so the
           # upload has to be a file that already carries the name we want.
-          apk="launcher/app/build/outputs/apk/debug/core-builds-launcher-$version-debug.apk"
-          cp launcher/app/build/outputs/apk/debug/app-debug.apk "$apk"
+          apk="launcher/app/build/outputs/apk/beta/core-builds-launcher-$version-beta.apk"
+          cp launcher/app/build/outputs/apk/beta/app-beta.apk "$apk"
           apk_sha="$(sha256sum "$apk" | cut -d' ' -f1)"
           notes="$(mktemp)"
           cat > "$notes" <<EOF
-          Private debug build of the Core Builds launcher prototype, cut from
+          Public test build of the Core Builds launcher prototype, cut from
           \`$SHA\`. Not a suite release.
 
-          - Install package: \`tv.corebuilds.launcher.prototype.debug\` (version $VERSION_NAME).
-          - Debug-signed, minSdk $MIN_SDK, targetSdk $TARGET_SDK. Sideload only: there is no
-            store listing, Downloader channel, or update feed.
+          - Install package: \`tv.corebuilds.launcher.prototype.beta\` (version $VERSION_NAME).
+            It installs beside any earlier launcher build rather than over it.
+          - Not debuggable; signed with this workflow's throwaway debug key, so a later beta
+            may need this one uninstalled first. minSdk $MIN_SDK, targetSdk $TARGET_SDK.
+            Sideload only: there is no store listing, Downloader channel, or update feed.
           - The APK is built by this workflow from the tagged commit; \`BUILD_COMMIT.txt\`
             records that commit next to it, and its SHA-256 is \`$apk_sha\`.
-          - Favourites, hidden apps, settings, custom artwork and up to five recent apps
-            stay on the device. It declares no permissions, and does not take over HOME
-            unless you choose it in Android's Home-app settings.
+          - Permissions: INTERNET (wallpaper and Motion feeds, weather, posters) and
+            READ_TV_LISTINGS (Continue watching). The remote-key accessibility service and
+            the Now playing listener stay off unless you turn them on in Android's settings.
+            Settings, favourites and artwork stay on the device; no account or analytics.
+            It does not take over HOME unless you choose it in Android's Home-app settings.
 
           Physical-validation status is tracked in \`launcher/README.md\`, not here.
           EOF
           assets=(
             "$apk"
-            "launcher/app/build/outputs/apk/debug/BUILD_COMMIT.txt"
+            "launcher/app/build/outputs/apk/beta/BUILD_COMMIT.txt"
           )
           # Re-running the job must repair the release, not fail on an existing one.
           if gh release view "$TAG" >/dev/null 2>&1; then
@@ -176,7 +192,7 @@ jobs:
           else
             gh release create "$TAG" "${assets[@]}" \
               --prerelease \
-              --title "Core Builds Launcher v$version (private debug)" \
+              --title "Core Builds Launcher v$version (beta)" \
               --notes-file "$notes" \
               --verify-tag
           fi

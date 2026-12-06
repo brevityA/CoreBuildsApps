@@ -1,0 +1,658 @@
+package tv.corebuilds.launcher
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.drawable.GradientDrawable
+import android.media.tv.TvContract
+import android.net.Uri
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.TextView
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** One "Continue watching" entry from Android TV's Watch Next list. */
+internal data class WatchItem(
+    val id: Long,
+    val title: String,
+    val season: String?,
+    val episode: String?,
+    val episodeTitle: String?,
+    val positionMs: Long,
+    val durationMs: Long,
+    val packageName: String?,
+    val art: String?,
+    val intentUri: String?,
+    /** A word over the artwork, "LIVE" say: from a home feed. */
+    val badge: String? = null,
+    /** Happening now: the badge is drawn red. */
+    val live: Boolean = false,
+    /** When it starts (UTC ms), for a feed's upcoming games; 0 when not given. */
+    val startMs: Long = 0L,
+    /** When it ends (UTC ms), for a feed's games; 0 when not given. */
+    val endMs: Long = 0L,
+) {
+    val progress: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+    val remainingMs: Long get() = (durationMs - positionMs).coerceAtLeast(0)
+
+    /** "S1 E6 · The Eye", or whatever part of it the app supplied. */
+    fun shortLine(): String = listOfNotNull(
+        listOfNotNull(season?.let { "S$it" }, episode?.let { "E$it" }).joinToString(" ").takeIf { it.isNotEmpty() },
+        episodeTitle?.takeIf { it.isNotBlank() },
+    ).joinToString(" · ")
+
+    /** "Season 1 · Episode 6 — The Eye". */
+    fun longLine(): String {
+        val numbers = listOfNotNull(season?.let { "Season $it" }, episode?.let { "Episode $it" }).joinToString(" · ")
+        return listOfNotNull(numbers.takeIf { it.isNotEmpty() }, episodeTitle?.takeIf { it.isNotBlank() }).joinToString(" — ")
+    }
+
+    fun intent(): Intent? = try {
+        intentUri?.let { Intent.parseUri(it, Intent.URI_INTENT_SCHEME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+    } catch (_: Exception) {
+        null
+    }
+}
+
+/**
+ * Reads Watch Next (TvContract.WatchNextPrograms), the list Google TV's own
+ * "Continue watching" row shows. Reading other apps' rows needs
+ * READ_TV_LISTINGS, which the user grants once, exactly as for Monet.
+ */
+internal object WatchNext {
+    const val PERMISSION = "android.permission.READ_TV_LISTINGS"
+    private const val LIMIT = 12
+    /**
+     * Artwork by URI, capped by size: channel rows rotate their thumbnails all
+     * day, and a launcher runs for weeks, so an unbounded map only ever grows.
+     */
+    internal val artCache = object : android.util.LruCache<String, Bitmap>(ART_CACHE_BYTES) {
+        // A hardware bitmap's bytes are in graphics memory, but they are still bytes.
+        override fun sizeOf(key: String, value: Bitmap) = maxOf(value.allocationByteCount, value.width * value.height * 4)
+    }
+    private const val ART_CACHE_BYTES = 40 * 1024 * 1024
+    /** The most bytes read for one image, whether or not the server says how many it is sending. */
+    private const val MAX_ART_BYTES = 6_000_000
+
+    fun granted(context: Context): Boolean = context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
+
+    /** Most recently watched first. Disk/binder work: call off the main thread. */
+    fun load(context: Context): List<WatchItem> {
+        val c = TvContract.WatchNextPrograms.CONTENT_URI
+        val columns = arrayOf(
+            TvContract.WatchNextPrograms._ID,
+            TvContract.WatchNextPrograms.COLUMN_TITLE,
+            TvContract.WatchNextPrograms.COLUMN_SEASON_DISPLAY_NUMBER,
+            TvContract.WatchNextPrograms.COLUMN_EPISODE_DISPLAY_NUMBER,
+            TvContract.WatchNextPrograms.COLUMN_EPISODE_TITLE,
+            TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS,
+            TvContract.WatchNextPrograms.COLUMN_DURATION_MILLIS,
+            TvContract.WatchNextPrograms.COLUMN_PACKAGE_NAME,
+            TvContract.WatchNextPrograms.COLUMN_POSTER_ART_URI,
+            TvContract.WatchNextPrograms.COLUMN_THUMBNAIL_URI,
+            TvContract.WatchNextPrograms.COLUMN_INTENT_URI,
+            TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS,
+            TvContract.WatchNextPrograms.COLUMN_BROWSABLE,
+        )
+        val out = ArrayList<Pair<Long, WatchItem>>()
+        try {
+            context.contentResolver.query(c, columns, null, null, null)?.use { cur ->
+                fun str(i: Int) = if (cur.isNull(i)) null else cur.getString(i)
+                while (cur.moveToNext()) {
+                    if (!cur.isNull(12) && cur.getInt(12) == 0) continue
+                    val title = str(1)?.takeIf { it.isNotBlank() } ?: continue
+                    val item = WatchItem(
+                        id = cur.getLong(0),
+                        title = title,
+                        season = str(2),
+                        episode = str(3),
+                        episodeTitle = str(4),
+                        positionMs = if (cur.isNull(5)) 0 else cur.getLong(5),
+                        durationMs = if (cur.isNull(6)) 0 else cur.getLong(6),
+                        packageName = str(7),
+                        art = str(9) ?: str(8),
+                        intentUri = str(10),
+                    )
+                    out += (if (cur.isNull(11)) 0L else cur.getLong(11)) to item
+                }
+            }
+        } catch (_: Exception) {
+            return emptyList()
+        }
+        // One entry per show: the most recent episode wins.
+        return out.sortedByDescending { it.first }.map { it.second }.distinctBy { it.title }.take(LIMIT)
+    }
+
+    fun cachedArt(item: WatchItem): Bitmap? = item.art?.let { artCache.get(it) }
+
+    /** The item's artwork at most [maxWidth] wide, from a content URI or an https URL. */
+    fun art(context: Context, item: WatchItem, maxWidth: Int = Performance.posterWidth): Bitmap? {
+        val uri = item.art ?: return null
+        artCache.get(uri)?.let { return it }
+        // Cleartext is off for this app: an http link is tried over https, which most image hosts serve.
+        val fetch = if (uri.startsWith("http://")) "https://" + uri.removePrefix("http://") else uri
+        val bytes = try {
+            when {
+                uri.startsWith("content://") || uri.startsWith("android.resource://") ->
+                    context.contentResolver.openInputStream(Uri.parse(uri))?.use { readCapped(it) }
+                fetch.startsWith("https://") -> {
+                    val conn = URL(fetch).openConnection() as HttpURLConnection
+                    conn.instanceFollowRedirects = true
+                    conn.connectTimeout = 6000
+                    conn.readTimeout = 10000
+                    try {
+                        if (conn.responseCode == 200 && conn.contentLengthLong < MAX_ART_BYTES) conn.inputStream.use { readCapped(it) } else null
+                    } finally {
+                        conn.disconnect()
+                    }
+                }
+                else -> null
+            }
+        } catch (e: Exception) {
+            android.util.Log.i("CoreWatch", "art failed for ${uri.substringBefore('?').take(120)}: ${e.javaClass.simpleName}")
+            null
+        } ?: run {
+            android.util.Log.i("CoreWatch", "no art bytes for ${uri.substringBefore('?').take(120)}")
+            return null
+        }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= maxWidth) sample *= 2
+        val decoded = try {
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+        } catch (_: OutOfMemoryError) { null } ?: return null
+        // Sampling halves, so it can leave twice the width asked for: bring it down the rest of the way.
+        val bitmap = if (decoded.width > maxWidth * 5 / 4) {
+            Bitmap.createScaledBitmap(decoded, maxWidth, maxOf(1, decoded.height * maxWidth / decoded.width), true)
+                .also { if (it !== decoded) decoded.recycle() }
+        } else decoded
+        // The backdrop needs this poster's pixels: take them now, then move the poster to graphics memory.
+        val gpu = GpuBitmaps.of(bitmap) ?: bitmap
+        AppChannels.backdrop(gpu, pixels = bitmap)
+        artCache.put(uri, gpu)
+        return gpu
+    }
+
+    /** Reads [input] whole, or nothing if it runs past [MAX_ART_BYTES] (a server that sent no length, or lied). */
+    private fun readCapped(input: java.io.InputStream): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) return out.toByteArray()
+            if (out.size() + n > MAX_ART_BYTES) return null
+            out.write(buffer, 0, n)
+        }
+    }
+}
+
+/**
+ * A Continue Watching card. Pill (Monet's): rounded artwork with a progress
+ * bar on the left, the show and episode on the right, glass at rest and light
+ * on focus. Card: the artwork fills a wide card, the text over a dark fade at
+ * the bottom. [info] says which lines show; with no artwork from the app, the
+ * app's own banner or icon stands in rather than an empty plate.
+ */
+@SuppressLint("ViewConstructor")
+internal class WatchCard(
+    context: Context,
+    val item: WatchItem,
+    private val info: WatchInfo = WatchInfo(),
+    private val fallback: Bitmap? = null,
+    appLabel: String? = null,
+    /** CONTINUE, or CHANNELS for a programme in an app's channel row. */
+    kind: RowKind = RowKind.CONTINUE,
+) : FocusCard(context, kind) {
+    private val pill = info.layout == WatchLayout.PILL
+    override val showsRing: Boolean get() = !pill
+    private val thumb = RoundArt(context, if (info.progress) item.progress else 0f, round = pill)
+    private val title: TextView = context.text(item.title, if (pill) 16f else 15f, context.getColor(R.color.cb_text), weight = 600)
+    private val lineText = listOfNotNull(
+        item.shortLine().takeIf { info.episode && it.isNotEmpty() },
+        appLabel?.takeIf { info.appName },
+    ).joinToString(" \u00B7 ")
+    private val line: TextView = context.text(lineText, 12f, context.getColor(R.color.cb_text2))
+
+    init {
+        tag = "watch:${item.id}"
+        if (pill) {
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(context.dp(7), context.dp(7), context.dp(22), context.dp(7))
+            }
+            row.addView(thumb, LinearLayout.LayoutParams(context.dp(108), LinearLayout.LayoutParams.MATCH_PARENT).apply { marginEnd = context.dp(14) })
+            val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            column.addView(title)
+            if (lineText.isNotEmpty()) column.addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(4) })
+            row.addView(column, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        } else {
+            addView(thumb, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            val column = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.BOTTOM
+                setPadding(context.dp(12), context.dp(10), context.dp(12), context.dp(if (info.progress && item.progress > 0f) 16 else 10))
+                background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0xE6050608.toInt(), 0x00050608))
+            }
+            title.setTextColor(0xFFF4F7FA.toInt())
+            column.addView(title)
+            if (lineText.isNotEmpty()) column.addView(line.apply { setTextColor(0xFFC9D1DA.toInt()) },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(2) })
+            addView(column, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        }
+        item.badge?.let { word ->
+            val badge = context.text(word, 11f, 0xFFFFFFFF.toInt(), weight = 700).apply {
+                letterSpacing = 0.08f
+                setPadding(context.dp(7), context.dp(2), context.dp(7), context.dp(2))
+                background = GradientDrawable().apply {
+                    cornerRadius = context.dp(4).toFloat()
+                    setColor(if (item.live) 0xFFE5322D.toInt() else 0xCC0A0D10.toInt())
+                }
+            }
+            val inset = if (pill) context.dp(12) else context.dp(8)
+            addView(badge, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
+                leftMargin = inset; topMargin = inset
+            })
+        }
+        thumb.bitmap = WatchNext.cachedArt(item) ?: fallback
+        thumb.isFallback = WatchNext.cachedArt(item) == null && fallback != null
+        paint(false)
+        contentDescription = listOfNotNull(item.badge, item.title, lineText).filter { it.isNotEmpty() }.joinToString(". ")
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (pill) radius = h / 2f
+        paint(isFocused)
+    }
+
+    /**
+     * The show's own artwork as this card shows it, or null while it has none.
+     * Read this, not the art cache: the cache gives old posters up as new ones
+     * arrive, while a card on screen keeps its own.
+     */
+    val showArt: Bitmap? get() = thumb.bitmap.takeIf { !thumb.isFallback }
+
+    fun setArt(bitmap: Bitmap) {
+        thumb.isFallback = false
+        thumb.bitmap = bitmap
+        // The artwork that sets the colour has arrived.
+        if (info.colour == WatchColour.SHOW) paint(isFocused)
+    }
+
+    override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: android.graphics.Rect?) {
+        super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+        paint(gainFocus)
+    }
+
+    /** The accent this card was last painted with: a theme change (or App accent following focus) repaints it. */
+    private var paintedFor = -1
+
+    override fun dispatchDraw(canvas: Canvas) {
+        if (paintedFor != Accent.generation) paint(isFocused)
+        super.dispatchDraw(canvas)
+    }
+
+    /** The colour this card takes: the show's own, leaning a third of the way to the theme; or the theme's. */
+    /** The colour the hero takes for this show: the card's own, or the accent when the card is Neutral. */
+    fun heroTone(): Int = tone() ?: Accent.primary
+
+    private fun tone(): Int? = when (info.colour) {
+        WatchColour.NEUTRAL -> null
+        WatchColour.THEME -> Accent.primary
+        WatchColour.SHOW -> showArt?.let { CardArtFactory.mix(ShowTone.of(it), Accent.primary, 0.3f) } ?: Accent.primary
+    }
+
+    private fun paint(focused: Boolean) {
+        paintedFor = Accent.generation
+        val tone = tone()
+        thumb.bar = tone?.let { ShowTone.lift(it) } ?: Accent.primary
+        if (!pill) {
+            background = roundedBackground(tone?.let { CardArtFactory.mix(context.getColor(R.color.cb_night), it, 0.18f) } ?: context.getColor(R.color.cb_night))
+            return
+        }
+        background = GradientDrawable().apply {
+            cornerRadius = radius
+            when {
+                tone == null -> setColor(if (focused) 0xFFEEF3F7.toInt() else Palette.glass(0xB3))
+                focused -> {
+                    // Lit, like every focused thing in Core: the tone brightened, sweeping to its neighbour hue.
+                    orientation = GradientDrawable.Orientation.LEFT_RIGHT
+                    colors = intArrayOf(ShowTone.lift(tone), ShowTone.lift(ShowTone.neighbour(tone)))
+                }
+                else -> {
+                    setColor(CardArtFactory.mix(Palette.glass(0xB3), tone, 0.22f) and 0x00FFFFFF or 0xB3000000.toInt())
+                    setStroke(context.dp(1), CardArtFactory.mix(tone, 0xFF000000.toInt(), 0.35f) and 0x00FFFFFF or 0x88000000.toInt())
+                }
+            }
+        }
+        title.setTextColor(if (focused) 0xFF0A0D10.toInt() else Palette.onSurface(context))
+        line.setTextColor(if (focused) (if (tone == null) 0xFF4A5563.toInt() else 0xCC0A0D10.toInt()) else Palette.onSurface2(context))
+    }
+
+    /**
+     * The artwork, centre-cropped, with the progress track drawn over its
+     * lower edge: a capsule for pills, the whole card for cards. A stand-in
+     * app banner is fitted whole on a dark plate instead of cropped. Drawn by
+     * hand rather than clipped by an outline so the corners are exact on
+     * every renderer.
+     */
+    private class RoundArt(context: Context, private val progress: Float, private val round: Boolean) : android.view.View(context) {
+        var bitmap: Bitmap? = null
+            set(value) { field = value; invalidate() }
+        var isFallback = false
+        /** The progress bar's fill. */
+        var bar = Accent.primary
+            set(value) { if (field != value) { field = value; invalidate() } }
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        private val rect = RectF()
+        private val matrix = android.graphics.Matrix()
+
+        override fun onDraw(canvas: Canvas) {
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val r = if (round) h / 2f else 0f
+            rect.set(0f, 0f, w, h)
+            val art = bitmap
+            paint.shader = null
+            paint.color = context.getColor(R.color.cb_panel)
+            canvas.drawRoundRect(rect, r, r, paint)
+            if (art != null) {
+                // Real artwork fills; an app banner or icon standing in is fitted whole, a little inset.
+                val scale = if (isFallback) minOf(w / art.width, h / art.height) * 0.78f else maxOf(w / art.width, h / art.height)
+                matrix.setScale(scale, scale)
+                matrix.postTranslate((w - art.width * scale) / 2f, (h - art.height * scale) / 2f)
+                paint.shader = android.graphics.BitmapShader(art, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(matrix) }
+                if (isFallback) {
+                    canvas.save()
+                    canvas.concat(matrix)
+                    paint.shader = null
+                    canvas.drawBitmap(art, 0f, 0f, paint)
+                    canvas.restore()
+                } else {
+                    canvas.drawRoundRect(rect, r, r, paint)
+                }
+            }
+            paint.shader = null
+            if (progress <= 0f) return
+            // Track: inset from the round ends (pills) or the card's edges, just above the bottom.
+            val inset = if (round) r * 0.75f else w * 0.05f
+            val barH = if (round) h * 0.05f else context.resources.displayMetrics.density * 3f
+            val bottom = if (round) h - h * 0.12f else h - barH * 2.2f
+            rect.set(inset, bottom - barH, w - inset, bottom)
+            paint.color = 0x66FFFFFF
+            canvas.drawRoundRect(rect, barH / 2, barH / 2, paint)
+            rect.right = inset + (w - inset * 2) * progress
+            paint.color = bar
+            canvas.drawRoundRect(rect, barH / 2, barH / 2, paint)
+        }
+    }
+}
+
+/** A show's colour from its poster, for its Continue Watching card. */
+internal object ShowTone {
+    private val cache = java.util.WeakHashMap<Bitmap, Int>()
+
+    /**
+     * The poster's vivid colour: its pixels averaged, each weighted by how
+     * saturated it is and how far from black or white, so a red title on a dark
+     * poster counts for more than the dark. A grey poster gives its plain average.
+     */
+    fun of(art: Bitmap): Int = synchronized(cache) { cache[art] } ?: run {
+        // The backdrop's small softened copy is readable even when the poster is a hardware bitmap.
+        val small = AppChannels.backdrop(art).backdrop ?: return CardArtFactory.NIGHT
+        val hsv = FloatArray(3)
+        var r = 0.0; var g = 0.0; var b = 0.0; var weight = 0.0
+        var ar = 0L; var ag = 0L; var ab = 0L; var n = 0
+        for (y in 0 until small.height) for (x in 0 until small.width) {
+            val p = small.getPixel(x, y)
+            ar += android.graphics.Color.red(p); ag += android.graphics.Color.green(p); ab += android.graphics.Color.blue(p); n++
+            android.graphics.Color.colorToHSV(p, hsv)
+            val w = hsv[1] * hsv[1] * (1f - kotlin.math.abs(hsv[2] - 0.6f) / 0.6f).coerceAtLeast(0f)
+            r += android.graphics.Color.red(p) * w; g += android.graphics.Color.green(p) * w; b += android.graphics.Color.blue(p) * w; weight += w
+        }
+        val colour = if (weight > n * 0.02) android.graphics.Color.rgb((r / weight).toInt(), (g / weight).toInt(), (b / weight).toInt())
+            else if (n > 0) android.graphics.Color.rgb((ar / n).toInt(), (ag / n).toInt(), (ab / n).toInt()) else CardArtFactory.NIGHT
+        synchronized(cache) { cache[art] = colour }
+        colour
+    }
+
+    /** [colour] brightened to a lit surface that dark text reads on, its hue kept. */
+    fun lift(colour: Int): Int {
+        val hsv = FloatArray(3)
+        android.graphics.Color.colorToHSV(colour, hsv)
+        hsv[1] = hsv[1].coerceIn(0f, 0.5f)
+        hsv[2] = hsv[2].coerceIn(0.9f, 1f)
+        return android.graphics.Color.HSVToColor(hsv)
+    }
+
+    /** The hue next door, for the far end of a sweep. */
+    fun neighbour(colour: Int): Int {
+        val hsv = FloatArray(3)
+        android.graphics.Color.colorToHSV(colour, hsv)
+        hsv[0] = (hsv[0] + 24f) % 360f
+        return android.graphics.Color.HSVToColor(hsv)
+    }
+}
+
+/**
+ * The Continue Watching hero: when a show in the row has focus, its artwork
+ * grows into a billboard over the rows above, with a Core Builds hex shimmer
+ * sweeping across it as it arrives. It draws the poster already decoded for
+ * the card (no second copy), so it costs a view and a path, not memory.
+ */
+@SuppressLint("ViewConstructor")
+internal class WatchHero(context: Context) : android.widget.FrameLayout(context) {
+    private val layer = Layer(context)
+    private val kicker: TextView = context.eyebrow(context.getString(R.string.row_continue), Accent.primary, sizeSp = 11f)
+    private val title: TextView = context.text("", 40f, 0xFFF4F7FA.toInt(), weight = 700, maxLines = 2).apply {
+        typeface = Voice.display
+        letterSpacing = -0.03f
+    }
+    private val meta: TextView = context.text("", 15f, 0xFFC9D1DA.toInt(), maxLines = 2)
+    private val bar = Bar(context)
+    /** The show on the hero now, so a repeat of the same one does not replay the arrival. */
+    var showing: Long? = null
+        private set
+
+    init {
+        visibility = GONE
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        addView(layer, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        val column = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(context.dp(40), context.dp(20), 0, context.dp(20))
+        }
+        column.addView(kicker)
+        column.addView(title, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(10) })
+        column.addView(meta, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(8) })
+        column.addView(bar, LinearLayout.LayoutParams(context.dp(260), context.dp(4)).apply { topMargin = context.dp(16) })
+        addView(column, LayoutParams(0, LayoutParams.MATCH_PARENT).also { columnParams = it })
+    }
+
+    private lateinit var columnParams: LayoutParams
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        // The words take the left half; the artwork shows through on the right.
+        columnParams.width = (w * 0.5f).toInt()
+        post { requestLayout() }
+    }
+
+    /** Shows [item] (or refreshes it, when its artwork arrives). */
+    fun show(item: WatchItem, art: Bitmap?, line: String, tone: Int, label: String) {
+        val arriving = visibility != VISIBLE || showing != item.id
+        showing = item.id
+        title.text = item.title
+        meta.text = line
+        kicker.text = label.uppercase(java.util.Locale.getDefault())
+        kicker.setTextColor(ShowTone.lift(tone))
+        bar.set(item.progress, ShowTone.lift(tone))
+        layer.set(art, tone)
+        if (!arriving) return
+        visibility = VISIBLE
+        animate().cancel()
+        if (Motion.off) {
+            alpha = 1f; translationY = 0f
+        } else {
+            // Up from the row it came from, the hexes sweeping across as it lands.
+            alpha = 0f
+            translationY = context.dp(36).toFloat()
+            animate().alpha(1f).translationY(0f).setDuration(Motion.ms(320)).setInterpolator(Motion.EASE).start()
+        }
+        if (!Motion.off && !Performance.light) layer.shimmer()
+    }
+
+    fun hide() {
+        if (visibility != VISIBLE) return
+        showing = null
+        animate().cancel()
+        if (Motion.off) { visibility = GONE; return }
+        animate().alpha(0f).translationY(context.dp(24).toFloat()).setDuration(Motion.ms(200)).setInterpolator(Motion.EASE)
+            .withEndAction { visibility = GONE }.start()
+    }
+
+    private class Bar(context: Context) : android.view.View(context) {
+        private var progress = 0f
+        private var colour = Accent.primary
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val rect = RectF()
+        fun set(progress: Float, colour: Int) { this.progress = progress; this.colour = colour; visibility = if (progress > 0f) VISIBLE else GONE; invalidate() }
+        override fun onDraw(canvas: Canvas) {
+            val r = height / 2f
+            rect.set(0f, 0f, width.toFloat(), height.toFloat())
+            paint.color = 0x40FFFFFF
+            canvas.drawRoundRect(rect, r, r, paint)
+            rect.right = width * progress
+            paint.color = colour
+            canvas.drawRoundRect(rect, r, r, paint)
+        }
+    }
+
+    /** The artwork, the fades that keep the words readable, the hex lattice and the frame. */
+    private class Layer(context: Context) : android.view.View(context) {
+        private var art: Bitmap? = null
+        private var tone = Accent.primary
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        private val hexPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        private val clip = android.graphics.Path()
+        private val hexes = android.graphics.Path()
+        private val rect = RectF()
+        private val matrix = android.graphics.Matrix()
+        private var sweep = -1f
+        private var animator: android.animation.ValueAnimator? = null
+
+        fun set(art: Bitmap?, tone: Int) {
+            this.art = art
+            this.tone = tone
+            invalidate()
+        }
+
+        fun shimmer() {
+            animator?.cancel()
+            animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 1100
+                interpolator = Motion.EASE
+                addUpdateListener { sweep = it.animatedValue as Float; invalidate() }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) { sweep = -1f; invalidate() }
+                })
+                start()
+            }
+        }
+
+        override fun onDetachedFromWindow() {
+            animator?.cancel()
+            super.onDetachedFromWindow()
+        }
+
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            super.onSizeChanged(w, h, oldw, oldh)
+            val radius = resources.displayMetrics.density * 22f
+            clip.reset()
+            clip.addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, android.graphics.Path.Direction.CW)
+            // A pointy-top hex lattice over the artwork's half: built once per size, drawn as one path.
+            hexes.reset()
+            val r = resources.displayMetrics.density * 26f
+            val dx = r * 1.732f
+            val dy = r * 1.5f
+            var row = 0
+            var y = -r
+            while (y < h + r) {
+                var x = w * 0.38f + if (row % 2 == 1) dx / 2 else 0f
+                while (x < w + dx) {
+                    for (k in 0..5) {
+                        val a = Math.toRadians((60.0 * k) - 90.0)
+                        val px = x + r * 0.92f * Math.cos(a).toFloat()
+                        val py = y + r * 0.92f * Math.sin(a).toFloat()
+                        if (k == 0) hexes.moveTo(px, py) else hexes.lineTo(px, py)
+                    }
+                    hexes.close()
+                    x += dx
+                }
+                y += dy
+                row++
+            }
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            val w = width.toFloat()
+            val h = height.toFloat()
+            if (w <= 0f || h <= 0f) return
+            canvas.save()
+            canvas.clipPath(clip)
+            canvas.drawColor(CardArtFactory.mix(CardArtFactory.VOID, tone, 0.16f))
+            art?.let { bitmap ->
+                // Centre-cropped into the right two thirds, so a face or title in the poster stays clear of the words.
+                val aw = w * 0.7f
+                val scale = maxOf(aw / bitmap.width, h / bitmap.height)
+                matrix.setScale(scale, scale)
+                matrix.postTranslate(w - aw + (aw - bitmap.width * scale) / 2f, (h - bitmap.height * scale) / 2f)
+                paint.shader = android.graphics.BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(matrix) }
+                canvas.drawRect(w - aw, 0f, w, h, paint)
+                paint.shader = null
+            }
+            val base = CardArtFactory.mix(CardArtFactory.VOID, tone, 0.12f)
+            // The words' side: solid, then the artwork fading in.
+            paint.shader = android.graphics.LinearGradient(0f, 0f, w, 0f,
+                intArrayOf(base, base, base and 0x00FFFFFF or 0xB3000000.toInt(), 0x00000000), floatArrayOf(0f, 0.3f, 0.52f, 0.85f), Shader.TileMode.CLAMP)
+            canvas.drawRect(0f, 0f, w, h, paint)
+            paint.shader = android.graphics.LinearGradient(0f, h * 0.55f, 0f, h, 0x00000000, base and 0x00FFFFFF or 0xCC000000.toInt(), Shader.TileMode.CLAMP)
+            canvas.drawRect(0f, 0f, w, h, paint)
+            paint.shader = null
+            // The lattice: faint at rest; a bright band crosses it as the hero arrives.
+            hexPaint.strokeWidth = resources.displayMetrics.density * 1.2f
+            hexPaint.shader = null
+            hexPaint.color = ShowTone.lift(tone) and 0x00FFFFFF or 0x12000000
+            canvas.drawPath(hexes, hexPaint)
+            if (sweep >= 0f) {
+                val band = w * 0.22f
+                val at = -band + (w + band * 2) * sweep
+                val glow = ShowTone.lift(tone)
+                hexPaint.strokeWidth = resources.displayMetrics.density * 1.8f
+                hexPaint.shader = android.graphics.LinearGradient(at - band, 0f, at + band, h * 0.35f,
+                    intArrayOf(0x00000000, glow and 0x00FFFFFF or 0xCC000000.toInt(), 0x00000000), null, Shader.TileMode.CLAMP)
+                canvas.drawPath(hexes, hexPaint)
+                hexPaint.shader = null
+            }
+            canvas.restore()
+            // The frame: a hairline in the show's colour.
+            rect.set(0.5f, 0.5f, w - 0.5f, h - 0.5f)
+            hexPaint.color = ShowTone.lift(tone) and 0x00FFFFFF or 0x55000000
+            hexPaint.strokeWidth = resources.displayMetrics.density
+            val radius = resources.displayMetrics.density * 22f
+            canvas.drawRoundRect(rect, radius, radius, hexPaint)
+        }
+    }
+}

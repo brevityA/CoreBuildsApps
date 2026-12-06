@@ -1,0 +1,333 @@
+package tv.corebuilds.launcher
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.graphics.Color
+import android.graphics.Typeface
+import java.io.File
+
+// ---------------------------------------------------------------- per-row layout
+
+/** A row's card size. Auto follows the global Card size; Fit sizes the cards so the whole row is on screen. */
+internal enum class RowSize { AUTO, COMPACT, STANDARD, LARGE, FIT }
+
+/** What sits behind icons in one row; Auto follows the global Behind icons setting. */
+internal enum class RowPlate { AUTO, SOLID, GLASS, NONE }
+
+internal data class RowStyle(
+    val size: RowSize = RowSize.AUTO,
+    val title: Boolean = true,
+    val plate: RowPlate = RowPlate.AUTO,
+    /** Carousel: the focused card stays in one place and the row slides under it, wrapping round at the ends. */
+    val carousel: Boolean = false,
+) {
+    fun stored() = "${size.name},$title,${plate.name},$carousel"
+
+    companion object {
+        fun parse(value: String?): RowStyle {
+            val p = value.orEmpty().split(',')
+            return RowStyle(
+                size = RowSize.entries.firstOrNull { it.name == p.getOrNull(0) } ?: RowSize.AUTO,
+                title = p.getOrNull(1)?.toBooleanStrictOrNull() ?: true,
+                plate = RowPlate.entries.firstOrNull { it.name == p.getOrNull(2) } ?: RowPlate.AUTO,
+                carousel = p.getOrNull(3)?.toBooleanStrictOrNull() ?: false,
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------- continue watching
+
+/** Monet's pills (artwork and text side by side), or wide cards with the artwork filling them. */
+internal enum class WatchLayout { PILL, CARD }
+
+/** Where a Continue Watching card's colour comes from: the show's artwork (tuned to the theme), the theme, or plain white and glass. */
+internal enum class WatchColour { SHOW, THEME, NEUTRAL }
+
+/** What a Continue Watching card and its headline show. */
+internal data class WatchInfo(
+    val layout: WatchLayout = WatchLayout.PILL,
+    val episode: Boolean = true,
+    val timeLeft: Boolean = true,
+    val doneBy: Boolean = true,
+    val progress: Boolean = true,
+    val appName: Boolean = false,
+    val colour: WatchColour = WatchColour.SHOW,
+    /** The focused show grows into a hero over the rows above. */
+    val hero: Boolean = true,
+) {
+    fun stored() = listOf(layout.name, episode, timeLeft, doneBy, progress, appName, colour.name, hero).joinToString(",")
+
+    companion object {
+        fun parse(value: String?): WatchInfo {
+            val p = value.orEmpty().split(',')
+            val d = WatchInfo()
+            fun b(i: Int, fallback: Boolean) = p.getOrNull(i)?.toBooleanStrictOrNull() ?: fallback
+            return WatchInfo(
+                layout = WatchLayout.entries.firstOrNull { it.name == p.getOrNull(0) } ?: d.layout,
+                episode = b(1, d.episode), timeLeft = b(2, d.timeLeft), doneBy = b(3, d.doneBy),
+                progress = b(4, d.progress), appName = b(5, d.appName),
+                colour = WatchColour.entries.firstOrNull { it.name == p.getOrNull(6) } ?: d.colour,
+                hero = b(7, d.hero),
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------- type
+
+/** A typeface choice. The system families exist on every Android TV; Custom is a font file the user picked. */
+internal enum class FontChoice(val family: String?) {
+    CORE_SERIF("serif"), OUTFIT(null), SANS("sans-serif"), CONDENSED("sans-serif-condensed"),
+    SERIF("serif"), MONO("monospace"), CASUAL("casual"), CUSTOM(null),
+}
+
+/** Headline or body: two font slots, each its own choice and its own imported file. */
+internal enum class FontRole { HEADLINE, BODY }
+
+/**
+ * The launcher's fonts. Every text view takes its face from here, so a change
+ * is one recreate away. Imported files live in the app's own storage
+ * (files/fonts/headline.ttf and body.ttf): they survive the source file
+ * being deleted and are never read from shared storage again.
+ */
+internal object Fonts {
+    var headline = FontChoice.CORE_SERIF
+        private set
+    var body = FontChoice.OUTFIT
+        private set
+    private val cache = HashMap<String, Typeface>()
+
+    fun file(context: Context, role: FontRole) = File(context.filesDir, "fonts/${role.name.lowercase()}.ttf")
+
+    fun hasFile(context: Context, role: FontRole) = file(context, role).let { it.isFile && it.length() > 0 }
+
+    fun use(context: Context, headline: FontChoice, body: FontChoice) {
+        if (this.headline != headline || this.body != body) {
+            this.headline = headline
+            this.body = body
+            cache.clear()
+        }
+        Voice.display = headline(context)
+    }
+
+    /** Forget cached faces after a new file is imported. */
+    fun reload() = cache.clear()
+
+    private fun base(context: Context, choice: FontChoice, role: FontRole): Typeface = when (choice) {
+        FontChoice.OUTFIT -> try { context.resources.getFont(R.font.outfit) } catch (_: RuntimeException) { Typeface.SANS_SERIF }
+        FontChoice.CUSTOM -> try {
+            file(context, role).takeIf { it.isFile }?.let { Typeface.createFromFile(it) } ?: Typeface.SANS_SERIF
+        } catch (_: RuntimeException) { Typeface.SANS_SERIF }
+        else -> Typeface.create(choice.family, Typeface.NORMAL)
+    }
+
+    /** The body face at [weight] (400 to 700). */
+    fun body(context: Context, weight: Int): Typeface = cache.getOrPut("b$body$weight") {
+        Typeface.create(base(context, body, FontRole.BODY), weight, false)
+    }
+
+    /** The headline face: bold, as the configurator's serif display. */
+    fun headline(context: Context): Typeface = cache.getOrPut("h$headline") {
+        Typeface.create(base(context, headline, FontRole.HEADLINE), if (headline == FontChoice.CORE_SERIF) 700 else 600, false)
+    }
+
+    /** True when [bytes] start like a TrueType or OpenType font. */
+    fun looksLikeFont(bytes: ByteArray): Boolean {
+        if (bytes.size < 12) return false
+        val tag = String(bytes, 0, 4, Charsets.ISO_8859_1)
+        return tag == "OTTO" || tag == "true" || tag == "ttcf" ||
+            (bytes[0] == 0.toByte() && bytes[1] == 1.toByte() && bytes[2] == 0.toByte() && bytes[3] == 0.toByte())
+    }
+}
+
+// ---------------------------------------------------------------- colour
+
+/** How much the launcher moves: everything, the essentials only (no drift or sweeps), or nothing. */
+internal enum class MotionLevel { FULL, REDUCED, OFF }
+
+/** Card plates, Continue Watching pills and the side panel: the configurator's night, tinted by the accent, or light. */
+internal enum class SurfaceTone { DARK, TINTED, LIGHT }
+
+/** Text on Home: bright white, a softer grey-white, or white warmed by the accent. */
+internal enum class TextTone { BRIGHT, SOFT, TINTED }
+
+/** Focus colours to pick from when the focus colour is Custom. */
+internal val ACCENT_SWATCHES = listOf(
+    0xFF22D3EE.toInt(), 0xFF4FACFE.toInt(), 0xFFA78BFA.toInt(), 0xFFF472B6.toInt(), 0xFFFB7185.toInt(),
+    0xFFF59E0B.toInt(), 0xFFA3E635.toInt(), 0xFF34D399.toInt(), 0xFFFFFFFF.toInt(),
+)
+
+/**
+ * Colours worked out from the live accent, kept readable: every pairing is
+ * checked against WCAG contrast (4.5:1 for text, 3:1 for the focus ring, 7:1
+ * and 4.5:1 with High contrast on) and its lightness moved until it passes.
+ * This is the method of Material's dynamic colour, a hue kept, tone moved
+ * for contrast, done with plain relative luminance so no library is needed.
+ */
+internal object Palette {
+    var surface = SurfaceTone.DARK
+    var textTone = TextTone.BRIGHT
+    var highContrast = false
+
+    /** Bumped on every change so built views know to repaint. */
+    var generation = 0
+        private set
+
+    fun use(surface: SurfaceTone, text: TextTone, highContrast: Boolean) {
+        if (this.surface == surface && textTone == text && this.highContrast == highContrast) return
+        this.surface = surface
+        textTone = text
+        this.highContrast = highContrast
+        generation++
+    }
+
+    private const val NIGHT = 0xFF11161B.toInt()
+    private const val BACKGROUND = 0xFF0A0D10.toInt()
+
+    /** A resting card plate, from the icon's [tint] (null for plain cards). */
+    fun plateTop(tint: Int): Int = when (surface) {
+        SurfaceTone.DARK -> mix(tint, NIGHT, 0.55f)
+        SurfaceTone.TINTED -> mix(mix(tint, Accent.primary, 0.5f), NIGHT, 0.62f)
+        SurfaceTone.LIGHT -> mix(tint, 0xFFF1F4F7.toInt(), 0.82f)
+    }
+
+    fun plateBottom(tint: Int): Int = when (surface) {
+        SurfaceTone.DARK -> mix(tint, 0xFF050608.toInt(), 0.8f)
+        SurfaceTone.TINTED -> mix(Accent.primary, BACKGROUND, 0.84f)
+        SurfaceTone.LIGHT -> mix(tint, 0xFFDCE3EA.toInt(), 0.86f)
+    }
+
+    /** A resting pill or glass panel fill, see-through at [alpha]. */
+    fun glass(alpha: Int): Int = when (surface) {
+        SurfaceTone.DARK -> Accent.withAlpha(NIGHT, alpha)
+        SurfaceTone.TINTED -> Accent.withAlpha(mix(Accent.primary, NIGHT, 0.82f), alpha)
+        SurfaceTone.LIGHT -> Accent.withAlpha(0xFFEEF3F7.toInt(), alpha)
+    }
+
+    /** Text drawn on [glass] or a plate: dark on light surfaces. */
+    fun onSurface(context: Context) = if (surface == SurfaceTone.LIGHT) 0xFF0A0D10.toInt() else text(context)
+
+    fun onSurface2(context: Context) = if (surface == SurfaceTone.LIGHT) 0xFF4A5563.toInt() else text2(context)
+
+    /** Primary text on the dark home. */
+    fun text(context: Context): Int = readable(when (textTone) {
+        TextTone.BRIGHT -> if (highContrast) Color.WHITE else context.getColor(R.color.cb_text)
+        TextTone.SOFT -> 0xFFC9D1DA.toInt()
+        TextTone.TINTED -> mix(Accent.primary, Color.WHITE, 0.82f)
+    }, BACKGROUND, if (highContrast) 7.0 else 4.5)
+
+    /** Secondary text. */
+    fun text2(context: Context): Int = readable(when (textTone) {
+        TextTone.BRIGHT -> context.getColor(R.color.cb_text2)
+        TextTone.SOFT -> 0xFF9AA5B1.toInt()
+        TextTone.TINTED -> mix(Accent.primary, 0xFFAAB4C0.toInt(), 0.78f)
+    }, BACKGROUND, if (highContrast) 7.0 else 4.5)
+
+    /** The focus colour, lifted until it stands out from the background as a ring. */
+    fun focus(color: Int): Int = readable(color, BACKGROUND, if (highContrast) 4.5 else 3.0)
+
+    fun mix(a: Int, b: Int, t: Float): Int {
+        val u = 1f - t
+        return Color.rgb(
+            (Color.red(a) * u + Color.red(b) * t).toInt(),
+            (Color.green(a) * u + Color.green(b) * t).toInt(),
+            (Color.blue(a) * u + Color.blue(b) * t).toInt(),
+        )
+    }
+
+    /** WCAG relative luminance of an opaque colour. */
+    fun luminance(color: Int): Double {
+        fun ch(v: Int): Double {
+            val c = v / 255.0
+            return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * ch(Color.red(color)) + 0.7152 * ch(Color.green(color)) + 0.0722 * ch(Color.blue(color))
+    }
+
+    fun contrast(a: Int, b: Int): Double {
+        val la = luminance(a)
+        val lb = luminance(b)
+        return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
+    }
+
+    /** [color] moved toward white in small steps until it reaches [ratio] against the dark [background]. */
+    fun readable(color: Int, background: Int, ratio: Double): Int {
+        var c = color or 0xFF000000.toInt()
+        var step = 0
+        while (contrast(c, background) < ratio && step < 20) {
+            c = mix(c, Color.WHITE, 0.12f)
+            step++
+        }
+        return c
+    }
+}
+
+// ---------------------------------------------------------------- stored as one group
+
+/** The styling settings, stored beside the rest of HomeSettings in the same preferences file. */
+internal data class StyleSettings(
+    val rows: Map<RowKind, RowStyle> = emptyMap(),
+    val watch: WatchInfo = WatchInfo(),
+    val headlineFont: FontChoice = FontChoice.CORE_SERIF,
+    val bodyFont: FontChoice = FontChoice.OUTFIT,
+    /** Text size, percent of normal. */
+    val textScale: Int = 100,
+    val accentColor: Int = ACCENT_SWATCHES[0],
+    val surface: SurfaceTone = SurfaceTone.DARK,
+    val textTone: TextTone = TextTone.BRIGHT,
+    val highContrast: Boolean = false,
+    /** The "+ Add" card at the end of Favourites. Off, favourites are added from an app's options or Customise. */
+    val addCard: Boolean = true,
+    val motion: MotionLevel = MotionLevel.FULL,
+) {
+    fun row(kind: RowKind) = rows[kind] ?: RowStyle()
+
+    fun withRow(kind: RowKind, style: RowStyle) = copy(rows = if (style == RowStyle()) rows - kind else rows + (kind to style))
+
+    fun write(editor: SharedPreferences.Editor) {
+        RowKind.entries.forEach { editor.putString("row_style_${it.name}", row(it).stored()) }
+        editor.putString(KEY_WATCH, watch.stored())
+            .putString(KEY_HEAD_FONT, headlineFont.name)
+            .putString(KEY_BODY_FONT, bodyFont.name)
+            .putInt(KEY_TEXT_SCALE, textScale)
+            .putInt(KEY_ACCENT_COLOR, accentColor)
+            .putString(KEY_SURFACE, surface.name)
+            .putString(KEY_TEXT_TONE, textTone.name)
+            .putBoolean(KEY_HIGH_CONTRAST, highContrast)
+            .putBoolean(KEY_ADD_CARD, addCard)
+            .putString(KEY_MOTION, motion.name)
+    }
+
+    companion object {
+        const val KEY_TEXT_SCALE = "text_scale"
+        const val TEXT_MIN = 85
+        const val TEXT_MAX = 130
+        private const val KEY_WATCH = "watch_info"
+        private const val KEY_HEAD_FONT = "font_headline"
+        private const val KEY_BODY_FONT = "font_body"
+        private const val KEY_ACCENT_COLOR = "accent_color"
+        private const val KEY_SURFACE = "surface_tone"
+        private const val KEY_TEXT_TONE = "text_tone"
+        private const val KEY_HIGH_CONTRAST = "high_contrast"
+        private const val KEY_ADD_CARD = "add_card"
+        private const val KEY_MOTION = "motion_level"
+
+        fun read(p: SharedPreferences): StyleSettings {
+            val d = StyleSettings()
+            return StyleSettings(
+                rows = RowKind.entries.associateWith { RowStyle.parse(p.getString("row_style_${it.name}", null)) }.filterValues { it != RowStyle() },
+                watch = WatchInfo.parse(p.getString(KEY_WATCH, null)),
+                headlineFont = FontChoice.entries.firstOrNull { it.name == p.getString(KEY_HEAD_FONT, null) } ?: d.headlineFont,
+                bodyFont = FontChoice.entries.firstOrNull { it.name == p.getString(KEY_BODY_FONT, null) } ?: d.bodyFont,
+                textScale = p.getInt(KEY_TEXT_SCALE, d.textScale).coerceIn(TEXT_MIN, TEXT_MAX),
+                accentColor = p.getInt(KEY_ACCENT_COLOR, d.accentColor),
+                surface = SurfaceTone.entries.firstOrNull { it.name == p.getString(KEY_SURFACE, null) } ?: d.surface,
+                textTone = TextTone.entries.firstOrNull { it.name == p.getString(KEY_TEXT_TONE, null) } ?: d.textTone,
+                highContrast = p.getBoolean(KEY_HIGH_CONTRAST, d.highContrast),
+                addCard = p.getBoolean(KEY_ADD_CARD, d.addCard),
+                motion = MotionLevel.entries.firstOrNull { it.name == p.getString(KEY_MOTION, null) } ?: d.motion,
+            )
+        }
+    }
+}

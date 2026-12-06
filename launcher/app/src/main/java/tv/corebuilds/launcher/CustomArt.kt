@@ -59,7 +59,8 @@ internal object CustomArtStore {
             }
             is CustomArt.Image -> {
                 val file = File(dir(context), art.fileName)
-                if (!file.isFile) null else BitmapFactory.decodeFile(file.path)?.let { BitmapDrawable(context.resources, it) }
+                // Read whole, then decoded: no file handle outlives the call, so Default can always delete the copy.
+                if (!file.isFile) null else file.readBytes().let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.let { BitmapDrawable(context.resources, it) }
             }
         }
     } catch (_: Exception) {

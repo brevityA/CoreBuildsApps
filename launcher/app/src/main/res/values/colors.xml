@@ -1,14 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Core Builds icon-pack foundations: Void canvas, Night card, Panel Ink. -->
-    <color name="cb_background">#04070F</color>
-    <color name="cb_night">#0D1117</color>
-    <color name="cb_panel">#151923</color>
-    <color name="cb_cyan">#00D4FF</color>
+    <!-- The Core Builds configurator's tokens (brevitya.github.io/Core-Builds/configurator). -->
+    <color name="cb_background">#0A0D10</color>
+    <color name="cb_night">#11161B</color>
+    <color name="cb_panel">#182129</color>
+    <color name="cb_cyan">#22D3EE</color>
+    <color name="cb_accent">#06B6D4</color>
+    <color name="cb_accent_bg">#2206B6D4</color>
     <color name="cb_text">#E6EDF3</color>
+    <color name="cb_text2">#AAB4C0</color>
     <color name="cb_muted">#8B949E</color>
-    <color name="cb_line">#2B3948</color>
-    <color name="cb_violet">#8A4890</color>
+    <color name="cb_line">#29313D</color>
+    <color name="cb_line_strong">#414D5E</color>
+    <color name="cb_violet">#A78BFA</color>
     <!-- The scrim over the home while a panel is open. -->
-    <color name="cb_scrim">#B3000000</color>
+    <color name="cb_scrim">#A6000000</color>
 </resources>

@@ -12,6 +12,13 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
+/**
+ * What a row does, so it can look the part: a page it opens (chevron), a
+ * switch, a value stepped with Left/Right (arrows when focused), or a slider
+ * (a track under the title). PLAIN rows just run their action.
+ */
+internal enum class ItemKind { PLAIN, NAV, TOGGLE, CYCLE, SLIDER }
+
 /** One row in a panel. A [value] shows on the right; [selected] marks the current choice. */
 internal data class PanelItem(
     val title: String,
@@ -19,6 +26,25 @@ internal data class PanelItem(
     val value: String? = null,
     val selected: Boolean = false,
     val art: CardArt? = null,
+    /** Runs when the row takes focus (the wallpaper browser previews here). */
+    val onFocus: (() -> Unit)? = null,
+    /**
+     * Arrow keys on this row, before the panel walks the list: return true to
+     * keep the key. Sliders take Left/Right; a row being moved takes Up/Down.
+     */
+    val onDirection: ((Int) -> Boolean)? = null,
+    val kind: ItemKind = ItemKind.PLAIN,
+    /** A leading icon (drawable resource), drawn in a small accent tile. */
+    val icon: Int? = null,
+    /** TOGGLE: on or off. */
+    val on: Boolean = false,
+    /** SLIDER: where the thumb sits, 0..1. CYCLE: the position among [steps] values. */
+    val level: Float = 0f,
+    val steps: Int = 0,
+    /** A small heading drawn above this row, starting a group. */
+    val section: String? = null,
+    /** On a page with a letter rail: the letter this row files under. */
+    val letter: Char? = null,
     val onSelect: () -> Unit,
 )
 
@@ -29,6 +55,11 @@ internal data class PanelPage(
     val items: List<PanelItem>,
     val empty: String? = null,
     val footer: String? = null,
+    /**
+     * An A–Z rail beside the list (Niagara's): the focused row's letter lights,
+     * and Left / Right jump a whole letter. Rows say their letter in [PanelItem.letter].
+     */
+    val rail: Boolean = false,
 )
 
 /**
@@ -46,15 +77,30 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     private val list = LinearLayout(context)
     private val scroller = ScrollView(context)
     private val footer: TextView
+    private val hints = LinearLayout(context)
     private val stack = ArrayList<() -> PanelPage>()
+    /** The focused row of each page under the top one, so Back lands where you left. */
+    private val focusStack = ArrayList<Int>()
+    /** Titles of the pages in [stack], for the breadcrumb. */
+    private val titles = ArrayList<String>()
+    private val content = LinearLayout(context)
     private val rows = ArrayList<View>()
+    private val rail = LinearLayout(context)
+    private val railLetters = LinkedHashMap<Char, TextView>()
+    private var railPage = false
 
     /** Where focus goes when the panel closes; asked at close time, so it survives a re-render. */
     var returnFocus: (() -> View?)? = null
     var onClosed: (() -> Unit)? = null
+    /** Called when the panel slides in over a Home with no panel. */
+    var onOpened: (() -> Unit)? = null
 
     val isOpen: Boolean get() = visibility == VISIBLE
     val focusedIndex: Int get() = rows.indexOfFirst { it.isFocused }
+    private var currentItems: List<PanelItem> = emptyList()
+
+    /** Runs as Back leaves a page (before the page under it is shown): previews end here. */
+    var onPop: (() -> Unit)? = null
     val rowCount: Int get() = rows.size
 
     init {
@@ -65,19 +111,21 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
 
         sheet.orientation = LinearLayout.VERTICAL
         sheet.setPadding(context.dp(32), context.dp(36), context.dp(32), context.dp(27))
-        sheet.background = GradientDrawable().apply {
-            setColor(context.getColor(R.color.cb_night))
+        restyle()
+        eyebrow = context.eyebrow("", context.getColor(R.color.cb_cyan), sizeSp = 11f)
+        title = context.text("", 28f, context.getColor(R.color.cb_text), weight = 700, maxLines = 2).apply {
+            typeface = Voice.display
+            letterSpacing = -0.03f
         }
-        eyebrow = context.text("", 12f, context.getColor(R.color.cb_cyan), weight = 600, tracking = 0.12f)
-        title = context.text("", 26f, context.getColor(R.color.cb_text), weight = 600, maxLines = 2)
         body = context.text("", 14f, context.getColor(R.color.cb_muted), maxLines = 5).apply {
             setLineSpacing(context.dp(3).toFloat(), 1f)
         }
-        sheet.addView(eyebrow)
-        sheet.addView(title, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+        content.orientation = LinearLayout.VERTICAL
+        content.addView(eyebrow)
+        content.addView(title, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = context.dp(8)
         })
-        sheet.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+        content.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = context.dp(10)
         })
 
@@ -85,48 +133,93 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         scroller.isVerticalScrollBarEnabled = false
         scroller.overScrollMode = OVER_SCROLL_NEVER
         scroller.isVerticalFadingEdgeEnabled = true
-        scroller.setFadingEdgeLength(context.dp(24))
+        // A long, soft fade: a row half out of view dissolves instead of being sliced.
+        scroller.setFadingEdgeLength(context.dp(56))
+        scroller.isSmoothScrollingEnabled = true
+        // Room for the focused row's ring at the first and last row.
+        list.setPadding(0, context.dp(4), 0, context.dp(4))
+        list.clipToPadding = false
         scroller.addView(list, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        sheet.addView(scroller, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+        rail.orientation = LinearLayout.VERTICAL
+        rail.gravity = Gravity.CENTER
+        rail.visibility = GONE
+        rail.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        val listArea = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(scroller, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+            addView(rail, LinearLayout.LayoutParams(context.dp(26), LinearLayout.LayoutParams.MATCH_PARENT).apply { marginStart = context.dp(8) })
+        }
+        content.addView(listArea, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
             topMargin = context.dp(18)
         })
+        sheet.addView(content, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         footer = context.text("", 12f, context.getColor(R.color.cb_muted), maxLines = 3)
         sheet.addView(footer, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = context.dp(14)
         })
-        addView(sheet, LayoutParams(context.dp(SHEET_WIDTH_DP), LayoutParams.MATCH_PARENT, Gravity.END))
+        // Remote hints for the focused row: what OK, Left/Right and Back do here.
+        hints.orientation = LinearLayout.HORIZONTAL
+        hints.gravity = Gravity.CENTER_VERTICAL
+        hints.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        sheet.addView(View(context).apply { setBackgroundColor(context.getColor(R.color.cb_line)) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, context.dp(1)).apply { topMargin = context.dp(14) })
+        sheet.addView(hints, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = context.dp(12)
+        })
+        addView(sheet, LayoutParams(context.dp(SHEET_WIDTH_DP), LayoutParams.MATCH_PARENT, Gravity.END).apply {
+            setMargins(0, context.dp(16), context.dp(16), context.dp(16))
+        })
     }
 
     /** Opens on [page], replacing whatever was open. */
     fun open(page: () -> PanelPage) {
         stack.clear()
+        titles.clear()
+        focusStack.clear()
         stack += page
         val wasOpen = isOpen
+        if (!wasOpen) restyle()
         visibility = VISIBLE
         show(focus = 0)
         if (!wasOpen) {
-            sheet.translationX = context.dp(SHEET_WIDTH_DP).toFloat()
-            sheet.animate().translationX(0f).setDuration(200).setInterpolator(DecelerateInterpolator()).start()
+            onOpened?.invoke()
+            sheet.translationX = context.dp(SHEET_WIDTH_DP + 16).toFloat()
+            sheet.alpha = 0.4f
+            sheet.animate().translationX(0f).alpha(1f).setDuration(Motion.ms(Motion.SHEET_MS)).setInterpolator(Motion.EASE).start()
         }
     }
 
     fun push(page: () -> PanelPage) {
+        focusStack += focusedIndex.coerceAtLeast(0)
         stack += page
         show(focus = 0)
+        slideIn(forward = true)
+    }
+
+    /** A new page slides in from the side it came from: deeper pages from the right, Back from the left. */
+    private fun slideIn(forward: Boolean) {
+        if (Motion.off) return
+        content.animate().cancel()
+        content.translationX = context.dp(if (forward) 28 else -28).toFloat()
+        content.alpha = 0f
+        content.animate().translationX(0f).alpha(1f).setDuration(220).setInterpolator(Motion.EASE).start()
     }
 
     /** Re-reads the current page, keeping focus on the same row (or the last one, if it shrank). */
-    fun refresh() {
+    fun refresh(focus: Int = focusedIndex) {
         if (!isOpen) return
-        show(focus = focusedIndex.coerceAtLeast(0))
+        show(focus = focus.coerceAtLeast(0))
     }
 
     /** Back: the previous page, else close. Always handled while open. */
     fun back(): Boolean {
         if (!isOpen) return false
         if (stack.size > 1) {
+            onPop?.invoke()
             stack.removeAt(stack.lastIndex)
-            show(focus = 0)
+            if (titles.size > stack.size) titles.removeAt(titles.lastIndex)
+            show(focus = focusStack.removeLastOrNull() ?: 0)
+            slideIn(forward = false)
         } else {
             close()
         }
@@ -136,6 +229,8 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     fun close() {
         if (!isOpen) return
         stack.clear()
+        titles.clear()
+        focusStack.clear()
         rows.clear()
         list.removeAllViews()
         visibility = GONE
@@ -147,6 +242,11 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     /** Up and Down walk the rows and stop at the ends; Left and Right do nothing in a panel. */
     fun move(direction: Int) {
         val index = focusedIndex
+        if (currentItems.getOrNull(index)?.onDirection?.invoke(direction) == true) return
+        if (railPage && (direction == View.FOCUS_LEFT || direction == View.FOCUS_RIGHT) && index >= 0) {
+            jumpLetter(index, if (direction == View.FOCUS_RIGHT) 1 else -1)
+            return
+        }
         val next = when (direction) {
             View.FOCUS_UP -> index - 1
             View.FOCUS_DOWN -> index + 1
@@ -161,7 +261,13 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
 
     private fun show(focus: Int) {
         val page: PanelPage = stack[stack.lastIndex].invoke()
-        eyebrow.text = page.eyebrow
+        while (titles.size < stack.size) titles += ""
+        while (titles.size > stack.size) titles.removeAt(titles.lastIndex)
+        titles[titles.lastIndex] = page.title
+        // Breadcrumb: where this page sits (Customise › Look), the page's own eyebrow on the first page.
+        // The first page's title is the menu itself, which the eyebrow already names.
+        val trail = listOf(page.eyebrow) + titles.drop(1).dropLast(1).takeLast(2)
+        eyebrow.text = trail.joinToString("  \u203A  ").uppercase(java.util.Locale.getDefault())
         title.text = page.title
         body.text = page.body.orEmpty()
         body.visibility = if (page.body.isNullOrEmpty()) GONE else VISIBLE
@@ -169,12 +275,27 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         footer.visibility = if (page.footer.isNullOrEmpty()) GONE else VISIBLE
         rows.clear()
         list.removeAllViews()
+        currentItems = page.items
         if (page.items.isEmpty() && page.empty != null) {
             list.addView(context.text(page.empty, 15f, context.getColor(R.color.cb_text), maxLines = 4).apply {
                 setPadding(context.dp(16), context.dp(12), context.dp(16), context.dp(12))
             })
         }
-        page.items.forEach { item ->
+        buildRail(page)
+        page.items.forEachIndexed { i, item ->
+            item.section?.let { heading ->
+                // On a rail page a one-letter heading is drawn large, in the accent: the list's index.
+                val letterHeading = page.rail && heading.length == 1
+                val view = if (letterHeading) context.text(heading, 26f, Accent.primary, weight = 600).apply { typeface = Voice.display }
+                    else context.eyebrow(heading, context.getColor(R.color.cb_muted), sizeSp = 10f)
+                list.addView(view.apply {
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    leftMargin = context.dp(16)
+                    topMargin = context.dp(if (i == 0) 2 else if (letterHeading) 10 else 14)
+                    bottomMargin = context.dp(if (letterHeading) 2 else 6)
+                })
+            }
             val row = row(item)
             list.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = context.dp(4)
@@ -185,25 +306,63 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         target?.requestFocus()
     }
 
+    private fun buildRail(page: PanelPage) {
+        railPage = page.rail
+        rail.removeAllViews()
+        railLetters.clear()
+        rail.visibility = if (page.rail) VISIBLE else GONE
+        if (!page.rail) return
+        page.items.mapNotNull { it.letter }.distinct().forEach { letter ->
+            val view = context.text(letter.toString(), 11f, context.getColor(R.color.cb_muted), weight = 600).apply {
+                gravity = Gravity.CENTER
+                typeface = Voice.mono
+            }
+            railLetters[letter] = view
+            rail.addView(view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { })
+        }
+        // A short list keeps its letters together in the middle rather than spread down the sheet.
+        rail.weightSum = maxOf(railLetters.size.toFloat(), 18f)
+    }
+
+    private fun lightRail(letter: Char?) {
+        if (!railPage) return
+        for ((l, view) in railLetters) {
+            val on = l == letter
+            view.setTextColor(if (on) Accent.primary else context.getColor(R.color.cb_muted))
+            view.animate().scaleX(if (on) 1.5f else 1f).scaleY(if (on) 1.5f else 1f).setDuration(Motion.ms(140)).start()
+        }
+    }
+
+    /** The first row of the next (or previous) letter. */
+    private fun jumpLetter(index: Int, step: Int) {
+        val letters = railLetters.keys.toList()
+        val at = letters.indexOf(currentItems.getOrNull(index)?.letter)
+        val target = letters.getOrNull(at + step) ?: return
+        rows.getOrNull(currentItems.indexOfFirst { it.letter == target })?.requestFocus()
+    }
+
     private fun row(item: PanelItem): View = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = context.dp(56)
-        setPadding(context.dp(16), context.dp(10), context.dp(16), context.dp(10))
+        setPadding(context.dp(14), context.dp(10), context.dp(14), context.dp(10))
         isFocusable = true
         isFocusableInTouchMode = true
         isClickable = true
+        val accent = Accent.primary
         background = StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_focused), GradientDrawable().apply {
-                cornerRadius = context.dp(12).toFloat()
-                setColor(context.getColor(R.color.cb_panel))
-                setStroke(context.dp(2), context.getColor(R.color.cb_cyan))
+            addState(intArrayOf(android.R.attr.state_focused), GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(
+                Palette.mix(NIGHT, accent, 0.22f), Palette.mix(NIGHT, accent, 0.08f),
+            )).apply {
+                cornerRadius = context.dp(14).toFloat()
+                setStroke(context.dp(2), accent)
             })
             addState(intArrayOf(), GradientDrawable().apply {
-                cornerRadius = context.dp(12).toFloat()
+                cornerRadius = context.dp(14).toFloat()
                 setColor(0x00000000)
             })
         }
+        item.icon?.let { res -> addView(iconTile(res), LinearLayout.LayoutParams(context.dp(36), context.dp(36)).apply { marginEnd = context.dp(14) }) }
         item.art?.let { art -> addView(thumbnail(art), LinearLayout.LayoutParams(context.dp(56), context.dp(32)).apply {
             marginEnd = context.dp(14)
         }) }
@@ -214,25 +373,164 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = context.dp(3) })
         }
+        if (item.kind == ItemKind.SLIDER) {
+            column.addView(Track(context, item.level.coerceIn(0f, 1f)), LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, context.dp(14),
+            ).apply { topMargin = context.dp(8) })
+        }
         addView(column, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val arrows = ArrayList<View>()
         when {
-            item.selected -> addView(View(context).apply {
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(context.getColor(R.color.cb_cyan))
-                }
-            }, LinearLayout.LayoutParams(context.dp(10), context.dp(10)).apply { marginStart = context.dp(12) })
-            item.value != null -> addView(context.text(item.value, 14f, context.getColor(R.color.cb_cyan), weight = 500), LinearLayout.LayoutParams(
+            item.selected -> addView(context.text("\u2713", 18f, accent, weight = 700), LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { marginStart = context.dp(12) })
+            item.kind == ItemKind.TOGGLE -> addView(Switch(context, item.on), LinearLayout.LayoutParams(context.dp(42), context.dp(24)).apply {
+                marginStart = context.dp(12)
+            })
+            item.kind == ItemKind.CYCLE || item.kind == ItemKind.SLIDER -> {
+                // ‹ value ›: the arrows light up on the focused row, where Left and Right step it.
+                val box = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+                val left = context.text("\u2039", 18f, accent, weight = 600)
+                val right = context.text("\u203A", 18f, accent, weight = 600)
+                box.addView(left)
+                box.addView(context.text(item.value.orEmpty(), 14f, accent, weight = 500).apply { setPadding(context.dp(8), 0, context.dp(8), 0) })
+                box.addView(right)
+                arrows += left
+                arrows += right
+                arrows.forEach { it.alpha = 0f }
+                addView(box, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    marginStart = context.dp(8)
+                })
+            }
+            else -> {
+                item.value?.let { v ->
+                    addView(context.text(v, 14f, Palette.mix(accent, context.getColor(R.color.cb_text2), 0.25f), weight = 500, maxLines = 2).apply {
+                        // A long value wraps in its own column rather than squeezing the description.
+                        maxWidth = context.dp(130)
+                        gravity = Gravity.END
+                    }, LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { marginStart = context.dp(12) })
+                }
+                if (item.kind == ItemKind.NAV) {
+                    addView(context.text("\u203A", 22f, context.getColor(R.color.cb_muted), weight = 400), LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { marginStart = context.dp(10) })
+                }
+            }
         }
         contentDescription = listOfNotNull(
             item.title,
             item.meta,
-            item.value,
+            if (item.kind == ItemKind.TOGGLE) context.getString(if (item.on) R.string.value_on else R.string.value_off) else item.value,
             if (item.selected) context.getString(R.string.selected_state) else null,
         ).joinToString(". ")
         setOnClickListener { item.onSelect() }
+        // The list keeps the focused row in the middle (Google TV's settings), so its neighbours are
+        // always whole or fading, never cut through the text at the edge.
+        revealOnFocusHint = false
+        setOnFocusChangeListener { row, focused ->
+            arrows.forEach { a -> a.animate().alpha(if (focused) 1f else 0f).setDuration(Motion.ms(160)).start() }
+            if (!focused) return@setOnFocusChangeListener
+            centre(row)
+            lightRail(item.letter)
+            showHints(item)
+            item.onFocus?.invoke()
+        }
+    }
+
+    /** The bottom strip: OK, Left/Right and Back, each with what it does on this row. */
+    private fun showHints(item: PanelItem) {
+        hints.removeAllViews()
+        val ok = when {
+            item.kind == ItemKind.TOGGLE -> R.string.hint_toggle
+            item.kind == ItemKind.NAV -> R.string.hint_open
+            item.kind == ItemKind.SLIDER -> null
+            else -> R.string.hint_select
+        }
+        ok?.let { hint(context.getString(R.string.key_ok), context.getString(it)) }
+        if (item.kind == ItemKind.CYCLE || item.kind == ItemKind.SLIDER) hint("\u25C0 \u25B6", context.getString(R.string.hint_change))
+        else if (railPage) hint("\u25C0 \u25B6", context.getString(R.string.hint_letter))
+        hint(context.getString(R.string.key_back), context.getString(if (stack.size > 1) R.string.hint_back else R.string.hint_close))
+    }
+
+    private fun hint(key: String, label: String) {
+        hints.addView(context.text(key, 10f, context.getColor(R.color.cb_text), weight = 700).apply {
+            typeface = Voice.mono
+            setPadding(context.dp(7), context.dp(3), context.dp(7), context.dp(3))
+            background = GradientDrawable().apply {
+                cornerRadius = context.dp(6).toFloat()
+                setColor(0x00000000)
+                setStroke(context.dp(1), context.getColor(R.color.cb_line))
+            }
+        })
+        hints.addView(context.text(label, 12f, context.getColor(R.color.cb_muted)), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { marginStart = context.dp(7); marginEnd = context.dp(18) })
+    }
+
+    /** A rounded tile behind a row's icon, washed in the accent. */
+    private fun iconTile(res: Int): View = FrameLayout(context).apply {
+        background = GradientDrawable().apply {
+            cornerRadius = context.dp(10).toFloat()
+            setColor(Accent.withAlpha(Accent.primary, 0x26))
+        }
+        addView(ImageView(context).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            setImageResource(res)
+            setColorFilter(Accent.primary)
+        }, LayoutParams(context.dp(20), context.dp(20), Gravity.CENTER))
+    }
+
+    /** The sheet: deep night with a faint accent wash from the top, re-read each time it opens. */
+    private fun restyle() {
+        sheet.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(
+            Palette.mix(NIGHT, Accent.primary, 0.09f), NIGHT, NIGHT,
+        )).apply {
+            cornerRadius = context.dp(22).toFloat()
+            setStroke(context.dp(1), context.getColor(R.color.cb_line))
+        }
+        sheet.elevation = context.dp(12).toFloat()
+    }
+
+    /** A Google TV style switch: a pill, the knob on the right and the accent when on. */
+    private class Switch(context: Context, private val on: Boolean) : View(context) {
+        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            val h = height.toFloat()
+            val w = width.toFloat()
+            paint.color = if (on) Accent.primary else 0xFF39434F.toInt()
+            canvas.drawRoundRect(0f, 0f, w, h, h / 2, h / 2, paint)
+            paint.color = if (on) NIGHT else 0xFFAAB4C0.toInt()
+            val r = h / 2 - context.dp(3)
+            canvas.drawCircle(if (on) w - h / 2 else h / 2, h / 2, r, paint)
+        }
+    }
+
+    /** A slider's track: the filled part in the accent, a knob at the value. */
+    private class Track(context: Context, private val level: Float) : View(context) {
+        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            val r = context.dp(6).toFloat()
+            val y = height / 2f
+            val t = context.dp(4).toFloat()
+            val left = r
+            val right = width - r
+            val x = left + (right - left) * level
+            paint.color = 0xFF2A333D.toInt()
+            canvas.drawRoundRect(left, y - t / 2, right, y + t / 2, t / 2, t / 2, paint)
+            paint.color = Accent.primary
+            canvas.drawRoundRect(left, y - t / 2, x, y + t / 2, t / 2, t / 2, paint)
+            canvas.drawCircle(x, y, r, paint)
+        }
+    }
+
+    private fun centre(row: View) {
+        val go = {
+            val target = (row.top + row.height / 2 - scroller.height / 2).coerceAtLeast(0)
+            if (scroller.isLaidOut && isShown) scroller.smoothScrollTo(0, target) else scroller.scrollTo(0, target)
+        }
+        if (row.isLaidOut && scroller.height > 0) go() else row.post(go)
     }
 
     private fun thumbnail(art: CardArt): View = FrameLayout(context).apply {
@@ -257,6 +555,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     }
 
     companion object {
-        const val SHEET_WIDTH_DP = 400
+        const val SHEET_WIDTH_DP = 420
+        private const val NIGHT = 0xFF0D1217.toInt()
     }
 }

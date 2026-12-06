@@ -20,11 +20,31 @@
         <intent>
             <action android:name="org.adw.launcher.THEMES" />
         </intent>
+        <!-- Apps that hand Core rows directly (AppFeeds; spec in docs/core-home-feed.md). -->
+        <intent>
+            <action android:name="tv.corebuilds.action.HOME_FEED" />
+        </intent>
         <!-- A pack's own icon browser, for one app's artwork (Customise per app). -->
         <intent>
             <action android:name="org.adw.launcher.icons.ACTION_PICK_ICON" />
         </intent>
+        <!-- Quick Settings: Core EQ, the TV app that opens HDMI inputs, and the keystone page. -->
+        <package android:name="tv.corebuilds.eq" />
+        <package android:name="com.mediatek.tv.oneworld.tvcenter" />
+        <intent>
+            <action android:name="com.android.tv.settings.action.KEYSTONE_SETTING" />
+        </intent>
     </queries>
+
+    <!--
+      Network, all HTTPS and none of it sent anything about the user: the Core
+      Builds wallpaper and Motion feeds (raw.githubusercontent.com), Open-Meteo
+      weather (the city name from the time zone, only when the weather clock is
+      on), and Continue Watching posters from the URLs apps publish.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Continue watching: reads the Watch Next list other apps publish, as Monet does. -->
+    <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
 
     <uses-feature
         android:name="android.hardware.touchscreen"
@@ -35,16 +55,16 @@
 
     <application
         android:allowBackup="false"
-        android:banner="@drawable/core_builds_banner"
-        android:icon="@drawable/core_builds_mark"
+        android:banner="@drawable/core_launcher_banner"
+        android:icon="@drawable/core_launcher_mark"
         android:label="@string/app_name"
-        android:roundIcon="@drawable/core_builds_mark"
+        android:roundIcon="@drawable/core_launcher_mark"
         android:supportsRtl="true"
         android:theme="@style/Theme.CoreBuildsLauncher">
 
         <activity
             android:name=".LauncherActivity"
-            android:banner="@drawable/core_builds_banner"
+            android:banner="@drawable/core_launcher_banner"
             android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize"
             android:exported="true"
             android:launchMode="singleTask">
@@ -68,5 +88,35 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Only so Android shares media sessions for Now playing; no notification is read. Off until the user grants it. -->
+        <service
+            android:name=".MediaListener"
+            android:exported="true"
+            android:label="@string/now_playing_listener"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <!--
+          Key filtering for the remote, off until the user turns it on in
+          Android's accessibility settings: the Settings key opens Quick Settings
+          over whatever is playing, in a TYPE_ACCESSIBILITY_OVERLAY window (no
+          SYSTEM_ALERT_WINDOW), and learned remote buttons. It never reads
+          window content.
+        -->
+        <service
+            android:name=".CoreKeysService"
+            android:exported="false"
+            android:label="@string/access_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/core_access" />
+        </service>
     </application>
 </manifest>

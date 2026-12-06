@@ -26,12 +26,39 @@ internal sealed class ArtworkChoice {
     }
 }
 
-internal enum class Backdrop { FOCUSED_APP, CORE_BUILDS, VOID }
+internal enum class Backdrop { FOCUSED_APP, WALLPAPER, CORE_BUILDS, VOID, MOTION }
+
+/** Space between shelves. */
+internal enum class RowSpacing(val dp: Int) { TIGHT(0), STANDARD(6), ROOMY(20) }
+
+/** Where the rows sit: under the headline (at the Rows start position), from the top bar down, or locked to the bottom edge. */
+internal enum class RowsPlace { HEADLINE, FILL, BOTTOM }
+
+/** How a row with room to spare lines up, and the headline with it. */
+internal enum class RowsAlign { LEFT, CENTRE, RIGHT }
+
+/** How the page follows focus: the focused row snaps to one line, or the page glides only as far as it must. */
+internal enum class ScrollMode { SNAP, GLIDE }
+
+/** What the rows above the focused one do while still on screen. */
+internal enum class RowsAbove { SHOW, DIM, HIDE }
+
+/** How long the fade is where rows leave the screen. */
+internal enum class EdgeFade(val dp: Int) { OFF(0), SOFT(24), LONG(72) }
 
 /** How much the scrim darkens the background, as an alpha over black. */
 internal enum class Dim(val scrimAlpha: Int) { LIGHT(90), MEDIUM(140), STRONG(196) }
 
+/** What sits behind an icon card's icon: the tinted plate, frosted glass, or nothing (the wallpaper shows). */
+internal enum class IconPlate { SOLID, GLASS, NONE }
+
 internal enum class CardSize(val perRow: Int) { COMPACT(6), STANDARD(5), LARGE(4) }
+
+/** How a row of apps is ordered (Projectivy's per-category sort, Google TV's recent or custom). */
+internal enum class AppOrder { CUSTOM, LAST_USED, MOST_USED, NAME }
+
+/** When an app was last opened from Home, and how many times. */
+internal data class Usage(val lastMs: Long, val count: Int)
 
 /** Everything the Customise panel can change. */
 internal data class HomeSettings(
@@ -41,7 +68,77 @@ internal data class HomeSettings(
     val cardSize: CardSize = CardSize.STANDARD,
     val showRecents: Boolean = true,
     val showClock: Boolean = true,
+    /** Shelves top to bottom. Favourites is always shown; the rest can be switched off. */
+    val rowOrder: List<RowKind> = DEFAULT_ROW_ORDER,
+    val showInputs: Boolean = true,
+    /** Continue watching, from Android TV's Watch Next list. */
+    val showContinue: Boolean = true,
+    /** Rows of the channels apps publish (Google TV's app rows), and the channels switched off. */
+    val showChannels: Boolean = true,
+    /** The search button in the top bar (OK: search, hold: voice). */
+    val showSearch: Boolean = true,
+    /** Hide the TV's own utilities (system updater, keystone, vendor tools) from Home. */
+    val hideSystem: Boolean = true,
+    val hiddenChannels: Set<Long> = emptySet(),
+    /** Names under icon cards. Off: the focused app's name is the headline. */
+    val showNames: Boolean = false,
+    /** Where the first row starts, as a share of the screen height (Projectivy's top margin). */
+    val rowsTop: Int = ROWS_TOP_DEFAULT,
+    /** Left and right margin, as a share of the screen width. 5% is Google TV's 48dp on 960dp. */
+    val sideMargin: Int = SIDE_DEFAULT,
+    /** The big name and meta line above the rows. */
+    val showHeadline: Boolean = true,
+    /** How opaque cards are while not focused, in percent. Focus always brings a card to full. */
+    val cardOpacity: Int = 100,
+    val iconPlate: IconPlate = IconPlate.SOLID,
+    val theme: LauncherTheme = LauncherTheme.CORE,
+    /** The remote's Home button opens Core (through the key service), whatever app is in front. */
+    val homeButton: Boolean = true,
+    /** Wallpaper and Core Motion blur: 0 off to 3 strong. */
+    val wallBlur: Int = 0,
+    /** Minutes between Core Builds wallpapers; 0 is off. */
+    val slideshow: Int = 0,
+    val accent: AccentMode = AccentMode.CORE,
+    val clockStyle: ClockStyle = ClockStyle.CAPSULE,
+    val weatherPlace: WeatherPlace = WeatherPlace.RIGHT,
+    val tempUnit: TempUnit = TempUnit.AUTO,
+    val weather: Boolean = true,
+    val nowPlaying: Boolean = true,
+    /** Favourites: the user's own order, or last used first, most used, or A to Z. */
+    val favOrder: AppOrder = AppOrder.CUSTOM,
+    val appsOrder: AppOrder = AppOrder.NAME,
+    val showAllApps: Boolean = true,
+    /** All apps as a grid (true) or as one scrolling shelf like the others. */
+    val allAppsGrid: Boolean = true,
+    val rowSpacing: RowSpacing = RowSpacing.STANDARD,
+    val rowsPlace: RowsPlace = RowsPlace.HEADLINE,
+    val rowsAlign: RowsAlign = RowsAlign.LEFT,
+    val scrollMode: ScrollMode = ScrollMode.SNAP,
+    val rowsAbove: RowsAbove = RowsAbove.SHOW,
+    val edgeFade: EdgeFade = EdgeFade.SOFT,
+    val fadeBottom: Boolean = true,
+    /** Per-row layout, Continue Watching details, fonts, text size and colours. */
+    val style: StyleSettings = StyleSettings(),
 )
+
+internal const val OPACITY_MIN = 20
+internal const val ROWS_TOP_MIN = 20
+internal const val ROWS_TOP_MAX = 80
+internal const val ROWS_TOP_DEFAULT = 46
+internal const val SIDE_MIN = 2
+internal const val SIDE_MAX = 15
+internal const val SIDE_DEFAULT = 5
+
+internal val DEFAULT_ROW_ORDER = listOf(RowKind.FAVOURITES, RowKind.CONTINUE, RowKind.INPUTS, RowKind.RECENT, RowKind.CHANNELS, RowKind.ALL_APPS)
+
+/** A saved order with any missing row appended and unknown names dropped, so an update never loses a shelf. */
+internal fun parseRowOrder(stored: String?): List<RowKind> {
+    val saved = stored.orEmpty().split(',').mapNotNull { name -> RowKind.entries.firstOrNull { it.name == name } }.distinct()
+    // A row added in an update goes in at its default place, not at the bottom.
+    val order = saved.toMutableList()
+    DEFAULT_ROW_ORDER.forEachIndexed { index, kind -> if (kind !in order) order.add(index.coerceAtMost(order.size), kind) }
+    return order
+}
 
 /** One consistent read of the saved layout, taken off the main thread with each catalog scan. */
 internal data class HomeState(
@@ -53,11 +150,15 @@ internal data class HomeState(
     val settings: HomeSettings,
     /** Artwork the user chose per app, by package. Kept while an app is uninstalled. */
     val customArt: Map<String, CustomArt> = emptyMap(),
+    /** Launches from Home, by package. */
+    val usage: Map<String, Usage> = emptyMap(),
+    /** The user's own All apps order (packages placed so far). */
+    val appsOrder: List<String> = emptyList(),
 )
 
 /** Small, device-local state only. No account, network sync, or analytics. */
 internal object LauncherPreferences {
-    private const val FILE = "launcher_private_preferences"
+    const val FILE = "launcher_private_preferences"
 
     // 0.1 kept favourites as an unordered string set. 0.2 keeps an ordered list
     // and migrates the set once, in the order 0.1 showed it (A-Z by app name).
@@ -71,6 +172,42 @@ internal object LauncherPreferences {
     private const val KEY_CARD_SIZE = "card_size"
     private const val KEY_SHOW_RECENTS = "show_recents"
     private const val KEY_SHOW_CLOCK = "show_clock"
+    private const val KEY_ROW_ORDER = "row_order"
+    private const val KEY_SHOW_INPUTS = "show_inputs"
+    private const val KEY_SHOW_ALL_APPS = "show_all_apps"
+    private const val KEY_ALL_APPS_GRID = "all_apps_grid"
+    private const val KEY_ROW_SPACING = "row_spacing"
+    private const val KEY_ROWS_PLACE = "rows_place"
+    private const val KEY_ROWS_ALIGN = "rows_align"
+    private const val KEY_SCROLL_MODE = "scroll_mode"
+    private const val KEY_ROWS_ABOVE = "rows_above"
+    private const val KEY_EDGE_FADE = "edge_fade"
+    private const val KEY_FADE_BOTTOM = "fade_bottom"
+    private const val KEY_SHOW_CONTINUE = "show_continue"
+    private const val KEY_SHOW_CHANNELS = "show_channels"
+    private const val KEY_SHOW_SEARCH = "show_search"
+    private const val KEY_HIDE_SYSTEM = "hide_system_apps"
+    private const val KEY_HIDDEN_CHANNELS = "hidden_channels"
+    private const val KEY_SHOW_NAMES = "show_names"
+    private const val KEY_ROWS_TOP = "rows_top_v2"
+    private const val KEY_SIDE_MARGIN = "side_margin"
+    private const val KEY_SHOW_HEADLINE = "show_headline"
+    private const val KEY_CARD_OPACITY = "card_opacity"
+    private const val KEY_ICON_PLATE = "icon_plate"
+    private const val KEY_THEME = "theme"
+    private const val KEY_HOME_BUTTON = "home_button"
+    private const val KEY_WALL_BLUR = "wall_blur"
+    private const val KEY_SLIDESHOW = "wall_slideshow"
+    private const val KEY_ACCENT = "accent"
+    private const val KEY_CLOCK_STYLE = "clock_style"
+    private const val KEY_WEATHER_PLACE = "weather_place"
+    private const val KEY_TEMP_UNIT = "temp_unit"
+    private const val KEY_WEATHER = "weather"
+    private const val KEY_NOW_PLAYING = "now_playing"
+    private const val KEY_FAV_ORDER = "fav_order"
+    private const val KEY_APPS_ORDER = "apps_order"
+    private const val KEY_APPS_CUSTOM = "apps_custom_order"
+    private const val KEY_USAGE = "usage"
     private const val KEY_CUSTOM_ART = "custom_art"
 
     private const val RECENTS_LIMIT = 5
@@ -113,7 +250,19 @@ internal object LauncherPreferences {
             recents = recentPackages(preferences, installed, exclude = favourites.toSet() + hidden),
             settings = settings(preferences),
             customArt = customArt(preferences),
+            usage = usage(preferences),
+            appsOrder = preferences.list(KEY_APPS_CUSTOM),
         )
+    }
+
+    private fun usage(preferences: SharedPreferences): Map<String, Usage> =
+        preferences.list(KEY_USAGE).mapNotNull { line ->
+            val parts = line.split('\t')
+            if (parts.size != 3) null else parts[0] to Usage(parts[1].toLongOrNull() ?: 0, parts[2].toIntOrNull() ?: 0)
+        }.toMap()
+
+    fun saveAppsOrder(context: Context, order: List<String>) {
+        prefs(context).edit().putList(KEY_APPS_CUSTOM, order).apply()
     }
 
     /** One "package<TAB>art" line per app with chosen artwork. */
@@ -172,6 +321,41 @@ internal object LauncherPreferences {
             cardSize = enumValue(preferences.getString(KEY_CARD_SIZE, null), defaults.cardSize),
             showRecents = preferences.getBoolean(KEY_SHOW_RECENTS, defaults.showRecents),
             showClock = preferences.getBoolean(KEY_SHOW_CLOCK, defaults.showClock),
+            rowOrder = parseRowOrder(preferences.getString(KEY_ROW_ORDER, null)),
+            showInputs = preferences.getBoolean(KEY_SHOW_INPUTS, defaults.showInputs),
+            showContinue = preferences.getBoolean(KEY_SHOW_CONTINUE, defaults.showContinue),
+            showChannels = preferences.getBoolean(KEY_SHOW_CHANNELS, defaults.showChannels),
+            showSearch = preferences.getBoolean(KEY_SHOW_SEARCH, defaults.showSearch),
+            hideSystem = preferences.getBoolean(KEY_HIDE_SYSTEM, defaults.hideSystem),
+            hiddenChannels = preferences.getStringSet(KEY_HIDDEN_CHANNELS, emptySet())!!.mapNotNull { it.toLongOrNull() }.toSet(),
+            showNames = preferences.getBoolean(KEY_SHOW_NAMES, defaults.showNames),
+            rowsTop = preferences.getInt(KEY_ROWS_TOP, defaults.rowsTop).coerceIn(ROWS_TOP_MIN, ROWS_TOP_MAX),
+            sideMargin = preferences.getInt(KEY_SIDE_MARGIN, defaults.sideMargin).coerceIn(SIDE_MIN, SIDE_MAX),
+            showHeadline = preferences.getBoolean(KEY_SHOW_HEADLINE, defaults.showHeadline),
+            cardOpacity = preferences.getInt(KEY_CARD_OPACITY, defaults.cardOpacity).coerceIn(OPACITY_MIN, 100),
+            iconPlate = enumValue(preferences.getString(KEY_ICON_PLATE, null), defaults.iconPlate),
+            theme = enumValue(preferences.getString(KEY_THEME, null), defaults.theme),
+            homeButton = preferences.getBoolean(KEY_HOME_BUTTON, defaults.homeButton),
+            wallBlur = preferences.getInt(KEY_WALL_BLUR, defaults.wallBlur).coerceIn(0, 3),
+            slideshow = preferences.getInt(KEY_SLIDESHOW, defaults.slideshow).coerceAtLeast(0),
+            accent = enumValue(preferences.getString(KEY_ACCENT, null), defaults.accent),
+            clockStyle = enumValue(preferences.getString(KEY_CLOCK_STYLE, null), defaults.clockStyle),
+            weatherPlace = enumValue(preferences.getString(KEY_WEATHER_PLACE, null), defaults.weatherPlace),
+            tempUnit = enumValue(preferences.getString(KEY_TEMP_UNIT, null), defaults.tempUnit),
+            weather = preferences.getBoolean(KEY_WEATHER, defaults.weather),
+            nowPlaying = preferences.getBoolean(KEY_NOW_PLAYING, defaults.nowPlaying),
+            favOrder = enumValue(preferences.getString(KEY_FAV_ORDER, null), defaults.favOrder),
+            appsOrder = enumValue(preferences.getString(KEY_APPS_ORDER, null), defaults.appsOrder),
+            showAllApps = preferences.getBoolean(KEY_SHOW_ALL_APPS, defaults.showAllApps),
+            allAppsGrid = preferences.getBoolean(KEY_ALL_APPS_GRID, defaults.allAppsGrid),
+            rowSpacing = enumValue(preferences.getString(KEY_ROW_SPACING, null), defaults.rowSpacing),
+            rowsPlace = enumValue(preferences.getString(KEY_ROWS_PLACE, null), defaults.rowsPlace),
+            rowsAlign = enumValue(preferences.getString(KEY_ROWS_ALIGN, null), defaults.rowsAlign),
+            scrollMode = enumValue(preferences.getString(KEY_SCROLL_MODE, null), defaults.scrollMode),
+            rowsAbove = enumValue(preferences.getString(KEY_ROWS_ABOVE, null), defaults.rowsAbove),
+            edgeFade = enumValue(preferences.getString(KEY_EDGE_FADE, null), defaults.edgeFade),
+            fadeBottom = preferences.getBoolean(KEY_FADE_BOTTOM, defaults.fadeBottom),
+            style = StyleSettings.read(preferences),
         )
     }
 
@@ -186,6 +370,41 @@ internal object LauncherPreferences {
             .putString(KEY_CARD_SIZE, settings.cardSize.name)
             .putBoolean(KEY_SHOW_RECENTS, settings.showRecents)
             .putBoolean(KEY_SHOW_CLOCK, settings.showClock)
+            .putString(KEY_ROW_ORDER, settings.rowOrder.joinToString(",") { it.name })
+            .putBoolean(KEY_SHOW_INPUTS, settings.showInputs)
+            .putBoolean(KEY_SHOW_CONTINUE, settings.showContinue)
+            .putBoolean(KEY_SHOW_CHANNELS, settings.showChannels)
+            .putBoolean(KEY_SHOW_SEARCH, settings.showSearch)
+            .putBoolean(KEY_HIDE_SYSTEM, settings.hideSystem)
+            .putStringSet(KEY_HIDDEN_CHANNELS, settings.hiddenChannels.map { it.toString() }.toSet())
+            .putBoolean(KEY_SHOW_NAMES, settings.showNames)
+            .putInt(KEY_ROWS_TOP, settings.rowsTop)
+            .putInt(KEY_SIDE_MARGIN, settings.sideMargin)
+            .putBoolean(KEY_SHOW_HEADLINE, settings.showHeadline)
+            .putInt(KEY_CARD_OPACITY, settings.cardOpacity)
+            .putString(KEY_ICON_PLATE, settings.iconPlate.name)
+            .putString(KEY_THEME, settings.theme.name)
+            .putBoolean(KEY_HOME_BUTTON, settings.homeButton)
+            .putInt(KEY_WALL_BLUR, settings.wallBlur)
+            .putInt(KEY_SLIDESHOW, settings.slideshow)
+            .putString(KEY_ACCENT, settings.accent.name)
+            .putString(KEY_CLOCK_STYLE, settings.clockStyle.name)
+            .putString(KEY_WEATHER_PLACE, settings.weatherPlace.name)
+            .putString(KEY_TEMP_UNIT, settings.tempUnit.name)
+            .putBoolean(KEY_WEATHER, settings.weather)
+            .putBoolean(KEY_NOW_PLAYING, settings.nowPlaying)
+            .putString(KEY_FAV_ORDER, settings.favOrder.name)
+            .putString(KEY_APPS_ORDER, settings.appsOrder.name)
+            .putBoolean(KEY_SHOW_ALL_APPS, settings.showAllApps)
+            .putBoolean(KEY_ALL_APPS_GRID, settings.allAppsGrid)
+            .putString(KEY_ROW_SPACING, settings.rowSpacing.name)
+            .putString(KEY_ROWS_PLACE, settings.rowsPlace.name)
+            .putString(KEY_ROWS_ALIGN, settings.rowsAlign.name)
+            .putString(KEY_SCROLL_MODE, settings.scrollMode.name)
+            .putString(KEY_ROWS_ABOVE, settings.rowsAbove.name)
+            .putString(KEY_EDGE_FADE, settings.edgeFade.name)
+            .putBoolean(KEY_FADE_BOTTOM, settings.fadeBottom)
+            .also { settings.style.write(it) }
             .apply()
     }
 
@@ -228,7 +447,12 @@ internal object LauncherPreferences {
         val preferences = prefs(context)
         val updated = (listOf(packageName) + preferences.list(KEY_RECENTS).filterNot { it == packageName })
             .take(RECENTS_LIMIT)
-        preferences.edit().putList(KEY_RECENTS, updated).apply()
+        val usage = usage(preferences).toMutableMap()
+        usage[packageName] = Usage(System.currentTimeMillis(), (usage[packageName]?.count ?: 0) + 1)
+        preferences.edit()
+            .putList(KEY_RECENTS, updated)
+            .putList(KEY_USAGE, usage.map { (pkg, u) -> "$pkg\t${u.lastMs}\t${u.count}" })
+            .apply()
     }
 
     /** Favourites, hidden apps, history and settings back to first run. */

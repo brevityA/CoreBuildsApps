@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
+import android.util.TypedValue
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -24,7 +25,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /** Which shelf a card sits on; the info area and the options panel read it. */
-internal enum class RowKind { FAVOURITES, RECENT, ALL_APPS }
+/** Home's rows. CHANNELS is one slot that becomes a row per app channel (YouTube's, Plex's...). */
+internal enum class RowKind { FAVOURITES, CONTINUE, INPUTS, RECENT, CHANNELS, ALL_APPS }
 
 /**
  * Every focusable card: a rounded 16:9 tile that lifts 1.1x on focus (the TV
@@ -33,13 +35,28 @@ internal enum class RowKind { FAVOURITES, RECENT, ALL_APPS }
  */
 @SuppressLint("ViewConstructor")
 internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout(context) {
-    private val ringWidth = context.dp(3).toFloat()
-    private val radius = context.dp(12).toFloat()
+    private val ringWidth = context.dp(2.5f).toFloat()
+    /** The configurator's resting edge: a 1dp line in the border colour. */
+    private val hairline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = context.dp(1).toFloat()
+        color = context.getColor(R.color.cb_line)
+    }
+
+    /** Cards with no fill of their own (transparent icons) draw no resting edge either. */
+    open val showsEdge: Boolean get() = true
+
+    /** Cards whose focused state is a fill change of their own draw no ring. */
+    open val showsRing: Boolean get() = true
+    /** Corner radius of the card, its hairline and its focus ring. A pill card sets it to half its height. */
+    var radius = context.dp(Look.current.radiusDp).toFloat()
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = ringWidth
     }
     private val chevron = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    private var ringShader: Shader? = null
+    private var ringShaderSize = 0
     private val rect = RectF()
     private val path = Path()
 
@@ -59,21 +76,95 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
         revealOnFocusHint = false
         outlineProvider = ViewOutlineProvider.BACKGROUND
         clipToOutline = true
-        outlineSpotShadowColor = context.getColor(R.color.cb_cyan)
-        outlineAmbientShadowColor = context.getColor(R.color.cb_cyan)
+        // The configurator's active glow: a soft cyan light under the lifted card.
+        outlineSpotShadowColor = Look.current.glow
+        outlineAmbientShadowColor = Look.current.glow
+        alpha = restOpacity
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+    }
+
+    /** 0 to 1 while the light sweeps across a newly focused card; -1 when there is none. */
+    private var sweep = -1f
+    private var sweepAnim: android.animation.ValueAnimator? = null
+    private val sweepPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    /** Pressed: the card dips a little under OK, the TV focus system's pressed state, and springs back on release. */
+    override fun setPressed(pressed: Boolean) {
+        val was = isPressed
+        super.setPressed(pressed)
+        if (was == pressed || Motion.off) return
+        val focusScale = if (isFocused) Look.current.scale else 1f
+        animate().scaleX(if (pressed) focusScale * 0.95f else focusScale).scaleY(if (pressed) focusScale * 0.95f else focusScale)
+            .setDuration(if (pressed) 90 else 220).setInterpolator(if (pressed) Motion.EASE else Motion.SPRING).start()
     }
 
     override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
-        animateFocus(gainFocus, FOCUS_SCALE)
-        translationZ = if (gainFocus) context.dp(10).toFloat() else 0f
+        sweepAnim?.cancel()
+        sweep = -1f
+        if (gainFocus && Motion.full && showsRing) {
+            sweepAnim = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                startDelay = 60
+                duration = 650
+                interpolator = Motion.EASE
+                addUpdateListener { sweep = it.animatedValue as Float; invalidate() }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) { sweep = -1f; invalidate() }
+                })
+                start()
+            }
+        }
+        // The configurator's active row: a lift, its gradient ring and a cyan glow; a see-through card turns solid.
+        val look = Look.current
+        animateFocus(gainFocus, look.scale, restOpacity)
+        if (look.glow == Accent.CORE_PRIMARY) {
+            outlineSpotShadowColor = Accent.primary
+            outlineAmbientShadowColor = Accent.primary
+        }
+        animate().translationZ(if (gainFocus && castsShadow) context.dp(look.liftDp).toFloat() else 0f)
     }
 
     override fun onDrawForeground(canvas: Canvas) {
         super.onDrawForeground(canvas)
-        if (!isFocused && !moving) return
-        ring.color = if (moving) Color.WHITE else context.getColor(R.color.cb_cyan)
+        if (sweep in 0f..1f && width > 0) {
+            // A soft diagonal light crossing the card once, left to right.
+            val band = width * 0.45f
+            val x = -band + (width + band * 2) * sweep
+            sweepPaint.shader = android.graphics.LinearGradient(x - band, 0f, x + band, height * 0.4f,
+                intArrayOf(0x00FFFFFF, 0x30FFFFFF, 0x00FFFFFF), null, Shader.TileMode.CLAMP)
+            rect.set(0f, 0f, width.toFloat(), height.toFloat())
+            canvas.drawRoundRect(rect, radius, radius, sweepPaint)
+        }
+        val look = Look.current
+        if (!isFocused && !moving) {
+            if (!showsEdge || !look.edges) return
+            val h = hairline.strokeWidth / 2f
+            rect.set(h, h, width - h, height - h)
+            canvas.drawRoundRect(rect, radius - h, radius - h, hairline)
+            return
+        }
+        if (!moving && !showsRing) return
+        if (!moving && look.focus == FocusStyle.TINT) {
+            canvas.drawColor(0x1FFFFFFF)
+            return
+        }
+        if (!moving && look.focus == FocusStyle.LIFT) return
+        if (moving || look.focus == FocusStyle.WHITE_RING) {
+            ring.shader = null
+            ring.color = Color.WHITE
+            ring.strokeWidth = if (moving) ringWidth else context.dp(3).toFloat()
+        } else {
+            ring.strokeWidth = ringWidth
+            // The configurator's conic border: cyan, link blue, a faint stretch, back to cyan.
+            val key = (width * 10_000 + height) * 31 + Accent.generation
+            if (ringShaderSize != key) {
+                ringShaderSize = key
+                val a = Accent.primary
+                ringShader = android.graphics.SweepGradient(width / 2f, height / 2f,
+                    intArrayOf(a, Accent.secondary, Accent.withAlpha(Accent.secondary, 0x26), a), floatArrayOf(0f, 0.35f, 0.7f, 1f))
+            }
+            ring.shader = ringShader
+        }
         val inset = ringWidth / 2f
         rect.set(inset, inset, width - inset, height - inset)
         canvas.drawRoundRect(rect, radius - inset, radius - inset, ring)
@@ -99,8 +190,13 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
         setColor(color)
     }
 
+    /** Whether the lifted card casts its glow; false where the card is see-through. */
+    open val castsShadow: Boolean get() = restOpacity >= 0.99f
+
     companion object {
-        const val FOCUS_SCALE = 1.1f
+
+        /** Resting opacity for every card, from the Card opacity setting. Set before cards are built. */
+        var restOpacity = 1f
     }
 }
 
@@ -110,7 +206,12 @@ internal class AppCard(
     context: Context,
     val app: LaunchableApp,
     kind: RowKind,
+    showName: Boolean = true,
+    private val plate: IconPlate = IconPlate.SOLID,
 ) : FocusCard(context, kind) {
+    override val castsShadow: Boolean get() = plate == IconPlate.SOLID && super.castsShadow
+    override val showsEdge: Boolean get() = app.art.banner != null || plate != IconPlate.NONE
+
     init {
         tag = app.packageName
         val art = app.art
@@ -122,13 +223,19 @@ internal class AppCard(
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         } else {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(
-                    CardArtFactory.mix(art.tint, CardArtFactory.NIGHT, 0.55f),
-                    CardArtFactory.mix(art.tint, CardArtFactory.VOID, 0.8f),
-                ),
-            ).apply { cornerRadius = context.dp(12).toFloat() }
+            background = when (plate) {
+                IconPlate.SOLID -> GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(Palette.plateTop(art.tint), Palette.plateBottom(art.tint)),
+                ).apply { cornerRadius = radius }
+                // Frosted: the configurator's card colour at half strength, the wallpaper shows through.
+                IconPlate.GLASS -> roundedBackground(Palette.glass(0x8C))
+                // Nothing behind the icon: it floats on the wallpaper; a faint fill appears only on focus.
+                IconPlate.NONE -> android.graphics.drawable.StateListDrawable().apply {
+                    addState(intArrayOf(android.R.attr.state_focused), roundedBackground(0x4D11161B))
+                    addState(intArrayOf(), roundedBackground(Color.TRANSPARENT))
+                }
+            }
             val column = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -138,8 +245,9 @@ internal class AppCard(
                 setImageBitmap(art.icon)
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LinearLayout.LayoutParams(art.icon?.width ?: 0, art.icon?.height ?: 0))
-            column.addView(context.text(app.label, 12f, context.getColor(R.color.cb_text), weight = 500).apply {
+            }.also { iconView = it }, LinearLayout.LayoutParams(art.icon?.width ?: 0, art.icon?.height ?: 0))
+            // The focused app's name is the headline above the rows, so the card needs none by default.
+            if (showName) column.addView(context.text(app.label, 12f, if (plate == IconPlate.NONE) Palette.text(context) else Palette.onSurface(context), weight = 500).apply {
                 gravity = Gravity.CENTER
                 tag = CARD_LABEL
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -148,6 +256,23 @@ internal class AppCard(
             addView(column, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         }
         describe()
+    }
+
+    private var iconView: ImageView? = null
+
+    /** Rows have their own sizes now: the icon keeps the share of the card it was drawn for (42% of its height). */
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        val icon = iconView ?: return
+        val bitmap = app.art.icon ?: return
+        val target = (h * 0.42f).toInt().coerceAtLeast(1)
+        val lp = icon.layoutParams
+        val width = (bitmap.width * target.toFloat() / bitmap.height).toInt().coerceAtMost((w * 0.8f).toInt())
+        if (lp.height != target || lp.width != width) {
+            lp.height = target
+            lp.width = width
+            icon.post { icon.layoutParams = lp }
+        }
     }
 
     fun describe() {
@@ -172,9 +297,9 @@ internal class AppCard(
 internal class AddCard(context: Context) : FocusCard(context, RowKind.FAVOURITES) {
     init {
         background = GradientDrawable().apply {
-            cornerRadius = context.dp(12).toFloat()
-            setColor(0x660D1117)
-            setStroke(context.dp(2), context.getColor(R.color.cb_line), context.dp(8).toFloat(), context.dp(6).toFloat())
+            cornerRadius = radius
+            setColor(0x6611161B)
+            setStroke(context.dp(1), context.getColor(R.color.cb_line_strong), context.dp(6).toFloat(), context.dp(5).toFloat())
         }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -191,6 +316,111 @@ internal class AddCard(context: Context) : FocusCard(context, RowKind.FAVOURITES
     }
 }
 
+/** An HDMI input on the Inputs shelf: Monet's "HDMI Source" tile, in Core's card language. */
+@SuppressLint("ViewConstructor")
+internal class InputCard(
+    context: Context,
+    val input: HdmiInput,
+    /** The user's icon for this input; a wide picture fills the card, anything squarer sits in the hex. */
+    art: android.graphics.drawable.Drawable? = null,
+    /** True when [art] is a one-colour glyph that should take the accent. */
+    glyph: Boolean = false,
+) : FocusCard(context, RowKind.INPUTS) {
+    private var hex: HexIcon? = null
+    private val row: LinearLayout
+    private val kicker: TextView
+    private val name: TextView
+
+    override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
+        super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+        hex?.active = gainFocus
+    }
+
+    init {
+        tag = input.id
+        background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(CardArtFactory.mix(context.getColor(R.color.cb_night), context.getColor(R.color.cb_accent), 0.10f), context.getColor(R.color.cb_night)),
+        ).apply { cornerRadius = radius }
+        row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(context.dp(18), 0, context.dp(14), 0)
+        }
+        val banner = art != null && !glyph && art.intrinsicHeight > 0 && art.intrinsicWidth.toFloat() / art.intrinsicHeight >= 1.5f
+        if (banner) {
+            // A banner fills the card, darkened on the left where the name sits.
+            addView(ImageView(context).apply {
+                setImageDrawable(art)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+                clipToOutline = true
+                outlineProvider = object : ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: android.graphics.Outline) = outline.setRoundRect(0, 0, view.width, view.height, radius)
+                }
+            }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            addView(View(context).apply {
+                background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xE6080C10.toInt(), 0x66080C10, 0x00080C10)).apply { cornerRadius = radius }
+            }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        } else {
+            val icon = art ?: context.getDrawable(if (input.device != null) R.drawable.qs_game else R.drawable.qs_input)?.mutate()
+            row.addView(HexIcon(context, icon, tinted = art == null || glyph).also { hex = it },
+                LinearLayout.LayoutParams(context.dp(46), context.dp(52)).apply { marginEnd = context.dp(14) })
+        }
+        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        kicker = context.eyebrow(context.getString(R.string.input_kicker), context.getColor(R.color.cb_cyan), sizeSp = 9f, tracking = 0.16f)
+        column.addView(kicker)
+        // The name shrinks to fit (down to 11sp) and may take two lines before it is ever cut.
+        name = context.text(input.label, 17f, context.getColor(R.color.cb_text), weight = 600, maxLines = 2).apply {
+            setAutoSizeTextTypeUniformWithConfiguration(11, 17, 1, TypedValue.COMPLEX_UNIT_SP)
+        }
+        column.addView(name, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(3) })
+        row.addView(column, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        contentDescription = context.getString(R.string.input_description, input.label)
+    }
+
+    /** Everything scales with the card, so a narrow card in a full row still holds the whole name. */
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (w == 0 || h == 0) return
+        val hexH = (h * 0.42f).toInt().coerceAtMost(context.dp(52))
+        val hexW = hexH * 46 / 52
+        val pad = (w * 0.07f).toInt().coerceIn(context.dp(10), context.dp(18))
+        val gap = (w * 0.05f).toInt().coerceIn(context.dp(8), context.dp(14))
+        post {
+            row.setPadding(pad, 0, pad * 3 / 4, 0)
+            hex?.layoutParams = (hex?.layoutParams as LinearLayout.LayoutParams).apply { width = hexW; height = hexH; marginEnd = gap }
+            // Very narrow cards: the kicker steps aside so the name gets the room.
+            kicker.visibility = if (h < context.dp(70)) GONE else VISIBLE
+            row.requestLayout()
+        }
+    }
+}
+
+/** Monet's status capsule button: a round icon that fills with signal cyan on focus. */
+internal fun Context.circleButton(iconRes: Int, description: String): FrameLayout = FrameLayout(this).apply {
+    isFocusable = true
+    isFocusableInTouchMode = true
+    isClickable = true
+    contentDescription = description
+    val icon = ImageView(context).apply {
+        setImageResource(iconRes)
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+    addView(icon, FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
+    fun paint(focused: Boolean) {
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(if (focused) getColor(R.color.cb_cyan) else getColor(R.color.cb_panel))
+        }
+        icon.imageTintList = android.content.res.ColorStateList.valueOf(if (focused) 0xFF04131A.toInt() else getColor(R.color.cb_text))
+    }
+    paint(false)
+    setOnFocusChangeListener { view, focused -> paint(focused); view.animateFocus(focused, 1.14f) }
+}
+
 /** The pill in the top bar: an icon and a word, a ring on focus. */
 internal fun Context.pillButton(iconRes: Int, label: String, description: String): LinearLayout =
     LinearLayout(this).apply {
@@ -203,12 +433,12 @@ internal fun Context.pillButton(iconRes: Int, label: String, description: String
         contentDescription = description
         background = StateListDrawable().apply {
             fun pill(fill: Int, stroke: Int, width: Int) = GradientDrawable().apply {
-                cornerRadius = dp(22).toFloat()
+                cornerRadius = dp(12).toFloat()
                 setColor(fill)
                 setStroke(dp(width), stroke)
             }
-            addState(intArrayOf(android.R.attr.state_focused), pill(getColor(R.color.cb_night), getColor(R.color.cb_cyan), 3))
-            addState(intArrayOf(), pill(0x990D1117.toInt(), getColor(R.color.cb_line), 1))
+            addState(intArrayOf(android.R.attr.state_focused), pill(CardArtFactory.mix(getColor(R.color.cb_night), getColor(R.color.cb_accent), 0.16f), getColor(R.color.cb_cyan), 2))
+            addState(intArrayOf(), pill(0xE611161B.toInt(), getColor(R.color.cb_line), 1))
         }
         addView(ImageView(context).apply {
             setImageResource(iconRes)
@@ -226,6 +456,44 @@ internal fun Context.pillButton(iconRes: Int, label: String, description: String
  * readable on any art: one from the left, one from the bottom.
  */
 internal class BackdropView(context: Context) : View(context) {
+    /** Ken Burns: wallpapers and app art drift and zoom very slowly (Animations: Full). */
+    var drift = false
+        set(value) { field = value; if (value) startDrift() else stopDrift() }
+    private var driftT = 0f
+    private var driftAnim: ValueAnimator? = null
+
+    fun startDrift() {
+        if (!drift || driftAnim != null) return
+        driftAnim = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 45_000
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+            setCurrentFraction(driftT)
+            addUpdateListener {
+                driftT = it.animatedValue as Float
+                if (mode == Backdrop.WALLPAPER || mode == Backdrop.FOCUSED_APP) invalidate()
+            }
+            start()
+        }
+    }
+
+    fun stopDrift() {
+        driftAnim?.cancel()
+        driftAnim = null
+    }
+
+    /** Scales and pans the cover image a little: up to 6% larger, drifting left and up. */
+    private fun driftCover() {
+        if (!drift) return
+        val s = 1f + 0.06f * driftT
+        val cx = dst.centerX() - width * 0.02f * driftT
+        val cy = dst.centerY() - height * 0.015f * driftT
+        val hw = dst.width() * s / 2f
+        val hh = dst.height() * s / 2f
+        dst.set(cx - hw, cy - hh, cx + hw, cy + hh)
+    }
+
     /** One background: softened art, or a glow in the icon's colour built once at this view's size. */
     private class Layer(val bitmap: Bitmap?, val tint: Int) {
         var glow: Shader? = null
@@ -246,12 +514,81 @@ internal class BackdropView(context: Context) : View(context) {
     private var bottomScrim: Shader? = null
     private var cyanGlow: Shader? = null
     private var violetGlow: Shader? = null
+    private var topGlow: Shader? = null
+    private var hexes: Shader? = null
 
     var mode: Backdrop = Backdrop.FOCUSED_APP
         set(value) {
             field = value
             invalidate()
         }
+
+    /** The saved wallpaper, drawn in [Backdrop.WALLPAPER]; a new one cross-fades over the old. */
+    var wallpaper: Bitmap? = null
+        set(value) {
+            if (field === value) return
+            val old = field
+            field = value
+            if (old != null && value != null && isAttachedToWindow && ValueAnimator.areAnimatorsEnabled()) {
+                oldWallpaper = old
+                wallFade = 0f
+                wallAnimator?.cancel()
+                wallAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+                    duration = 1200
+                    addUpdateListener { wallFade = it.animatedValue as Float; invalidate() }
+                    addListener(object : android.animation.AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(animation: android.animation.Animator) { oldWallpaper = null }
+                    })
+                    start()
+                }
+            }
+            invalidate()
+        }
+    private var oldWallpaper: Bitmap? = null
+    private var wallFade = 1f
+    private var wallAnimator: ValueAnimator? = null
+
+    /** Wallpaper blur, 0 (sharp) to 3 (strong). */
+    var blur = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            softCache.clear()
+            invalidate()
+        }
+    private val softCache = HashMap<Bitmap, Bitmap>()
+
+    /** [source] blurred for the current level: shrunk, box-blurred three times, drawn back up filtered. Kept per bitmap. */
+    private fun soft(source: Bitmap): Bitmap {
+        if (blur == 0) return source
+        softCache[source]?.let { return it }
+        val factor = intArrayOf(1, 10, 18, 30)[blur]
+        val small = Bitmap.createScaledBitmap(source, maxOf(16, source.width / factor), maxOf(9, source.height / factor), true)
+            .copy(Bitmap.Config.ARGB_8888, true)
+        boxBlur(small, 2, 3)
+        if (softCache.size > 3) softCache.clear()
+        softCache[source] = small
+        return small
+    }
+
+    /** A wallpaper being browsed: drawn over any mode until cleared. */
+    var preview: Bitmap? = null
+        set(value) {
+            if (field === value) return
+            field = value
+            previewFade = 0f
+            previewAnimator?.cancel()
+            if (value != null) {
+                previewAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+                    duration = 320
+                    addUpdateListener { previewFade = it.animatedValue as Float; invalidate() }
+                    start()
+                }
+            }
+            invalidate()
+        }
+    private var previewFade = 1f
+    private var previewAnimator: ValueAnimator? = null
 
     var dim: Dim = Dim.MEDIUM
         set(value) {
@@ -270,10 +607,27 @@ internal class BackdropView(context: Context) : View(context) {
         bottomScrim = LinearGradient(0f, h.toFloat(), 0f, h * 0.38f, withAlpha(void, 240), withAlpha(void, 0), Shader.TileMode.CLAMP)
         cyanGlow = radial(w * 0.82f, h * 0.12f, w * 0.62f, context.getColor(R.color.cb_cyan), 70)
         violetGlow = radial(w * 0.12f, h * 0.95f, w * 0.55f, context.getColor(R.color.cb_violet), 90)
+        // The configurator's page: a faint grid and a cyan wash from the top.
+        topGlow = radial(w * 0.5f, -h * 0.15f, w * 0.55f, context.getColor(R.color.cb_accent), 46)
+        hexes = hexShader(context.dp(28).toFloat())
     }
 
-    /** Fades to [art]'s backdrop; the same art again does nothing. */
+    private var pending: CardArt? = null
+    private val showPending = Runnable { apply(pending) }
+
+    /**
+     * Fades to [art]'s backdrop once focus settles: holding a direction across
+     * a row no longer starts a fade per card, which is what made fast scrolling
+     * flicker. The very first backdrop is immediate.
+     */
     fun show(art: CardArt?) {
+        removeCallbacks(showPending)
+        if (current == null || !isAttachedToWindow) { apply(art); return }
+        pending = art
+        postDelayed(showPending, SETTLE_MS)
+    }
+
+    private fun apply(art: CardArt?) {
         val now = current
         val bitmap = art?.backdrop
         val tint = art?.tint ?: CardArtFactory.NIGHT
@@ -297,8 +651,10 @@ internal class BackdropView(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        canvas.drawColor(CardArtFactory.VOID)
+        // Core Motion plays underneath: keep it visible.
+        if (mode != Backdrop.MOTION) canvas.drawColor(CardArtFactory.VOID)
         when (mode) {
+            Backdrop.MOTION -> canvas.drawColor(withAlpha(Color.BLACK, dim.scrimAlpha / 2))
             Backdrop.FOCUSED_APP -> {
                 previous?.let { drawLayer(canvas, it, 255) }
                 current?.let { drawLayer(canvas, it, (fade * 255).toInt()) }
@@ -309,7 +665,21 @@ internal class BackdropView(context: Context) : View(context) {
                 fill(canvas, violetGlow, 255)
                 canvas.drawColor(withAlpha(Color.BLACK, dim.scrimAlpha / 2))
             }
+            Backdrop.WALLPAPER -> {
+                oldWallpaper?.let { drawCover(canvas, soft(it), 255) }
+                wallpaper?.let { drawCover(canvas, soft(it), if (oldWallpaper != null) (wallFade * 255).toInt() else 255) }
+                canvas.drawColor(withAlpha(Color.BLACK, dim.scrimAlpha / 2))
+            }
             Backdrop.VOID -> Unit
+        }
+        preview?.let {
+            drawCover(canvas, soft(it), (previewFade * 255).toInt())
+            canvas.drawColor(withAlpha(Color.BLACK, (previewFade * 50).toInt()))
+        }
+        // The configurator's page: a faint honeycomb and a cyan wash from the top.
+        if (Look.current.pattern) {
+            fill(canvas, hexes, 255)
+            fill(canvas, topGlow, if (mode == Backdrop.FOCUSED_APP || mode == Backdrop.WALLPAPER) 140 else 255)
         }
         // Left scrim for the info text, bottom scrim for the shelves.
         fill(canvas, leftScrim, 255)
@@ -325,11 +695,24 @@ internal class BackdropView(context: Context) : View(context) {
             val h = bitmap.height * scale
             src.set(0, 0, bitmap.width, bitmap.height)
             dst.set((width - w) / 2f, (height - h) / 2f, (width + w) / 2f, (height + h) / 2f)
+            driftCover()
             bitmapPaint.alpha = alpha
             canvas.drawBitmap(bitmap, src, dst, bitmapPaint)
         } else if (layer.glowWidth == width) {
             fill(canvas, layer.glow, alpha)
         }
+    }
+
+    private fun drawCover(canvas: Canvas, bitmap: Bitmap, alpha: Int) {
+        val scale = maxOf(width.toFloat() / bitmap.width, height.toFloat() / bitmap.height)
+        val w = bitmap.width * scale
+        val h = bitmap.height * scale
+        src.set(0, 0, bitmap.width, bitmap.height)
+        dst.set((width - w) / 2f, (height - h) / 2f, (width + w) / 2f, (height + h) / 2f)
+        driftCover()
+        bitmapPaint.alpha = alpha
+        canvas.drawBitmap(bitmap, src, dst, bitmapPaint)
+        bitmapPaint.alpha = 255
     }
 
     private fun fill(canvas: Canvas, shader: Shader?, alpha: Int) {
@@ -341,6 +724,65 @@ internal class BackdropView(context: Context) : View(context) {
         shaderPaint.alpha = 255
     }
 
+    /** One tile of flat-top honeycomb lines at the configurator's faintness, repeated across the screen. */
+    private fun hexShader(r: Float): Shader? {
+        if (r <= 0f) return null
+        val w = (r * 3f).toInt()
+        val h = (r * Math.sqrt(3.0)).toInt()
+        val tile = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 1f
+            color = Color.argb(11, 34, 211, 238)
+        }
+        val c = Canvas(tile)
+        fun hex(cx: Float, cy: Float) {
+            val p = Path()
+            for (i in 0..5) {
+                val a = Math.toRadians(60.0 * i)
+                val x = cx + r * Math.cos(a).toFloat()
+                val y = cy + r * Math.sin(a).toFloat()
+                if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
+            }
+            p.close()
+            c.drawPath(p, line)
+        }
+        val hh = h / 2f
+        hex(0f, 0f); hex(0f, h.toFloat()); hex(w.toFloat(), 0f); hex(w.toFloat(), h.toFloat())
+        hex(r * 1.5f, hh)
+        return android.graphics.BitmapShader(tile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+    }
+
+    /** In-place box blur of a small bitmap: [passes] of radius [r] approach a Gaussian. */
+    private fun boxBlur(bitmap: Bitmap, r: Int, passes: Int) {
+        val w = bitmap.width
+        val h = bitmap.height
+        var a = IntArray(w * h)
+        var b = IntArray(w * h)
+        bitmap.getPixels(a, 0, w, 0, 0, w, h)
+        fun pass(src: IntArray, dst: IntArray, horizontal: Boolean) {
+            val lines = if (horizontal) h else w
+            val len = if (horizontal) w else h
+            for (line in 0 until lines) {
+                fun at(i: Int) = src[if (horizontal) line * w + i.coerceIn(0, len - 1) else i.coerceIn(0, len - 1) * w + line]
+                var sr = 0; var sg = 0; var sb = 0
+                for (i in -r..r) { val c = at(i); sr += (c shr 16) and 255; sg += (c shr 8) and 255; sb += c and 255 }
+                val n = 2 * r + 1
+                for (i in 0 until len) {
+                    dst[if (horizontal) line * w + i else i * w + line] = (0xFF shl 24) or ((sr / n) shl 16) or ((sg / n) shl 8) or (sb / n)
+                    val add = at(i + r + 1); val sub = at(i - r)
+                    sr += ((add shr 16) and 255) - ((sub shr 16) and 255)
+                    sg += ((add shr 8) and 255) - ((sub shr 8) and 255)
+                    sb += (add and 255) - (sub and 255)
+                }
+            }
+        }
+        repeat(passes) {
+            pass(a, b, true); pass(b, a, false)
+        }
+        bitmap.setPixels(a, 0, w, 0, 0, w, h)
+    }
+
     private fun radial(cx: Float, cy: Float, radius: Float, color: Int, alpha: Int): Shader? =
         if (radius <= 0f) null else RadialGradient(cx, cy, radius, withAlpha(color, alpha), withAlpha(color, 0), Shader.TileMode.CLAMP)
 
@@ -348,6 +790,75 @@ internal class BackdropView(context: Context) : View(context) {
         Color.argb(alpha.coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
 }
 
-/** The title above a shelf: Outfit SemiBold, quiet, aligned with the cards. */
-internal fun Context.shelfTitle(value: String): TextView =
-    text(value, 16f, 0xFFC9D1D9.toInt(), weight = 600, tracking = 0.01f)
+/** The title above a shelf: the configurator's mono caps, quiet, aligned with the cards. */
+internal fun Context.shelfTitle(value: String): TextView {
+    val look = Look.current
+    val view = if (look.mono) eyebrow(value, getColor(R.color.cb_text), sizeSp = look.titleSp, tracking = 0.18f)
+    else text(value, look.titleSp, getColor(R.color.cb_text), weight = 600)
+    return view.apply {
+        tag = SHELF_TITLE
+        alpha = SHELF_TITLE_REST
+    }
+}
+
+/**
+ * The configurator's hexagon icon tile: dark at rest, its cyan-to-blue
+ * gradient with a dark glyph when active.
+ */
+internal class HexIcon(context: Context, private val icon: android.graphics.drawable.Drawable?, private val tinted: Boolean = true) : View(context) {
+    constructor(context: Context, iconRes: Int) : this(context, context.getDrawable(iconRes)?.mutate())
+    private val clip = Path()
+    /** A picture with opaque corners is a photo or a tile, not a logo on a clear background. */
+    private val solid = (icon as? android.graphics.drawable.BitmapDrawable)?.bitmap?.let { b ->
+        b.width > 1 && b.height > 1 && listOf(b.getPixel(0, 0), b.getPixel(b.width - 1, 0), b.getPixel(0, b.height - 1), b.getPixel(b.width - 1, b.height - 1))
+            .all { Color.alpha(it) > 200 }
+    } ?: false
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val path = Path()
+    var active = false
+        set(value) { field = value; invalidate() }
+
+    init {
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        path.reset()
+        path.moveTo(w / 2f, 0f); path.lineTo(w, h * 0.25f); path.lineTo(w, h * 0.75f)
+        path.lineTo(w / 2f, h); path.lineTo(0f, h * 0.75f); path.lineTo(0f, h * 0.25f); path.close()
+        fill.shader = if (active) LinearGradient(0f, 0f, w, h * 0.2f, Accent.primary, Accent.secondary, Shader.TileMode.CLAMP) else null
+        fill.color = if (active) Color.WHITE else 0xFF0C1116.toInt()
+        canvas.drawPath(path, fill)
+        val d = icon ?: return
+        if (!tinted && solid) {
+            // A solid picture fills the hex inside a thin ring of the hex colour.
+            val inset = w * 0.07f
+            clip.reset()
+            clip.moveTo(w / 2f, inset); clip.lineTo(w - inset, h * 0.25f + inset / 2); clip.lineTo(w - inset, h * 0.75f - inset / 2)
+            clip.lineTo(w / 2f, h - inset); clip.lineTo(inset, h * 0.75f - inset / 2); clip.lineTo(inset, h * 0.25f + inset / 2); clip.close()
+            val save = canvas.save()
+            canvas.clipPath(clip)
+            val scale = maxOf(w / d.intrinsicWidth, h / d.intrinsicHeight)
+            val dw = d.intrinsicWidth * scale; val dh = d.intrinsicHeight * scale
+            d.setBounds(((w - dw) / 2).toInt(), ((h - dh) / 2).toInt(), ((w + dw) / 2).toInt(), ((h + dh) / 2).toInt())
+            d.draw(canvas)
+            canvas.restoreToCount(save)
+            return
+        }
+        // A glyph takes the accent; a logo on a clear background keeps its own colours and a little more room.
+        val s = (w * if (tinted) 0.46f else 0.6f).toInt()
+        val l = ((w - s) / 2f).toInt()
+        val t = ((h - s) / 2f).toInt()
+        d.setBounds(l, t, l + s, t + s)
+        if (tinted) d.setTint(if (active) 0xFF04131A.toInt() else Accent.primary)
+        d.draw(canvas)
+    }
+}
+
+/** How long focus must rest on a card before the background fades to it. */
+private const val SETTLE_MS = 110L
+
+internal const val SHELF_TITLE = "shelf_title"
+internal const val SHELF_TITLE_REST = 0.5f

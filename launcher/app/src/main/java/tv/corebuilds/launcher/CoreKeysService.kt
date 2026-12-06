@@ -1,0 +1,289 @@
+package tv.corebuilds.launcher
+
+import android.accessibilityservice.AccessibilityService
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.graphics.PixelFormat
+import android.util.Log
+import android.view.KeyEvent
+import android.view.View
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import android.widget.FrameLayout
+
+/**
+ * Remote keys for the whole TV. The Settings key opens Core Quick Settings in
+ * an accessibility overlay, on top of whatever app is in front, instead of
+ * Google TV's dashboard. Every other key passes straight through. While the
+ * sheet is open its window has input focus, so the D-pad drives the sheet.
+ */
+class CoreKeysService : AccessibilityService() {
+
+    private var host: OverlayHost? = null
+    private var quick: QuickSettings? = null
+
+    /** The app in front, from window changes: Auto-switch's "only from Home" reads it. */
+    private var front: String? = null
+    private var inputs: AutoInput.Watcher? = null
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        Log.i(TAG, "connected")
+        inputs = AutoInput.Watcher(this, { front }) { input ->
+            try {
+                startActivity(TvInputs.intent(this, input.id))
+            } catch (e: Exception) {
+                Log.w(TAG, "could not switch to ${input.label}", e)
+            }
+        }.also { it.start() }
+        // Start-up: once per boot when the service first connects, and on every wake if chosen.
+        if (android.os.SystemClock.elapsedRealtime() < 10 * 60_000L) {
+            Startup.forBoot(this)?.let { action -> handler.postDelayed({ perform(action) }, 3000) }
+        }
+        registerReceiver(wake, android.content.IntentFilter(Intent.ACTION_SCREEN_ON))
+    }
+
+    /** The TV woke from standby: run the start-up action if it is set for waking. */
+    private val wake = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            Startup.forWake(context)?.let { action -> handler.postDelayed({ perform(action) }, 1500) }
+        }
+    }
+
+    override fun onDestroy() {
+        try { unregisterReceiver(wake) } catch (_: Exception) {}
+        inputs?.stop()
+        inputs = null
+        super.onDestroy()
+    }
+
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            Log.d(TAG, "key ${KeyEvent.keyCodeToString(event.keyCode)} scan=${event.scanCode} dev=${event.device?.name}")
+        }
+        // Learning a button for the Customise panel: the press is captured, never acted on.
+        KeyRemap.learner?.let { learn ->
+            if (!KeyRemap.learnable(event.keyCode) || event.keyCode == KeyEvent.KEYCODE_BACK && event.repeatCount == 0 && event.action == KeyEvent.ACTION_DOWN) {
+                // D-pad, OK and Back still move around the panel (Back cancels).
+            } else {
+                if (event.action == KeyEvent.ACTION_UP) handler.post { learn(event) }
+                return true
+            }
+        }
+        if (remapped(event)) return true
+        if (event.keyCode == KeyEvent.KEYCODE_HOME && homeButtonEnabled()) {
+            // Home always lands on Core, from any app; the system launcher never sees it.
+            if (event.action == KeyEvent.ACTION_UP) goHome()
+            return true
+        }
+        if (!isSettingsKey(event)) return false
+        if (event.action == KeyEvent.ACTION_UP && event.repeatCount == 0) toggle()
+        // Both halves are consumed, so the system dashboard never opens.
+        return true
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            event.packageName?.toString()?.takeIf { it != "com.android.systemui" }?.let { front = it }
+        }
+    }
+
+    override fun onInterrupt() = Unit
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        inputs?.stop()
+        inputs = null
+        removeOverlay()
+        return super.onUnbind(intent)
+    }
+
+    /**
+     * The gear on the XGIMI remote arrives as BUTTON_6 (scan code 66, F8) from
+     * "XGIMI RC Consumer Control". BUTTON_6 is also a gamepad button, so it only
+     * counts from the remote; KEYCODE_SETTINGS counts from anything.
+     */
+    private fun isSettingsKey(event: KeyEvent): Boolean = when (event.keyCode) {
+        KeyEvent.KEYCODE_SETTINGS -> true
+        KeyEvent.KEYCODE_BUTTON_6 -> event.device?.name?.startsWith("XGIMI RC") == true
+        else -> false
+    }
+
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var holdFired = false
+    private var holdKey = 0
+    private val hold = Runnable {
+        holdFired = true
+        KeyRemap.find(this, holdKey, Press.LONG)?.let { perform(it) }
+    }
+
+    /**
+     * A remapped button. With a hold action, the decision waits for the
+     * release (or for [KeyRemap.HOLD_MS]); without one the short action runs
+     * on release. A short press with no short action does the button's normal
+     * job where the service can (Back, Home); other buttons lose it while a
+     * hold is mapped, which the Customise panel says.
+     */
+    private fun remapped(event: KeyEvent): Boolean {
+        if (!KeyRemap.learnable(event.keyCode) || !KeyRemap.hasAny(this, event.keyCode)) return false
+        val short = KeyRemap.find(this, event.keyCode, Press.SHORT)
+        val long = KeyRemap.find(this, event.keyCode, Press.LONG)
+        when (event.action) {
+            KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) {
+                holdFired = false
+                holdKey = event.keyCode
+                handler.removeCallbacks(hold)
+                if (long != null) handler.postDelayed(hold, KeyRemap.HOLD_MS)
+            }
+            KeyEvent.ACTION_UP -> {
+                handler.removeCallbacks(hold)
+                if (!holdFired) when {
+                    short != null -> perform(short)
+                    event.keyCode == KeyEvent.KEYCODE_BACK -> performGlobalAction(GLOBAL_ACTION_BACK)
+                    event.keyCode == KeyEvent.KEYCODE_HOME -> if (homeButtonEnabled()) goHome() else performGlobalAction(GLOBAL_ACTION_HOME)
+                    isSettingsKey(event) -> toggle()
+                }
+                holdFired = false
+            }
+        }
+        return true
+    }
+
+    private fun perform(action: KeyAction) {
+        try {
+            when (action) {
+                KeyAction.Nothing -> Unit
+                KeyAction.CoreHome -> goHome()
+                KeyAction.QuickSettings -> toggle()
+                KeyAction.Customise -> startActivity(Intent(this, LauncherActivity::class.java)
+                    .putExtra(LauncherActivity.EXTRA_OPEN_CUSTOMISE, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                KeyAction.Back -> performGlobalAction(GLOBAL_ACTION_BACK)
+                KeyAction.RecentApps -> performGlobalAction(GLOBAL_ACTION_RECENTS)
+                KeyAction.Notifications -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
+                KeyAction.PlayPause -> getSystemService(android.media.AudioManager::class.java)?.let { audio ->
+                    audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+                    audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+                }
+                KeyAction.Mute -> getSystemService(android.media.AudioManager::class.java)
+                    ?.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_TOGGLE_MUTE, android.media.AudioManager.FLAG_SHOW_UI)
+                is KeyAction.OpenApp -> {
+                    quick?.takeIf { it.isOpen }?.close()
+                    val launch = packageManager.getLeanbackLaunchIntentForPackage(action.packageName)
+                        ?: packageManager.getLaunchIntentForPackage(action.packageName)
+                    launch?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }
+                is KeyAction.Input -> startActivity(TvInputs.intent(this, action.id))
+            }
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "remap action failed", e)
+        }
+    }
+
+    private fun homeButtonEnabled(): Boolean = try {
+        LauncherPreferences.readSettings(this).homeButton
+    } catch (_: RuntimeException) {
+        false
+    }
+
+    private fun goHome() {
+        quick?.takeIf { it.isOpen }?.close()
+        try {
+            startActivity(Intent(this, LauncherActivity::class.java)
+                .setAction(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_HOME)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "home refused", e)
+        }
+    }
+
+    private fun toggle() {
+        val sheet = quick
+        if (sheet != null && sheet.isOpen) {
+            sheet.close()
+            return
+        }
+        show()
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun show() {
+        removeOverlay()
+        val wm = getSystemService(WindowManager::class.java) ?: return
+        val sheet = QuickSettings(Screen.fit(this)).apply {
+            returnFocus = { null }
+            onHidden = { removeOverlay() }
+            onCustomise = {
+                startActivity(Intent(this@CoreKeysService, LauncherActivity::class.java)
+                    .putExtra(LauncherActivity.EXTRA_OPEN_CUSTOMISE, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+        val root = OverlayHost(this, sheet)
+        root.addView(sheet, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            PixelFormat.TRANSLUCENT,
+        ).apply { title = "Core Quick Settings" }
+        try {
+            wm.addView(root, params)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "overlay refused", e)
+            return
+        }
+        host = root
+        quick = sheet
+        root.post { sheet.open() }
+    }
+
+    private fun removeOverlay() {
+        val root = host ?: return
+        host = null
+        quick = null
+        try {
+            getSystemService(WindowManager::class.java)?.removeViewImmediate(root)
+        } catch (_: RuntimeException) {
+        }
+    }
+
+    /** The overlay's root: arrows go to the sheet's own navigation, Back closes it. */
+    private class OverlayHost(context: Context, private val sheet: QuickSettings) : FrameLayout(context) {
+        init {
+            isFocusable = true
+            descendantFocusability = android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS
+        }
+
+        override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+            val direction = when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT -> View.FOCUS_LEFT
+                KeyEvent.KEYCODE_DPAD_RIGHT -> View.FOCUS_RIGHT
+                KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP
+                KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN
+                else -> null
+            }
+            if (direction != null) {
+                if (event.action == KeyEvent.ACTION_DOWN && sheet.isOpen) sheet.move(direction)
+                return true
+            }
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE, KeyEvent.KEYCODE_HOME -> {
+                    if (event.action == KeyEvent.ACTION_UP) sheet.close()
+                    // Home still goes home after the sheet closes.
+                    return event.keyCode != KeyEvent.KEYCODE_HOME
+                }
+                KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE -> {
+                    postDelayed({ sheet.syncVolume() }, 120)
+                    return false
+                }
+            }
+            return super.dispatchKeyEvent(event)
+        }
+    }
+
+    companion object {
+        private const val TAG = "CoreKeys"
+    }
+}

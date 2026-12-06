@@ -1,0 +1,172 @@
+package tv.corebuilds.launcher
+
+import android.app.Activity
+import android.app.ActivityManager
+import android.content.Context
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.SystemClock
+import android.util.Log
+import android.view.FrameMetrics
+import android.view.Window
+
+/** How much the home may ask of this TV, from most to least. */
+internal enum class PerfTier { SMOOTH, BALANCED, LIGHT }
+
+/** The setting: Auto picks a tier from the hardware and steps down if frames come slow. */
+internal enum class PerfMode { AUTO, SMOOTH, BALANCED, LIGHT }
+
+/**
+ * One launcher for any TV: a 4 GB streamer and a 1 GB projector run the same
+ * build, so the costly parts scale with the hardware.
+ *
+ * - Smooth: everything.
+ * - Balanced: no ambient drift (the backdrop redrawing every frame while you
+ *   do nothing is the effect a modest GPU feels most).
+ * - Light: also animations at Reduced, wallpaper blur at most Low, the Core
+ *   Motion video replaced by the still Core Builds backdrop, and a smaller
+ *   artwork cache with smaller posters.
+ *
+ * Auto starts from RAM and cores, then [Watch] measures real frames and steps
+ * down one tier, once and remembered, if more than a third of them miss.
+ */
+internal object Performance {
+    private const val TAG = "CorePerf"
+    private const val KEY_MODE = "perf_mode"
+    private const val KEY_AUTO = "perf_auto_tier"
+
+    /** The tier in force. Set by [apply]; read wherever an effect is costly. */
+    @Volatile var tier = PerfTier.SMOOTH
+        private set
+
+    val drift get() = tier == PerfTier.SMOOTH
+    val light get() = tier == PerfTier.LIGHT
+
+    /** Caps the user's Animations choice: Light keeps them at Reduced. */
+    fun motion(chosen: MotionLevel): MotionLevel =
+        if (light && chosen == MotionLevel.FULL) MotionLevel.REDUCED else chosen
+
+    fun blur(chosen: Int): Int = if (light) chosen.coerceAtMost(1) else chosen
+
+    val artCacheBytes get() = when (tier) {
+        PerfTier.SMOOTH -> 40 * 1024 * 1024
+        PerfTier.BALANCED -> 28 * 1024 * 1024
+        PerfTier.LIGHT -> 14 * 1024 * 1024
+    }
+
+    /** Posters are decoded no wider than this: about twice a wide card on a 1080p screen, less on Light. */
+    val posterWidth get() = if (light) 420 else 640
+
+    /** What the hardware suggests, before any frames are measured. */
+    fun detect(context: Context): PerfTier {
+        // Robolectric reports no memory at all; its renders are checked at the full look.
+        if (android.os.Build.FINGERPRINT == "robolectric") return PerfTier.SMOOTH
+        val am = context.getSystemService(ActivityManager::class.java)
+        val info = ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }
+        val gb = info.totalMem / (1024.0 * 1024 * 1024)
+        val cores = Runtime.getRuntime().availableProcessors()
+        return when {
+            am?.isLowRamDevice == true || gb < 1.2 || cores <= 2 -> PerfTier.LIGHT
+            gb < 2.8 || cores <= 4 -> PerfTier.BALANCED
+            else -> PerfTier.SMOOTH
+        }
+    }
+
+    fun mode(context: Context): PerfMode = prefs(context).getString(KEY_MODE, null)
+        ?.let { v -> PerfMode.entries.firstOrNull { it.name == v } } ?: PerfMode.AUTO
+
+    /** The tier Auto is on: the hardware's, or the one it stepped down to. */
+    fun autoTier(context: Context): PerfTier = prefs(context).getString(KEY_AUTO, null)
+        // Stored as TIER@build: a step measured on another build (a debug one, which runs
+        // in ART's slow interpreter, or an older version) says nothing about this one.
+        ?.takeIf { it.substringAfter('@', "") == build(context) }
+        ?.let { v -> PerfTier.entries.firstOrNull { it.name == v.substringBefore('@') } } ?: detect(context)
+
+    private fun build(context: Context): String {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        return "${info.longVersionCode}:${info.lastUpdateTime}"
+    }
+
+    /** A debuggable build's frames are slow for reasons of its own; it never steps the tier. */
+    private fun debuggable(context: Context) = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+    /** True when Auto has stepped below what the hardware suggested. */
+    fun steppedDown(context: Context) = autoTier(context).ordinal > detect(context).ordinal
+
+    fun setMode(context: Context, mode: PerfMode) {
+        // Choosing Auto again starts over from the hardware.
+        prefs(context).edit().putString(KEY_MODE, mode.name).apply { if (mode == PerfMode.AUTO) remove(KEY_AUTO) }.apply()
+        apply(context)
+    }
+
+    /** Works out the tier in force and resizes what depends on it. */
+    fun apply(context: Context): PerfTier {
+        tier = when (mode(context)) {
+            PerfMode.AUTO -> autoTier(context)
+            PerfMode.SMOOTH -> PerfTier.SMOOTH
+            PerfMode.BALANCED -> PerfTier.BALANCED
+            PerfMode.LIGHT -> PerfTier.LIGHT
+        }
+        WatchNext.artCache.resize(artCacheBytes)
+        return tier
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences(LauncherPreferences.FILE, Context.MODE_PRIVATE)
+
+    /**
+     * Counts slow frames while [activity] is in front (Android reports each
+     * frame's real duration); in Auto, a run that misses too often steps the
+     * tier down and calls [stepped]. Start-up frames are ignored: every app's
+     * first seconds are slow.
+     */
+    class Watch(private val activity: Activity, private val stepped: () -> Unit) {
+        private var thread: HandlerThread? = null
+        private var since = 0L
+        private var frames = 0
+        private var slow = 0
+        private val listener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
+            if (SystemClock.elapsedRealtime() - since < IGNORE_MS) return@OnFrameMetricsAvailableListener
+            if (metrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME) == 1L) return@OnFrameMetricsAvailableListener
+            frames++
+            if (metrics.getMetric(FrameMetrics.TOTAL_DURATION) > SLOW_NS) slow++
+            if (frames >= WINDOW) {
+                val ratio = slow.toFloat() / frames
+                frames = 0; slow = 0
+                if (ratio > SLOW_SHARE) activity.runOnUiThread { stepDown(ratio) }
+            }
+        }
+
+        fun start() {
+            if (thread != null || debuggable(activity)) return
+            since = SystemClock.elapsedRealtime()
+            frames = 0; slow = 0
+            val t = HandlerThread("CorePerfWatch").also { it.start() }
+            thread = t
+            try { activity.window.addOnFrameMetricsAvailableListener(listener, Handler(t.looper)) } catch (_: Exception) { }
+        }
+
+        fun stop() {
+            try { activity.window.removeOnFrameMetricsAvailableListener(listener) } catch (_: Exception) { }
+            thread?.quitSafely()
+            thread = null
+        }
+
+        private fun stepDown(ratio: Float) {
+            if (activity.isDestroyed || mode(activity) != PerfMode.AUTO) return
+            val now = autoTier(activity)
+            val next = PerfTier.entries.getOrNull(now.ordinal + 1) ?: return
+            Log.i(TAG, "${(ratio * 100).toInt()}% slow frames on $now: stepping down to $next")
+            prefs(activity).edit().putString(KEY_AUTO, next.name + "@" + build(activity)).apply()
+            apply(activity)
+            stepped()
+        }
+
+        private companion object {
+            const val IGNORE_MS = 20_000L
+            const val WINDOW = 240
+            /** Two 60 Hz frames: a frame this long is a visible hitch. */
+            const val SLOW_NS = 33_000_000L
+            const val SLOW_SHARE = 0.35f
+        }
+    }
+}

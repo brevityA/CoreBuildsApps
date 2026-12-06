@@ -27,6 +27,29 @@ internal class CardArt(
 
 internal enum class ArtSource { APP, PACK, CUSTOM }
 
+/**
+ * Card artwork kept as hardware bitmaps, the way Android's own launcher keeps
+ * its icons: the pixels live in graphics memory, already on the GPU. Ordinary
+ * bitmaps sit in the app's heap, which a TV with little RAM swaps out while you
+ * watch something else, so Home would have to page them back in, and upload
+ * them again, before its icons could show. Hardware bitmaps cannot be read or
+ * drawn into, so make one only once every pixel read (tint, backdrop) is done.
+ */
+internal object GpuBitmaps {
+    /** Off under Robolectric, whose software renders cannot draw hardware bitmaps. */
+    @JvmField var enabled = android.os.Build.FINGERPRINT != "robolectric"
+
+    fun of(bitmap: Bitmap?): Bitmap? {
+        if (!enabled || bitmap == null || bitmap.config == Bitmap.Config.HARDWARE) return bitmap
+        return try { bitmap.copy(Bitmap.Config.HARDWARE, false) ?: bitmap } catch (_: Exception) { bitmap }
+    }
+
+    /** A readable copy of [bitmap], for code that needs its pixels. */
+    fun readable(bitmap: Bitmap): Bitmap =
+        if (bitmap.config != Bitmap.Config.HARDWARE) bitmap
+        else try { bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: bitmap } catch (_: Exception) { bitmap }
+}
+
 /** Pixel sizes the art is rendered at, from the card size in Customise. */
 internal data class ArtSpec(val cardWidth: Int, val cardHeight: Int, val iconSize: Int, val source: String, val cornerRadius: Float = 0f)
 
@@ -64,12 +87,12 @@ internal object CardArtFactory {
     private fun bannerArt(spec: ArtSpec, drawable: Drawable, source: ArtSource): CardArt {
         // Rounded in the bitmap itself, so the corners match the card wherever it is drawn.
         val banner = render(drawable, spec.cardWidth, spec.cardHeight, crop = true, cornerRadius = spec.cornerRadius)
-        return CardArt(banner, null, averageColor(banner), soften(banner), source)
+        return CardArt(GpuBitmaps.of(banner), null, averageColor(banner), soften(banner), source)
     }
 
     private fun iconArt(spec: ArtSpec, drawable: Drawable, source: ArtSource): CardArt {
         val icon = render(drawable, spec.iconSize, spec.iconSize, crop = false)
-        return CardArt(null, icon, averageColor(icon), null, source)
+        return CardArt(null, GpuBitmaps.of(icon), averageColor(icon), null, source)
     }
 
     /** Draws [drawable] into a [width] x [height] bitmap: centre-cropped, or fitted inside. */
@@ -146,6 +169,6 @@ internal object CardArtFactory {
         return Color.rgb(ch(Color.red(color), Color.red(toward)), ch(Color.green(color), Color.green(toward)), ch(Color.blue(color), Color.blue(toward)))
     }
 
-    const val NIGHT = 0xFF0D1117.toInt()
-    const val VOID = 0xFF04070F.toInt()
+    const val NIGHT = 0xFF11161B.toInt()
+    const val VOID = 0xFF0A0D10.toInt()
 }
