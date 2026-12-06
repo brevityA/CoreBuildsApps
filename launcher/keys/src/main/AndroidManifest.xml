@@ -36,6 +36,11 @@
         <intent>
             <action android:name="com.android.tv.settings.action.KEYSTONE_SETTING" />
         </intent>
+        <!-- The TV's own Home screen, so Core Keys can open Core in its place (Google TV keeps it as Home). -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
     </queries>
 
     <!-- Declared here too, so it exists whichever of the two is installed first. -->

@@ -882,6 +882,8 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
             ("org.adw.launcher.icons.ACTION_PICK_ICON", None),
             ("tv.corebuilds.action.HOME_FEED", None),
             ("com.android.tv.settings.action.KEYSTONE_SETTING", None),
+            # The TV's own Home: setup reads whether Core is it; Core Keys opens Core in its place.
+            ("android.intent.action.MAIN", "android.intent.category.HOME"),
         })
         packages = {node.get(f"{{{self.ANDROID}}}name") for node in self.manifest.findall("queries/package")}
         self.assertEqual(packages, {"tv.corebuilds.eq", "com.mediatek.tv.oneworld.tvcenter", "${applicationId}.keys"})
@@ -1019,7 +1021,7 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
 
     def test_the_scan_reads_preferences_off_the_main_thread_and_coalesces(self):
         activity = self.ACTIVITY.read_text(encoding="utf-8")
-        refresh = activity[activity.index("private fun refreshApps()"):activity.index("private fun renderKey()")]
+        refresh = activity[activity.index("private fun refreshApps("):activity.index("private fun renderKey()")]
         callback = refresh[refresh.index("runOnUiThread {"):]
         destroy = activity[activity.index("override fun onDestroy()"):activity.index("public override fun onNewIntent(")]
         self.assertLess(refresh.index("LauncherPreferences.snapshot"), refresh.index("runOnUiThread"))

@@ -36,6 +36,8 @@ class CoreKeysService : AccessibilityService() {
         super.onServiceConnected()
         Log.i(TAG, "connected")
         Bridge.syncLearning(this)
+        stockHome = findStockHome()
+        Log.i(TAG, "TV home: $stockHome")
         inputs = AutoInput.Watcher(this, { front }) { input ->
             try {
                 startActivity(TvInputs.intent(this, input.id))
@@ -92,7 +94,29 @@ class CoreKeysService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.takeIf { it != "com.android.systemui" }?.let { front = it }
+            // Google TV keeps its own launcher as Home even when Core holds the Home role
+            // (launcherx's Home filter has priority 2, every other launcher's 0). So, like
+            // Monet, when its Home screen comes up (Home, Back out of an app, waking from
+            // standby) Core opens instead. Only that screen: its other activities stay.
+            val home = stockHome
+            if (home != null && event.packageName == home.packageName && event.className == home.className && homeButtonEnabled()) {
+                goHome()
+            }
         }
+    }
+
+    /** The TV's own Home screen when it is not Core, read once when the service connects. */
+    private var stockHome: android.content.ComponentName? = null
+
+    private fun findStockHome(): android.content.ComponentName? = try {
+        val info = packageManager.resolveActivity(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+            android.content.pm.PackageManager.MATCH_DEFAULT_ONLY,
+        )?.activityInfo
+        info?.takeIf { it.packageName != Bridge.launcherPackage(this) && it.packageName != "android" }
+            ?.let { android.content.ComponentName(it.packageName, it.name) }
+    } catch (_: RuntimeException) {
+        null
     }
 
     override fun onInterrupt() = Unit

@@ -332,8 +332,8 @@
     <string name="group_apps_meta">Favourites and hidden apps</string>
     <string name="group_system">System</string>
     <string name="group_system_meta">Home button, backup, reset</string>
-    <string name="setting_home_button">Home button opens Core</string>
-    <string name="setting_home_button_meta">From any app, through the Core key service</string>
+    <string name="setting_home_button">Core is Home</string>
+    <string name="setting_home_button_meta">Home, Back to Home and waking the TV open Core, not the TV’s own launcher. Needs Core Keys</string>
     <string name="setting_backup">Back up settings</string>
     <string name="setting_backup_meta">Saves rows, favourites, theme and Quick settings to Downloads</string>
     <string name="setting_restore">Restore settings</string>
@@ -635,7 +635,7 @@
     <string name="setup_status_on">On</string>
     <string name="setup_status_off">Off</string>
     <string name="setup_home">Make Core your Home app</string>
-    <string name="setup_home_meta">The remote’s Home button opens Core. Some TVs don’t offer this choice.</string>
+    <string name="setup_home_meta">Choose Core in the TV’s Home app setting. Google TV keeps its own launcher anyway, so with Core Keys on, Core opens in its place.</string>
     <string name="setup_watch">Continue watching</string>
     <string name="setup_watch_meta">Shows what you were watching in your apps, with posters</string>
     <string name="setup_keys">Quick settings and remote buttons</string>

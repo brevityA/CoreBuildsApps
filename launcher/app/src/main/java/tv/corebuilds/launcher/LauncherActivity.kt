@@ -2609,9 +2609,11 @@ class LauncherActivity : Activity() {
         val on = getString(R.string.setup_status_on)
         val off = getString(R.string.setup_status_off)
         fun status(v: Boolean) = if (v) on else off
-        val home = isHomeApp()
-        val watch = WatchNext.granted(this)
         val keys = KeyRemap.serviceOn(this)
+        // Google TV can keep its own launcher even after Core is chosen as Home; then
+        // Core Keys opening Core in its place is what makes Core the Home screen.
+        val home = isHomeApp() || (keys && state.settings.homeButton)
+        val watch = WatchNext.granted(this)
         val media = notificationAccess()
         val addon = Bridge.addonInstalled(this)
         val needs = getString(R.string.setup_addon_meta)
