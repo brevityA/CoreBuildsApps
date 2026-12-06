@@ -183,9 +183,10 @@ class LauncherActivity : Activity() {
             }
             receiverRegistered = true
         }
-        refreshApps()
-        loadWatchNext()
-        loadChannels()
+        // Back from an app the rows rise first; the reloads start once that has played,
+        // so the TV's CPU is not shared between the animation and three loaders.
+        ticker.removeCallbacks(resumeLoads)
+        if (returningFromApp) ticker.postDelayed(resumeLoads, RESUME_LOADS_DELAY_MS) else resumeLoads.run()
         Updates.listener = { if (panel.isOpen) panel.refresh() }
         getSharedPreferences(Bridge.NOW_PLAYING, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(nowPlayingChanged)
         if (::setup.isInitialized && setup.isOpen) setup.refresh()
@@ -201,6 +202,13 @@ class LauncherActivity : Activity() {
         ticker.removeCallbacks(tick)
         ticker.post(tick)
         android.util.Log.i("CoreStart", "resumed at ${since()}ms")
+    }
+
+    private val resumeLoads = Runnable {
+        if (isFinishing || isDestroyed) return@Runnable
+        refreshApps(onReturn = true)
+        loadWatchNext()
+        loadChannels()
     }
 
     /** Every 20 seconds while Home is in front: now playing, weather when stale, the slideshow when due. */
@@ -226,6 +234,7 @@ class LauncherActivity : Activity() {
         // Leaving mid-move keeps the order as it stands, like pressing OK.
         finishMove()
         ticker.removeCallbacks(tick)
+        ticker.removeCallbacks(resumeLoads)
         if (::motion.isInitialized) motion.pause()
         if (::backdrop.isInitialized) backdrop.stopDrift()
         if (::perfWatch.isInitialized) perfWatch.stop()
@@ -561,7 +570,28 @@ class LauncherActivity : Activity() {
     private fun since() = android.os.SystemClock.elapsedRealtime() - createdAt
 
     /** Loads one catalog snapshot and coalesces refreshes requested while it is running. */
-    private fun refreshApps() {
+    /** Android's package-change counter at the last full scan, and the art settings it used. */
+    @Volatile private var scannedSequence = -1
+    @Volatile private var scannedKey: String? = null
+
+    /** Whether any package was installed, updated or removed since [sequence], and the counter now. */
+    private fun packagesChangedSince(sequence: Int): Pair<Boolean, Int> = try {
+        val changed = packageManager.getChangedPackages(sequence.coerceAtLeast(0))
+        when {
+            sequence < 0 -> true to (changed?.sequenceNumber ?: 0)
+            changed == null -> false to sequence
+            else -> changed.packageNames.isNotEmpty() to changed.sequenceNumber
+        }
+    } catch (_: RuntimeException) {
+        true to sequence
+    }
+
+    /**
+     * Reads the apps again. [onReturn] is the plain return to Home: it may keep
+     * the last list when Android's counter says no package changed. Everything
+     * else (an install broadcast, a settings change, a failed launch) reads all.
+     */
+    private fun refreshApps(onReturn: Boolean = false) {
         if (isFinishing || isDestroyed) {
             rescanRequested = false
             return
@@ -571,6 +601,9 @@ class LauncherActivity : Activity() {
             return
         }
         scanning = true
+        val previous = apps
+        val thumbBanner = dp(32)
+        val thumbIcon = dp(24)
         try {
             appLoader.execute {
                 val settings = LauncherPreferences.readSettings(applicationContext)
@@ -579,7 +612,16 @@ class LauncherActivity : Activity() {
                 val chosenPack = IconPacks.resolve(settings.artwork, installedPacks)
                 val pack = chosenPack?.let { IconPacks.load(applicationContext, it.packageName) }
                 val customArt = LauncherPreferences.readCustomArt(applicationContext)
-                val loadedApps = LauncherAppCatalog.load(applicationContext, spec.copy(source = pack?.packageName ?: "app"), pack, customArt)
+                // Most returns to Home change nothing: no app installed, updated or removed
+                // (Android's own counter says so) and the same art settings. Then the last
+                // list stands, and only the settings snapshot below is read again.
+                val scanKey = "$spec:${pack?.packageName}:${customArt.hashCode()}"
+                val (packagesChanged, sequence) = packagesChangedSince(scannedSequence)
+                val reuse = onReturn && !packagesChanged && scanKey == scannedKey && previous.isNotEmpty()
+                val loadedApps = if (reuse) previous
+                    else LauncherAppCatalog.load(applicationContext, spec.copy(source = pack?.packageName ?: "app"), pack, customArt)
+                scannedSequence = sequence
+                scannedKey = scanKey
                 val snapshot = LauncherPreferences.snapshot(applicationContext, loadedApps.map { it.packageName })
                 val homeKey = loadedApps.joinToString("|") { it.renderKey }.hashCode()
                 val scanned = since()
@@ -601,7 +643,7 @@ class LauncherActivity : Activity() {
                         renderedKey = key
                         renderShelves()
                     }
-                    android.util.Log.i("CoreStart", "scan ${loadedApps.size} apps at ${scanned}ms, ${if (rebuilt) "rebuilt" else "unchanged"} at ${since()}ms")
+                    android.util.Log.i("CoreStart", "scan ${loadedApps.size} apps (${if (reuse) "reused" else "read"}) at ${scanned}ms, ${if (rebuilt) "rebuilt" else "unchanged"} at ${since()}ms")
                     if (panel.isOpen) panel.refresh()
                     if (homeKey != savedHomeKey) {
                         savedHomeKey = homeKey
@@ -613,6 +655,9 @@ class LauncherActivity : Activity() {
                         if (!isFinishing && !isDestroyed) refreshApps()
                     }
                 }
+                // After Home has the list: the small art the Customise lists show, made here
+                // rather than on the UI thread when a list opens (each one is kept).
+                for (app in loadedApps) app.art.thumbnail(if (app.art.banner != null) thumbBanner else thumbIcon)
             }
         } catch (_: RejectedExecutionException) {
             // onDestroy shuts down the executor; never leave a pending refresh behind.
@@ -3994,6 +4039,8 @@ class LauncherActivity : Activity() {
     internal companion object {
         /** The rundown's place among the setup steps (Customise › System opens it on its own). */
         const val SETUP_TOUR = 3
+        /** Just past the rows' gentle rise on return from an app (riseRows: 380 ms). */
+        private const val RESUME_LOADS_DELAY_MS = 400L
         private const val REQUEST_LISTINGS = 44
         private const val REQUEST_RESTORE = 45
         private const val PILL_H_DP = 64
