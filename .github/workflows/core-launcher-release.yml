@@ -189,6 +189,19 @@ jobs:
             fi
           done
 
+      # 0.3.2 almost shipped an add-on whose manifest named CoreKeysService and whose dex had
+      # no such class (AGP's built-in Kotlin skips .kt under java.srcDir): it crashed on start.
+      - name: Verify the add-on carries its two services
+        shell: bash
+        run: |
+          set -euo pipefail
+          for cls in CoreKeysService MediaListener; do
+            if ! unzip -p launcher/keys/build/outputs/apk/beta/keys-beta.apk 'classes*.dex' | grep -aq "Ltv/corebuilds/launcher/$cls;"; then
+              echo "::error::keys-beta.apk has no tv.corebuilds.launcher.$cls class"
+              exit 1
+            fi
+          done
+
       - id: revision
         name: Record the exact source commit
         shell: bash

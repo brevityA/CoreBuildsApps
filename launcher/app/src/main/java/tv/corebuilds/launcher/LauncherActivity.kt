@@ -188,6 +188,8 @@ class LauncherActivity : Activity() {
         ticker.removeCallbacks(resumeLoads)
         if (returningFromApp) ticker.postDelayed(resumeLoads, RESUME_LOADS_DELAY_MS) else resumeLoads.run()
         Updates.listener = { if (panel.isOpen) panel.refresh() }
+        // Android switches an accessibility service off on a force-stop; with the user's grant, Core puts it back.
+        Bridge.restoreKeys(this)
         getSharedPreferences(Bridge.NOW_PLAYING, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(nowPlayingChanged)
         if (::setup.isInitialized && setup.isOpen) setup.refresh()
         Updates.checkQuietly(this) { offer -> toast(getString(R.string.toast_update_available, offer.versionName)) }
@@ -2609,7 +2611,8 @@ class LauncherActivity : Activity() {
         val on = getString(R.string.setup_status_on)
         val off = getString(R.string.setup_status_off)
         fun status(v: Boolean) = if (v) on else off
-        val keys = KeyRemap.serviceOn(this)
+        val keysState = Bridge.keys(this)
+        val keys = keysState == Bridge.Keys.ON
         // Google TV can keep its own launcher even after Core is chosen as Home; then
         // Core Keys opening Core in its place is what makes Core the Home screen.
         val home = isHomeApp() || (keys && state.settings.homeButton)
@@ -2622,8 +2625,20 @@ class LauncherActivity : Activity() {
             SetupChoice(getString(R.string.setup_watch), getString(R.string.setup_watch_meta), status(watch), watch) {
                 if (!watch) try { requestPermissions(arrayOf(WatchNext.PERMISSION), REQUEST_LISTINGS) } catch (_: Exception) { }
             },
-            SetupChoice(getString(R.string.setup_keys), if (addon) getString(R.string.setup_keys_meta) else needs, status(keys), keys) {
+            SetupChoice(getString(R.string.setup_keys), when {
+                !addon -> needs
+                keysState == Bridge.Keys.STOPPED -> getString(R.string.remote_service_stopped_meta)
+                keysState == Bridge.Keys.RESTRICTED -> getString(R.string.remote_service_restricted_meta)
+                else -> getString(R.string.setup_keys_meta)
+            }, when (keysState) {
+                Bridge.Keys.STOPPED -> getString(R.string.setup_status_stopped)
+                Bridge.Keys.RESTRICTED -> getString(R.string.setup_status_blocked)
+                else -> status(keys)
+            }, keys) {
                 if (!addon) startAddon()
+                else if (keysState == Bridge.Keys.RESTRICTED) try {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + Bridge.addonPackage(this))))
+                } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
                 else try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
             },
             SetupChoice(getString(R.string.setup_media), if (addon) getString(R.string.setup_media_meta) else needs, status(media), media) {
@@ -2763,12 +2778,26 @@ class LauncherActivity : Activity() {
     private fun remotePage(): PanelPage {
         val s = state.settings
         val items = buildList {
-            if (!Bridge.addonInstalled(this@LauncherActivity)) {
-                add(PanelItem(getString(R.string.addon_install), meta = getString(R.string.addon_install_meta)) { startAddon() })
-            } else if (!KeyRemap.serviceOn(this@LauncherActivity)) {
-                add(PanelItem(getString(R.string.remote_service_off), meta = getString(R.string.remote_service_off_meta)) {
-                    try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
+            val keys = Bridge.keys(this@LauncherActivity)
+            fun openAccessibility() = try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
+            when (keys) {
+                Bridge.Keys.MISSING -> add(PanelItem(getString(R.string.addon_install), meta = getString(R.string.addon_install_meta)) { startAddon() })
+                Bridge.Keys.OFF -> add(PanelItem(getString(R.string.remote_service_off), meta = getString(R.string.remote_service_off_meta)) { openAccessibility() })
+                Bridge.Keys.RESTRICTED -> add(PanelItem(getString(R.string.remote_service_restricted), meta = getString(R.string.remote_service_restricted_meta)) {
+                    try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + Bridge.addonPackage(this@LauncherActivity)))) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
                 })
+                Bridge.Keys.STOPPED -> add(PanelItem(getString(R.string.remote_service_stopped), meta = getString(R.string.remote_service_stopped_meta)) { openAccessibility() })
+                Bridge.Keys.ON -> {}
+            }
+            if (keys != Bridge.Keys.MISSING) {
+                if (Bridge.canWriteSecure(this@LauncherActivity)) {
+                    add(toggle(getString(R.string.keep_keys_on), Bridge.keepKeysOn(this@LauncherActivity), getString(R.string.keep_keys_on_meta)) { v ->
+                        Bridge.setKeepKeysOn(this@LauncherActivity, v); panel.refresh()
+                    })
+                } else {
+                    add(PanelItem(getString(R.string.keep_keys_on), meta = getString(R.string.keep_keys_grant_meta, packageName),
+                        value = getString(R.string.keep_keys_needs)) {})
+                }
             }
             add(toggle(getString(R.string.setting_home_button), s.homeButton, getString(R.string.setting_home_button_meta)) { v -> updateSettings { it.copy(homeButton = v) } })
             for (code in KeyRemap.keys(this@LauncherActivity)) {
@@ -2995,7 +3024,8 @@ class LauncherActivity : Activity() {
 
     private fun loadWatchNext() {
         if (!WatchNext.granted(this)) {
-            if (!askedForListings && state.settings.showContinue) {
+            // During first-run setup its Continue watching row asks; a dialog over the welcome page would not say why.
+            if (!askedForListings && state.settings.showContinue && Setup.done(this)) {
                 askedForListings = true
                 try { requestPermissions(arrayOf(WatchNext.PERMISSION), REQUEST_LISTINGS) } catch (_: Exception) { }
             }

@@ -9,10 +9,13 @@ version the tag publishes).
 - **Installs past Play Protect.** Google Play Protect blocked 0.3.1 ("App blocked to protect your device") because it declared an accessibility service and a notification listener. The launcher now declares neither.
 - **Core Keys add-on.** Quick settings over any app, remote buttons, auto-switch, start-up and Now playing moved into an optional add-on, offered in setup and Customise › System. It uses the launcher's settings; Play Protect may still block it.
 - **App name.** The beta shows as Core Builds Launcher, not "Private".
-- **Core stays Home on Google TV.** Google TV kept opening its own launcher even with Core chosen as the Home app (its launcher's Home filter outranks every other). With Core Keys on and Customise › Remote › Core is Home on, Core now opens whenever that launcher's Home screen comes up: Home, Back out of an app, waking the TV. Setup shows Home as on when this is working.
+- **Core stays Home on Google TV.** Google TV kept opening its own launcher even with Core chosen as the Home app (its launcher's Home filter outranks every other). With Core Keys on and Customise › Remote buttons › Core is Home on, Core now opens whenever that launcher's Home screen comes up: Home, Back out of an app, waking the TV. Setup shows Home as on when this is working.
 - **Quicker back to Home.** Returning from an app no longer re-reads every app's label and art when nothing was installed, updated or removed (Android's package-change counter), and the reloads wait until the rows have risen.
 - **Sharper app thumbnails.** The app art in Customise lists (adding favourites, per-app pages) looked pixelated: card-size art was squeezed into a 32 dp thumbnail in one step. It is now scaled down in filtered halves and kept.
-- `tests/test_gradle_envelope.py` holds the launcher to no services and the add-on to exactly the two.
+- **Core Keys stays on.** A force-stop or a cleaner app switches an accessibility service off (Android clears the setting). Core now shows Core Keys as Stopped rather than Off, and after one command from a computer (`adb shell pm grant <package> android.permission.WRITE_SECURE_SETTINGS`) switches it back on by itself; Customise › Remote buttons › Keep Core Keys on.
+- **Says when Android blocks Core Keys.** Android 13 and later keep an app installed from a file out of Accessibility, and Google TV's Settings accepts OK and does nothing, with no "Allow restricted settings" to find. Core shows it as Blocked and says to install Core Keys from Customise › System › Updates instead.
+- **Quiet first run.** Android's TV listings question no longer covers the welcome page; setup's Continue watching row asks.
+- `tests/test_gradle_envelope.py` holds the launcher to no services and the add-on to exactly the two, and the release workflow fails if the add-on's dex lacks either service class: a build had shipped the manifest without the code.
 
 ## [0.3.1] — 2026-12-06
 

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!--
       A launcher needs visibility only for activities that can actually be
@@ -54,6 +55,14 @@
     <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
     <!-- Updates for the GitHub beta: Android's own installer, which asks the user to confirm every install. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!--
+      Never granted by installing. Only when the user grants it from a computer
+      (adb shell pm grant <package> android.permission.WRITE_SECURE_SETTINGS) can
+      Core switch Core Keys back on after Android turned it off; see Bridge.restoreKeys.
+    -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- Only apps signed with Core's key hold it: the Core Keys add-on. -->
     <permission

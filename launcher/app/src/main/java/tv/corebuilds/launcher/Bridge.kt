@@ -11,6 +11,7 @@ import android.content.res.Configuration
 import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -61,6 +62,90 @@ internal object Bridge {
 
     /** The add-on's key service is switched on in Accessibility. */
     fun keysOn(context: Context) = enabled(context, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+
+    /** Where Core Keys stands, as the launcher shows it. */
+    enum class Keys {
+        /** The add-on is not installed. */
+        MISSING,
+        /** Installed, never switched on. */
+        OFF,
+        /** Installed from a file on Android 13+: Android will not let it be switched on. */
+        RESTRICTED,
+        /** It was on and Android switched it off: a force-stop or a cleaner app does this. */
+        STOPPED,
+        ON,
+    }
+
+    private const val KEY_SEEN_ON = "keys_seen_on"
+    private const val KEY_KEEP_ON = "keep_keys_on"
+
+    /** Launcher side; also remembers that Core Keys was on, which is how [Keys.STOPPED] is told from [Keys.OFF]. */
+    fun keys(context: Context): Keys {
+        if (!addonInstalled(context)) return Keys.MISSING
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (keysOn(context)) {
+            if (!p.getBoolean(KEY_SEEN_ON, false)) p.edit().putBoolean(KEY_SEEN_ON, true).apply()
+            return Keys.ON
+        }
+        return when {
+            keysRestricted(context) -> Keys.RESTRICTED
+            p.getBoolean(KEY_SEEN_ON, false) -> Keys.STOPPED
+            else -> Keys.OFF
+        }
+    }
+
+    /**
+     * Android 13+ keeps an app installed from a file (Downloader, a file manager)
+     * out of Accessibility, and Google TV's Settings accepts OK and silently does
+     * nothing: no "Allow restricted settings" either. Core's own install (a session
+     * with no file source) is not restricted. True only when Android says so.
+     */
+    fun keysRestricted(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+        // The restriction itself is an app-op the launcher may not read (SecurityException on
+        // Android 14), so read what sets it: Android restricts installs whose source is a file.
+        return try {
+            val source = context.packageManager.getInstallSourceInfo(addonPackage(context)).packageSource
+            source == android.content.pm.PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE ||
+                source == android.content.pm.PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** The launcher may write Accessibility itself: granted once over adb, as Monet and Projectivy ask. */
+    fun canWriteSecure(context: Context) =
+        context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+
+    fun keepKeysOn(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_KEEP_ON, true)
+
+    fun setKeepKeysOn(context: Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_KEEP_ON, on).apply()
+    }
+
+    fun keysComponent(context: Context) = "${addonPackage(context)}/${CoreKeysService::class.java.name}"
+
+    /**
+     * Launcher side, on resume: Core Keys was on, Android switched it off, and
+     * the user granted the permission and left "Keep Core Keys on" on: switch
+     * it back on. Never switches on a service that was never on.
+     */
+    fun restoreKeys(context: Context): Boolean {
+        if (isAddon(context) || !canWriteSecure(context) || !keepKeysOn(context)) return false
+        if (keys(context) != Keys.STOPPED) return false
+        return try {
+            val cr = context.contentResolver
+            val list = Settings.Secure.getString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+                ?.split(':')?.filter { it.isNotBlank() && !it.startsWith(addonPackage(context) + "/") }.orEmpty()
+            Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, (list + keysComponent(context)).joinToString(":"))
+            Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+            Log.i(TAG, "Core Keys switched back on")
+            true
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "could not switch Core Keys back on", e)
+            false
+        }
+    }
 
     /** The add-on's media listener is allowed in Notification access. */
     fun mediaOn(context: Context) = enabled(context, "enabled_notification_listeners")

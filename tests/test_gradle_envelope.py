@@ -927,6 +927,12 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
             services[".MediaListener"].get(f"{{{self.ANDROID}}}permission"),
             "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE",
         )
+        # The add-on compiles the launcher's Kotlin: without kotlin.srcDir AGP's built-in Kotlin
+        # leaves it out and the services crash with ClassNotFoundException (0.3.2, emulator).
+        gradle = (ROOT / "launcher/keys/build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn('kotlin.srcDir("../app/src/main/java")', gradle)
+        workflow = (ROOT / ".github/workflows/core-launcher-release.yml").read_text(encoding="utf-8")
+        self.assertIn("Verify the add-on carries its two services", workflow)
         keys = services[".CoreKeysService"]
         self.assertEqual(keys.get(f"{{{self.ANDROID}}}permission"), "android.permission.BIND_ACCESSIBILITY_SERVICE")
         self.assertEqual(keys.get(f"{{{self.ANDROID}}}exported"), "false")

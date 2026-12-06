@@ -31,6 +31,9 @@ android {
     sourceSets {
         getByName("main") {
             java.srcDir("../app/src/main/java")
+            // AGP's built-in Kotlin compiles .kt only from kotlin dirs: without this the
+            // add-on shipped its manifest and no CoreKeysService (ClassNotFoundException).
+            kotlin.srcDir("../app/src/main/java")
             res.srcDir("../app/src/main/res")
         }
     }

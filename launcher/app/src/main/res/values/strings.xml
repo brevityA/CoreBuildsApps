@@ -255,6 +255,14 @@
     <string name="remote_body">Give any remote button a new job: open an app or an input, or open a Core panel. A short press and a hold can do different things.</string>
     <string name="remote_service_off">Turn on the Core key service</string>
     <string name="remote_service_off_meta">Accessibility, Core Keys (the add-on). Without it only Home sees your buttons</string>
+    <string name="remote_service_restricted">Android keeps Core Keys off</string>
+    <string name="remote_service_restricted_meta">It was installed from a file, and Google TV has no switch to allow that. Uninstall Core Keys in Settings, Apps, then install it from Customise › System › Updates</string>
+    <string name="remote_service_stopped">Android switched Core Keys off</string>
+    <string name="remote_service_stopped_meta">A force-stop or a cleaner app does this. Turn it back on in Accessibility, Core Keys</string>
+    <string name="keep_keys_on">Keep Core Keys on</string>
+    <string name="keep_keys_on_meta">When Android switches Core Keys off, Core switches it back on. Turn this off before you turn Core Keys off yourself</string>
+    <string name="keep_keys_needs">Needs one command from a computer</string>
+    <string name="keep_keys_grant_meta">adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="remote_add">Add a button</string>
     <string name="remote_add_meta">Press it on the remote to choose it</string>
     <string name="remote_learn_title">Press a button</string>
@@ -634,8 +642,10 @@
     <string name="setup_connect_later">You can do these later in Customise</string>
     <string name="setup_status_on">On</string>
     <string name="setup_status_off">Off</string>
+    <string name="setup_status_stopped">Stopped</string>
+    <string name="setup_status_blocked">Blocked</string>
     <string name="setup_home">Make Core your Home app</string>
-    <string name="setup_home_meta">Choose Core in the TV’s Home app setting. Google TV keeps its own launcher anyway, so with Core Keys on, Core opens in its place.</string>
+    <string name="setup_home_meta">Google TV keeps its own Home. With Core Keys on, Core opens in its place</string>
     <string name="setup_watch">Continue watching</string>
     <string name="setup_watch_meta">Shows what you were watching in your apps, with posters</string>
     <string name="setup_keys">Quick settings and remote buttons</string>

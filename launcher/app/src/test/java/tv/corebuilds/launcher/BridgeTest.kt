@@ -49,6 +49,18 @@ class BridgeTest {
     }
 
     @Test
+    fun coreKeysStatesAndTheirComponent() {
+        val launcher = as_("tv.corebuilds.launcher.prototype.beta")
+        // Not installed here: missing, never restricted, and nothing to restore.
+        assertEquals(Bridge.Keys.MISSING, Bridge.keys(launcher))
+        assertFalse(Bridge.restoreKeys(launcher))
+        assertEquals("tv.corebuilds.launcher.prototype.beta.keys/tv.corebuilds.launcher.CoreKeysService", Bridge.keysComponent(launcher))
+        assertTrue(Bridge.keepKeysOn(launcher))
+        Bridge.setKeepKeysOn(launcher, false)
+        assertFalse(Bridge.keepKeysOn(launcher))
+    }
+
+    @Test
     fun everyPreferenceTypeCrossesTheBridge() {
         val b = BridgeProvider.toBundle(mapOf("s" to "x", "i" to 1, "l" to 2L, "f" to 1.5f, "b" to true, "set" to setOf("a", "b")))
         assertEquals("x", b.getString("s"))
