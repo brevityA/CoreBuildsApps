@@ -33,6 +33,7 @@ import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import java.util.Locale
+import kotlin.math.roundToInt
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 
@@ -100,6 +101,11 @@ class LauncherActivity : Activity() {
     private val navRows = ArrayList<NavRow>()
     private var lastCard: Pair<RowKind, String?>? = null
     private var moving: AppCard? = null
+    /** A whole row being carried up or down Home (Move row). */
+    private var movingRow: RowKind? = null
+    /** A new version found while a system dialog had the screen. */
+    private var pendingPrompt: Updates.Offer? = null
+    private var moveHint: TextView? = null
     private var movingOrder: MutableList<String>? = null
     private var receiverRegistered = false
 
@@ -118,7 +124,15 @@ class LauncherActivity : Activity() {
         android.util.Log.i("CorePerf", "tier ${Performance.apply(this)} (${Performance.mode(this)}, hardware ${Performance.detect(this)})")
         perfWatch = Performance.Watch(this) { renderedKey = null; applySettings(state.settings); toast(getString(R.string.perf_stepped)) }
         // Fonts, text colours and surfaces are read as views are made, so they are set first.
-        LauncherPreferences.readSettings(this).style.let { applyStyle(it); builtStyle = styleKey(it) }
+        LauncherPreferences.readSettings(this).let { saved ->
+            applyStyle(saved.style); builtStyle = styleKey(saved.style)
+            // Views take the accent as they are made: set it before Home is built, not after.
+            when (saved.accent) {
+                AccentMode.CORE -> Accent.reset()
+                AccentMode.CUSTOM -> Accent.custom(saved.style.accentColor, saved.style.gradient)
+                else -> Unit
+            }
+        }
         android.util.Log.i("CoreStart", "style at ${since()}ms")
         val home = buildHome()
         android.util.Log.i("CoreStart", "built at ${since()}ms")
@@ -163,6 +177,7 @@ class LauncherActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) enterImmersiveMode()
+        if (hasFocus) pendingPrompt?.let { offer -> window.decorView.postDelayed({ if (pendingPrompt === offer) promptUpdate(offer) }, 400) }
     }
 
     override fun onResume() {
@@ -305,6 +320,7 @@ class LauncherActivity : Activity() {
             setup.isOpen -> setup.back()
             quick.isOpen -> quick.close()
             panel.isOpen -> panel.back()
+            movingRow != null -> finishRowMove()
             moving != null -> finishMove()
             else -> goToTop()
         }
@@ -566,6 +582,7 @@ class LauncherActivity : Activity() {
         root.addView(setup, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         updatePrompt = UpdatePrompt(this)
         root.addView(updatePrompt, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        buildMoveHint(root)
         return root
     }
 
@@ -852,7 +869,7 @@ class LauncherActivity : Activity() {
     /** What was baked into the views at build time: changing any of it rebuilds the activity. */
     private var builtStyle: String? = null
 
-    private fun styleKey(s: StyleSettings) = listOf(s.headlineFont, s.bodyFont, s.textScale, s.textTone, s.surface, s.highContrast,
+    private fun styleKey(s: StyleSettings) = listOf(s.headlineFont, s.bodyFont, s.textScale, s.textTone, s.surface, s.highContrast, s.colourTheme,
         Fonts.hasFile(this, FontRole.HEADLINE), Fonts.hasFile(this, FontRole.BODY), fontImports).joinToString()
 
     /** Imported font files since start, so a new file of the same choice still rebuilds. */
@@ -863,8 +880,11 @@ class LauncherActivity : Activity() {
         if (::backdrop.isInitialized) backdrop.drift = Motion.full && Performance.drift
         Fonts.use(this, s.headlineFont, s.bodyFont)
         val before = Palette.highContrast
-        Palette.use(s.surface, s.textTone, s.highContrast)
+        val boldBefore = Palette.boldFocus
+        Palette.use(s.surface, s.textTone, s.highContrast, s.boldFocus)
+        Accent.useTheme(s.colourTheme.primary, s.colourTheme.secondary)
         if (before != s.highContrast) Accent.refresh()
+        if (boldBefore != s.boldFocus && ::shelvesContent.isInitialized) { window.currentFocus?.invalidate(); shelvesContent.invalidate() }
     }
 
     private fun applySettings(settings: HomeSettings) {
@@ -927,7 +947,7 @@ class LauncherActivity : Activity() {
             AccentMode.CUSTOM -> {
                 val before = Accent.generation
                 accentSource = null
-                Accent.exact(state.settings.style.accentColor)
+                Accent.custom(state.settings.style.accentColor, state.settings.style.gradient)
                 if (Accent.generation != before) { window.currentFocus?.invalidate(); shelvesContent.invalidate() }
             }
             AccentMode.APP -> Unit
@@ -1617,6 +1637,16 @@ class LauncherActivity : Activity() {
             }
             return super.dispatchKeyEvent(event)
         }
+        movingRow?.let {
+            if (direction != null) {
+                if (event.action == KeyEvent.ACTION_DOWN && (direction == View.FOCUS_UP || direction == View.FOCUS_DOWN)) moveRow(direction)
+                return true
+            }
+            if (isSelectKey(event.keyCode)) {
+                if (event.action == KeyEvent.ACTION_UP) finishRowMove()
+                return true
+            }
+        }
         moving?.let {
             if (direction != null) {
                 if (event.action == KeyEvent.ACTION_DOWN) moveFavourite(direction)
@@ -1911,6 +1941,64 @@ class LauncherActivity : Activity() {
 
     // ---------------------------------------------------------------- move mode
 
+    /** The pill at the foot of Home while something is being moved: what moves and which keys do it. */
+    private fun showMoveHint(text: String?) {
+        val hint = moveHint ?: return
+        if (text == null) { hint.visibility = View.GONE; return }
+        (hint.background as? android.graphics.drawable.GradientDrawable)?.setStroke(dp(2), Accent.primary)
+        hint.text = text
+        hint.contentDescription = text
+        hint.announceForAccessibility(text)
+        hint.visibility = View.VISIBLE
+    }
+
+    private fun buildMoveHint(root: FrameLayout) {
+        moveHint = text(sizeSp = 16f, color = getColor(R.color.cb_text), weight = 600).apply {
+            visibility = View.GONE
+            setPadding(dp(24), dp(12), dp(24), dp(12))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(28).toFloat()
+                setColor(0xF00E1318.toInt())
+                setStroke(dp(2), Accent.primary)
+            }
+            elevation = dp(8).toFloat()
+            root.addView(this, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(36) })
+        }
+    }
+
+    /** Move row: Up and Down carry the focused card's whole row past the next shown row; OK or Back puts it down. */
+    private fun startRowMove(kind: RowKind) {
+        panel.close()
+        if (state.settings.rowOrder.count { rowShown(it) } < 2) { toast(getString(R.string.move_row_alone)); return }
+        movingRow = kind
+        showMoveHint(getString(R.string.move_hint_row, rowName(kind)))
+    }
+
+    private fun moveRow(direction: Int) {
+        val kind = movingRow ?: return
+        val order = state.settings.rowOrder.toMutableList()
+        val from = order.indexOf(kind)
+        val step = if (direction == View.FOCUS_UP) -1 else 1
+        var to = from + step
+        // Hidden rows keep their places; the carried row hops over them to the next one on screen.
+        while (to in order.indices && !rowShown(order[to])) to += step
+        if (from < 0 || to !in order.indices) return
+        order.removeAt(from)
+        order.add(to, kind)
+        updateSettings { it.copy(rowOrder = order) }
+        renderedKey = renderKey()
+        renderShelves()
+        lastCard?.let { cardFor(it) }?.let { card -> card.requestFocus(); card.post { revealCard(card) } }
+            ?: navRows.firstOrNull { it.kind == kind }?.cards?.firstOrNull()?.requestFocus()
+    }
+
+    private fun finishRowMove() {
+        movingRow ?: return
+        movingRow = null
+        showMoveHint(null)
+    }
+
     private fun startMove(start: AppCard) {
         panel.close()
         val pkg = start.app.packageName
@@ -1935,6 +2023,7 @@ class LauncherActivity : Activity() {
         }
         moving = card
         movingOrder = (if (card.kind == RowKind.ALL_APPS) state.appsOrder else state.favourites).toMutableList()
+        showMoveHint(getString(if (card.kind == RowKind.ALL_APPS && state.settings.allAppsGrid) R.string.move_hint_grid else R.string.move_hint_card, card.app.label))
         card.moving = true
         card.describe()
         card.requestFocus()
@@ -2006,6 +2095,7 @@ class LauncherActivity : Activity() {
 
     private fun finishMove() {
         val card = moving ?: return
+        showMoveHint(null)
         val order = movingOrder
         moving = null
         movingOrder = null
@@ -2051,6 +2141,7 @@ class LauncherActivity : Activity() {
                 // Hold OK on any card: this row's own size, title, carousel and style.
                 add(PanelItem(getString(R.string.row_settings), value = rowName(kind), meta = getString(R.string.option_row_settings_meta),
                     kind = ItemKind.NAV) { panel.push { rowStylePage(kind) } })
+                add(PanelItem(getString(R.string.option_move_row), meta = getString(R.string.option_move_row_meta)) { startRowMove(kind) })
                 if (favourite) {
                     add(PanelItem(getString(R.string.option_remove_favourite)) { panel.close(); setFavourite(app, false, announce = true) })
                 } else {
@@ -2178,7 +2269,7 @@ class LauncherActivity : Activity() {
         val s = state.settings
         return page(getString(R.string.group_look), listOf(
             PanelItem(getString(R.string.setting_theme), value = themeLabel(s.theme), meta = getString(R.string.setting_theme_meta), kind = ItemKind.NAV, icon = R.drawable.set_theme) { panel.push { themePage() } },
-            PanelItem(getString(R.string.group_colours), value = accentLabel(s.accent), meta = getString(R.string.group_colours_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour) { panel.push { coloursPage() } },
+            PanelItem(getString(R.string.group_colours), value = if (s.accent == AccentMode.CORE) colourThemeLabel(s.style.colourTheme) else accentLabel(s.accent), meta = getString(R.string.group_colours_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour) { panel.push { coloursPage() } },
             PanelItem(getString(R.string.group_text), value = fontLabel(s.style.headlineFont), meta = getString(R.string.group_text_meta), kind = ItemKind.NAV, icon = R.drawable.set_text) { panel.push { textPage() } },
             PanelItem(getString(R.string.setting_card_size), value = cardSizeLabel(s.cardSize), kind = ItemKind.NAV, icon = R.drawable.set_cards) { panel.push { cardSizePage() } },
             cycle(getString(R.string.cards_plate), IconPlate.entries, s.iconPlate, ::plateLabel, getString(R.string.cards_plate_meta)) { v -> updateSettings { it.copy(iconPlate = v) } },
@@ -2241,26 +2332,92 @@ class LauncherActivity : Activity() {
         val s = state.settings
         val st = s.style
         val items = buildList {
+            add(PanelItem(getString(R.string.colour_theme), value = colourThemeLabel(st.colourTheme), meta = getString(R.string.colour_theme_meta),
+                kind = ItemKind.NAV) { panel.push { colourThemePage() } })
             add(cycle(getString(R.string.setting_accent), AccentMode.entries, s.accent, ::accentLabel, getString(R.string.setting_accent_meta)) { v ->
                 updateSettings { it.copy(accent = v) }
                 accentSource = null
                 applyAccent()
             })
-            if (s.accent == AccentMode.CUSTOM) add(cycle(getString(R.string.colour_custom), ACCENT_SWATCHES, st.accentColor.takeIf { it in ACCENT_SWATCHES } ?: ACCENT_SWATCHES[0], ::swatchLabel) { v ->
-                updateStyle { it.copy(accentColor = v) }
-                applyAccent()
-            })
+            if (s.accent == AccentMode.CUSTOM) {
+                val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(st.accentColor, it) }
+                fun setHsv(h: Float = hsv[0], sat: Float = hsv[1], v: Float = hsv[2]) {
+                    updateStyle { it.copy(accentColor = android.graphics.Color.HSVToColor(floatArrayOf(h, sat, v))) }
+                    applyAccent()
+                }
+                add(cycle(getString(R.string.colour_custom), ACCENT_SWATCHES, st.accentColor.takeIf { it in ACCENT_SWATCHES } ?: ACCENT_SWATCHES[0], ::swatchLabel,
+                    getString(R.string.colour_swatch_meta)) { v ->
+                    updateStyle { it.copy(accentColor = v) }
+                    applyAccent()
+                })
+                add(slider(getString(R.string.colour_hue), (hsv[0] / 10f).roundToInt() * 10 % 360, 0, 350, 10, getString(R.string.colour_hue_meta),
+                    label = { "$it°" }) { setHsv(h = it.toFloat()) })
+                add(slider(getString(R.string.colour_saturation), (hsv[1] * 100).roundToInt(), 0, 100, 10, getString(R.string.colour_saturation_meta)) {
+                    setHsv(sat = it / 100f)
+                })
+                add(slider(getString(R.string.colour_brightness), (hsv[2] * 100).roundToInt(), 30, 100, 10, getString(R.string.colour_brightness_meta)) {
+                    setHsv(v = it / 100f)
+                })
+                add(cycle(getString(R.string.colour_gradient), GradientStop.entries, st.gradient, ::gradientLabel, getString(R.string.colour_gradient_meta)) { v ->
+                    updateStyle { it.copy(gradient = v) }
+                    applyAccent()
+                })
+            }
             add(cycle(getString(R.string.colour_surface), SurfaceTone.entries, st.surface, ::surfaceLabel, getString(R.string.colour_surface_meta)) { v -> updateStyle { it.copy(surface = v) } })
             add(cycle(getString(R.string.colour_text), TextTone.entries, st.textTone, ::textToneLabel) { v -> updateStyle { it.copy(textTone = v) } })
+            add(toggle(getString(R.string.colour_bold_focus), st.boldFocus, getString(R.string.colour_bold_focus_meta)) { v -> updateStyle { it.copy(boldFocus = v) } })
             add(toggle(getString(R.string.colour_contrast), st.highContrast, getString(R.string.colour_contrast_meta)) { v -> updateStyle { it.copy(highContrast = v) } })
-            add(PanelItem(getString(R.string.colour_reset)) {
-                updateSettings { it.copy(accent = AccentMode.CORE, style = it.style.copy(surface = SurfaceTone.DARK, textTone = TextTone.BRIGHT, highContrast = false, accentColor = ACCENT_SWATCHES[0])) }
-                accentSource = null
-                applyAccent()
-            })
+            add(PanelItem(getString(R.string.colour_reset), meta = getString(R.string.colour_reset_meta)) { applyColourTheme(ColourTheme.CORE) })
         }
         return page(getString(R.string.group_colours), items, body = getString(R.string.colours_body))
     }
+
+    /** Every Core Builds theme, applied as the focus moves over it so Home shows it straight away. */
+    private fun colourThemePage(): PanelPage {
+        val current = state.settings.style.colourTheme
+        return PanelPage(
+            eyebrow = getString(R.string.group_colours).uppercase(),
+            title = getString(R.string.colour_theme),
+            body = getString(R.string.colour_theme_body),
+            items = ColourTheme.entries.map { t ->
+                PanelItem(colourThemeLabel(t), meta = colourThemeMeta(t), selected = t == current && state.settings.accent == AccentMode.CORE) {
+                    applyColourTheme(t)
+                    panel.back()
+                }
+            },
+        )
+    }
+
+    /** A theme sets the focus pair, surfaces and text together; a Clear theme also turns on Bold focus and High contrast. */
+    private fun applyColourTheme(t: ColourTheme) {
+        updateSettings {
+            it.copy(accent = AccentMode.CORE, style = it.style.copy(
+                colourTheme = t, surface = t.surface, textTone = t.text,
+                boldFocus = t.clearSight, highContrast = t.clearSight,
+            ))
+        }
+        accentSource = null
+        applyAccent()
+    }
+
+    private fun colourThemeLabel(t: ColourTheme) = getString(when (t) {
+        ColourTheme.CORE -> R.string.palette_core; ColourTheme.AURORA -> R.string.palette_aurora; ColourTheme.EMBER -> R.string.palette_ember
+        ColourTheme.ORCHID -> R.string.palette_orchid; ColourTheme.MIDNIGHT -> R.string.palette_midnight; ColourTheme.GLACIER -> R.string.palette_glacier
+        ColourTheme.DAYLIGHT -> R.string.palette_daylight; ColourTheme.CLEAR_RED_GREEN -> R.string.palette_clear_rg
+        ColourTheme.CLEAR_BLUE_YELLOW -> R.string.palette_clear_by; ColourTheme.CLEAR_MONO -> R.string.palette_clear_mono
+    })
+
+    private fun colourThemeMeta(t: ColourTheme) = getString(when (t) {
+        ColourTheme.CORE -> R.string.palette_core_meta; ColourTheme.AURORA -> R.string.palette_aurora_meta; ColourTheme.EMBER -> R.string.palette_ember_meta
+        ColourTheme.ORCHID -> R.string.palette_orchid_meta; ColourTheme.MIDNIGHT -> R.string.palette_midnight_meta; ColourTheme.GLACIER -> R.string.palette_glacier_meta
+        ColourTheme.DAYLIGHT -> R.string.palette_daylight_meta; ColourTheme.CLEAR_RED_GREEN -> R.string.palette_clear_rg_meta
+        ColourTheme.CLEAR_BLUE_YELLOW -> R.string.palette_clear_by_meta; ColourTheme.CLEAR_MONO -> R.string.palette_clear_mono_meta
+    })
+
+    private fun gradientLabel(g: GradientStop) = getString(when (g) {
+        GradientStop.NEIGHBOUR -> R.string.gradient_neighbour; GradientStop.SAME -> R.string.gradient_same
+        GradientStop.COMPLEMENT -> R.string.gradient_complement; GradientStop.CORE_BLUE -> R.string.gradient_core_blue
+    })
 
     private fun swatchLabel(color: Int) = getString(when (ACCENT_SWATCHES.indexOf(color)) {
         0 -> R.string.swatch_cyan; 1 -> R.string.swatch_blue; 2 -> R.string.swatch_violet; 3 -> R.string.swatch_pink
@@ -2380,6 +2537,7 @@ class LauncherActivity : Activity() {
         fun set(change: (RowStyle) -> RowStyle) = updateStyle { it.withRow(kind, change(it.row(kind))) }
         fun setWatch(change: (WatchInfo) -> WatchInfo) = updateStyle { it.copy(watch = change(it.watch)) }
         val items = buildList {
+            add(PanelItem(getString(R.string.option_move_row), meta = getString(R.string.option_move_row_meta)) { startRowMove(kind) })
             add(cycle(getString(R.string.row_size), RowSize.entries, st.size, ::rowSizeLabel, getString(R.string.row_size_meta)) { v -> set { it.copy(size = v) } })
             if (kind == RowKind.INPUTS) {
                 add(PanelItem(getString(R.string.auto_switch), value = autoSwitchLabel(AutoInput.read(this@LauncherActivity).mode),
@@ -2713,6 +2871,9 @@ class LauncherActivity : Activity() {
     /** A new version on Home: what's new, what's fixed, Update now or Later. Not over setup or Quick settings. */
     private fun promptUpdate(offer: Updates.Offer) {
         if (isFinishing || setup.isOpen || quick.isOpen || updatePrompt.isOpen) return
+        // Android's own dialogs (TV listings, the installer) hold the window: wait until Core has it back.
+        if (!hasWindowFocus()) { pendingPrompt = offer; return }
+        pendingPrompt = null
         if (!Updates.promptDue(applicationContext, offer)) return
         Updates.markPrompted(applicationContext, offer)
         if (panel.isOpen) panel.close()
@@ -2772,6 +2933,8 @@ class LauncherActivity : Activity() {
         shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         if (favouritesAfterSetup) openFavouritesPicker(asRoot = true) else goToTop()
+        // A version found while setup was open: offer it now, not at the next visit.
+        if (!favouritesAfterSetup) Updates.checkQuietly(this) { offer -> promptUpdate(offer) }
     }
 
     private fun setupWelcome() = SetupStep(
@@ -3821,11 +3984,11 @@ class LauncherActivity : Activity() {
     }
 
     /** A Left/Right slider row: the value steps by [step] between [min] and [max], live. */
-    private fun slider(title: String, value: Int, min: Int, max: Int, step: Int, meta: String, set: (Int) -> Unit): PanelItem =
+    private fun slider(title: String, value: Int, min: Int, max: Int, step: Int, meta: String, label: (Int) -> String = { "$it%" }, set: (Int) -> Unit): PanelItem =
         PanelItem(
             title,
             meta = meta,
-            value = "$value%",
+            value = label(value),
             kind = ItemKind.SLIDER,
             level = if (max > min) (value - min).toFloat() / (max - min) else 0f,
             onDirection = { direction ->

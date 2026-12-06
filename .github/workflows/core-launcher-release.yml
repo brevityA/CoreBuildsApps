@@ -106,7 +106,9 @@ jobs:
         run: python3 tools/check_gradle_envelope.py
 
       - name: Launcher source contract
-        run: python3 tests/test_gradle_envelope.py
+        run: |
+          python3 tests/test_gradle_envelope.py
+          python3 tests/test_launcher_release_notes.py
 
       - uses: actions/setup-java@v6
         with:

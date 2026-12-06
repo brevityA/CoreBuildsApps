@@ -26,7 +26,28 @@ internal object Accent {
     var generation = 0
         private set
 
-    fun reset() = set(CORE_PRIMARY, CORE_SECONDARY)
+    /** The colour theme's pair: what "Theme colours" and every fallback show. */
+    var themePrimary = CORE_PRIMARY
+        private set
+    var themeSecondary = CORE_SECONDARY
+        private set
+
+    fun useTheme(a: Int, b: Int) { themePrimary = a; themeSecondary = b }
+
+    fun reset() = set(themePrimary, themeSecondary)
+
+    /** A picked colour with its gradient stop chosen by [stop]. */
+    fun custom(color: Int, stop: GradientStop) {
+        if (stop == GradientStop.NEIGHBOUR) { exact(color); return }
+        val hsv = FloatArray(3)
+        Color.colorToHSV(color, hsv)
+        val second = when (stop) {
+            GradientStop.SAME -> color
+            GradientStop.CORE_BLUE -> CB_BLUE
+            else -> { hsv[0] = (hsv[0] + 180f) % 360f; Color.HSVToColor(hsv) }
+        }
+        set(color, second)
+    }
 
     /** A pair the launcher published (the Core Keys add-on draws Quick settings in the colours Home last showed). */
     fun restore(a: Int, b: Int) = set(a, b)

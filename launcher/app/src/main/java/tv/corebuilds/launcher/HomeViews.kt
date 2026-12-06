@@ -35,7 +35,13 @@ internal enum class RowKind { FAVOURITES, CONTINUE, INPUTS, RECENT, CHANNELS, AL
  */
 @SuppressLint("ViewConstructor")
 internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout(context) {
-    private val ringWidth = context.dp(2.5f).toFloat()
+    private val ringWidth get() = context.dp(if (Palette.boldFocus) 4.5f else 2.5f).toFloat()
+    /** Bold focus: a white line inside the ring, so focus reads by brightness whatever the hue. */
+    private val inner = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = context.dp(1.5f).toFloat()
+        color = Color.WHITE
+    }
     /** The configurator's resting edge: a 1dp line in the border colour. */
     private val hairline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -144,11 +150,12 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
             return
         }
         if (!moving && !showsRing) return
-        if (!moving && look.focus == FocusStyle.TINT) {
+        val bold = Palette.boldFocus
+        if (!moving && !bold && look.focus == FocusStyle.TINT) {
             canvas.drawColor(0x1FFFFFFF)
             return
         }
-        if (!moving && look.focus == FocusStyle.LIFT) return
+        if (!moving && !bold && look.focus == FocusStyle.LIFT) return
         if (moving || look.focus == FocusStyle.WHITE_RING) {
             ring.shader = null
             ring.color = Color.WHITE
@@ -168,6 +175,11 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
         val inset = ringWidth / 2f
         rect.set(inset, inset, width - inset, height - inset)
         canvas.drawRoundRect(rect, radius - inset, radius - inset, ring)
+        if (bold && !moving) {
+            val i = ringWidth + inner.strokeWidth / 2f
+            rect.set(i, i, width - i, height - i)
+            canvas.drawRoundRect(rect, (radius - i).coerceAtLeast(0f), (radius - i).coerceAtLeast(0f), inner)
+        }
         if (moving) {
             val size = height * 0.14f
             val cy = height / 2f
@@ -305,7 +317,7 @@ internal class AddCard(context: Context) : FocusCard(context, RowKind.FAVOURITES
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
-        column.addView(context.text("+", 30f, context.getColor(R.color.cb_cyan), weight = 400).apply { gravity = Gravity.CENTER })
+        column.addView(context.text("+", 30f, Accent.primary, weight = 400).apply { gravity = Gravity.CENTER })
         column.addView(context.text(context.getString(R.string.add_card), 13f, context.getColor(R.color.cb_text), weight = 500).apply {
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -368,7 +380,7 @@ internal class InputCard(
                 LinearLayout.LayoutParams(context.dp(46), context.dp(52)).apply { marginEnd = context.dp(14) })
         }
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        kicker = context.eyebrow(context.getString(R.string.input_kicker), context.getColor(R.color.cb_cyan), sizeSp = 9f, tracking = 0.16f)
+        kicker = context.eyebrow(context.getString(R.string.input_kicker), Accent.primary, sizeSp = 9f, tracking = 0.16f)
         column.addView(kicker)
         // The name shrinks to fit (down to 11sp) and may take two lines before it is ever cut.
         name = context.text(input.label, 17f, context.getColor(R.color.cb_text), weight = 600, maxLines = 2).apply {

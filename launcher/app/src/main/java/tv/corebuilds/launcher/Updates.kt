@@ -219,7 +219,8 @@ internal object Updates {
             val arr = json.optJSONArray(key) ?: return emptyList()
             return (0 until arr.length()).mapNotNull { i ->
                 val o = arr.optJSONObject(i)
-                val title = (o?.optString("title") ?: arr.optString(i)).trim()
+                // Changelog leads end in a full stop; as a list line they read better without.
+                val title = (o?.optString("title") ?: arr.optString(i)).trim().removeSuffix(".")
                 if (title.isEmpty()) null else Note(title, o?.optString("detail")?.trim()?.ifEmpty { null })
             }.take(MAX_NOTES)
         }

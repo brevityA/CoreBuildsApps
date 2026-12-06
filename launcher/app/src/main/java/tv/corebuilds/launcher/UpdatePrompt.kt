@@ -19,6 +19,9 @@ internal class UpdatePrompt(context: Context) : FrameLayout(context) {
 
     private val card = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
+        // The focused button grows 4%: let it, instead of shaving its edge.
+        clipChildren = false
+        clipToPadding = false
         setPadding(context.dp(44), context.dp(36), context.dp(44), context.dp(32))
         background = GradientDrawable().apply {
             cornerRadius = context.dp(24).toFloat()
@@ -28,6 +31,8 @@ internal class UpdatePrompt(context: Context) : FrameLayout(context) {
     }
     private val buttons = ArrayList<View>()
     private var actions: List<Action> = emptyList()
+    /** What had focus before the card: it gets it back. */
+    private var before: View? = null
 
     val isOpen: Boolean get() = visibility == VISIBLE
 
@@ -41,6 +46,7 @@ internal class UpdatePrompt(context: Context) : FrameLayout(context) {
     fun show(eyebrow: String, title: String, subtitle: String, added: List<Updates.Note>, fixed: List<Updates.Note>, actions: List<Action>) {
         val c = context
         this.actions = actions
+        before = rootView?.findFocus()?.takeIf { it !== this }
         card.removeAllViews()
         buttons.clear()
         card.addView(c.tagChip(eyebrow), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
@@ -102,6 +108,8 @@ internal class UpdatePrompt(context: Context) : FrameLayout(context) {
         visibility = GONE
         card.removeAllViews()
         buttons.clear()
+        before?.takeIf { it.isAttachedToWindow && it.isShown }?.requestFocus()
+        before = null
     }
 
     /** Back: the last action (Later, or OK). */

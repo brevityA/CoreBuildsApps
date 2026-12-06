@@ -196,11 +196,11 @@ internal class GradientSpan(private val from: Int, private val to: Int) : androi
 
 /** The configurator's tag: mono caps in a thin cyan-bordered chip ("SETUP", "NEW HERE"). */
 internal fun Context.tagChip(value: String = "", sizeSp: Float = 10f): TextView =
-    eyebrow(value, getColor(R.color.cb_cyan), sizeSp = sizeSp, tracking = 0.12f).apply {
+    eyebrow(value, Accent.primary, sizeSp = sizeSp, tracking = 0.12f).apply {
         setPadding(dp(8), dp(4), dp(8), dp(4))
         background = android.graphics.drawable.GradientDrawable().apply {
             cornerRadius = dp(6).toFloat()
-            setStroke(dp(1), 0x6622D3EE)
+            setStroke(dp(1), Accent.withAlpha(Accent.primary, 0x66))
         }
     }
 

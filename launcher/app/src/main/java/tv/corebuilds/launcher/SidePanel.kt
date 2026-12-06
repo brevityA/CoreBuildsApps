@@ -112,7 +112,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         sheet.orientation = LinearLayout.VERTICAL
         sheet.setPadding(context.dp(32), context.dp(36), context.dp(32), context.dp(27))
         restyle()
-        eyebrow = context.eyebrow("", context.getColor(R.color.cb_cyan), sizeSp = 11f)
+        eyebrow = context.eyebrow("", Accent.primary, sizeSp = 11f)
         title = context.text("", 28f, context.getColor(R.color.cb_text), weight = 700, maxLines = 2).apply {
             typeface = Voice.display
             letterSpacing = -0.03f

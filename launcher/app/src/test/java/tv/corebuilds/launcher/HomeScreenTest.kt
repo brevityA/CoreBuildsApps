@@ -158,16 +158,16 @@ class HomeScreenTest {
         val panel = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SidePanel>().single()
         assertTrue(panel.isOpen)
         val titles = HomeHarness.descendants(panel).filterIsInstance<android.widget.TextView>().map { it.text.toString() }.toList()
-        for (expected in listOf(R.string.option_open, R.string.option_remove_favourite, R.string.option_move, R.string.option_hide,
+        for (expected in listOf(R.string.option_open, R.string.option_remove_favourite, R.string.option_move, R.string.option_move_row, R.string.option_hide,
                                 R.string.option_change_artwork, R.string.option_app_info)) {
             assertTrue("options lack ${context.getString(expected)}", context.getString(expected) in titles)
         }
         HomeHarness.render(activity, "04-app-options")
         // Arrows stay in the panel: Left and Right do nothing, Up and Down stop at the ends.
         repeat(3) { press(activity, KeyEvent.KEYCODE_DPAD_LEFT) }
-        repeat(9) { press(activity, KeyEvent.KEYCODE_DPAD_DOWN) }
+        repeat(panel.rowCount + 2) { press(activity, KeyEvent.KEYCODE_DPAD_DOWN) }
         assertEquals(panel.rowCount - 1, panel.focusedIndex)
-        repeat(9) { press(activity, KeyEvent.KEYCODE_DPAD_UP) }
+        repeat(panel.rowCount + 2) { press(activity, KeyEvent.KEYCODE_DPAD_UP) }
         assertEquals(0, panel.focusedIndex)
         activity.handleBack()
         HomeHarness.settle()
@@ -183,6 +183,30 @@ class HomeScreenTest {
     }
 
     @Test
+    fun moveRowCarriesTheWholeRowAndKeepsFocus() = home { activity ->
+        val card = focused(activity) as AppCard
+        val before = LauncherPreferences.readSettings(activity).rowOrder
+        card.performLongClick()
+        HomeHarness.settle()
+        val panel = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SidePanel>().single()
+        HomeHarness.descendants(panel).first {
+            it.contentDescription?.toString().orEmpty().startsWith(context.getString(R.string.option_move_row))
+        }.performClick()
+        HomeHarness.settle()
+        assertFalse(panel.isOpen)
+        press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
+        HomeHarness.settle()
+        val after = LauncherPreferences.readSettings(activity).rowOrder
+        assertTrue("Favourites should sit lower: $before -> $after", after.indexOf(card.kind) > before.indexOf(card.kind))
+        assertEquals(card.kind, (focused(activity) as FocusCard).kind)
+        press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+        HomeHarness.settle()
+        // Done: arrows move focus again instead of the row.
+        press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals(after, LauncherPreferences.readSettings(activity).rowOrder)
+    }
+
+    @Test
     fun moveReordersFavouritesAndTheOrderIsSaved() {
         home { activity ->
             press(activity, KeyEvent.KEYCODE_DPAD_RIGHT) // Core Shift
@@ -190,7 +214,10 @@ class HomeScreenTest {
             card.performLongClick()
             HomeHarness.settle()
             val panel = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SidePanel>().single()
-            HomeHarness.descendants(panel).first { it.contentDescription?.startsWith(context.getString(R.string.option_move)) == true }.performClick()
+            HomeHarness.descendants(panel).first {
+                val d = it.contentDescription?.toString().orEmpty()
+                d.startsWith(context.getString(R.string.option_move)) && !d.startsWith(context.getString(R.string.option_move_row))
+            }.performClick()
             HomeHarness.settle()
             assertFalse(panel.isOpen)
             assertTrue(card.moving)

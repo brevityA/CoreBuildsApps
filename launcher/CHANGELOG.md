@@ -5,19 +5,32 @@ shows (tools/generate_release_metadata.py reads the section whose version the
 tag publishes). Bullets under `### Fixed` show as fixed, the rest as new; the
 first sentence after a lead is its detail line.
 
-## [0.3.3] — 2026-12-07
+## [0.4.0] — 2026-12-07
+
+### New
+
+- **Colour themes.** Customise › Look › Colours › Colour theme: 10 Core Builds themes (Core, Aurora, Ember, Orchid, Midnight, Glacier, Daylight and three Clear themes), each setting the focus colours, cards and text together. Focus rings, tags, the Add card and Customise follow the theme.
+- **Clear themes for colour-blind viewers.** Clear: red-green (protanopia, deuteranopia) and Clear: blue-yellow (tritanopia) use colour pairs built on Okabe and Ito's colour-blind-safe palette; Clear: mono uses brightness alone. All three turn on Bold focus and High contrast. Bold focus is also a switch of its own: a thicker ring with a white line inside, so focus shows by shape and brightness on every look.
+- **Your own colours.** Accent colour › My own colour: a swatch to start from, then Hue, Saturation and Brightness in steps of 10, and where the ring's gradient goes (next hue, one colour, opposite hue, Core blue). Core still lifts a colour until the ring reads on the dark Home.
+- **Move a row from Home.** Hold OK on any card › Move this row, then Up and Down carry the whole row past the others; OK puts it down. A bar at the foot of Home says what is moving and which keys move it, for rows and for apps.
+- **New version prompt.** When an update is out, Home shows what's new and what's fixed, with Update now and Later. It waits for setup and Android's own dialogs to close; Later asks again after 3 days; Customise › System › Updates › Later stops it for that version.
+- **What changed, after updating.** The first Home after an in-app update lists the new version's changes once.
+- **Wallpaper apps.** Customise › Background lists wallpaper apps written for Projectivy's plugin API (Apache-2.0, API version 1) and shows their pictures as the slideshow. Pictures, drawables and colours are shown; video and animated wallpapers are skipped.
+- **For this time of day.** A favourites and All apps order that puts first what you open at this time of day (mornings, afternoons, evenings, nights counted apart).
+- **Core on this TV.** Customise › System › Core on this TV: Home, Core Keys, other apps that also catch the remote's buttons (Button Mapper, tvQuickActions and the like), Now playing, Continue watching and updates, each with what to do.
 
 ### Fixed
 
-- **Updates install.** 0.3.1 and 0.3.2 stopped at "Installing…": Android's answer to the install never reached Core, so its confirmation never opened. Install 0.3.3 once by hand (Downloader code `9745273`); later versions install from Core.
+- **Updates install.** 0.3.1 and 0.3.2 stopped at "Installing…": Android's answer to the install never reached Core, so its confirmation never opened. Install 0.4.0 once by hand (Downloader code `9745273`); later versions install from Core.
 - **Photos the right way up.** Portrait phone photos set as the wallpaper showed sideways. Core now follows the photo's orientation tag.
 - **Wallpaper on start.** After a restart the wallpaper came up seconds after the rows (8 s on the emulator), behind weather and feed downloads. It now loads on its own.
 - **Customise titles.** The panel heading read "BACKGROUND › BACKGROUND › BACKGROUND". Repeats are gone.
 
-### New
+### Internal
 
-- **New version prompt.** When an update is out, Home shows what's new and what's fixed, with Update now and Later. Later asks again after 3 days; Customise › System › Updates › Later stops it for that version.
-- **What changed, after updating.** The first Home after an in-app update lists the new version's changes once.
+- Ships a baseline profile (`androidx.profileinstaller` 1.4.1) so Android compiles Core's start-up code ahead of time. Start-up was unchanged on the emulator (software GPU); not yet measured on a TV.
+- The update feed carries `new` and `fixed` lists built from this file's `### New` and `### Fixed`; `highlights` stays for 0.3.x. `tests/test_launcher_release_notes.py` covers the split.
+- `tests/test_gradle_envelope.py` now allows `WRITE_SECURE_SETTINGS` (granted only by the user's own `adb shell pm grant`) and holds its one use to putting Core Keys back in the accessibility list; it also lists the plugin and accessibility-service queries and the plugin downloader. Its two launcher checks had failed since 0.3.2.
 
 ## [0.3.2] — 2026-12-06
 

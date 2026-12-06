@@ -152,6 +152,32 @@ internal enum class SurfaceTone { DARK, TINTED, LIGHT }
 /** Text on Home: bright white, a softer grey-white, or white warmed by the accent. */
 internal enum class TextTone { BRIGHT, SOFT, TINTED }
 
+/**
+ * Core Builds colour themes: a focus pair, card surfaces and text tone picked
+ * together. The Clear themes are for colour-blind viewers: pairs from Okabe
+ * and Ito's palette that stay apart under red-green or blue-yellow colour
+ * blindness (Clear mono uses brightness alone), and they switch on Bold focus
+ * so focus is shown by shape and brightness, never by hue only.
+ */
+internal enum class ColourTheme(val primary: Int, val secondary: Int, val surface: SurfaceTone, val text: TextTone, val clearSight: Boolean = false) {
+    CORE(0xFF22D3EE.toInt(), CB_BLUE, SurfaceTone.DARK, TextTone.BRIGHT),
+    AURORA(0xFF34D399.toInt(), 0xFF22D3EE.toInt(), SurfaceTone.DARK, TextTone.BRIGHT),
+    EMBER(0xFFF59E0B.toInt(), 0xFFFB7185.toInt(), SurfaceTone.DARK, TextTone.BRIGHT),
+    ORCHID(0xFFA78BFA.toInt(), 0xFFF472B6.toInt(), SurfaceTone.TINTED, TextTone.BRIGHT),
+    MIDNIGHT(CB_BLUE, 0xFFA78BFA.toInt(), SurfaceTone.TINTED, TextTone.SOFT),
+    GLACIER(0xFFE0F2FE.toInt(), 0xFF7DD3FC.toInt(), SurfaceTone.DARK, TextTone.SOFT),
+    DAYLIGHT(0xFF38BDF8.toInt(), CB_BLUE, SurfaceTone.LIGHT, TextTone.BRIGHT),
+    /** Protanopia and deuteranopia: sky blue and orange. */
+    CLEAR_RED_GREEN(0xFF56B4E9.toInt(), 0xFFE69F00.toInt(), SurfaceTone.DARK, TextTone.BRIGHT, clearSight = true),
+    /** Tritanopia: vermillion and reddish purple. */
+    CLEAR_BLUE_YELLOW(0xFFFF7F50.toInt(), 0xFFCC79A7.toInt(), SurfaceTone.DARK, TextTone.BRIGHT, clearSight = true),
+    /** Any colour vision, achromatopsia included: white and grey, told apart by brightness. */
+    CLEAR_MONO(0xFFFFFFFF.toInt(), 0xFF9AA5B1.toInt(), SurfaceTone.DARK, TextTone.BRIGHT, clearSight = true),
+}
+
+/** Where a custom focus colour's gradient goes. */
+internal enum class GradientStop { NEIGHBOUR, SAME, COMPLEMENT, CORE_BLUE }
+
 /** Focus colours to pick from when the focus colour is Custom. */
 internal val ACCENT_SWATCHES = listOf(
     0xFF22D3EE.toInt(), 0xFF4FACFE.toInt(), 0xFFA78BFA.toInt(), 0xFFF472B6.toInt(), 0xFFFB7185.toInt(),
@@ -169,13 +195,16 @@ internal object Palette {
     var surface = SurfaceTone.DARK
     var textTone = TextTone.BRIGHT
     var highContrast = false
+    /** Thicker focus ring with a white inner line, on every focus style: focus told by shape, not hue. */
+    var boldFocus = false
 
     /** Bumped on every change so built views know to repaint. */
     var generation = 0
         private set
 
-    fun use(surface: SurfaceTone, text: TextTone, highContrast: Boolean) {
-        if (this.surface == surface && textTone == text && this.highContrast == highContrast) return
+    fun use(surface: SurfaceTone, text: TextTone, highContrast: Boolean, boldFocus: Boolean = this.boldFocus) {
+        if (this.surface == surface && textTone == text && this.highContrast == highContrast && this.boldFocus == boldFocus) return
+        this.boldFocus = boldFocus
         this.surface = surface
         textTone = text
         this.highContrast = highContrast
@@ -277,6 +306,9 @@ internal data class StyleSettings(
     val surface: SurfaceTone = SurfaceTone.DARK,
     val textTone: TextTone = TextTone.BRIGHT,
     val highContrast: Boolean = false,
+    val colourTheme: ColourTheme = ColourTheme.CORE,
+    val gradient: GradientStop = GradientStop.NEIGHBOUR,
+    val boldFocus: Boolean = false,
     /** The "+ Add" card at the end of Favourites. Off, favourites are added from an app's options or Customise. */
     val addCard: Boolean = true,
     val motion: MotionLevel = MotionLevel.FULL,
@@ -296,6 +328,9 @@ internal data class StyleSettings(
             .putString(KEY_TEXT_TONE, textTone.name)
             .putBoolean(KEY_HIGH_CONTRAST, highContrast)
             .putBoolean(KEY_ADD_CARD, addCard)
+            .putString(KEY_COLOUR_THEME, colourTheme.name)
+            .putString(KEY_GRADIENT, gradient.name)
+            .putBoolean(KEY_BOLD_FOCUS, boldFocus)
             .putString(KEY_MOTION, motion.name)
     }
 
@@ -311,6 +346,9 @@ internal data class StyleSettings(
         private const val KEY_TEXT_TONE = "text_tone"
         private const val KEY_HIGH_CONTRAST = "high_contrast"
         private const val KEY_ADD_CARD = "add_card"
+        private const val KEY_COLOUR_THEME = "colour_theme"
+        private const val KEY_GRADIENT = "accent_gradient"
+        private const val KEY_BOLD_FOCUS = "bold_focus"
         private const val KEY_MOTION = "motion_level"
 
         fun read(p: SharedPreferences): StyleSettings {
@@ -326,6 +364,9 @@ internal data class StyleSettings(
                 textTone = TextTone.entries.firstOrNull { it.name == p.getString(KEY_TEXT_TONE, null) } ?: d.textTone,
                 highContrast = p.getBoolean(KEY_HIGH_CONTRAST, d.highContrast),
                 addCard = p.getBoolean(KEY_ADD_CARD, d.addCard),
+                colourTheme = ColourTheme.entries.firstOrNull { it.name == p.getString(KEY_COLOUR_THEME, null) } ?: d.colourTheme,
+                gradient = GradientStop.entries.firstOrNull { it.name == p.getString(KEY_GRADIENT, null) } ?: d.gradient,
+                boldFocus = p.getBoolean(KEY_BOLD_FOCUS, d.boldFocus),
                 motion = MotionLevel.entries.firstOrNull { it.name == p.getString(KEY_MOTION, null) } ?: d.motion,
             )
         }

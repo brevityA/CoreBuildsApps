@@ -884,6 +884,10 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
             ("com.android.tv.settings.action.KEYSTONE_SETTING", None),
             # The TV's own Home: setup reads whether Core is it; Core Keys opens Core in its place.
             ("android.intent.action.MAIN", "android.intent.category.HOME"),
+            # Customise > System > Core on this TV names other apps that filter the remote's keys.
+            ("android.accessibilityservice.AccessibilityService", None),
+            # Wallpaper plugins written for Projectivy's published plugin API (0.4.0).
+            ("tv.projectivy.plugin.WALLPAPER_PROVIDER", None),
         })
         packages = {node.get(f"{{{self.ANDROID}}}name") for node in self.manifest.findall("queries/package")}
         self.assertEqual(packages, {"tv.corebuilds.eq", "com.mediatek.tv.oneworld.tvcenter", "${applicationId}.keys"})
@@ -892,13 +896,17 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
             for node in self.manifest.findall("uses-permission")
         }
         # Network and Watch Next only: no QUERY_ALL_PACKAGES, uninstall,
-        # process-killing, secure-settings or overlay permission.
+        # process-killing or overlay permission.
         # REQUEST_INSTALL_PACKAGES is the beta's updater: Android's own installer,
         # which asks the user to confirm every install.
+        # WRITE_SECURE_SETTINGS (0.3.2) is a development permission Android never
+        # grants on install: only the user's own `adb shell pm grant` gives it,
+        # and Core uses it for one thing, checked below.
         self.assertEqual(permissions, {
             "android.permission.INTERNET",
             "android.permission.READ_TV_LISTINGS",
             "android.permission.REQUEST_INSTALL_PACKAGES",
+            "android.permission.WRITE_SECURE_SETTINGS",
         })
         receivers = self.manifest.findall("application/receiver")
         self.assertEqual([r.get(f"{{{self.ANDROID}}}name") for r in receivers], [".Updates$ResultReceiver"])
@@ -962,8 +970,11 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
             if "HttpURLConnection" in p.read_text(encoding="utf-8")
         )
         # Posters, weather, the wallpaper feed (CoreMotion fetches through
-        # WallpaperStore), and the beta's updater.
-        self.assertEqual(users, ["ContinueWatching.kt", "TopBarWidgets.kt", "Updates.kt", "WallpaperStore.kt"])
+        # WallpaperStore), the beta's updater, and pictures a wallpaper plugin
+        # names (https only, redirects checked, 25 MB cap).
+        self.assertEqual(users, ["ContinueWatching.kt", "TopBarWidgets.kt", "Updates.kt", "WallpaperPlugins.kt", "WallpaperStore.kt"])
+        plugins = (self.SRC / "WallpaperPlugins.kt").read_text(encoding="utf-8")
+        self.assertIn('require(target.protocol == "https")', plugins)
         sources = "".join(p.read_text(encoding="utf-8") for p in self.SRC.glob("*.kt"))
         import re as _re
         hosts = set(_re.findall(r'"https://([^/"?]+)', sources))
@@ -977,8 +988,20 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         # App actions are local: App info through Android Settings, no uninstall or kill.
         self.assertIn("Settings.ACTION_APPLICATION_DETAILS_SETTINGS", sources)
         self.assertIn('Uri.fromParts("package", app.packageName, null)', sources)
-        for forbidden in ("Intent.ACTION_DELETE", "ACTION_UNINSTALL_PACKAGE", "killBackgroundProcesses", "WRITE_SECURE_SETTINGS"):
+        for forbidden in ("Intent.ACTION_DELETE", "ACTION_UNINSTALL_PACKAGE", "killBackgroundProcesses", "Runtime.getRuntime().exec"):
             self.assertNotIn(forbidden, sources)
+        # Secure settings: only Bridge.kt writes them, only to put Core Keys back
+        # in the accessibility list after a force-stop, and only when the user
+        # granted the permission and left Keep Core Keys on.
+        import re as _re
+        writers = sorted(p.name for p in self.SRC.glob("*.kt") if "Settings.Secure.put" in p.read_text(encoding="utf-8"))
+        self.assertEqual(writers, ["Bridge.kt"])
+        bridge = (self.SRC / "Bridge.kt").read_text(encoding="utf-8")
+        self.assertEqual(
+            sorted(set(_re.findall(r"Settings\.Secure\.put\w+\(cr, Settings\.Secure\.(\w+)", bridge))),
+            ["ACCESSIBILITY_ENABLED", "ENABLED_ACCESSIBILITY_SERVICES"],
+        )
+        self.assertIn("(list + keysComponent(context))", bridge)
 
     def test_android_11_is_the_floor_and_the_old_crash_stays_fixed(self):
         build = (ROOT / "launcher/app/build.gradle.kts").read_text(encoding="utf-8")
