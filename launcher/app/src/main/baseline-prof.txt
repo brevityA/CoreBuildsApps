@@ -1,0 +1,5 @@
+# Core Builds Launcher baseline profile: everything in the launcher's own
+# package is hot (Home, rows, Customise, setup). Android compiles these ahead
+# of time at install; profileinstaller writes them for sideloaded installs.
+HSPLtv/corebuilds/launcher/**->**(**)**
+Ltv/corebuilds/launcher/**;

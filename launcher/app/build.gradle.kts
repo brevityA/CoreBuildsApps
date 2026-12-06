@@ -98,6 +98,10 @@ android {
 }
 
 dependencies {
+    // The one runtime library: installs src/main/baseline-prof.txt so Android compiles
+    // Core's Home code ahead of time, rather than after days of slow interpreted starts.
+    // Monet ships the same library. No network, no UI, no permissions.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     // Test-only; nothing here ships in the APK. Same versions as coreeq/.
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.17")
