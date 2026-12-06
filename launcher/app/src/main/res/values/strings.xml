@@ -187,7 +187,7 @@
     <string name="qs_muted">Muted</string>
     <string name="qs_volume_description">Volume %1$s. Left and right change it.</string>
     <string name="qs_unavailable">That screen is not available on this TV</string>
-    <string name="access_label">Core Builds remote keys</string>
+    <string name="access_label">Core Keys</string>
     <string name="access_summary">Settings button opens Core Quick Settings</string>
     <string name="access_description">Lets the Settings button on the remote open Core Builds Quick Settings over any app. It only watches remote keys and never reads what is on screen.</string>
     <string name="row_inputs">Inputs</string>
@@ -254,7 +254,7 @@
     <string name="motion_choose">Choose a loop</string>
     <string name="remote_body">Give any remote button a new job: open an app or an input, or open a Core panel. A short press and a hold can do different things.</string>
     <string name="remote_service_off">Turn on the Core key service</string>
-    <string name="remote_service_off_meta">Accessibility, Core launcher. Without it only Home sees your buttons</string>
+    <string name="remote_service_off_meta">Accessibility, Core Keys (the add-on). Without it only Home sees your buttons</string>
     <string name="remote_add">Add a button</string>
     <string name="remote_add_meta">Press it on the remote to choose it</string>
     <string name="remote_learn_title">Press a button</string>
@@ -322,8 +322,8 @@
     <string name="setting_weather_meta">Open-Meteo, for the city of your TV time zone</string>
     <string name="setting_now_playing">Now playing</string>
     <string name="setting_now_playing_meta">What is playing, beside the clock</string>
-    <string name="setting_now_playing_access">Needs Notification access for Core (media only)</string>
-    <string name="now_playing_listener">Core launcher: now playing</string>
+    <string name="setting_now_playing_access">Needs the Core Keys add-on, with Notification access (media only)</string>
+    <string name="now_playing_listener">Core Keys: now playing</string>
     <string name="group_cards">Cards</string>
     <string name="group_cards_meta">Artwork, size, see-through, names</string>
     <string name="group_top">Top bar</string>
@@ -603,6 +603,15 @@
     <string name="update_not_channel">Updates come with the GitHub beta</string>
     <string name="update_not_channel_meta">This build was installed by hand, so it updates the same way.</string>
     <string name="update_permission">Allow Core to install updates in the screen that opened, then press Update again.</string>
+    <string name="addon_install">Install the Core Keys add-on</string>
+    <string name="addon_install_meta">Quick settings over any app, remote buttons and Now playing live in this small add-on. Google Play Protect may block it because it has an accessibility service; Core works without it.</string>
+    <string name="addon_update">Update Core Keys to %1$s</string>
+    <string name="addon_current">Core Keys add-on</string>
+    <string name="addon_current_meta">Quick settings over any app, remote buttons and Now playing.</string>
+    <string name="addon_not_installed">Not installed</string>
+    <string name="addon_unavailable">The Core Keys add-on isn’t in the update feed yet.</string>
+    <string name="addon_by_hand">Install the Core Keys add-on the same way you installed this build.</string>
+    <string name="setup_addon_meta">Needs the Core Keys add-on: OK installs it</string>
     <string name="toast_update_available">Core %1$s is available: Customise › System › Updates</string>
 
     <!-- First-run setup -->
@@ -630,9 +639,9 @@
     <string name="setup_watch">Continue watching</string>
     <string name="setup_watch_meta">Shows what you were watching in your apps, with posters</string>
     <string name="setup_keys">Quick settings and remote buttons</string>
-    <string name="setup_keys_meta">In Accessibility, turn on Core: the Settings key opens Quick settings over any app</string>
+    <string name="setup_keys_meta">In Accessibility, turn on Core Keys: the Settings key opens Quick settings over any app</string>
     <string name="setup_media">Now playing</string>
-    <string name="setup_media_meta">In Notification access, turn on Core to show what’s playing in the top bar</string>
+    <string name="setup_media_meta">In Notification access, turn on Core Keys to show what’s playing in the top bar</string>
     <string name="setup_updates">Install updates</string>
     <string name="setup_updates_meta">Lets Core install its own updates; Android still asks every time</string>
     <string name="setup_tour_eyebrow">Tour</string>

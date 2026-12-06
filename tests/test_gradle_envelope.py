@@ -884,7 +884,7 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
             ("com.android.tv.settings.action.KEYSTONE_SETTING", None),
         })
         packages = {node.get(f"{{{self.ANDROID}}}name") for node in self.manifest.findall("queries/package")}
-        self.assertEqual(packages, {"tv.corebuilds.eq", "com.mediatek.tv.oneworld.tvcenter"})
+        self.assertEqual(packages, {"tv.corebuilds.eq", "com.mediatek.tv.oneworld.tvcenter", "${applicationId}.keys"})
         permissions = {
             node.get(f"{{{self.ANDROID}}}name")
             for node in self.manifest.findall("uses-permission")
@@ -901,12 +901,25 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         receivers = self.manifest.findall("application/receiver")
         self.assertEqual([r.get(f"{{{self.ANDROID}}}name") for r in receivers], [".Updates$ResultReceiver"])
         self.assertEqual(receivers[0].get(f"{{{self.ANDROID}}}exported"), "false")
-        # Two services, each bound only by the system and off until the user
-        # grants it in Android's settings.
-        services = {
-            node.get(f"{{{self.ANDROID}}}name"): node
-            for node in self.manifest.findall("application/service")
-        }
+        # No services at all. Google Play Protect blocks a sideloaded app that
+        # declares an accessibility service or a notification listener
+        # ("App blocked to protect your device", seen on Google TV for 0.3.1),
+        # so both live in the Core Keys add-on (keys/), checked below.
+        self.assertEqual(self.manifest.findall("application/service"), [])
+        # The add-on's way in: one provider, behind a signature permission this manifest declares.
+        providers = self.manifest.findall("application/provider")
+        self.assertEqual([p.get(f"{{{self.ANDROID}}}name") for p in providers], [".BridgeProvider"])
+        self.assertEqual(providers[0].get(f"{{{self.ANDROID}}}permission"), "${applicationId}.permission.BRIDGE")
+        declared = {p.get(f"{{{self.ANDROID}}}name"): p.get(f"{{{self.ANDROID}}}protectionLevel") for p in self.manifest.findall("permission")}
+        self.assertEqual(declared, {"${applicationId}.permission.BRIDGE": "signature"})
+        bridge = (self.SRC / "Bridge.kt").read_text(encoding="utf-8")
+        # call() is not covered by the provider's permission attribute: it checks the caller itself.
+        self.assertIn("checkCallingPermission(Bridge.permission(ctx))", bridge)
+        self.assertIn("callingPackage != Bridge.addonPackage(ctx)", bridge)
+
+    def test_core_keys_addon_carries_only_the_two_services(self):
+        addon = ET.parse(ROOT / "launcher/keys/src/main/AndroidManifest.xml").getroot()
+        services = {node.get(f"{{{self.ANDROID}}}name"): node for node in addon.findall("application/service")}
         self.assertEqual(set(services), {".MediaListener", ".CoreKeysService"})
         self.assertEqual(
             services[".MediaListener"].get(f"{{{self.ANDROID}}}permission"),
@@ -917,6 +930,23 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         self.assertEqual(keys.get(f"{{{self.ANDROID}}}exported"), "false")
         access = (ROOT / "launcher/app/src/main/res/xml/core_access.xml").read_text(encoding="utf-8")
         self.assertIn('android:canRetrieveWindowContent="false"', access)
+        # Nothing else: no activity, receiver or provider, no network, no installs.
+        for kind in ("activity", "receiver", "provider"):
+            self.assertEqual(addon.findall(f"application/{kind}"), [], kind)
+        self.assertEqual(
+            {n.get(f"{{{self.ANDROID}}}name") for n in addon.findall("uses-permission")},
+            {"${launcherId}.permission.BRIDGE"},
+        )
+        # Same version as the launcher, and a build type for each of the launcher's.
+        app = (ROOT / "launcher/app/build.gradle.kts").read_text(encoding="utf-8")
+        gradle = (ROOT / "launcher/keys/build.gradle.kts").read_text(encoding="utf-8")
+        import re as _re
+        for key in ("versionCode", "versionName"):
+            self.assertEqual(_re.search(key + r" = (\S+)", app)[1], _re.search(key + r" = (\S+)", gradle)[1], key)
+        for suffix, launcher in ((".beta.keys", "prototype.beta"), (".xgimi.keys", "prototype.xgimi")):
+            self.assertIn(f'applicationIdSuffix = "{suffix}"', gradle)
+            self.assertIn(f'"tv.corebuilds.launcher.{launcher}"', gradle)
+        self.assertIn('include(":keys")', (ROOT / "launcher/settings.gradle.kts").read_text(encoding="utf-8"))
 
     def test_network_is_https_and_limited_to_named_features(self):
         users = sorted(

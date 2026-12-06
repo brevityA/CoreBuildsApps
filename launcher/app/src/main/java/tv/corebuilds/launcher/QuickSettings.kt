@@ -482,7 +482,7 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
     // ------------------------------------------------------------ actions
 
     private fun versionName(): String = try {
-        "v" + (context.packageManager.packageInfoOrNull(context.packageName)?.versionName ?: "")
+        "v" + (context.packageManager.packageInfoOrNull(Bridge.launcherPackage(context))?.versionName ?: "")
     } catch (_: Exception) {
         ""
     }

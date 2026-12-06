@@ -123,7 +123,7 @@ internal object AutoInput {
             val s = read(context)
             if (!wants(s, input)) return
             val front = foreground()
-            if (s.homeOnly && front != null && front != context.packageName) {
+            if (s.homeOnly && front != null && front != Bridge.launcherPackage(context)) {
                 Log.i(TAG, "not switching: $front is in front"); return
             }
             val at = SystemClock.elapsedRealtime()

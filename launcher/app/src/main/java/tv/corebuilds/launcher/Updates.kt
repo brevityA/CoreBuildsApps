@@ -77,7 +77,7 @@ internal object Updates {
     private const val MAX_APK_BYTES = 120L * 1024 * 1024
     private const val ACTION_RESULT = "tv.corebuilds.launcher.UPDATE_RESULT"
 
-    data class Offer(val versionName: String, val versionCode: Long, val apkUrl: String, val sha256: String?, val highlights: List<String>)
+    data class Offer(val versionName: String, val versionCode: Long, val apkUrl: String, val sha256: String?, val highlights: List<String>, val packageName: String)
 
     sealed class Status {
         object Idle : Status()
@@ -91,6 +91,14 @@ internal object Updates {
 
     @Volatile var status: Status = Status.Idle
         private set
+
+    /** The Core Keys add-on the feed names, from the last check (null before one, or when the feed has none). */
+    @Volatile var addon: Offer? = null
+        private set
+
+    /** The add-on to offer: not installed, or older than the feed's. */
+    fun addonOffer(context: Context): Offer? =
+        addon?.takeIf { UpdateRules.isNewer(it.versionCode, Bridge.addonVersion(context) ?: 0L) }
 
     /** Told about every change, on the main thread (the open settings page refreshes). */
     var listener: (() -> Unit)? = null
@@ -143,7 +151,7 @@ internal object Updates {
         set(Status.Checking)
         io.execute {
             val result = try {
-                fetchOffer(installedCode(app))?.let { Status.Available(it) } ?: Status.UpToDate(installedName(app))
+                fetchOffer(app, installedCode(app))?.let { Status.Available(it) } ?: Status.UpToDate(installedName(app))
             } catch (e: Exception) {
                 Log.w(TAG, "check failed", e)
                 Status.Failed(e.message ?: e.javaClass.simpleName)
@@ -153,7 +161,7 @@ internal object Updates {
         }
     }
 
-    private fun fetchOffer(installed: Long): Offer? {
+    private fun fetchOffer(context: Context, installed: Long): Offer? {
         val feed = UpdateRules.FEED_URL
         require(UpdateRules.isApprovedManifestUrl(feed)) { "update feed is not the suite's" }
         val conn = URL(feed).openConnection() as HttpURLConnection
@@ -168,6 +176,14 @@ internal object Updates {
         } finally {
             conn.disconnect()
         }
+        json.optJSONObject("addon")?.let { a ->
+            val url = a.optString("apkUrl")
+            val hash = a.optString("apkSha256").takeIf { it.isNotBlank() }
+            val code = a.optLong("versionCode")
+            addon = if (code > 0 && UpdateRules.isApprovedApkUrl(url) && (hash == null || UpdateRules.isSha256(hash))) {
+                Offer(a.optString("versionName", json.optString("versionName", "?")), code, url, hash, emptyList(), Bridge.addonPackage(context))
+            } else null
+        }
         val remote = json.getLong("versionCode")
         val apk = json.optString("apkUrl")
         val sha = json.optString("apkSha256").takeIf { it.isNotBlank() }
@@ -178,7 +194,7 @@ internal object Updates {
         if (!UpdateRules.isNewer(remote, installed)) return null
         val notes = json.optJSONArray("highlights")
         val highlights = if (notes == null) emptyList() else (0 until notes.length()).mapNotNull { notes.optString(it).trim().ifEmpty { null } }.take(6)
-        return Offer(json.optString("versionName", "?"), remote, apk, sha, highlights)
+        return Offer(json.optString("versionName", "?"), remote, apk, sha, highlights, context.packageName)
     }
 
     /** Android's "install unknown apps" switch for Core; the system installer needs it. */
@@ -192,6 +208,16 @@ internal object Updates {
         true
     } catch (_: Exception) {
         false
+    }
+
+    /**
+     * The Core Keys add-on: checks the feed first when it has not been read
+     * yet. [done] gets false on the main thread when there is nothing to install.
+     */
+    fun installAddon(context: Context, done: (Boolean) -> Unit) {
+        val app = context.applicationContext
+        addonOffer(app)?.let { install(app, it); done(true); return }
+        check(app) { main.post { addonOffer(app)?.let { install(app, it); done(true) } ?: done(false) } }
     }
 
     /** Download, verify, then hand over to Android's installer, which asks the user to confirm. */
@@ -208,7 +234,7 @@ internal object Updates {
                 }
                 verify(app, file, offer)
                 set(Status.Installing(offer))
-                commit(app, file)
+                commit(app, file, offer.packageName)
             } catch (e: Exception) {
                 Log.w(TAG, "update failed", e)
                 set(Status.Failed(e.message ?: e.javaClass.simpleName))
@@ -275,8 +301,9 @@ internal object Updates {
         val pm = context.packageManager
         val archive = pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
             ?: run { file.delete(); error("download is not an installable APK") }
-        if (archive.packageName != context.packageName) { file.delete(); error("APK is for ${archive.packageName}") }
-        if (archive.longVersionCode != offer.versionCode || archive.longVersionCode <= installedCode(context)) {
+        if (archive.packageName != offer.packageName) { file.delete(); error("APK is for ${archive.packageName}") }
+        val have = if (offer.packageName == context.packageName) installedCode(context) else Bridge.addonVersion(context) ?: 0L
+        if (archive.longVersionCode != offer.versionCode || archive.longVersionCode <= have) {
             file.delete(); error("APK is version ${archive.longVersionCode}, not ${offer.versionCode}")
         }
         val mine = certs(pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES))
@@ -294,10 +321,10 @@ internal object Updates {
     }
 
     /** One session with the system installer; it shows its own confirmation and reports to [ResultReceiver]. */
-    private fun commit(context: Context, file: File) {
+    private fun commit(context: Context, file: File, packageName: String) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-            setAppPackageName(context.packageName)
+            setAppPackageName(packageName)
             setSize(file.length())
         }
         val id = installer.createSession(params)

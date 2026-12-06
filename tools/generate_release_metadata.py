@@ -16,7 +16,7 @@ APPS = {
   'coreeq': {'gradle':'coreeq/app/build.gradle.kts','metadata':'Latestrelease/coreeq-version.json','apk':'coreeq-release.apk','tag':'coreeq','notesTag':'coreeq-v','minSdk':30,'changelog':'coreeq/CHANGELOG.md'},
   # The launcher beta is not a suite app (no suite.json row), but its installs
   # update the same way: a floating `launcher` release and this feed.
-  'launcher': {'gradle':'launcher/app/build.gradle.kts','metadata':'Latestrelease/launcher-version.json','apk':'core-builds-launcher.apk','tag':'launcher','notesTag':'launcher-v','minSdk':30,'changelog':'launcher/CHANGELOG.md'},
+  'launcher': {'gradle':'launcher/app/build.gradle.kts','metadata':'Latestrelease/launcher-version.json','apk':'core-builds-launcher.apk','tag':'launcher','notesTag':'launcher-v','minSdk':30,'changelog':'launcher/CHANGELOG.md','addonApk':'core-keys.apk'},
 }
 
 MAX_HIGHLIGHTS = 8
@@ -66,6 +66,8 @@ def main():
     ap.add_argument('app', choices=APPS)
     ap.add_argument('--apk', required=True)
     ap.add_argument('--out')
+    # The launcher's Core Keys add-on (launcher/keys/): same version, its own asset on the same release.
+    ap.add_argument('--addon-apk')
     args=ap.parse_args()
     cfg=APPS[args.app]
     gradle=Path(cfg['gradle']).read_text()
@@ -89,6 +91,18 @@ def main():
       ),
       'minSdk': cfg['minSdk'],
     }
+    if cfg.get('addonApk'):
+      # Rewritten every time like the highlights: never a stale add-on hash.
+      data.pop('addon', None)
+      if args.addon_apk:
+        data['addon'] = {
+          'versionCode': data['versionCode'],
+          'versionName': version_name,
+          'apkUrl': f"https://github.com/brevityA/CoreBuildsApps/releases/download/{cfg['tag']}/{cfg['addonApk']}",
+          'apkSha256': sha256(args.addon_apk),
+        }
+    elif args.addon_apk:
+      ap.error(f'{args.app} has no add-on')
     if cfg.get('changelog'):
       # Stale highlights would show the previous release's notes, so this key
       # is always rewritten - to the new section's leads, or to nothing.

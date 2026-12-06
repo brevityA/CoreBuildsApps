@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Core Keys, the launcher's add-on (keys/build.gradle.kts). Only the two
+  services: no activity, no network, no install permission. Both are off
+  until the user turns them on in Android's settings.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The same visibility the launcher has: Quick settings opens apps, inputs and the keystone page. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="org.adw.launcher.THEMES" />
+        </intent>
+        <!-- Apps that hand Core rows directly (AppFeeds; spec in docs/core-home-feed.md). -->
+        <intent>
+            <action android:name="tv.corebuilds.action.HOME_FEED" />
+        </intent>
+        <!-- A pack's own icon browser, for one app's artwork (Customise per app). -->
+        <intent>
+            <action android:name="org.adw.launcher.icons.ACTION_PICK_ICON" />
+        </intent>
+        <!-- Core itself: Home, Customise, and the settings bridge. -->
+        <package android:name="${launcherId}" />
+        <!-- Quick Settings: Core EQ, the TV app that opens HDMI inputs, and the keystone page. -->
+        <package android:name="tv.corebuilds.eq" />
+        <package android:name="com.mediatek.tv.oneworld.tvcenter" />
+        <intent>
+            <action android:name="com.android.tv.settings.action.KEYSTONE_SETTING" />
+        </intent>
+    </queries>
+
+    <!-- Declared here too, so it exists whichever of the two is installed first. -->
+    <permission
+        android:name="${launcherId}.permission.BRIDGE"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="${launcherId}.permission.BRIDGE" />
+
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="false" />
+
+    <!-- The launcher's activity and provider come in with the shared source; this APK declares neither. -->
+    <application
+        android:allowBackup="false"
+        android:icon="@drawable/core_launcher_mark"
+        android:label="@string/keys_app_name"
+        android:roundIcon="@drawable/core_launcher_mark"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.CoreBuildsLauncher"
+        tools:ignore="MissingApplicationIcon">
+
+        <!-- Only so Android shares media sessions for Now playing; no notification is read. Off until the user grants it. -->
+        <service
+            android:name=".MediaListener"
+            android:exported="true"
+            android:label="@string/now_playing_listener"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!--
+          Key filtering for the remote, off until the user turns it on in
+          Android's accessibility settings: the Settings key opens Quick Settings
+          over whatever is playing, in a TYPE_ACCESSIBILITY_OVERLAY window (no
+          SYSTEM_ALERT_WINDOW), and learned remote buttons. It never reads
+          window content.
+        -->
+        <service
+            android:name=".CoreKeysService"
+            android:exported="false"
+            android:label="@string/access_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/core_access" />
+        </service>
+    </application>
+</manifest>

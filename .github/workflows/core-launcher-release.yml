@@ -164,13 +164,15 @@ jobs:
           test -s "$RUNNER_TEMP/launcher-release.jks"
           echo "KEYSTORE_PATH=$RUNNER_TEMP/launcher-release.jks" >> "$GITHUB_ENV"
 
-      - name: Assemble beta APK
+      # The launcher and its Core Keys add-on (launcher/keys/): the two services
+      # Play Protect blocks in a sideloaded launcher ship in the add-on.
+      - name: Assemble beta APKs
         working-directory: launcher
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew :app:assembleBeta --no-daemon --stacktrace
+        run: ./gradlew :app:assembleBeta :keys:assembleBeta --no-daemon --stacktrace
 
       - name: Verify the beta is signed with the release key
         shell: bash
@@ -178,12 +180,14 @@ jobs:
           set -euo pipefail
           APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           [[ -x "$APKSIGNER" ]] || APKSIGNER="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner -type f | sort -V | tail -1)"
-          certs="$("$APKSIGNER" verify --print-certs launcher/app/build/outputs/apk/beta/app-beta.apk)"
-          echo "$certs"
-          if grep -q "CN=Android Debug" <<<"$certs"; then
-            echo "::error::the beta APK is debug-signed; the in-app updater would refuse it"
-            exit 1
-          fi
+          for apk in launcher/app/build/outputs/apk/beta/app-beta.apk launcher/keys/build/outputs/apk/beta/keys-beta.apk; do
+            certs="$("$APKSIGNER" verify --print-certs "$apk")"
+            echo "$apk"; echo "$certs"
+            if grep -q "CN=Android Debug" <<<"$certs"; then
+              echo "::error::$apk is debug-signed; the in-app updater would refuse it"
+              exit 1
+            fi
+          done
 
       - id: revision
         name: Record the exact source commit
@@ -200,6 +204,7 @@ jobs:
           name: core-builds-launcher-beta-${{ steps.revision.outputs.sha }}
           path: |
             launcher/app/build/outputs/apk/beta/app-beta.apk
+            launcher/keys/build/outputs/apk/beta/keys-beta.apk
             launcher/app/build/outputs/apk/beta/BUILD_COMMIT.txt
           if-no-files-found: error
           retention-days: 14
@@ -220,6 +225,9 @@ jobs:
           apk="launcher/app/build/outputs/apk/beta/core-builds-launcher-$version-beta.apk"
           cp launcher/app/build/outputs/apk/beta/app-beta.apk "$apk"
           apk_sha="$(sha256sum "$apk" | cut -d' ' -f1)"
+          keys="launcher/keys/build/outputs/apk/beta/core-keys-$version-beta.apk"
+          cp launcher/keys/build/outputs/apk/beta/keys-beta.apk "$keys"
+          keys_sha="$(sha256sum "$keys" | cut -d' ' -f1)"
           notes="$(mktemp)"
           cat > "$notes" <<EOF
           Public test build of the Core Builds launcher prototype, cut from
@@ -228,16 +236,21 @@ jobs:
           - Install package: \`tv.corebuilds.launcher.prototype.beta\` (version $VERSION_NAME).
             It installs beside any private launcher build rather than over it.
           - Not debuggable; signed with the Core Builds release key, like the icon pack and
-            Core EQ, so each beta installs over the last. From 0.3.1 Core updates itself:
-            Customise › System › Updates. 0.3.0 was signed with a throwaway key, so
-            uninstall it once before installing this. minSdk $MIN_SDK, targetSdk $TARGET_SDK.
+            Core EQ, so each beta installs over the last. Core updates itself:
+            Customise › System › Updates. minSdk $MIN_SDK, targetSdk $TARGET_SDK.
           - Always the newest beta: https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk
-          - The APK is built by this workflow from the tagged commit; \`BUILD_COMMIT.txt\`
-            records that commit next to it, and its SHA-256 is \`$apk_sha\`.
+          - The APKs are built by this workflow from the tagged commit; \`BUILD_COMMIT.txt\`
+            records that commit next to them. Launcher SHA-256 \`$apk_sha\`; Core Keys
+            add-on SHA-256 \`$keys_sha\`.
+          - Core Keys add-on (\`tv.corebuilds.launcher.prototype.beta.keys\`), optional: Quick
+            settings over any app, remote buttons and Now playing. Google Play Protect blocks
+            a sideloaded app with an accessibility service or a notification listener, so
+            the launcher has neither and installs cleanly; the add-on carries both and may
+            be blocked. Core offers to install it from setup and Customise › System.
           - Permissions: INTERNET (wallpaper and Motion feeds, weather, posters, update
             checks), READ_TV_LISTINGS (Continue watching) and REQUEST_INSTALL_PACKAGES
-            (updates, which Android asks you to confirm). The remote-key accessibility
-            service and the Now playing listener stay off unless you turn them on in
+            (updates, which Android asks you to confirm). The add-on's accessibility
+            service and Now playing listener stay off unless you turn them on in
             Android's settings. Settings, favourites and artwork stay on the device; no
             account or analytics. It does not take over HOME unless you choose it in
             Android's Home-app settings.
@@ -246,6 +259,7 @@ jobs:
           EOF
           assets=(
             "$apk"
+            "$keys"
             "launcher/app/build/outputs/apk/beta/BUILD_COMMIT.txt"
           )
           # Re-running the job must repair the release, not fail on an existing one.
@@ -273,12 +287,13 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           cp launcher/app/build/outputs/apk/beta/app-beta.apk dist/core-builds-launcher.apk
+          cp launcher/keys/build/outputs/apk/beta/keys-beta.apk dist/core-keys.apk
           git tag -f launcher "$SHA"
           git push -f origin refs/tags/launcher
           if gh release view launcher >/dev/null 2>&1; then
-            gh release upload launcher dist/core-builds-launcher.apk --clobber
+            gh release upload launcher dist/core-builds-launcher.apk dist/core-keys.apk --clobber
           else
-            gh release create launcher dist/core-builds-launcher.apk \
+            gh release create launcher dist/core-builds-launcher.apk dist/core-keys.apk \
               --prerelease --latest=false \
               --title "Core Builds Launcher (latest beta)" \
               --notes "Always the newest Core Builds Launcher beta. Versioned notes live on the launcher-v* releases. Stable URL: https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk"
@@ -292,7 +307,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/generate_release_metadata.py launcher \
-            --apk dist/core-builds-launcher.apk --out "$RUNNER_TEMP/launcher-version.json"
+            --apk dist/core-builds-launcher.apk --addon-apk dist/core-keys.apk --out "$RUNNER_TEMP/launcher-version.json"
           cat "$RUNNER_TEMP/launcher-version.json"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

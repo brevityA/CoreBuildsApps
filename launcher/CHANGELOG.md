@@ -4,6 +4,13 @@ Each released section's bold leads become the "what's new" lines the in-app
 updater shows (tools/generate_release_metadata.py reads the section whose
 version the tag publishes).
 
+## [0.3.2] — 2026-12-06
+
+- **Installs past Play Protect.** Google Play Protect blocked 0.3.1 ("App blocked to protect your device") because it declared an accessibility service and a notification listener. The launcher now declares neither.
+- **Core Keys add-on.** Quick settings over any app, remote buttons, auto-switch, start-up and Now playing moved into an optional add-on, offered in setup and Customise › System. It uses the launcher's settings; Play Protect may still block it.
+- **App name.** The beta shows as Core Builds Launcher, not "Private".
+- `tests/test_gradle_envelope.py` holds the launcher to no services and the add-on to exactly the two.
+
 ## [0.3.1] — 2026-12-06
 
 - **First-run setup.** Pick a look, connect the extras (Home app, Continue watching, Quick settings, Now playing, updates) and a tour of what Core can do. Run it again from Customise › System.

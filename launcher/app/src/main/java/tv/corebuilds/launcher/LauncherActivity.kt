@@ -187,6 +187,7 @@ class LauncherActivity : Activity() {
         loadWatchNext()
         loadChannels()
         Updates.listener = { if (panel.isOpen) panel.refresh() }
+        getSharedPreferences(Bridge.NOW_PLAYING, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(nowPlayingChanged)
         if (::setup.isInitialized && setup.isOpen) setup.refresh()
         Updates.checkQuietly(this) { offer -> toast(getString(R.string.toast_update_available, offer.versionName)) }
         if (state.settings.backdrop == Backdrop.MOTION && !Performance.light) motion.resume()
@@ -215,15 +216,20 @@ class LauncherActivity : Activity() {
         }
     }
 
+    /** The add-on published a new Now playing: show it without waiting for the tick. */
+    private val nowPlayingChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refreshWidgets() }
+
     override fun onPause() {
         Updates.listener = null
+        getSharedPreferences(Bridge.NOW_PLAYING, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(nowPlayingChanged)
+        Bridge.publishAccent(this)
         // Leaving mid-move keeps the order as it stands, like pressing OK.
         finishMove()
         ticker.removeCallbacks(tick)
         if (::motion.isInitialized) motion.pause()
         if (::backdrop.isInitialized) backdrop.stopDrift()
         if (::perfWatch.isInitialized) perfWatch.stop()
-        KeyRemap.learner = null
+        stopLearning()
         if (receiverRegistered) {
             unregisterReceiver(packageReceiver)
             receiverRegistered = false
@@ -502,12 +508,12 @@ class LauncherActivity : Activity() {
 
         panel = SidePanel(this).apply {
             returnFocus = { cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton }
-            onPop = { endPreview(); KeyRemap.learner = null }
+            onPop = { endPreview(); stopLearning() }
             onOpened = { recede(true); hideHero() }
             onClosed = {
                 recede(false)
                 endPreview()
-                KeyRemap.learner = null
+                stopLearning()
                 carrying = null
                 carryingTile = null
                 backdrop.preview = null
@@ -2420,7 +2426,10 @@ class LauncherActivity : Activity() {
             return listOf(PanelItem(getString(R.string.update_not_channel), meta = getString(R.string.update_not_channel_meta), section = section) {})
         }
         val installed = Updates.installedName(this)
-        val main = when (val st = Updates.status) {
+        // A download for the add-on shows on its own row, not as a launcher update.
+        val forAddon = (Updates.status as? Updates.Status.Downloading)?.offer?.packageName == Bridge.addonPackage(this) ||
+            (Updates.status as? Updates.Status.Installing)?.offer?.packageName == Bridge.addonPackage(this)
+        val main = when (val st = Updates.status.takeUnless { forAddon } ?: Updates.Status.Idle) {
             is Updates.Status.Available -> PanelItem(
                 getString(R.string.update_install, st.offer.versionName),
                 meta = (listOf(getString(R.string.update_install_meta)) + st.offer.highlights.map { "• $it" }).joinToString("\n"),
@@ -2451,11 +2460,43 @@ class LauncherActivity : Activity() {
                 panel.back()
             }
         }
+        items += addonItem()
         items += toggle(getString(R.string.update_auto), Updates.autoCheck(this), getString(R.string.update_auto_meta)) { on ->
             Updates.setAutoCheck(applicationContext, on)
             panel.refresh()
         }
         return items
+    }
+
+    /** The Core Keys add-on: installed and current, to install, or to update. */
+    private fun addonItem(): PanelItem {
+        val have = Bridge.addonVersion(this)
+        val offer = Updates.addonOffer(this)
+        val st = Updates.status
+        val busy = when {
+            st is Updates.Status.Downloading && st.offer.packageName == Bridge.addonPackage(this) -> getString(R.string.update_downloading, st.percent)
+            st is Updates.Status.Installing && st.offer.packageName == Bridge.addonPackage(this) -> getString(R.string.update_installing)
+            else -> null
+        }
+        return when {
+            have == null -> PanelItem(getString(R.string.addon_install), meta = getString(R.string.addon_install_meta),
+                value = busy ?: getString(R.string.addon_not_installed)) { startAddon() }
+            offer != null -> PanelItem(getString(R.string.addon_update, offer.versionName), meta = getString(R.string.addon_current_meta),
+                value = busy ?: getString(R.string.update_available_value, offer.versionName)) { startAddon() }
+            else -> PanelItem(getString(R.string.addon_current), meta = getString(R.string.addon_current_meta),
+                value = packageManager.packageInfoOrNull(Bridge.addonPackage(this))?.versionName ?: "") {}
+        }
+    }
+
+    /** Download and install the add-on from the beta's release, after the same checks as an update. */
+    private fun startAddon() {
+        if (!Updates.available(this)) { toast(getString(R.string.addon_by_hand)); return }
+        if (!Updates.canInstall(this)) {
+            toast(getString(R.string.update_permission))
+            Updates.openInstallPermission(this)
+            return
+        }
+        Updates.installAddon(this) { ok -> if (!ok) toast(getString(R.string.addon_unavailable)) }
     }
 
     private fun startUpdate(offer: Updates.Offer) {
@@ -2517,8 +2558,7 @@ class LauncherActivity : Activity() {
             ?.activityInfo?.packageName == packageName
     } catch (_: Exception) { false }
 
-    private fun notificationAccess(): Boolean =
-        Settings.Secure.getString(contentResolver, "enabled_notification_listeners")?.contains("$packageName/") == true
+    private fun notificationAccess(): Boolean = Bridge.mediaOn(this)
 
     private fun setupConnect(): SetupStep {
         val on = getString(R.string.setup_status_on)
@@ -2528,16 +2568,20 @@ class LauncherActivity : Activity() {
         val watch = WatchNext.granted(this)
         val keys = KeyRemap.serviceOn(this)
         val media = notificationAccess()
+        val addon = Bridge.addonInstalled(this)
+        val needs = getString(R.string.setup_addon_meta)
         val choices = mutableListOf(
             SetupChoice(getString(R.string.setup_home), getString(R.string.setup_home_meta), status(home), home) { openHomeSettings() },
             SetupChoice(getString(R.string.setup_watch), getString(R.string.setup_watch_meta), status(watch), watch) {
                 if (!watch) try { requestPermissions(arrayOf(WatchNext.PERMISSION), REQUEST_LISTINGS) } catch (_: Exception) { }
             },
-            SetupChoice(getString(R.string.setup_keys), getString(R.string.setup_keys_meta), status(keys), keys) {
-                try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
+            SetupChoice(getString(R.string.setup_keys), if (addon) getString(R.string.setup_keys_meta) else needs, status(keys), keys) {
+                if (!addon) startAddon()
+                else try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
             },
-            SetupChoice(getString(R.string.setup_media), getString(R.string.setup_media_meta), status(media), media) {
-                try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
+            SetupChoice(getString(R.string.setup_media), if (addon) getString(R.string.setup_media_meta) else needs, status(media), media) {
+                if (!addon) startAddon()
+                else try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
             },
         )
         if (Updates.available(this)) {
@@ -2672,7 +2716,9 @@ class LauncherActivity : Activity() {
     private fun remotePage(): PanelPage {
         val s = state.settings
         val items = buildList {
-            if (!KeyRemap.serviceOn(this@LauncherActivity)) {
+            if (!Bridge.addonInstalled(this@LauncherActivity)) {
+                add(PanelItem(getString(R.string.addon_install), meta = getString(R.string.addon_install_meta)) { startAddon() })
+            } else if (!KeyRemap.serviceOn(this@LauncherActivity)) {
                 add(PanelItem(getString(R.string.remote_service_off), meta = getString(R.string.remote_service_off_meta)) {
                     try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
                 })
@@ -2695,14 +2741,22 @@ class LauncherActivity : Activity() {
     /** Waits for the next remote button. D-pad and OK still move; Back cancels. */
     private fun learnPage(): PanelPage {
         KeyRemap.learner = { event -> runOnUiThread { learned(event.keyCode) } }
+        // With the add-on's key service on, it sees the press first and sends it back over the bridge.
+        Bridge.setLearning(this, true)
         return page(getString(R.string.remote_learn_title), listOf(
             PanelItem(getString(R.string.remote_learn_cancel)) { panel.back() },
         ), body = getString(R.string.remote_learn_body))
     }
 
+    /** The panel stops waiting for a button, here and in the add-on's key service. */
+    private fun stopLearning() {
+        if (KeyRemap.learner != null) Bridge.setLearning(this, false)
+        KeyRemap.learner = null
+    }
+
     private fun learned(keyCode: Int) {
         if (KeyRemap.learner == null) return
-        KeyRemap.learner = null
+        stopLearning()
         if (!panel.isOpen) return
         panel.back()
         panel.push { buttonPage(keyCode) }

@@ -1,7 +1,6 @@
 package tv.corebuilds.launcher
 
 import android.content.Context
-import android.provider.Settings
 import android.view.KeyEvent
 import java.util.Locale
 
@@ -44,10 +43,11 @@ internal data class KeyMapping(val keyCode: Int, val press: Press, val action: K
  * the Core key service can open an app, an input or a Core panel, on a short
  * press and on a hold. The D-pad and OK are never remapped, so the remote can
  * always find its way back. The mappings live in one small preferences file
- * that the key service and the Customise panel share (same process).
+ * that the key service (in the Core Keys add-on, over [Bridge]) and the
+ * Customise panel share.
  */
 internal object KeyRemap {
-    private const val PREFS = "key_remap"
+    const val FILE = "key_remap"
     private const val KEY = "mappings"
     const val HOLD_MS = 550L
 
@@ -60,9 +60,12 @@ internal object KeyRemap {
         KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_UNKNOWN,
     )
 
-    private var cache: List<KeyMapping>? = null
+    @Volatile private var cache: List<KeyMapping>? = null
 
-    fun all(context: Context): List<KeyMapping> = cache ?: context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    /** The file changed in another process (the Core Keys add-on reads the launcher's): read it again. */
+    fun forget() { cache = null }
+
+    fun all(context: Context): List<KeyMapping> = cache ?: context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         .getString(KEY, "").orEmpty().lines().mapNotNull { line ->
             val p = line.split('\t')
             if (p.size != 3) return@mapNotNull null
@@ -80,14 +83,14 @@ internal object KeyRemap {
     fun set(context: Context, keyCode: Int, press: Press, action: KeyAction?) {
         val next = all(context).filterNot { it.keyCode == keyCode && it.press == press } +
             listOfNotNull(action?.let { KeyMapping(keyCode, press, it) })
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
             .putString(KEY, next.joinToString("\n") { "${it.keyCode}\t${it.press.name}\t${it.action.stored}" })
             .apply()
         cache = next
     }
 
     fun clearAll(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().clear().apply()
         cache = emptyList()
     }
 
@@ -113,8 +116,6 @@ internal object KeyRemap {
             .joinToString(" ") { it.lowercase(Locale.ROOT).replaceFirstChar(Char::uppercase) }
     }
 
-    /** True when the Core key service is switched on in Accessibility (it is what sees every button). */
-    fun serviceOn(context: Context): Boolean =
-        Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-            ?.contains(context.packageName + "/") == true
+    /** True when the add-on's key service is switched on in Accessibility (it is what sees every button). */
+    fun serviceOn(context: Context): Boolean = Bridge.keysOn(context)
 }

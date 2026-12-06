@@ -16,8 +16,8 @@ android {
         // for 0.2.0. Every screen is opened on API 30-35 in ScreensOpenTest.
         minSdk = 30
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.3.1"
+        versionCode = 6
+        versionName = "0.3.2"
     }
 
     testOptions {
@@ -52,8 +52,10 @@ android {
         debug {
             applicationIdSuffix = ".xgimi" // private XGIMI build; sits beside the older .debug install
             versionNameSuffix = "-private"
+            manifestPlaceholders["appLabel"] = "Core Builds Launcher · Private"
         }
         release {
+            manifestPlaceholders["appLabel"] = "Core Builds Launcher"
             isMinifyEnabled = false
             isShrinkResources = false
         }
@@ -67,6 +69,7 @@ android {
             versionNameSuffix = "-private"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
+            manifestPlaceholders["appLabel"] = "Core Builds Launcher · Private"
         }
         // The public test build on GitHub: the private build under its own
         // package, so testers' installs never collide with the XGIMI one, and
@@ -76,6 +79,8 @@ android {
             initWith(getByName("private"))
             applicationIdSuffix = ".beta"
             versionNameSuffix = "-beta"
+            // What testers see in their app list: not "Private".
+            manifestPlaceholders["appLabel"] = "Core Builds Launcher"
             if (suiteKey != null) signingConfig = signingConfigs.getByName("suite")
         }
     }

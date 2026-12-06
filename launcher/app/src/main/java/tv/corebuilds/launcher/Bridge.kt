@@ -1,0 +1,337 @@
+package tv.corebuilds.launcher
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.database.ContentObserver
+import android.database.Cursor
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.util.Log
+import android.view.KeyEvent
+import java.util.concurrent.CopyOnWriteArraySet
+
+/**
+ * The launcher and its Core Keys add-on, two APKs built from the same source.
+ *
+ * Google Play Protect blocks a sideloaded app that declares an accessibility
+ * service or a notification listener, so the launcher declares neither: the
+ * key service (Quick settings over any app, remote buttons, auto-switch,
+ * start-up) and the media listener (Now playing) ship in the add-on,
+ * `<launcher package>.keys`, signed with the same key.
+ *
+ * The add-on keeps no settings of its own. Its services run inside a
+ * [BridgeContext], whose preferences are the launcher's, read and written
+ * through [BridgeProvider]; the provider answers only the add-on (same
+ * signature permission, same package name stem).
+ */
+internal object Bridge {
+    const val SUFFIX = ".keys"
+    const val PREFS = "bridge"
+    const val NOW_PLAYING = "now_playing"
+    private const val KEY_LEARNING = "learning"
+    private const val TAG = "CoreBridge"
+
+    fun isAddon(context: Context) = context.packageName.endsWith(SUFFIX)
+    fun launcherPackage(context: Context) = context.packageName.removeSuffix(SUFFIX)
+    fun addonPackage(context: Context) = launcherPackage(context) + SUFFIX
+    fun authority(context: Context) = launcherPackage(context) + ".bridge"
+    fun permission(context: Context) = launcherPackage(context) + ".permission.BRIDGE"
+    fun uri(context: Context, file: String): Uri = Uri.parse("content://${authority(context)}/$file")
+
+    /** Core's Home, from either APK. */
+    fun launcherIntent(context: Context): Intent = Intent().setClassName(launcherPackage(context), LauncherActivity::class.java.name)
+
+    /** The add-on's installed versionCode, or null when it is not installed. */
+    fun addonVersion(context: Context): Long? = try {
+        context.packageManager.getPackageInfo(addonPackage(context), 0).longVersionCode
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    fun addonInstalled(context: Context) = addonVersion(context) != null
+
+    /** The add-on's key service is switched on in Accessibility. */
+    fun keysOn(context: Context) = enabled(context, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+
+    /** The add-on's media listener is allowed in Notification access. */
+    fun mediaOn(context: Context) = enabled(context, "enabled_notification_listeners")
+
+    private fun enabled(context: Context, key: String) = try {
+        Settings.Secure.getString(context.contentResolver, key)?.split(':')?.any { it.startsWith(addonPackage(context) + "/") } == true
+    } catch (_: RuntimeException) {
+        false
+    }
+
+    /** In the add-on, a context whose preferences are the launcher's; in the launcher, [context] itself. */
+    fun wrap(context: Context): Context = if (isAddon(context) && context !is BridgeContext) BridgeContext(context) else context
+
+    // ------------------------------------------------------------ the look, for Quick settings over other apps
+
+    /** Launcher side, on leaving Home: the accent it showed, which may come from the wallpaper or an app. */
+    fun publishAccent(context: Context) {
+        if (isAddon(context)) return
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt("accent1", Accent.primary).putInt("accent2", Accent.secondary).apply()
+    }
+
+    /**
+     * Add-on side, before the sheet is drawn: in one process this was simply
+     * the launcher's state; here it is read from the launcher's settings.
+     * Imported font files stay in the launcher's storage, so a custom font
+     * falls back to the system face here.
+     */
+    fun applyLook(context: Context) {
+        val s = try { LauncherPreferences.readSettings(context) } catch (_: RuntimeException) { return }
+        Motion.level = Performance.motion(s.style.motion)
+        Fonts.use(context, s.style.headlineFont, s.style.bodyFont)
+        Palette.use(s.style.surface, s.style.textTone, s.style.highContrast)
+        Look.current = Look.of(s.theme)
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (p.contains("accent1")) Accent.restore(p.getInt("accent1", Accent.CORE_PRIMARY), p.getInt("accent2", Accent.CORE_SECONDARY))
+    }
+
+    // ------------------------------------------------------------ learning a remote button
+
+    /** Launcher side: the Customise panel is (or stops) waiting for a button; the add-on's service hears it. */
+    fun setLearning(context: Context, on: Boolean) {
+        if (isAddon(context)) return
+        try {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_LEARNING, on).apply()
+        } catch (_: RuntimeException) {
+        }
+    }
+
+    /** Add-on side: follow the launcher's learning flag; a captured press goes back over the bridge. */
+    fun syncLearning(context: Context) {
+        if (!isAddon(context)) return
+        val on = wrap(context).getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_LEARNING, false)
+        val app = context.applicationContext
+        KeyRemap.learner = if (on) { event ->
+            try {
+                app.contentResolver.call(uri(app, PREFS), BridgeProvider.LEARNED, null, Bundle().apply { putInt("key", event.keyCode) })
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "learned key not delivered", e)
+            }
+        } else null
+    }
+
+    /** Add-on side: a launcher file changed, so drop what was cached from it. */
+    internal fun changed(context: Context, file: String) {
+        when (file) {
+            KeyRemap.FILE -> KeyRemap.forget()
+            PREFS -> syncLearning(context)
+        }
+    }
+}
+
+/** The add-on's services run in this: same resources, the launcher's preferences. */
+internal class BridgeContext(base: Context) : ContextWrapper(base) {
+    override fun getSharedPreferences(name: String, mode: Int): SharedPreferences = RemotePrefs.of(baseContext, name)
+    override fun createConfigurationContext(overrideConfiguration: Configuration): Context =
+        BridgeContext(super.createConfigurationContext(overrideConfiguration))
+}
+
+/**
+ * One of the launcher's preference files, seen from the add-on: read whole
+ * over [BridgeProvider], cached, and dropped when the launcher says it changed.
+ */
+internal class RemotePrefs private constructor(private val app: Context, private val name: String) : SharedPreferences {
+    private val uri = Bridge.uri(app, name)
+    @Volatile private var map: Map<String, Any?>? = null
+    private val listeners = CopyOnWriteArraySet<SharedPreferences.OnSharedPreferenceChangeListener>()
+    private val main = Handler(Looper.getMainLooper())
+
+    private val observer = object : ContentObserver(main) {
+        override fun onChange(selfChange: Boolean) {
+            map = null
+            Bridge.changed(app, name)
+            listeners.forEach { it.onSharedPreferenceChanged(this@RemotePrefs, null) }
+        }
+    }
+
+    init {
+        try {
+            app.contentResolver.registerContentObserver(uri, false, observer)
+        } catch (e: RuntimeException) {
+            Log.w("CoreBridge", "cannot watch $name", e)
+        }
+    }
+
+    private fun load(): Map<String, Any?> = map ?: fetch().also { map = it }
+
+    @Suppress("DEPRECATION")
+    private fun fetch(): Map<String, Any?> = try {
+        val b = app.contentResolver.call(uri, BridgeProvider.GET, name, null) ?: Bundle()
+        b.keySet().associateWith { k ->
+            when (val v = b.get(k)) {
+                is ArrayList<*> -> v.filterIsInstance<String>().toSet()
+                else -> v
+            }
+        }
+    } catch (e: RuntimeException) {
+        // No launcher, or not the right signature: the add-on runs on defaults.
+        Log.w("CoreBridge", "cannot read $name", e)
+        emptyMap()
+    }
+
+    override fun getAll(): MutableMap<String, *> = HashMap(load())
+    override fun getString(key: String, defValue: String?): String? = load()[key] as? String ?: defValue
+    @Suppress("UNCHECKED_CAST")
+    override fun getStringSet(key: String, defValues: MutableSet<String>?): MutableSet<String>? =
+        (load()[key] as? Set<String>)?.toMutableSet() ?: defValues
+    override fun getInt(key: String, defValue: Int): Int = load()[key] as? Int ?: defValue
+    override fun getLong(key: String, defValue: Long): Long = load()[key] as? Long ?: defValue
+    override fun getFloat(key: String, defValue: Float): Float = load()[key] as? Float ?: defValue
+    override fun getBoolean(key: String, defValue: Boolean): Boolean = load()[key] as? Boolean ?: defValue
+    override fun contains(key: String): Boolean = load().containsKey(key)
+    override fun edit(): SharedPreferences.Editor = Edit()
+    override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) { listeners += listener }
+    override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) { listeners -= listener }
+
+    private inner class Edit : SharedPreferences.Editor {
+        private val puts = LinkedHashMap<String, Any?>()
+        private val removes = LinkedHashSet<String>()
+        private var clear = false
+
+        override fun putString(key: String, value: String?) = apply { if (value == null) remove(key) else puts[key] = value }
+        override fun putStringSet(key: String, values: MutableSet<String>?) = apply { if (values == null) remove(key) else puts[key] = values.toSet() }
+        override fun putInt(key: String, value: Int) = apply { puts[key] = value }
+        override fun putLong(key: String, value: Long) = apply { puts[key] = value }
+        override fun putFloat(key: String, value: Float) = apply { puts[key] = value }
+        override fun putBoolean(key: String, value: Boolean) = apply { puts[key] = value }
+        override fun remove(key: String) = apply { puts.remove(key); removes += key }
+        override fun clear() = apply { clear = true }
+
+        override fun commit(): Boolean {
+            val extras = Bundle().apply {
+                putBundle("put", BridgeProvider.toBundle(puts))
+                putStringArrayList("remove", ArrayList(removes))
+                putBoolean("clear", clear)
+            }
+            val next = HashMap(if (clear) emptyMap() else load())
+            removes.forEach { next.remove(it) }
+            next.putAll(puts)
+            map = next
+            return try {
+                app.contentResolver.call(uri, BridgeProvider.PUT, name, extras)
+                true
+            } catch (e: RuntimeException) {
+                Log.w("CoreBridge", "cannot write $name", e)
+                false
+            }
+        }
+
+        override fun apply() {
+            commit()
+        }
+    }
+
+    companion object {
+        private val files = HashMap<String, RemotePrefs>()
+        fun of(context: Context, name: String): RemotePrefs = synchronized(files) {
+            files.getOrPut(name) { RemotePrefs(context.applicationContext, name) }
+        }
+    }
+}
+
+/**
+ * The launcher's side of the bridge. Only the add-on may call it: the caller
+ * must hold the signature permission and be `<this package>.keys`.
+ */
+class BridgeProvider : ContentProvider() {
+    private val main = Handler(Looper.getMainLooper())
+    /** Strong references: SharedPreferences only keeps weak ones. */
+    private val watching = HashMap<String, SharedPreferences.OnSharedPreferenceChangeListener>()
+
+    override fun onCreate(): Boolean {
+        // The files the add-on reads from its first press, watched from the start.
+        listOf(LauncherPreferences.FILE, KeyRemap.FILE, QuickSettings.PREFS, Bridge.PREFS).forEach(::watch)
+        return true
+    }
+
+    private fun watch(file: String) {
+        val ctx = context ?: return
+        synchronized(watching) {
+            if (file in watching) return
+            val l = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+                try { ctx.contentResolver.notifyChange(Bridge.uri(ctx, file), null) } catch (_: RuntimeException) {}
+            }
+            watching[file] = l
+            ctx.getSharedPreferences(file, Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(l)
+        }
+    }
+
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+        val ctx = context ?: return null
+        if (ctx.checkCallingPermission(Bridge.permission(ctx)) != PackageManager.PERMISSION_GRANTED ||
+            callingPackage != Bridge.addonPackage(ctx)
+        ) throw SecurityException("only the Core Keys add-on may use the bridge")
+        return when (method) {
+            GET -> {
+                val file = requireNotNull(arg).also(::checkName)
+                watch(file)
+                toBundle(ctx.getSharedPreferences(file, Context.MODE_PRIVATE).all)
+            }
+            PUT -> {
+                val file = requireNotNull(arg).also(::checkName)
+                watch(file)
+                val e = ctx.getSharedPreferences(file, Context.MODE_PRIVATE).edit()
+                if (extras?.getBoolean("clear") == true) e.clear()
+                extras?.getStringArrayList("remove")?.forEach { e.remove(it) }
+                extras?.getBundle("put")?.let { b ->
+                    @Suppress("DEPRECATION")
+                    for (k in b.keySet()) when (val v = b.get(k)) {
+                        is String -> e.putString(k, v)
+                        is Int -> e.putInt(k, v)
+                        is Long -> e.putLong(k, v)
+                        is Float -> e.putFloat(k, v)
+                        is Boolean -> e.putBoolean(k, v)
+                        is ArrayList<*> -> e.putStringSet(k, v.filterIsInstance<String>().toSet())
+                    }
+                }
+                e.commit()
+                null
+            }
+            LEARNED -> {
+                val code = extras?.getInt("key", KeyEvent.KEYCODE_UNKNOWN) ?: KeyEvent.KEYCODE_UNKNOWN
+                main.post { KeyRemap.learner?.invoke(KeyEvent(KeyEvent.ACTION_UP, code)) }
+                null
+            }
+            else -> null
+        }
+    }
+
+    private fun checkName(file: String) = require(file.matches(Regex("^[A-Za-z0-9_.-]{1,64}$"))) { "bad file name" }
+
+    override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor? = null
+    override fun getType(uri: Uri): String? = null
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
+    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
+
+    companion object {
+        const val GET = "get"
+        const val PUT = "put"
+        const val LEARNED = "learned"
+
+        fun toBundle(values: Map<String, *>): Bundle = Bundle().apply {
+            for ((k, v) in values) when (v) {
+                is String -> putString(k, v)
+                is Int -> putInt(k, v)
+                is Long -> putLong(k, v)
+                is Float -> putFloat(k, v)
+                is Boolean -> putBoolean(k, v)
+                is Set<*> -> putStringArrayList(k, ArrayList(v.filterIsInstance<String>()))
+            }
+        }
+    }
+}

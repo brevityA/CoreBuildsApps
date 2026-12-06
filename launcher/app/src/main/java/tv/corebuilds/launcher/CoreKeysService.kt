@@ -17,8 +17,13 @@ import android.widget.FrameLayout
  * an accessibility overlay, on top of whatever app is in front, instead of
  * Google TV's dashboard. Every other key passes straight through. While the
  * sheet is open its window has input focus, so the D-pad drives the sheet.
+ *
+ * It ships in the Core Keys add-on, not the launcher (see [Bridge]): it runs
+ * on the launcher's settings and opens the launcher's activity by name.
  */
 class CoreKeysService : AccessibilityService() {
+
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Bridge.wrap(base))
 
     private var host: OverlayHost? = null
     private var quick: QuickSettings? = null
@@ -30,6 +35,7 @@ class CoreKeysService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         Log.i(TAG, "connected")
+        Bridge.syncLearning(this)
         inputs = AutoInput.Watcher(this, { front }) { input ->
             try {
                 startActivity(TvInputs.intent(this, input.id))
@@ -155,7 +161,7 @@ class CoreKeysService : AccessibilityService() {
                 KeyAction.Nothing -> Unit
                 KeyAction.CoreHome -> goHome()
                 KeyAction.QuickSettings -> toggle()
-                KeyAction.Customise -> startActivity(Intent(this, LauncherActivity::class.java)
+                KeyAction.Customise -> startActivity(Bridge.launcherIntent(this)
                     .putExtra(LauncherActivity.EXTRA_OPEN_CUSTOMISE, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 KeyAction.Back -> performGlobalAction(GLOBAL_ACTION_BACK)
                 KeyAction.RecentApps -> performGlobalAction(GLOBAL_ACTION_RECENTS)
@@ -188,7 +194,7 @@ class CoreKeysService : AccessibilityService() {
     private fun goHome() {
         quick?.takeIf { it.isOpen }?.close()
         try {
-            startActivity(Intent(this, LauncherActivity::class.java)
+            startActivity(Bridge.launcherIntent(this)
                 .setAction(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_HOME)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
@@ -210,11 +216,12 @@ class CoreKeysService : AccessibilityService() {
     private fun show() {
         removeOverlay()
         val wm = getSystemService(WindowManager::class.java) ?: return
+        Bridge.applyLook(this)
         val sheet = QuickSettings(Screen.fit(this)).apply {
             returnFocus = { null }
             onHidden = { removeOverlay() }
             onCustomise = {
-                startActivity(Intent(this@CoreKeysService, LauncherActivity::class.java)
+                startActivity(Bridge.launcherIntent(this@CoreKeysService)
                     .putExtra(LauncherActivity.EXTRA_OPEN_CUSTOMISE, true)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }

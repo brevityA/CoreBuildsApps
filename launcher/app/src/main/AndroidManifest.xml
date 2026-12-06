@@ -28,6 +28,8 @@
         <intent>
             <action android:name="org.adw.launcher.icons.ACTION_PICK_ICON" />
         </intent>
+        <!-- The Core Keys add-on: Quick settings over other apps, remote buttons, Now playing. -->
+        <package android:name="${applicationId}.keys" />
         <!-- Quick Settings: Core EQ, the TV app that opens HDMI inputs, and the keystone page. -->
         <package android:name="tv.corebuilds.eq" />
         <package android:name="com.mediatek.tv.oneworld.tvcenter" />
@@ -48,6 +50,11 @@
     <!-- Updates for the GitHub beta: Android's own installer, which asks the user to confirm every install. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Only apps signed with Core's key hold it: the Core Keys add-on. -->
+    <permission
+        android:name="${applicationId}.permission.BRIDGE"
+        android:protectionLevel="signature" />
+
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
@@ -59,7 +66,7 @@
         android:allowBackup="false"
         android:banner="@drawable/core_launcher_banner"
         android:icon="@drawable/core_launcher_mark"
-        android:label="@string/app_name"
+        android:label="${appLabel}"
         android:roundIcon="@drawable/core_launcher_mark"
         android:supportsRtl="true"
         android:theme="@style/Theme.CoreBuildsLauncher">
@@ -95,34 +102,16 @@
         <receiver
             android:name=".Updates$ResultReceiver"
             android:exported="false" />
-        <!-- Only so Android shares media sessions for Now playing; no notification is read. Off until the user grants it. -->
-        <service
-            android:name=".MediaListener"
-            android:exported="true"
-            android:label="@string/now_playing_listener"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
         <!--
-          Key filtering for the remote, off until the user turns it on in
-          Android's accessibility settings: the Settings key opens Quick Settings
-          over whatever is playing, in a TYPE_ACCESSIBILITY_OVERLAY window (no
-          SYSTEM_ALERT_WINDOW), and learned remote buttons. It never reads
-          window content.
+          The Core Keys add-on (Bridge.kt) reads and writes Core's settings
+          through this. It carries the key service and the media listener the
+          launcher no longer declares: Google Play Protect blocks a sideloaded
+          app that declares either. call() also checks the caller is the add-on.
         -->
-        <service
-            android:name=".CoreKeysService"
-            android:exported="false"
-            android:label="@string/access_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/core_access" />
-        </service>
+        <provider
+            android:name=".BridgeProvider"
+            android:authorities="${applicationId}.bridge"
+            android:exported="true"
+            android:permission="${applicationId}.permission.BRIDGE" />
     </application>
 </manifest>

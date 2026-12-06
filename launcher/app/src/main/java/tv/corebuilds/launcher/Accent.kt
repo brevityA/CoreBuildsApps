@@ -28,6 +28,9 @@ internal object Accent {
 
     fun reset() = set(CORE_PRIMARY, CORE_SECONDARY)
 
+    /** A pair the launcher published (the Core Keys add-on draws Quick settings in the colours Home last showed). */
+    fun restore(a: Int, b: Int) = set(a, b)
+
     /** A focus pair from any colour: the hue kept, lifted to a readable brightness, a neighbour hue as the second stop. */
     fun from(color: Int) {
         val hsv = FloatArray(3)

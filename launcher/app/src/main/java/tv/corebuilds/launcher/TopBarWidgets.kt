@@ -3,6 +3,7 @@ package tv.corebuilds.launcher
 import android.content.ComponentName
 import android.content.Context
 import android.media.session.MediaController
+import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.service.notification.NotificationListenerService
@@ -124,27 +125,78 @@ internal object WeatherStore {
 }
 
 /**
- * Lets the launcher see which app is playing (Android only shares media
- * sessions with an enabled notification listener). It reads no notifications.
+ * Lives in the Core Keys add-on: Android only shares media sessions with an
+ * enabled notification listener. It reads no notifications. While allowed it
+ * publishes what is playing (title, subtitle, app, playing or paused) into the
+ * launcher's [Bridge.NOW_PLAYING] file, which the top bar reads.
  */
-class MediaListener : NotificationListenerService()
+class MediaListener : NotificationListenerService() {
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val watched = HashMap<MediaSession.Token, MediaController.Callback>()
+    private var sessions: MediaSessionManager? = null
+
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Bridge.wrap(base))
+
+    private val onSessions = MediaSessionManager.OnActiveSessionsChangedListener { list -> follow(list.orEmpty()) }
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        val msm = getSystemService(MediaSessionManager::class.java) ?: return
+        sessions = msm
+        try {
+            msm.addOnActiveSessionsChangedListener(onSessions, NowPlayingReader.component(this), main)
+            follow(msm.getActiveSessions(NowPlayingReader.component(this)))
+        } catch (_: SecurityException) {
+        }
+    }
+
+    override fun onListenerDisconnected() {
+        try { sessions?.removeOnActiveSessionsChangedListener(onSessions) } catch (_: RuntimeException) {}
+        follow(emptyList())
+        super.onListenerDisconnected()
+    }
+
+    private fun follow(list: List<MediaController>) {
+        val now = list.associateBy { it.sessionToken }
+        watched.keys.filter { it !in now }.forEach { watched.remove(it) }
+        for ((token, c) in now) if (token !in watched) {
+            val cb = object : MediaController.Callback() {
+                override fun onMetadataChanged(metadata: android.media.MediaMetadata?) = publish()
+                override fun onPlaybackStateChanged(state: PlaybackState?) = publish()
+            }
+            c.registerCallback(cb, main)
+            watched[token] = cb
+        }
+        publish()
+    }
+
+    private fun publish() {
+        val now = NowPlayingReader.read(this)
+        val e = getSharedPreferences(Bridge.NOW_PLAYING, MODE_PRIVATE).edit().clear()
+        if (now != null) e.putString("title", now.title).putString("sub", now.subtitle).putString("pkg", now.packageName).putBoolean("playing", now.playing)
+        e.apply()
+    }
+}
 
 /** What is playing now, from the active media sessions. */
-internal data class NowPlaying(val title: String, val subtitle: String?, val packageName: String, val playing: Boolean, val controller: MediaController)
+internal data class NowPlaying(val title: String, val subtitle: String?, val packageName: String, val playing: Boolean)
 
 internal object NowPlayingReader {
     fun component(context: Context) = ComponentName(context, MediaListener::class.java)
 
-    /** False until the notification listener is allowed for this app. */
-    fun allowed(context: Context): Boolean = try {
-        context.getSystemService(MediaSessionManager::class.java)?.getActiveSessions(component(context))
-        true
-    } catch (_: SecurityException) {
-        false
+    /** False until the add-on's media listener is allowed. */
+    fun allowed(context: Context): Boolean = Bridge.mediaOn(context)
+
+    /** In the launcher: what the add-on last published; null when nothing has media or access is off. */
+    fun current(context: Context): NowPlaying? {
+        if (!allowed(context)) return null
+        val p = context.getSharedPreferences(Bridge.NOW_PLAYING, Context.MODE_PRIVATE)
+        val title = p.getString("title", null) ?: return null
+        return NowPlaying(title, p.getString("sub", null), p.getString("pkg", "").orEmpty(), p.getBoolean("playing", false))
     }
 
-    /** The playing session, else the most recent paused one with a title; null when nothing has media. */
-    fun current(context: Context): NowPlaying? = try {
+    /** In the add-on: the playing session, else the most recent paused one with a title. */
+    fun read(context: Context): NowPlaying? = try {
         val sessions = context.getSystemService(MediaSessionManager::class.java)?.getActiveSessions(component(context)).orEmpty()
         val withTitle = sessions.mapNotNull { c ->
             val meta = c.metadata ?: return@mapNotNull null
@@ -152,7 +204,7 @@ internal object NowPlayingReader {
                 ?: meta.getString(android.media.MediaMetadata.METADATA_KEY_DISPLAY_TITLE) ?: return@mapNotNull null
             val sub = meta.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST)
                 ?: meta.getString(android.media.MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
-            NowPlaying(title, sub, c.packageName, c.playbackState?.state == PlaybackState.STATE_PLAYING, c)
+            NowPlaying(title, sub, c.packageName, c.playbackState?.state == PlaybackState.STATE_PLAYING)
         }
         withTitle.firstOrNull { it.playing } ?: withTitle.firstOrNull()
     } catch (_: SecurityException) {
