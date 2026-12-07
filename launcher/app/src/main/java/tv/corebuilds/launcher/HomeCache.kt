@@ -40,6 +40,7 @@ internal object HomeCache {
                     .put("updated", app.lastUpdateTime)
                     .put("artKey", app.artKey)
                     .put("utility", app.utility)
+                    .put("ck", app.artCacheKey)
                     .put("tint", app.art.tint)
                     .put("source", app.art.source.name)
                     .putOpt("banner", put("banner", app.art.banner))
@@ -78,6 +79,7 @@ internal object HomeCache {
                         ArtSource.entries.firstOrNull { it.name == o.optString("source") } ?: ArtSource.APP),
                     artKey = o.optString("artKey"),
                     utility = o.optBoolean("utility"),
+                    artCacheKey = o.optString("ck"),
                 )
             } }).map { it.get() } } finally { pool.shutdown() }
         }

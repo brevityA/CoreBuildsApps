@@ -143,17 +143,8 @@ internal object WatchNext {
             when {
                 uri.startsWith("content://") || uri.startsWith("android.resource://") ->
                     context.contentResolver.openInputStream(Uri.parse(uri))?.use { readCapped(it) }
-                fetch.startsWith("https://") -> {
-                    val conn = URL(fetch).openConnection() as HttpURLConnection
-                    conn.instanceFollowRedirects = true
-                    conn.connectTimeout = 6000
-                    conn.readTimeout = 10000
-                    try {
-                        if (conn.responseCode == 200 && conn.contentLengthLong < MAX_ART_BYTES) conn.inputStream.use { readCapped(it) } else null
-                    } finally {
-                        conn.disconnect()
-                    }
-                }
+                // The sharper copy the image host keeps, when there is one; the app's own link if not.
+                fetch.startsWith("https://") -> sharper(fetch)?.let { download(it) } ?: download(fetch)
                 else -> null
             }
         } catch (e: Exception) {
@@ -180,6 +171,38 @@ internal object WatchNext {
         AppChannels.backdrop(gpu, pixels = bitmap)
         artCache.put(uri, gpu)
         return gpu
+    }
+
+    private fun download(url: String): ByteArray? {
+        val conn = URL(url).openConnection() as HttpURLConnection
+        conn.instanceFollowRedirects = true
+        conn.connectTimeout = 6000
+        conn.readTimeout = 10000
+        return try {
+            if (conn.responseCode == 200 && conn.contentLengthLong < MAX_ART_BYTES) conn.inputStream.use { readCapped(it) } else null
+        } catch (_: java.io.IOException) {
+            null
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private val TMDB = Regex("""^(https://image\.tmdb\.org/t/p/)w(\d+)(/.+)$""")
+    private val METAHUB = Regex("""^(https://images\.metahub\.space/[a-z]+/)(small|medium)(/.+)$""")
+    private val YOUTUBE = Regex("""^(https://i\.ytimg\.com/vi(?:_webp)?/[^/]+/)(default|mqdefault|hqdefault|sddefault)(\.\w+)$""")
+
+    /**
+     * A larger copy of [url] on the hosts streaming apps share: TMDB (w1280),
+     * Stremio's metahub (big) and YouTube (maxres). Apps often publish the
+     * small size to Continue watching; these hosts keep every size at the same
+     * path. Null when [url] is already large or on another host. A size the
+     * host lacks fails, and the app's own link is used.
+     */
+    internal fun sharper(url: String): String? {
+        TMDB.find(url)?.let { m -> return if (m.groupValues[2].toInt() < 1280) "${m.groupValues[1]}w1280${m.groupValues[3]}" else null }
+        METAHUB.find(url)?.let { m -> return "${m.groupValues[1]}big${m.groupValues[3]}" }
+        YOUTUBE.find(url)?.let { m -> return "${m.groupValues[1]}maxresdefault${m.groupValues[3]}" }
+        return null
     }
 
     /** Reads [input] whole, or nothing if it runs past [MAX_ART_BYTES] (a server that sent no length, or lied). */

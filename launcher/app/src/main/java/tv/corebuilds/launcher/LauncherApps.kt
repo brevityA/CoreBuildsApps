@@ -17,6 +17,8 @@ internal data class LaunchableApp(
     val artKey: String = "",
     /** One of the TV's own tools (its updater, keystone, a vendor app), which Home hides by default. */
     val utility: Boolean = false,
+    /** Where [LauncherAppCatalog] keeps this card's art: kept with the home cache so a cold start reuses it. */
+    val artCacheKey: String = "",
 ) {
     /** Changes whenever what the card shows could change: a new label, entry point, update or art. */
     val renderKey: String get() = "$packageName/$activityName:$label:$tvOptimized:$lastUpdateTime:${art.source}:$artKey"
@@ -102,13 +104,24 @@ internal object LauncherAppCatalog {
                 )
             }.also { synchronized(artCache) { artCache[cacheKey] = it } }
             LaunchableApp(packageName, activity.name, label, tvOptimized, updated, art, pick?.stored().orEmpty(),
-                utility = SystemApps.isUtility(packageName, label, activity.applicationInfo?.flags ?: 0))
+                utility = SystemApps.isUtility(packageName, label, activity.applicationInfo?.flags ?: 0), artCacheKey = cacheKey)
         }
         synchronized(artCache) { artCache.keys.retainAll(liveKeys) }
         return apps.sortedWith(
             compareBy<LaunchableApp, String>(String.CASE_INSENSITIVE_ORDER) { it.label }.thenBy { it.packageName },
         )
     }
+
+    /**
+     * Art read back from the home cache, so the first scan after a cold start
+     * redraws nothing it already has: an app keeps its cached art while its
+     * version, entry point, art settings and pick are the same (all in the key).
+     */
+    fun seed(apps: List<LaunchableApp>) = synchronized(artCache) {
+        for (app in apps) if (app.artCacheKey.isNotEmpty()) artCache.putIfAbsent(app.artCacheKey, app.art)
+    }
+
+    internal fun seeded(key: String): CardArt? = synchronized(artCache) { artCache[key] }
 
     private inline fun <T> loadSafely(block: () -> T?): T? = try {
         block()

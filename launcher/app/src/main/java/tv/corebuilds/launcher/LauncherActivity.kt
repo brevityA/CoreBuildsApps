@@ -705,6 +705,8 @@ class LauncherActivity : Activity() {
                 val cached = HomeCache.load(applicationContext)
                 android.util.Log.i("CoreStart", "cache ${cached.size} apps read at ${since()}ms")
                 if (cached.isEmpty()) return@execute
+                // The scan queued behind this reuses the art of every app that has not changed.
+                LauncherAppCatalog.seed(cached)
                 val snapshot = LauncherPreferences.snapshot(applicationContext, cached.map { it.packageName })
                 runOnUiThread {
                     if (loaded || isFinishing || isDestroyed) return@runOnUiThread

@@ -54,8 +54,16 @@ internal object Performance {
         PerfTier.LIGHT -> 14 * 1024 * 1024
     }
 
-    /** Posters are decoded no wider than this: about twice a wide card on a 1080p screen, less on Light. */
-    val posterWidth get() = if (light) 420 else 640
+    /**
+     * Posters are decoded no wider than this. A focused Continue watching card
+     * is about 600 px wide on a 1080p screen, so Smooth keeps enough to stay
+     * sharp there; Light keeps memory down instead.
+     */
+    val posterWidth get() = when (tier) {
+        PerfTier.SMOOTH -> 960
+        PerfTier.BALANCED -> 800
+        PerfTier.LIGHT -> 420
+    }
 
     /** What the hardware suggests, before any frames are measured. */
     fun detect(context: Context): PerfTier {
