@@ -195,6 +195,20 @@ internal object Bridge {
         }
     }
 
+    /**
+     * Add-on side: a per-app scene's sleep timer or frame-rate setting. The
+     * add-on holds no settings permission of its own; the launcher writes it
+     * with the user's adb grant, and only these two keys. False when it could not.
+     */
+    fun writeSceneSetting(context: Context, key: String, value: String): Boolean = try {
+        val app = context.applicationContext
+        app.contentResolver.call(uri(app, PREFS), BridgeProvider.SCENE, key, Bundle().apply { putString("value", value) })
+            ?.getBoolean("ok") == true
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "scene setting not delivered", e)
+        false
+    }
+
     /** Add-on side: follow the launcher's learning flag; a captured press goes back over the bridge. */
     fun syncLearning(context: Context) {
         if (!isAddon(context)) return
@@ -391,6 +405,14 @@ class BridgeProvider : ContentProvider() {
                 main.post { KeyRemap.learner?.invoke(KeyEvent(KeyEvent.ACTION_UP, code)) }
                 null
             }
+            SCENE -> {
+                val key = requireNotNull(arg)
+                require(key in SCENE_KEYS) { "not a scene setting" }
+                val value = requireNotNull(extras?.getString("value"))
+                require(value.matches(Regex("^-?\\d{1,9}$"))) { "bad value" }
+                val ok = try { Settings.Secure.putString(ctx.contentResolver, key, value) } catch (_: SecurityException) { false }
+                Bundle().apply { putBoolean("ok", ok) }
+            }
             else -> null
         }
     }
@@ -407,6 +429,9 @@ class BridgeProvider : ContentProvider() {
         const val GET = "get"
         const val PUT = "put"
         const val LEARNED = "learned"
+        const val SCENE = "scene"
+        /** The only settings a scene may change through the launcher. */
+        val SCENE_KEYS = setOf("sleep_timeout", "match_content_frame_rate")
 
         fun toBundle(values: Map<String, *>): Bundle = Bundle().apply {
             for ((k, v) in values) when (v) {

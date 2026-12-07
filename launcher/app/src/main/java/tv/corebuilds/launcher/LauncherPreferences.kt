@@ -94,6 +94,8 @@ internal data class HomeSettings(
     val showChannels: Boolean = true,
     /** The search button in the top bar (OK: search, hold: voice). */
     val showSearch: Boolean = true,
+    /** The glance line under the clock: live games, updates, what you were watching, weather. */
+    val glance: Boolean = true,
     /** Hide the TV's own utilities (system updater, keystone, vendor tools) from Home. */
     val hideSystem: Boolean = true,
     val hiddenChannels: Set<Long> = emptySet(),
@@ -203,6 +205,7 @@ internal object LauncherPreferences {
     private const val KEY_SHOW_CONTINUE = "show_continue"
     private const val KEY_SHOW_CHANNELS = "show_channels"
     private const val KEY_SHOW_SEARCH = "show_search"
+    private const val KEY_GLANCE = "glance"
     private const val KEY_HIDE_SYSTEM = "hide_system_apps"
     private const val KEY_HIDDEN_CHANNELS = "hidden_channels"
     private const val KEY_SHOW_NAMES = "show_names"
@@ -349,6 +352,7 @@ internal object LauncherPreferences {
             showContinue = preferences.getBoolean(KEY_SHOW_CONTINUE, defaults.showContinue),
             showChannels = preferences.getBoolean(KEY_SHOW_CHANNELS, defaults.showChannels),
             showSearch = preferences.getBoolean(KEY_SHOW_SEARCH, defaults.showSearch),
+            glance = preferences.getBoolean(KEY_GLANCE, defaults.glance),
             hideSystem = preferences.getBoolean(KEY_HIDE_SYSTEM, defaults.hideSystem),
             hiddenChannels = preferences.getStringSet(KEY_HIDDEN_CHANNELS, emptySet())!!.mapNotNull { it.toLongOrNull() }.toSet(),
             showNames = preferences.getBoolean(KEY_SHOW_NAMES, defaults.showNames),
@@ -398,6 +402,7 @@ internal object LauncherPreferences {
             .putBoolean(KEY_SHOW_CONTINUE, settings.showContinue)
             .putBoolean(KEY_SHOW_CHANNELS, settings.showChannels)
             .putBoolean(KEY_SHOW_SEARCH, settings.showSearch)
+            .putBoolean(KEY_GLANCE, settings.glance)
             .putBoolean(KEY_HIDE_SYSTEM, settings.hideSystem)
             .putStringSet(KEY_HIDDEN_CHANNELS, settings.hiddenChannels.map { it.toString() }.toSet())
             .putBoolean(KEY_SHOW_NAMES, settings.showNames)

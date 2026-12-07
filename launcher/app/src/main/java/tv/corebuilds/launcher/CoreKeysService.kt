@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
@@ -31,6 +32,10 @@ class CoreKeysService : AccessibilityService() {
     /** The app in front, from window changes: Auto-switch's "only from Home" reads it. */
     private var front: String? = null
     private var inputs: AutoInput.Watcher? = null
+
+    /** Per-app scenes: set while their app is in front, put back after. Off the main thread. */
+    private val scenes = Scenes.Player(::sceneRead, ::sceneWrite)
+    private val sceneWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -93,7 +98,12 @@ class CoreKeysService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            event.packageName?.toString()?.takeIf { it != "com.android.systemui" }?.let { front = it }
+            event.packageName?.toString()?.takeIf { it != "com.android.systemui" }?.let { pkg ->
+                if (pkg != front && sceneApp(pkg)) sceneWorker.execute {
+                    try { scenes.onFront(pkg, Scenes.all(this)[pkg]) } catch (e: RuntimeException) { Log.w(TAG, "scene failed", e) }
+                }
+                front = pkg
+            }
             // Google TV keeps its own launcher as Home even when Core holds the Home role
             // (launcherx's Home filter has priority 2, every other launcher's 0). So, like
             // Monet, when its Home screen comes up (Home, Back out of an app, waking from
@@ -119,9 +129,53 @@ class CoreKeysService : AccessibilityService() {
         null
     }
 
+    /** Apps a scene can follow: ones with a launcher entry, and Core (going Home ends a scene). Not keyboards or ourselves. */
+    private fun sceneApp(pkg: String): Boolean {
+        if (pkg == packageName) return false
+        if (pkg == Bridge.launcherPackage(this)) return true
+        val ime = try { Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD) } catch (_: RuntimeException) { null }
+        if (ime != null && ime.startsWith("$pkg/")) return false
+        return try {
+            packageManager.getLeanbackLaunchIntentForPackage(pkg) != null || packageManager.getLaunchIntentForPackage(pkg) != null
+        } catch (_: RuntimeException) { false }
+    }
+
+    private fun sceneRead(s: Scenes.Player.Setting): Int? = try {
+        when (s) {
+            Scenes.Player.Setting.VOLUME -> getSystemService(android.media.AudioManager::class.java)?.let { a ->
+                val max = a.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                Math.round(a.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) * 100f / max)
+            }
+            Scenes.Player.Setting.SLEEP -> Settings.Secure.getString(contentResolver, "sleep_timeout")?.toLongOrNull()
+                ?.let { ms -> if (ms <= 0) 0 else (ms / 60_000).toInt() }
+            Scenes.Player.Setting.FRAME_RATE -> Settings.Secure.getString(contentResolver, "match_content_frame_rate")?.toIntOrNull()
+        }
+    } catch (_: RuntimeException) {
+        null
+    }
+
+    private fun sceneWrite(s: Scenes.Player.Setting, v: Int) {
+        try {
+            when (s) {
+                Scenes.Player.Setting.VOLUME -> getSystemService(android.media.AudioManager::class.java)?.let { a ->
+                    val max = a.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+                    a.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, Math.round(v.coerceIn(0, 100) * max / 100f), 0)
+                }
+                // Through the launcher, which holds the adb grant: the add-on asks for no settings permission.
+                Scenes.Player.Setting.SLEEP -> Bridge.writeSceneSetting(this, "sleep_timeout", if (v <= 0) "-1" else (v * 60_000L).toString())
+                Scenes.Player.Setting.FRAME_RATE -> Bridge.writeSceneSetting(this, "match_content_frame_rate", v.toString())
+            }
+        } catch (e: SecurityException) {
+            Log.w(TAG, "scene: no grant for $s")
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "scene: could not set $s", e)
+        }
+    }
+
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: Intent?): Boolean {
+        sceneWorker.execute { scenes.restore() }
         inputs?.stop()
         inputs = null
         removeOverlay()

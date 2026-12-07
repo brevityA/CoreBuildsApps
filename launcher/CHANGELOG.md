@@ -5,6 +5,31 @@ shows (tools/generate_release_metadata.py reads the section whose version the
 tag publishes). Bullets under `### Fixed` show as fixed, the rest as new; the
 first sentence after a lead is its detail line.
 
+## [0.4.1] — 2026-12-07
+
+### New
+
+- **Core search.** OK on Search opens Core's own search: apps, the TV's settings pages (Bluetooth, Wi-Fi, Display and 9 more), HDMI inputs, Core's own pages, sums (`12*4+3`) and Downloader codes. The last result always hands the words to Google TV's search. Hold OK still speaks.
+- **Double-press OK.** Hold OK on a card › Double-press OK: a second thing the card does, another app, an input, Quick settings, Play/pause or Mute. Only cards with one wait 320 ms for the second press; every other card opens at once.
+- **App stacks.** Hold OK on a favourite › Stack: up to 8 more apps under one card, marked `+N`. Down on the card opens them in a strip; OK still opens the card's own app.
+- **Per-app scenes.** Hold OK on a card › Scene: volume, sleep timer and frame-rate matching while that app is in front, put back when you leave it. Needs Core Keys on; sleep and frame rate also need Core's adb grant.
+- **Tune this box.** Customise › Tune this box: free memory, the sleep timer, the three animation speeds and frame-rate matching, each with what it was before Core changed it and one Undo for all. Settings rows need the adb grant and show the command until it is given.
+- **Projector mode.** In Tune this box: black background, stronger dim, softer text, less motion. Off puts the earlier look back. Core suggests it when the TV has a keystone page or a projector maker's apps.
+- **Glance line.** One line under the status capsule, changing every 20 seconds: a live game from a Home feed, a new Core version, the show you were watching, the weather when the capsule hides it. Customise › Top bar › Glance line turns it off.
+- **adb commands.** Customise › System › Core on this TV › adb commands: every one-time command Core can use (settings grant, Core Keys service, Now playing, Home role), each marked done or not, and why Google TV still opens its own Home.
+
+### Fixed
+
+- **Faster first Home.** After a restart Core re-read every app's banner before showing the rows (about 1.6 s on a RockTek). It now reuses the art it cached last time.
+- **Sharper Continue watching.** Posters from TMDB, Metahub and YouTube are fetched at their largest size (`w1280`, `big`, `maxresdefault`) and drawn at up to 960 px wide.
+- **Continue watching order.** One app's watchlist could fill the row. Shows you have started now come first, newest first, at most 4 per app, as Monet orders them.
+
+### Internal
+
+- Core Keys asks the launcher over the bridge to write a scene's two settings (`sleep_timeout`, `match_content_frame_rate`), so the add-on still asks for no permission beyond the bridge's.
+- `tests/test_gradle_envelope.py`: secure-settings writers are now `Bridge.kt` (Keep Core Keys on, the scene keys) and `TuneBox.kt` (its five named settings). The launcher still declares no services and no process-killing permission.
+- 6 new unit tests (`Features041Test`): search scoring, sums, Downloader codes, glance order, scene restore, stack and shortcut storage. 82 tests pass.
+
 ## [0.4.0] — 2026-12-07
 
 ### New

@@ -408,7 +408,7 @@
     <string name="startup_body">Handy for a console you always play, or a streaming app you always open first. Home still works as normal afterwards.</string>
     <string name="search_description">Search</string>
     <string name="search_title">Search</string>
-    <string name="search_meta">OK to search apps and shows, hold OK to speak</string>
+    <string name="search_meta">OK for Core search: apps, settings, inputs, sums. Hold OK to speak</string>
     <string name="search_unavailable">Search is not available on this TV</string>
     <string name="setting_search">Search button</string>
     <string name="section_appearance">Appearance</string>
@@ -774,4 +774,100 @@
     <string name="feat_backup_where">Save your whole layout to Downloads and restore it</string>
     <string name="feat_updates">Updates</string>
     <string name="feat_updates_where">New betas install from Customise › System</string>
+    <!-- 0.4.1: search -->
+    <string name="search_sheet_eyebrow">SEARCH</string>
+    <string name="search_sheet_hint">Apps, settings, inputs, sums, codes</string>
+    <string name="search_sheet_tips">Try “blu” for Bluetooth, “hdmi 2”, “tune”, “12*4+3” or a Downloader code like 8497529.\nThe last result always searches Google TV.</string>
+    <string name="search_page_missing">This TV has no %1$s page</string>
+    <string name="search_downloader_type">Downloader open: type %1$s</string>
+    <string name="search_downloader_missing">Downloader is not installed</string>
+    <string name="section_apps">Apps</string>
+
+    <!-- 0.4.1: card extras -->
+    <string name="option_double_press">Double-press OK</string>
+    <string name="option_double_press_meta">A second thing this card does</string>
+    <string name="double_press_body">Press OK twice quickly on this card to run it. Cards with one wait 320 ms for the second press; every other card opens at once.</string>
+    <string name="option_stack">Stack</string>
+    <string name="option_stack_meta">More apps under this card: press Down on it</string>
+    <string name="stack_eyebrow">STACK</string>
+    <string name="stack_body">Pick up to %1$d apps. On Home, Down on this card opens them; OK still opens the card\'s own app.</string>
+    <string name="stack_full">A stack holds %1$d apps</string>
+    <string name="stack_position">#%1$d in the stack</string>
+    <plurals name="stack_apps">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <string name="option_scene">Scene</string>
+    <string name="option_scene_meta">Volume, sleep and frame rate while this app is open</string>
+    <string name="scene_body">Core Keys sets these when this app comes to the front and puts the TV back when you leave it.</string>
+    <string name="scene_body_needs_keys">Scenes need Core Keys switched on. Sleep and frame rate also need Core\'s adb grant (Core on this TV › adb commands).</string>
+    <string name="scene_leave">Leave</string>
+    <string name="scene_volume">Volume</string>
+    <string name="scene_volume_meta">Media volume, % of the TV\'s maximum</string>
+    <string name="scene_sleep">Sleep after</string>
+    <string name="scene_sleep_meta">Needs Core\'s adb grant</string>
+    <string name="scene_frame_rate">Match frame rate</string>
+    <string name="scene_frame_rate_meta">Needs Core\'s adb grant</string>
+    <string name="scene_clear">Clear this scene</string>
+    <plurals name="minutes">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+
+    <!-- 0.4.1: tune this box -->
+    <string name="tune_title">Tune this box</string>
+    <string name="tune_meta">Memory, animations, sleep, projector mode</string>
+    <string name="tune_body">Core changes nothing until you pick a row, and keeps what each one was so Undo puts it back.</string>
+    <string name="tune_body_grant">Settings rows need a one-time grant from a computer:\n%1$s</string>
+    <string name="tune_section_now">Right now</string>
+    <string name="tune_section_settings">TV settings</string>
+    <string name="tune_section_room">Dark room</string>
+    <string name="tune_memory">Free memory</string>
+    <string name="tune_memory_value">%1$d of %2$d MB</string>
+    <string name="tune_memory_meta">OK opens Apps, where Force stop closes one</string>
+    <string name="tune_memory_low">Android reports low memory. OK opens Apps, where Force stop closes one</string>
+    <string name="tune_sleep">Sleep after</string>
+    <string name="tune_window_anim">Window animation</string>
+    <string name="tune_transition_anim">Transition animation</string>
+    <string name="tune_animator">Animator speed</string>
+    <string name="tune_frame_rate">Match frame rate</string>
+    <string name="tune_knob_meta">Left and Right to change</string>
+    <string name="tune_was">Was %1$s before Core changed it</string>
+    <string name="tune_needs_grant">Needs the adb grant: OK shows the command</string>
+    <string name="tune_failed">Android refused the change</string>
+    <string name="tune_undo">Undo every change</string>
+    <string name="tune_undo_meta">Puts back what the TV had</string>
+    <string name="tune_never">Never</string>
+    <string name="tune_unknown">Not set</string>
+    <string name="tune_fr_never">Never</string>
+    <string name="tune_fr_seamless">Seamless only</string>
+    <string name="tune_fr_always">Always</string>
+    <string name="projector_mode">Projector mode</string>
+    <string name="projector_mode_meta">Black background, softer text, less motion. Off puts your look back</string>
+    <string name="projector_mode_meta_suggest">This looks like a projector. Black background, softer text, less motion</string>
+    <string name="tune_screensaver">Screensaver</string>
+    <string name="tune_screensaver_meta">Android\'s screensaver page: pick a dark one, or Turn screen off</string>
+
+    <!-- 0.4.1: glance -->
+    <string name="setting_glance">Glance line</string>
+    <string name="setting_glance_meta">One line under the clock: live games, updates, what you were watching, weather</string>
+    <string name="glance_update">Core %1$s is ready</string>
+
+    <!-- 0.4.1: adb -->
+    <string name="adb_section">From a computer</string>
+    <string name="adb_title">adb commands</string>
+    <string name="adb_meta">Every one-time command Core can use, and which are done</string>
+    <string name="adb_body">Run these once from a computer on the same network (adb connect &lt;TV IP&gt;:5555 first). OK on a row shows its command.</string>
+    <string name="adb_section_commands">Commands</string>
+    <string name="adb_grant_launcher">Change TV settings</string>
+    <string name="adb_keys_service">Core Keys service</string>
+    <string name="adb_media">Now playing</string>
+    <string name="adb_home_role">Default Home app</string>
+    <string name="adb_section_home">Home button</string>
+    <string name="adb_why_home">Why Home still opens Google TV</string>
+    <string name="adb_why_home_meta">Google TV\'s launcher claims Home above the default app. Like Projectivy and Monet, Core takes the Home button through Core Keys instead</string>
 </resources>

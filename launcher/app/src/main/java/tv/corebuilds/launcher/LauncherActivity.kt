@@ -89,6 +89,12 @@ class LauncherActivity : Activity() {
     private lateinit var quick: QuickSettings
     private lateinit var setup: SetupScreen
     private lateinit var updatePrompt: UpdatePrompt
+    private lateinit var searchSheet: SearchSheet
+    private lateinit var stackTray: StackTray
+    private lateinit var glanceText: TextView
+    private var glanceTick = 0
+    /** A card with a double-press shortcut waits this long for the second press. */
+    private var pendingTap: Pair<String, Runnable>? = null
     private lateinit var infoBox: LinearLayout
     private lateinit var watchHero: WatchHero
     private lateinit var infoEyebrow: TextView
@@ -105,6 +111,8 @@ class LauncherActivity : Activity() {
     private var movingRow: RowKind? = null
     /** A new version found while a system dialog had the screen. */
     private var pendingPrompt: Updates.Offer? = null
+    /** The update on offer, for the glance line. */
+    private var glanceOffer: Updates.Offer? = null
     private var moveHint: TextView? = null
     private var movingOrder: MutableList<String>? = null
     private var receiverRegistered = false
@@ -240,6 +248,8 @@ class LauncherActivity : Activity() {
     private val tick: Runnable = object : Runnable {
         override fun run() {
             refreshWidgets()
+            glanceTick++
+            updateGlance()
             val s = state.settings
             if (s.slideshow > 0 && s.backdrop == Backdrop.WALLPAPER && System.currentTimeMillis() - lastSlideAt >= s.slideshow * 60_000L) {
                 lastSlideAt = System.currentTimeMillis()
@@ -317,6 +327,8 @@ class LauncherActivity : Activity() {
     internal fun handleBack() {
         when {
             updatePrompt.isOpen -> updatePrompt.back()
+            ::searchSheet.isInitialized && searchSheet.isOpen -> searchSheet.close()
+            ::stackTray.isInitialized && stackTray.isOpen -> stackTray.close()
             setup.isOpen -> setup.back()
             quick.isOpen -> quick.close()
             panel.isOpen -> panel.back()
@@ -440,7 +452,7 @@ class LauncherActivity : Activity() {
             marginEnd = dp(14)
         })
         searchButton = circleButton(R.drawable.set_search, getString(R.string.search_description)).apply {
-            setOnClickListener { openSearch(voice = false) }
+            setOnClickListener { openCoreSearch() }
             setOnLongClickListener { openSearch(voice = true); true }
             val paintFocus = onFocusChangeListener
             setOnFocusChangeListener { view, focused ->
@@ -481,6 +493,19 @@ class LauncherActivity : Activity() {
         topBar.addView(right, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         root.addView(topBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(TOP_BAR_DP)).apply {
             leftMargin = sidePx(); rightMargin = sidePx(); topMargin = dp(SAFE_Y)
+        })
+        // The glance line: one quiet mono line under the status capsule.
+        glanceText = text("", 12f, getColor(R.color.cb_text2), weight = 500, maxLines = 1).apply {
+            typeface = Voice.mono
+            letterSpacing = 0.04f
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            maxWidth = dp(460)
+            gravity = Gravity.END
+            visibility = View.GONE
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        root.addView(glanceText, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
+            rightMargin = sidePx() + dp(18); topMargin = dp(SAFE_Y) + dp(TOP_BAR_DP) + dp(2)
         })
 
         // The info area sits on the shelves' top edge and grows upward, so a
@@ -582,6 +607,15 @@ class LauncherActivity : Activity() {
         root.addView(setup, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         updatePrompt = UpdatePrompt(this)
         root.addView(updatePrompt, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        searchSheet = SearchSheet(this).apply {
+            source = { searchSource() }
+            artFor = { pkg -> apps.firstOrNull { it.packageName == pkg }?.art }
+            onRun = { runSearchResult(it) }
+            onClosed = { searchButton.requestFocus() }
+        }
+        root.addView(searchSheet, root.indexOfChild(updatePrompt), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        stackTray = StackTray(this).apply { onLaunch = { launchApp(it) } }
+        root.addView(stackTray, root.indexOfChild(updatePrompt), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         buildMoveHint(root)
         return root
     }
@@ -1373,7 +1407,12 @@ class LauncherActivity : Activity() {
     }
 
     private fun appCard(app: LaunchableApp, kind: RowKind): AppCard = AppCard(this, app, kind, state.settings.showNames, plateFor(kind)).apply {
-        setOnClickListener { launchApp(app) }
+        setOnClickListener { tapCard(app) }
+        if (kind == RowKind.FAVOURITES) AppStacks.of(this@LauncherActivity, app.packageName).count { p -> apps.any { it.packageName == p } }.takeIf { it > 0 }?.let { n ->
+            addView(tagChip("+$n", sizeSp = 10f), FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
+                topMargin = dp(6); rightMargin = dp(6)
+            })
+        }
         setOnLongClickListener {
             openAppOptions(this)
             true
@@ -1484,6 +1523,7 @@ class LauncherActivity : Activity() {
         if (topBar.alpha != target && topBar.tag != target) {
             topBar.tag = target
             topBar.animate().alpha(target).setDuration(220).setInterpolator(Motion.EASE).withEndAction { topBar.tag = null }.start()
+            if (::glanceText.isInitialized) glanceText.animate().alpha(target).setDuration(220).start()
         }
     }
 
@@ -1605,6 +1645,24 @@ class LauncherActivity : Activity() {
             }
         }
         val direction = direction(event.keyCode)
+        if (::searchSheet.isInitialized && searchSheet.isOpen) {
+            if (searchSheet.handleKey(event)) return true
+            return super.dispatchKeyEvent(event)
+        }
+        if (::stackTray.isInitialized && stackTray.isOpen) {
+            if (stackTray.handleKey(event)) return true
+            return super.dispatchKeyEvent(event)
+        }
+        // Down on a stacked favourite opens its stack.
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && !panel.isOpen && !quick.isOpen && moving == null && movingRow == null) {
+            (window.currentFocus as? AppCard)?.takeIf { it.kind == RowKind.FAVOURITES }?.let { card ->
+                val members = AppStacks.of(this, card.app.packageName).mapNotNull { p -> apps.firstOrNull { it.packageName == p } }
+                if (members.isNotEmpty()) {
+                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) stackTray.open(card.app.label, members, plateFor(RowKind.FAVOURITES), card)
+                    return true
+                }
+            }
+        }
         if (::updatePrompt.isInitialized && updatePrompt.isOpen) {
             if (updatePrompt.handleKey(event)) return true
             if (event.keyCode == KeyEvent.KEYCODE_SETTINGS || event.keyCode == KeyEvent.KEYCODE_MENU) return true
@@ -2177,6 +2235,15 @@ class LauncherActivity : Activity() {
                         panel.close(); setHidden(app, true, announce = true)
                     })
                 }
+                add(PanelItem(getString(R.string.option_double_press), value = actionLabel(CardShortcuts.find(this@LauncherActivity, app.packageName)).takeIf { CardShortcuts.find(this@LauncherActivity, app.packageName) != null } ?: getString(R.string.value_off),
+                    meta = getString(R.string.option_double_press_meta), kind = ItemKind.NAV) { panel.push { shortcutPage(app) } })
+                if (kind == RowKind.FAVOURITES) {
+                    val n = AppStacks.of(this@LauncherActivity, app.packageName).size
+                    add(PanelItem(getString(R.string.option_stack), value = if (n == 0) getString(R.string.value_off) else resources.getQuantityString(R.plurals.stack_apps, n, n),
+                        meta = getString(R.string.option_stack_meta), kind = ItemKind.NAV) { panel.push { stackPage(app) } })
+                }
+                add(PanelItem(getString(R.string.option_scene), value = if (Scenes.of(this@LauncherActivity, app.packageName).isEmpty) getString(R.string.value_off) else getString(R.string.value_on),
+                    meta = getString(R.string.option_scene_meta), kind = ItemKind.NAV) { panel.push { scenePage(app) } })
                 add(PanelItem(
                     getString(R.string.option_change_artwork),
                     meta = getString(if (app.packageName in state.customArt) R.string.option_artwork_custom else R.string.option_artwork_default),
@@ -2261,7 +2328,8 @@ class LauncherActivity : Activity() {
                     kind = ItemKind.NAV, icon = R.drawable.set_motion) { panel.push { startupPage() } },
                 PanelItem(getString(R.string.group_remote), value = if (mapped == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.remote_mapped, mapped, mapped), meta = getString(R.string.group_remote_meta), kind = ItemKind.NAV, icon = R.drawable.set_remote) { panel.push { remotePage() } },
                 PanelItem(getString(R.string.qs_setting), value = qsSizeLabel(QsConfig.read(this).size), meta = getString(R.string.qs_setting_meta), kind = ItemKind.NAV, icon = R.drawable.set_tune) { panel.push { qsPage() } },
-                PanelItem(getString(R.string.group_system), meta = getString(R.string.group_system_meta), kind = ItemKind.NAV, icon = R.drawable.set_info, section = getString(R.string.section_about)) { panel.push { systemPage() } },
+                PanelItem(getString(R.string.tune_title), value = if (ProjectorMode.on(this)) getString(R.string.projector_mode) else null, meta = getString(R.string.tune_meta), kind = ItemKind.NAV, icon = R.drawable.set_tune, section = getString(R.string.section_about)) { panel.push { tunePage() } },
+                PanelItem(getString(R.string.group_system), meta = getString(R.string.group_system_meta), kind = ItemKind.NAV, icon = R.drawable.set_info) { panel.push { systemPage() } },
             ),
         )
     }
@@ -2630,6 +2698,7 @@ class LauncherActivity : Activity() {
         val items = buildList {
             add(toggle(getString(R.string.setting_search), s.showSearch, getString(R.string.search_meta)) { v -> updateSettings { it.copy(showSearch = v) } })
             add(toggle(getString(R.string.setting_clock), s.showClock) { v -> updateSettings { it.copy(showClock = v) } })
+            add(toggle(getString(R.string.setting_glance), s.glance, getString(R.string.setting_glance_meta)) { v -> updateSettings { it.copy(glance = v) }; updateGlance() })
             if (s.showClock) add(cycle(getString(R.string.setting_clock_style), ClockStyle.entries, s.clockStyle, ::clockStyleLabel) { v -> updateSettings { it.copy(clockStyle = v) } })
             add(toggle(getString(R.string.setting_weather), s.weather, getString(R.string.setting_weather_meta)) { v ->
                 updateSettings { it.copy(weather = v) }
@@ -2738,7 +2807,8 @@ class LauncherActivity : Activity() {
                 })
             }
         }
-        return page(getString(R.string.status_title), items, body = getString(R.string.status_body))
+        return page(getString(R.string.status_title), items + PanelItem(getString(R.string.adb_title), meta = getString(R.string.adb_meta),
+            kind = ItemKind.NAV, section = getString(R.string.adb_section)) { panel.push { adbPage() } }, body = getString(R.string.status_body))
     }
 
     private fun systemPage(): PanelPage = page(getString(R.string.group_system), listOf(
@@ -2872,6 +2942,7 @@ class LauncherActivity : Activity() {
 
     /** A new version on Home: what's new, what's fixed, Update now or Later. Not over setup or Quick settings. */
     private fun promptUpdate(offer: Updates.Offer) {
+        glanceOffer = offer
         if (isFinishing || setup.isOpen || quick.isOpen || updatePrompt.isOpen) return
         // Android's own dialogs (TV listings, the installer) hold the window: wait until Core has it back.
         if (!hasWindowFocus()) { pendingPrompt = offer; return }
@@ -3260,6 +3331,294 @@ class LauncherActivity : Activity() {
         is KeyAction.OpenApp -> apps.firstOrNull { it.packageName == action.packageName }?.label ?: action.packageName
         is KeyAction.Input -> TvInputs.hdmi(this).firstOrNull { it.id == action.id }?.let { it.device ?: it.label } ?: getString(R.string.row_inputs)
         else -> ""
+    }
+
+    // ---------------------------------------------------------------- 0.4.1: search, card extras, tune, glance
+
+    private fun openCoreSearch() {
+        if (panel.isOpen) panel.close()
+        lastCard = null
+        searchSheet.open()
+    }
+
+    private fun searchSource(): Pair<List<SmartSearch.AppEntry>, List<SmartSearch.InputEntry>> {
+        val shown = apps.filterNot { it.packageName in state.hidden }.map { SmartSearch.AppEntry(it.packageName, it.label) }
+        val inputs = try { TvInputs.hdmi(this).map { SmartSearch.InputEntry(it.id, it.label, it.device) } } catch (_: RuntimeException) { emptyList() }
+        return shown to inputs
+    }
+
+    private fun runSearchResult(r: SmartSearch.Result) {
+        when (val t = r.target) {
+            is SmartSearch.Target.App -> apps.firstOrNull { it.packageName == t.packageName }?.let { launchApp(it) }
+            is SmartSearch.Target.Input -> TvInputs.hdmi(this).firstOrNull { it.id == t.id }?.let { switchInput(it) }
+            is SmartSearch.Target.SystemPage -> try {
+                startActivity(Intent(t.action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                returningFromApp = true
+            } catch (_: ActivityNotFoundException) {
+                toast(getString(R.string.search_page_missing, r.title))
+            } catch (_: SecurityException) {
+                toast(getString(R.string.search_page_missing, r.title))
+            }
+            is SmartSearch.Target.CorePage -> when (t.page) {
+                SmartSearch.CorePageId.CUSTOMISE -> openCustomise()
+                SmartSearch.CorePageId.QUICK_SETTINGS -> openQuickSettings()
+                SmartSearch.CorePageId.COLOURS -> openPanel { coloursPage() }
+                SmartSearch.CorePageId.LAYOUT -> openPanel { rowsPage() }
+                SmartSearch.CorePageId.BACKGROUND -> openPanel { backgroundGroupPage() }
+                SmartSearch.CorePageId.REMOTE -> openPanel { remotePage() }
+                SmartSearch.CorePageId.TUNE -> openPanel { tunePage() }
+                SmartSearch.CorePageId.STATUS -> openPanel { statusPage() }
+                SmartSearch.CorePageId.UPDATES -> openPanel { systemPage() }
+            }
+            is SmartSearch.Target.Downloader -> {
+                // Downloader opens on its own code box; Core names the code and fetches nothing.
+                val launch = packageManager.getLeanbackLaunchIntentForPackage(SmartSearch.DOWNLOADER)
+                    ?: packageManager.getLaunchIntentForPackage(SmartSearch.DOWNLOADER)
+                if (launch != null) {
+                    startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    returningFromApp = true
+                    toast(getString(R.string.search_downloader_type, t.code))
+                } else toast(getString(R.string.search_downloader_missing))
+            }
+            is SmartSearch.Target.Web -> try {
+                startActivity(SmartSearch.webIntent(t.query).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                returningFromApp = true
+            } catch (_: ActivityNotFoundException) {
+                openSearch(voice = false)
+            } catch (_: SecurityException) {
+                openSearch(voice = false)
+            }
+            SmartSearch.Target.None -> Unit
+        }
+    }
+
+    /** OK on a card: at once, unless it has a double-press shortcut; then a second press within the window runs that. */
+    private fun tapCard(app: LaunchableApp) {
+        val shortcut = CardShortcuts.find(this, app.packageName)
+        if (shortcut == null) { launchApp(app); return }
+        val waiting = pendingTap
+        if (waiting != null && waiting.first == app.packageName) {
+            ticker.removeCallbacks(waiting.second)
+            pendingTap = null
+            performAction(shortcut)
+            return
+        }
+        waiting?.let { ticker.removeCallbacks(it.second); it.second.run() }
+        val single = Runnable { pendingTap = null; launchApp(app) }
+        pendingTap = app.packageName to single
+        ticker.postDelayed(single, CardShortcuts.WINDOW_MS)
+    }
+
+    /** A remote action run from Core itself (the key service runs the same ones over other apps). */
+    private fun performAction(action: KeyAction) {
+        try {
+            when (action) {
+                KeyAction.Nothing, KeyAction.CoreHome, KeyAction.Back -> Unit
+                KeyAction.QuickSettings -> openQuickSettings()
+                KeyAction.Customise -> openCustomise()
+                KeyAction.RecentApps -> startActivity(Intent("com.android.systemui.recents.TOGGLE_RECENTS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                KeyAction.Notifications -> startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                KeyAction.PlayPause -> getSystemService(android.media.AudioManager::class.java)?.let { audio ->
+                    audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+                    audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+                }
+                KeyAction.Mute -> getSystemService(android.media.AudioManager::class.java)
+                    ?.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_TOGGLE_MUTE, android.media.AudioManager.FLAG_SHOW_UI)
+                is KeyAction.OpenApp -> apps.firstOrNull { it.packageName == action.packageName }?.let { launchApp(it) }
+                    ?: toast(getString(R.string.app_no_longer_available, action.packageName))
+                is KeyAction.Input -> TvInputs.hdmi(this).firstOrNull { it.id == action.id }?.let { switchInput(it) }
+            }
+        } catch (_: ActivityNotFoundException) {
+            toast(getString(R.string.qs_unavailable))
+        } catch (_: SecurityException) {
+            toast(getString(R.string.qs_unavailable))
+        }
+    }
+
+    private fun shortcutPage(app: LaunchableApp): PanelPage {
+        val current = CardShortcuts.find(this, app.packageName)
+        fun choose(action: KeyAction?) {
+            CardShortcuts.set(this, app.packageName, action)
+            panel.back()
+        }
+        val items = buildList {
+            add(PanelItem(getString(R.string.value_off), selected = current == null) { choose(null) })
+            listOf(KeyAction.QuickSettings, KeyAction.Customise, KeyAction.PlayPause, KeyAction.Mute).forEach { action ->
+                add(PanelItem(actionLabel(action), selected = current == action) { choose(action) })
+            }
+            TvInputs.hdmi(this@LauncherActivity).forEachIndexed { i, input ->
+                val action = KeyAction.Input(input.id)
+                add(PanelItem(input.device ?: input.label, meta = input.label, selected = current == action,
+                    section = getString(R.string.row_inputs).takeIf { i == 0 }) { choose(action) })
+            }
+            apps.filter { it.packageName != app.packageName }.sortedBy { it.label.lowercase(Locale.getDefault()) }.forEachIndexed { i, other ->
+                val action = KeyAction.OpenApp(other.packageName)
+                add(PanelItem(other.label, art = other.art, selected = current == action,
+                    section = getString(R.string.section_apps).takeIf { i == 0 }) { choose(action) })
+            }
+        }
+        return PanelPage(eyebrow = app.label.uppercase(Locale.getDefault()), title = getString(R.string.option_double_press),
+            body = getString(R.string.double_press_body), items = items)
+    }
+
+    private fun stackPage(app: LaunchableApp): PanelPage {
+        val members = AppStacks.of(this, app.packageName)
+        val items = apps.filter { it.packageName != app.packageName && it.packageName !in state.hidden }
+            .sortedWith(compareBy<LaunchableApp> { it.packageName !in members }.thenBy { it.label.lowercase(Locale.getDefault()) })
+            .map { other ->
+                val inStack = other.packageName in members
+                PanelItem(other.label, art = other.art, kind = ItemKind.TOGGLE, on = inStack,
+                    meta = if (inStack) getString(R.string.stack_position, members.indexOf(other.packageName) + 1) else null) {
+                    if (!inStack && members.size >= AppStacks.MAX) toast(getString(R.string.stack_full, AppStacks.MAX))
+                    else {
+                        AppStacks.toggle(this, app.packageName, other.packageName)
+                        renderedKey = null
+                        refreshApps()
+                        panel.refresh()
+                    }
+                }
+            }
+        return PanelPage(eyebrow = app.label.uppercase(Locale.getDefault()), title = getString(R.string.option_stack),
+            body = getString(R.string.stack_body, AppStacks.MAX), items = items)
+    }
+
+    private fun scenePage(app: LaunchableApp): PanelPage {
+        val scene = Scenes.of(this, app.packageName)
+        fun save(next: Scene) { Scenes.set(this, app.packageName, next); panel.refresh() }
+        val leave = getString(R.string.scene_leave)
+        val keysOn = Bridge.keys(this) == Bridge.Keys.ON
+        val items = buildList {
+            add(cycle(getString(R.string.scene_volume), listOf<Int?>(null, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100), scene.volume,
+                { v -> v?.let { "$it%" } ?: leave }, getString(R.string.scene_volume_meta)) { v -> save(scene.copy(volume = v)) })
+            add(cycle(getString(R.string.scene_sleep), listOf<Int?>(null, 30, 60, 120, 240, 0), scene.sleepMinutes,
+                { v -> when (v) { null -> leave; 0 -> getString(R.string.tune_never); else -> resources.getQuantityString(R.plurals.minutes, v, v) } },
+                getString(R.string.scene_sleep_meta)) { v -> save(scene.copy(sleepMinutes = v)) })
+            add(cycle(getString(R.string.scene_frame_rate), listOf<Int?>(null, 0, 1, 2), scene.frameRate,
+                { v -> v?.let { frameRateLabel(it.toString()) } ?: leave }, getString(R.string.scene_frame_rate_meta)) { v -> save(scene.copy(frameRate = v)) })
+            if (!scene.isEmpty) add(PanelItem(getString(R.string.scene_clear)) { save(Scene()) })
+        }
+        val body = if (keysOn) getString(R.string.scene_body) else getString(R.string.scene_body_needs_keys)
+        return PanelPage(eyebrow = app.label.uppercase(Locale.getDefault()), title = getString(R.string.option_scene), body = body, items = items)
+    }
+
+    private fun frameRateLabel(v: String?) = getString(when (v) {
+        "0" -> R.string.tune_fr_never
+        "2" -> R.string.tune_fr_always
+        "1" -> R.string.tune_fr_seamless
+        else -> R.string.tune_unknown
+    })
+
+    private fun knobLabel(knob: TuneBox.Knob, v: String?): String = when (knob) {
+        TuneBox.Knob.SLEEP -> when (val ms = v?.toLongOrNull()) {
+            null -> getString(R.string.tune_unknown)
+            in Long.MIN_VALUE..0L -> getString(R.string.tune_never)
+            else -> (ms / 60000).toInt().let { m -> if (m % 60 == 0) resources.getQuantityString(R.plurals.hours, m / 60, m / 60) else resources.getQuantityString(R.plurals.minutes, m, m) }
+        }
+        TuneBox.Knob.FRAME_RATE -> frameRateLabel(v)
+        else -> when (v?.toFloatOrNull()) {
+            null -> "1×"
+            0f -> getString(R.string.value_off)
+            else -> "${v.trimEnd('0').trimEnd('.')}×"
+        }
+    }
+
+    private fun knobTitle(knob: TuneBox.Knob) = getString(when (knob) {
+        TuneBox.Knob.SLEEP -> R.string.tune_sleep
+        TuneBox.Knob.WINDOW_ANIM -> R.string.tune_window_anim
+        TuneBox.Knob.TRANSITION_ANIM -> R.string.tune_transition_anim
+        TuneBox.Knob.ANIMATOR -> R.string.tune_animator
+        TuneBox.Knob.FRAME_RATE -> R.string.tune_frame_rate
+    })
+
+    private fun tunePage(): PanelPage {
+        val can = TuneBox.canWrite(this)
+        val mem = TuneBox.memory(this)
+        val items = buildList {
+            add(PanelItem(getString(R.string.tune_memory), value = getString(R.string.tune_memory_value, mem.availMb, mem.totalMb),
+                meta = getString(if (mem.low) R.string.tune_memory_low else R.string.tune_memory_meta), section = getString(R.string.tune_section_now)) {
+                // Core closes no apps itself: Android's Apps page has Force stop for each.
+                try {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
+            })
+            TuneBox.Knob.entries.forEachIndexed { i, knob ->
+                val now = TuneBox.read(this@LauncherActivity, knob)
+                val was = TuneBox.original(this@LauncherActivity, knob)
+                val section = getString(R.string.tune_section_settings).takeIf { i == 0 }
+                if (can) {
+                    val values = (listOfNotNull(now?.takeIf { it !in knob.values }) + knob.values)
+                    add(cycle(knobTitle(knob), values, now ?: knob.values.first(), { knobLabel(knob, it) },
+                        if (was != null) getString(R.string.tune_was, knobLabel(knob, was.ifEmpty { null })) else getString(R.string.tune_knob_meta)) { v ->
+                        if (!TuneBox.set(this@LauncherActivity, knob, v)) toast(getString(R.string.tune_failed))
+                        panel.refresh()
+                    }.copy(section = section))
+                } else {
+                    add(PanelItem(knobTitle(knob), value = knobLabel(knob, now), meta = getString(R.string.tune_needs_grant), section = section) {
+                        toast(TuneBox.grantCommand(this@LauncherActivity))
+                    })
+                }
+            }
+            val changed = TuneBox.changed(this@LauncherActivity)
+            if (changed.isNotEmpty()) add(PanelItem(getString(R.string.tune_undo), value = changed.size.toString(), meta = getString(R.string.tune_undo_meta)) {
+                changed.forEach { TuneBox.undo(this@LauncherActivity, it) }
+                panel.refresh()
+            })
+            val projector = ProjectorMode.on(this@LauncherActivity)
+            add(toggle(getString(R.string.projector_mode), projector,
+                getString(if (ProjectorMode.looksLikeProjector(this@LauncherActivity)) R.string.projector_mode_meta_suggest else R.string.projector_mode_meta)) { v ->
+                updateSettings { s -> if (v) ProjectorMode.apply(this@LauncherActivity, s) else ProjectorMode.restore(this@LauncherActivity, s) }
+                panel.refresh()
+            }.copy(section = getString(R.string.tune_section_room)))
+            add(PanelItem(getString(R.string.tune_screensaver), meta = getString(R.string.tune_screensaver_meta)) {
+                try {
+                    startActivity(Intent(Settings.ACTION_DREAM_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
+            })
+        }
+        return page(getString(R.string.tune_title), items, body = getString(if (can) R.string.tune_body else R.string.tune_body_grant, TuneBox.grantCommand(this)))
+    }
+
+    /** Every adb command Core can use, each with what it unlocks and whether it is done. */
+    private fun adbPage(): PanelPage {
+        val on = getString(R.string.setup_status_on)
+        val off = getString(R.string.setup_status_off)
+        val launcher = Bridge.launcherPackage(this)
+        val addon = Bridge.addonPackage(this)
+        val keysInstalled = Bridge.addonInstalled(this)
+        val commands = buildList {
+            add(Triple(getString(R.string.adb_grant_launcher), "adb shell pm grant $launcher android.permission.WRITE_SECURE_SETTINGS", Bridge.canWriteSecure(this@LauncherActivity)))
+            if (keysInstalled) add(Triple(getString(R.string.adb_keys_service),
+                "adb shell settings put secure enabled_accessibility_services ${Bridge.keysComponent(this@LauncherActivity)}", Bridge.keysOn(this@LauncherActivity)))
+            if (keysInstalled) add(Triple(getString(R.string.adb_media),
+                "adb shell cmd notification allow_listener $addon/${MediaListener::class.java.name}", Bridge.mediaOn(this@LauncherActivity)))
+            add(Triple(getString(R.string.adb_home_role), "adb shell cmd role add-role-holder android.app.role.HOME $launcher", isHomeApp()))
+        }
+        val items = commands.mapIndexed { i, (title, cmd, done) ->
+            PanelItem(title, value = if (done) on else off, meta = cmd, section = getString(R.string.adb_section_commands).takeIf { i == 0 }) { toast(cmd) }
+        } + PanelItem(getString(R.string.adb_why_home), meta = getString(R.string.adb_why_home_meta), section = getString(R.string.adb_section_home)) {
+            if (Bridge.keys(this) == Bridge.Keys.ON) panel.push { remotePage() } else openHomeSettings()
+        }
+        return page(getString(R.string.adb_title), items, body = getString(R.string.adb_body))
+    }
+
+    /** The glance line: live games first, then an update, the show you were watching, the weather. */
+    private fun updateGlance() {
+        if (!::glanceText.isInitialized) return
+        if (!state.settings.glance) { glanceText.visibility = View.GONE; return }
+        val unit = state.settings.tempUnit
+        val inputs = Glance.Inputs(
+            live = channels.flatMap { c -> c.items.filter { it.live }.map { it.title } }.distinct(),
+            resume = watching.firstOrNull { it.positionMs > 0 && it.badge == null }?.let { w ->
+                listOfNotNull(w.title, if (w.season != null && w.episode != null) "S${w.season} E${w.episode}" else null).joinToString("  ·  ")
+            },
+            update = glanceOffer?.let { getString(R.string.glance_update, it.versionName) },
+            // The capsule already shows the weather when it is on: the line only carries it when it is off.
+            weather = weatherShown?.takeIf { !state.settings.weather }?.let { "${it.degrees(unit)}${it.shortUnit(unit)}  ${it.label()}" },
+            nowPlaying = nowPlaying?.takeIf { it.playing }?.title,
+        )
+        val line = Glance.pick(Glance.lines(inputs), glanceTick)
+        glanceText.text = line.orEmpty()
+        glanceText.visibility = if (line == null) View.GONE else View.VISIBLE
     }
 
     private fun orderLabel(order: AppOrder) = getString(when (order) {

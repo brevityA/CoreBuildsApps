@@ -990,18 +990,29 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         self.assertIn('Uri.fromParts("package", app.packageName, null)', sources)
         for forbidden in ("Intent.ACTION_DELETE", "ACTION_UNINSTALL_PACKAGE", "killBackgroundProcesses", "Runtime.getRuntime().exec"):
             self.assertNotIn(forbidden, sources)
-        # Secure settings: only Bridge.kt writes them, only to put Core Keys back
-        # in the accessibility list after a force-stop, and only when the user
-        # granted the permission and left Keep Core Keys on.
+        # Secure settings, only ever with the user's own adb grant:
+        # - Bridge.kt puts Core Keys back in the accessibility list after a
+        #   force-stop (Keep Core Keys on), and writes a per-app scene's two
+        #   settings for the add-on, which holds no settings permission itself;
+        # - TuneBox.kt (0.4.1, Tune this box) changes the five settings its Knob
+        #   enum names, each remembered for Undo.
         import re as _re
-        writers = sorted(p.name for p in self.SRC.glob("*.kt") if "Settings.Secure.put" in p.read_text(encoding="utf-8"))
-        self.assertEqual(writers, ["Bridge.kt"])
+        writers = sorted(p.name for p in self.SRC.glob("*.kt") if _re.search(r"Settings\.(Secure|Global|System)\.put", p.read_text(encoding="utf-8")))
+        self.assertEqual(writers, ["Bridge.kt", "TuneBox.kt"])
         bridge = (self.SRC / "Bridge.kt").read_text(encoding="utf-8")
         self.assertEqual(
             sorted(set(_re.findall(r"Settings\.Secure\.put\w+\(cr, Settings\.Secure\.(\w+)", bridge))),
             ["ACCESSIBILITY_ENABLED", "ENABLED_ACCESSIBILITY_SERVICES"],
         )
         self.assertIn("(list + keysComponent(context))", bridge)
+        self.assertIn('val SCENE_KEYS = setOf("sleep_timeout", "match_content_frame_rate")', bridge)
+        self.assertIn('require(key in SCENE_KEYS)', bridge)
+        tune = (self.SRC / "TuneBox.kt").read_text(encoding="utf-8")
+        self.assertEqual(
+            sorted(_re.findall(r'Table\.(?:SECURE|GLOBAL), "(\w+)"', tune)),
+            ["animator_duration_scale", "match_content_frame_rate", "sleep_timeout", "transition_animation_scale", "window_animation_scale"],
+        )
+        self.assertIn("knob.key", tune)
 
     def test_android_11_is_the_floor_and_the_old_crash_stays_fixed(self):
         build = (ROOT / "launcher/app/build.gradle.kts").read_text(encoding="utf-8")
