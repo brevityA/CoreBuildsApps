@@ -2576,11 +2576,7 @@ class LauncherActivity : Activity() {
     private fun pickFont(role: FontRole) {
         pendingFont = role
         val pick = Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
-        try {
-            startActivityForResult(Intent.createChooser(pick, getString(R.string.font_pick)), REQUEST_PICK_FONT)
-        } catch (_: Exception) {
-            toast(getString(R.string.font_no_picker))
-        }
+        if (!startPicker(pick, REQUEST_PICK_FONT, getString(R.string.font_pick))) toast(getString(R.string.font_no_picker))
     }
 
     private fun importFont(uri: android.net.Uri) {
@@ -3713,11 +3709,7 @@ class LauncherActivity : Activity() {
             return
         }
         val pick = Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
-        try {
-            startActivityForResult(Intent.createChooser(pick, getString(R.string.setting_restore)), REQUEST_RESTORE)
-        } catch (_: android.content.ActivityNotFoundException) {
-            toast(getString(R.string.toast_restore_none))
-        }
+        if (!startPicker(pick, REQUEST_RESTORE, getString(R.string.setting_restore))) toast(getString(R.string.toast_restore_none))
     }
 
     private fun applyBackup(json: String?) {
@@ -3998,11 +3990,45 @@ class LauncherActivity : Activity() {
 
     private fun pickWallpaper() {
         val pick = Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
-        try {
-            startActivityForResult(Intent.createChooser(pick, getString(R.string.wallpaper_pick)), REQUEST_PICK_WALLPAPER)
-        } catch (_: ActivityNotFoundException) {
-            toast(getString(R.string.wallpaper_no_picker))
+        if (!startPicker(pick, REQUEST_PICK_WALLPAPER, getString(R.string.wallpaper_pick))) toast(getString(R.string.wallpaper_no_picker))
+    }
+
+    /**
+     * Opens a picker that can hand something back. Google TV ships a stub
+     * (com.android.tv.frameworkpackagestubs) that answers GET_CONTENT and
+     * OPEN_DOCUMENT with "not supported" and returns nothing; on the XGIMI it
+     * sat in the wallpaper chooser beside File Manager+, and picking it (or a
+     * default set to it) set no wallpaper. The stub is left out; one real
+     * picker opens directly; only the stub returns false so the caller can say so.
+     */
+    private fun startPicker(pick: Intent, request: Int, title: String): Boolean = try {
+        val all = packageManager.queryIntentActivities(pick, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+        val (stubs, real) = all.partition { it.activityInfo.packageName == PICKER_STUB }
+        when {
+            // Only the stub: nothing can return a file.
+            real.isEmpty() && stubs.isNotEmpty() -> false
+            // Nothing listed at all (visibility rules, a test device): try the intent as before.
+            real.isEmpty() -> {
+                @Suppress("DEPRECATION")
+                startActivityForResult(pick, request)
+                true
+            }
+            real.size == 1 -> {
+                @Suppress("DEPRECATION")
+                startActivityForResult(Intent(pick).setClassName(real[0].activityInfo.packageName, real[0].activityInfo.name), request)
+                true
+            }
+            else -> {
+                val excluded = stubs.map { ComponentName(it.activityInfo.packageName, it.activityInfo.name) }.toTypedArray()
+                @Suppress("DEPRECATION")
+                startActivityForResult(Intent.createChooser(pick, title).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, excluded), request)
+                true
+            }
         }
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
     }
 
     private fun seriesPage(): PanelPage {
@@ -4583,10 +4609,7 @@ class LauncherActivity : Activity() {
                         }
                         items += PanelItem(getString(R.string.art_image), meta = getString(R.string.input_icon_image_meta), selected = current is CustomArt.Image) {
                             pendingArtApp = key
-                            try {
-                                @Suppress("DEPRECATION")
-                                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQUEST_PICK_IMAGE)
-                            } catch (_: ActivityNotFoundException) {
+                            if (!startPicker(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQUEST_PICK_IMAGE, getString(R.string.wallpaper_pick))) {
                                 pendingArtApp = null
                                 toast(getString(R.string.art_no_image_picker))
                             }
@@ -4681,13 +4704,7 @@ class LauncherActivity : Activity() {
             selected = current is CustomArt.Image,
         ) {
             pendingArtApp = app.packageName
-            try {
-                @Suppress("DEPRECATION")
-                startActivityForResult(
-                    Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),
-                    REQUEST_PICK_IMAGE,
-                )
-            } catch (_: ActivityNotFoundException) {
+            if (!startPicker(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQUEST_PICK_IMAGE, getString(R.string.wallpaper_pick))) {
                 pendingArtApp = null
                 toast(getString(R.string.art_no_image_picker))
             }
@@ -4881,6 +4898,8 @@ class LauncherActivity : Activity() {
         const val REQUEST_PICK_ICON = 41
         const val REQUEST_PICK_IMAGE = 42
         const val REQUEST_PICK_WALLPAPER = 43
+        /** Google TV's "not supported" stand-in for a file picker. */
+        const val PICKER_STUB = "com.android.tv.frameworkpackagestubs"
         const val REQUEST_PICK_FONT = 47
         const val STATE_PENDING_ART_APP = "pending_art_app"
         /** Input icons share the custom-art store, keyed by the input's id under this prefix. */

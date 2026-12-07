@@ -5,6 +5,20 @@ shows (tools/generate_release_metadata.py reads the section whose version the
 tag publishes). Bullets under `### Fixed` show as fixed, the rest as new; the
 first sentence after a lead is its detail line.
 
+## [0.4.2] — 2026-12-07
+
+### Fixed
+
+- **Smoother scrolling with see-through cards.** With Cards › Opacity under 100 %, every card was drawn into its own offscreen layer on each frame. On an XGIMI Elfin Flip 4K a scroll of the rows ran at p50 65 ms, 61 % janky on 0.4.1. Cards now fade each thing they draw instead.
+- **Continue watching order.** Core read the watch-next type (`CONTINUE`) without asking for it: 444 `CursorWindow` errors per start on the XGIMI, and a show an app marked as started but with no saved position was ordered as a watchlist entry.
+- **Glance line.** A long line lost its first letter ("ontinue"). It now ends in "…" without clipping its start.
+- **Image on this TV, fonts, restore and custom art pickers.** On Google TV the system lists a stub "Documents" app (`com.android.tv.frameworkpackagestubs`) for file pickers that opens and returns nothing. Core now skips it: one real picker opens directly, several open a chooser without the stub, and only the stub shows a message instead of a dead end.
+
+### Internal
+
+- The start-up animation logs why it was skipped (`CoreStart: intro skipped: …`); on the XGIMI it did not play after the 0.4.1 update and nothing said why.
+- The manifest declares `GET_CONTENT` and `OPEN_DOCUMENT` (`OPENABLE`) queries so Core can see which pickers a TV has; the envelope test allows both.
+
 ## [0.4.1] — 2026-12-07
 
 ### New

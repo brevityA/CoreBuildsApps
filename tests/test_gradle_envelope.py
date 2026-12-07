@@ -888,6 +888,9 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
             ("android.accessibilityservice.AccessibilityService", None),
             # Wallpaper plugins written for Projectivy's published plugin API (0.4.0).
             ("tv.projectivy.plugin.WALLPAPER_PROVIDER", None),
+            # File pickers, so Core can leave out Google TV's "not supported" stub (0.4.2).
+            ("android.intent.action.GET_CONTENT", "android.intent.category.OPENABLE"),
+            ("android.intent.action.OPEN_DOCUMENT", "android.intent.category.OPENABLE"),
         })
         packages = {node.get(f"{{{self.ANDROID}}}name") for node in self.manifest.findall("queries/package")}
         self.assertEqual(packages, {"tv.corebuilds.eq", "com.mediatek.tv.oneworld.tvcenter", "${applicationId}.keys"})
