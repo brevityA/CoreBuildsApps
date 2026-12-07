@@ -9,7 +9,7 @@ first sentence after a lead is its detail line.
 
 ### New
 
-- **Core search.** OK on Search opens Core's own search: apps, the TV's settings pages (Bluetooth, Wi-Fi, Display and 9 more), HDMI inputs, Core's own pages, sums (`12*4+3`) and Downloader codes. The last result always hands the words to Google TV's search. Hold OK still speaks.
+- **Core search.** OK on Search opens Core's own search: apps, the TV's settings pages (Bluetooth, Wi-Fi, Display and 9 more), HDMI inputs, Core's own pages, sums (`12*4+3`) and Downloader codes. The last result always hands the words to Google TV's search. Hold OK still speaks. The empty sheet lists your last 5 results under Recent; an app you have since removed drops off.
 - **Double-press OK.** Hold OK on a card › Double-press OK: a second thing the card does, another app, an input, Quick settings, Play/pause or Mute. Only cards with one wait 320 ms for the second press; every other card opens at once.
 - **App stacks.** Hold OK on a favourite › Stack: up to 8 more apps under one card, marked `+N`. Down on the card opens them in a strip; OK still opens the card's own app.
 - **Per-app scenes.** Hold OK on a card › Scene: volume, sleep timer and frame-rate matching while that app is in front, put back when you leave it. Needs Core Keys on; sleep and frame rate also need Core's adb grant.
@@ -23,12 +23,13 @@ first sentence after a lead is its detail line.
 - **Faster first Home.** After a restart Core re-read every app's banner before showing the rows (about 1.6 s on a RockTek). It now reuses the art it cached last time.
 - **Sharper Continue watching.** Posters from TMDB, Metahub and YouTube are fetched at their largest size (`w1280`, `big`, `maxresdefault`) and drawn at up to 960 px wide.
 - **Continue watching order.** One app's watchlist could fill the row. Shows you have started now come first, newest first, at most 4 per app, as Monet orders them.
+- **Search over Home.** The sheet's backdrop is now 97% black, so Home's headings no longer show through behind the results.
 
 ### Internal
 
 - Core Keys asks the launcher over the bridge to write a scene's two settings (`sleep_timeout`, `match_content_frame_rate`), so the add-on still asks for no permission beyond the bridge's.
 - `tests/test_gradle_envelope.py`: secure-settings writers are now `Bridge.kt` (Keep Core Keys on, the scene keys) and `TuneBox.kt` (its five named settings). The launcher still declares no services and no process-killing permission.
-- 6 new unit tests (`Features041Test`): search scoring, sums, Downloader codes, glance order, scene restore, stack and shortcut storage. 82 tests pass.
+- 7 new unit tests (`Features041Test`): search scoring, sums, Downloader codes, recent searches, glance order, scene restore, stack and shortcut storage. 83 tests pass.
 
 ## [0.4.0] — 2026-12-07
 

@@ -176,4 +176,61 @@ internal object SmartSearch {
         Intent(android.app.SearchManager.INTENT_ACTION_GLOBAL_SEARCH).putExtra(android.app.SearchManager.QUERY, query)
 
     const val DOWNLOADER = "com.esaba.downloader"
+
+    // ------------------------------------------------------------ recent
+
+    /** How many recent results the empty sheet shows. */
+    const val RECENT_MAX = 5
+
+    /**
+     * One run result as a line for storage: kind, title, meta, target, joined
+     * by a unit separator. Sums are never kept; a web search keeps its words.
+     */
+    fun encode(r: Result): String? {
+        val target = when (val t = r.target) {
+            is Target.App -> "app:${t.packageName}"
+            is Target.Input -> "input:${t.id}"
+            is Target.SystemPage -> "sys:${t.action}"
+            is Target.CorePage -> "core:${t.page.name}"
+            is Target.Downloader -> "dl:${t.code}"
+            is Target.Web -> "web:${t.query}"
+            Target.None -> return null
+        }
+        return listOf(r.kind.name, r.title, r.meta.orEmpty(), target).joinToString(SEP)
+    }
+
+    fun decode(line: String): Result? {
+        val parts = line.split(SEP)
+        if (parts.size != 4) return null
+        val kind = Kind.entries.firstOrNull { it.name == parts[0] } ?: return null
+        val (type, value) = parts[3].split(":", limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } ?: return null
+        if (value.isEmpty()) return null
+        val target = when (type) {
+            "app" -> Target.App(value)
+            "input" -> Target.Input(value)
+            "sys" -> Target.SystemPage(value)
+            "core" -> CorePageId.entries.firstOrNull { it.name == value }?.let { Target.CorePage(it) } ?: return null
+            "dl" -> Target.Downloader(value)
+            "web" -> Target.Web(value)
+            else -> return null
+        }
+        return Result(kind, parts[1], parts[2].ifEmpty { null }, target, 0)
+    }
+
+    /** [r] put first in [recent], without repeats, at most [RECENT_MAX]. */
+    fun remember(recent: List<Result>, r: Result): List<Result> =
+        if (encode(r) == null) recent
+        else (listOf(r.copy(score = 0)) + recent.filter { it.target != r.target }).take(RECENT_MAX)
+
+    /** Recent results that can still run: an app or input that has gone is dropped. */
+    fun stillThere(recent: List<Result>, apps: List<AppEntry>, inputs: List<InputEntry>): List<Result> = recent.filter { r ->
+        when (val t = r.target) {
+            is Target.App -> apps.any { it.packageName == t.packageName }
+            is Target.Input -> inputs.any { it.id == t.id }
+            else -> true
+        }
+    }
+
+    /** Unit separator: no title, meta or package name contains it. */
+    private const val SEP = "\u001F"
 }

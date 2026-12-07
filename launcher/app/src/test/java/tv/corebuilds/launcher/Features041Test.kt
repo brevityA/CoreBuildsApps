@@ -71,6 +71,28 @@ class Features041Test {
     }
 
     @Test
+    fun recentSearchesRoundTripStayFiveLongAndDropAppsThatHaveGone() {
+        val yt = SmartSearch.search("you", apps, inputs).first()
+        val web = SmartSearch.search("storm v broncos", apps, inputs).last()
+        val sum = SmartSearch.search("6*7", apps, inputs).first()
+        assertEquals(yt.copy(score = 0), SmartSearch.decode(SmartSearch.encode(yt)!!))
+        assertEquals(web.copy(score = 0), SmartSearch.decode(SmartSearch.encode(web)!!))
+        assertNull(SmartSearch.encode(sum))
+        assertNull(SmartSearch.decode("APP\u001FYouTube\u001F\u001Fnope:x"))
+
+        var recent = SmartSearch.remember(emptyList(), yt)
+        recent = SmartSearch.remember(recent, web)
+        recent = SmartSearch.remember(recent, yt)
+        assertEquals(listOf(yt.target, web.target), recent.map { it.target })
+        assertEquals(recent, SmartSearch.remember(recent, sum))
+        (1..8).forEach { recent = SmartSearch.remember(recent, SmartSearch.Result(SmartSearch.Kind.WEB, "q$it", null, SmartSearch.Target.Web("q$it"), 0)) }
+        assertEquals(SmartSearch.RECENT_MAX, recent.size)
+
+        val kept = SmartSearch.stillThere(listOf(yt, web), apps.filter { it.packageName != "com.yt" }, inputs)
+        assertEquals(listOf(web), kept)
+    }
+
+    @Test
     fun glancePutsLiveFirstAndHoldsItTwiceAsOften() {
         val lines = Glance.lines(Glance.Inputs(live = listOf("Storm v Broncos"), resume = "Family Guy", update = "Core 0.4.2 is ready", weather = "21°C  Clear", nowPlaying = "Song"))
         assertEquals(listOf("LIVE  ·  Storm v Broncos", "Core 0.4.2 is ready", "Continue  ·  Family Guy", "21°C  Clear"), lines)

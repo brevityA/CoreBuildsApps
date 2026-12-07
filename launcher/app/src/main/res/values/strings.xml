@@ -777,6 +777,7 @@
     <!-- 0.4.1: search -->
     <string name="search_sheet_eyebrow">SEARCH</string>
     <string name="search_sheet_hint">Apps, settings, inputs, sums, codes</string>
+    <string name="search_sheet_recent">RECENT</string>
     <string name="search_sheet_tips">Try “blu” for Bluetooth, “hdmi 2”, “tune”, “12*4+3” or a Downloader code like 8497529.\nThe last result always searches Google TV.</string>
     <string name="search_page_missing">This TV has no %1$s page</string>
     <string name="search_downloader_type">Downloader open: type %1$s</string>

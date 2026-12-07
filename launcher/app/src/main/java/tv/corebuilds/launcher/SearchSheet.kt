@@ -39,7 +39,8 @@ internal class SearchSheet(context: Context) : FrameLayout(context) {
     init {
         visibility = GONE
         isClickable = true
-        setBackgroundColor(0xE605080B.toInt())
+        // Solid enough that Home's headings do not show through behind the results.
+        setBackgroundColor(0xF705080B.toInt())
         card.orientation = LinearLayout.VERTICAL
         card.setPadding(context.dp(40), context.dp(36), context.dp(40), context.dp(24))
         card.addView(context.eyebrow(context.getString(R.string.search_sheet_eyebrow), Accent.primary, sizeSp = 12f))
@@ -92,8 +93,25 @@ internal class SearchSheet(context: Context) : FrameLayout(context) {
         onClosed()
     }
 
+    private fun prefs() = context.getSharedPreferences("search", Context.MODE_PRIVATE)
+
+    internal fun recent(): List<SmartSearch.Result> =
+        prefs().getString("recent", null).orEmpty().split(LINE).filter { it.isNotBlank() }.mapNotNull { SmartSearch.decode(it) }
+
+    private fun keep(r: SmartSearch.Result) {
+        val next = SmartSearch.remember(recent(), r)
+        prefs().edit().putString("recent", next.mapNotNull { SmartSearch.encode(it) }.joinToString(LINE)).apply()
+    }
+
+    private companion object {
+        const val LINE = "\n"
+    }
+
+    fun forgetRecent() = prefs().edit().remove("recent").apply()
+
     private fun run(r: SmartSearch.Result) {
         if (r.kind == SmartSearch.Kind.SUM) return
+        keep(r)
         close()
         onRun(r)
     }
@@ -103,6 +121,13 @@ internal class SearchSheet(context: Context) : FrameLayout(context) {
         results = SmartSearch.search(query, apps, inputs)
         list.removeAllViews()
         if (query.isBlank()) {
+            val recent = SmartSearch.stillThere(recent(), apps, inputs)
+            results = recent
+            if (recent.isNotEmpty()) {
+                list.addView(context.eyebrow(context.getString(R.string.search_sheet_recent), context.getColor(R.color.cb_text2), sizeSp = 11f))
+                recent.forEach { list.addView(row(it), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(6) }) }
+                list.addView(View(context), LinearLayout.LayoutParams(1, context.dp(18)))
+            }
             list.addView(context.text(context.getString(R.string.search_sheet_tips), 15f, context.getColor(R.color.cb_text2), maxLines = 6).apply {
                 setLineSpacing(0f, 1.3f)
             })
