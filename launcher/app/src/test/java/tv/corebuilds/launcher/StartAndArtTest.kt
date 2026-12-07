@@ -24,6 +24,20 @@ class StartAndArtTest {
         assertNull(WatchNext.sharper("https://cdn.example.com/poster/w300/abc.jpg"))
     }
 
+    private fun entry(title: String, app: String, at: Long, started: Boolean) =
+        WatchNext.Entry(at, WatchItem(at, title, null, null, null, if (started) 1000 else 0, 0, app, null, null), started)
+
+    @Test
+    fun oneAppsWatchlistCannotFillContinueWatching() {
+        val strmr = (1..12).map { entry("Strmr $it", "com.strmr.ps", 1000L + it, started = false) }
+        val others = listOf(entry("Focker In-Law", "app.wuplay.androidtv", 500, true), entry("Wife Swap UK", "com.tubitv", 400, true))
+        val shown = WatchNext.pick(strmr + others, limit = 6, perApp = 4)
+        // Started shows first, then at most four from one app.
+        assertEquals(listOf("Focker In-Law", "Wife Swap UK", "Strmr 12", "Strmr 11", "Strmr 10", "Strmr 9"), shown.map { it.title })
+        // With nothing else to show, one app may fill the row.
+        assertEquals(6, WatchNext.pick(strmr, limit = 6, perApp = 4).size)
+    }
+
     @Test
     fun theHomeCacheKeepsEachCardsArtKeySoAColdStartReusesTheArt() {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()

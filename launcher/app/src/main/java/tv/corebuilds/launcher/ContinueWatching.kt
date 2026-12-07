@@ -70,6 +70,7 @@ internal data class WatchItem(
 internal object WatchNext {
     const val PERMISSION = "android.permission.READ_TV_LISTINGS"
     private const val LIMIT = 12
+    private const val PER_APP = 4
     /**
      * Artwork by URI, capped by size: channel rows rotate their thumbnails all
      * day, and a launcher runs for weeks, so an unbounded map only ever grows.
@@ -102,7 +103,7 @@ internal object WatchNext {
             TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS,
             TvContract.WatchNextPrograms.COLUMN_BROWSABLE,
         )
-        val out = ArrayList<Pair<Long, WatchItem>>()
+        val out = ArrayList<Entry>()
         try {
             context.contentResolver.query(c, columns, null, null, null)?.use { cur ->
                 fun str(i: Int) = if (cur.isNull(i)) null else cur.getString(i)
@@ -121,14 +122,35 @@ internal object WatchNext {
                         art = str(9) ?: str(8),
                         intentUri = str(10),
                     )
-                    out += (if (cur.isNull(11)) 0L else cur.getLong(11)) to item
+                    // Started: the app says so (type CONTINUE) or a position is saved. Watchlist
+                    // and "next episode" entries are not, however recent the app marks them.
+                    val started = (!cur.isNull(13) && cur.getInt(13) == TvContract.WatchNextPrograms.WATCH_NEXT_TYPE_CONTINUE) || item.positionMs > 0
+                    out += Entry(if (cur.isNull(11)) 0L else cur.getLong(11), item, started)
                 }
             }
         } catch (_: Exception) {
             return emptyList()
         }
-        // One entry per show: the most recent episode wins.
-        return out.sortedByDescending { it.first }.map { it.second }.distinctBy { it.title }.take(LIMIT)
+        return pick(out)
+    }
+
+    internal data class Entry(val engagedMs: Long, val item: WatchItem, val started: Boolean)
+
+    /**
+     * What the row shows: shows you have started before ones you have not,
+     * newest first, one entry per show, and at most [perApp] from one app
+     * while other apps have something to show. One app that publishes its
+     * whole watchlist (Strmr did: 12 of 12) no longer hides the rest.
+     */
+    internal fun pick(entries: List<Entry>, limit: Int = LIMIT, perApp: Int = PER_APP): List<WatchItem> {
+        val ranked = entries.sortedWith(compareByDescending<Entry> { it.started }.thenByDescending { it.engagedMs })
+            .distinctBy { it.item.title }.map { it.item }
+        val counts = HashMap<String?, Int>()
+        val first = ranked.filter { (counts.merge(it.packageName, 1, Int::plus) ?: 0) <= perApp }.take(limit)
+        if (first.size >= limit) return first
+        val chosen = first.toHashSet()
+        val extra = ranked.filterNot { it in chosen }.take(limit - first.size).toHashSet()
+        return ranked.filter { it in chosen || it in extra }
     }
 
     fun cachedArt(item: WatchItem): Bitmap? = item.art?.let { artCache.get(it) }
