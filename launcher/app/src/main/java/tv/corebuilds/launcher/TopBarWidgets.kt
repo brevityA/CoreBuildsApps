@@ -62,11 +62,15 @@ internal data class Weather(val celsius: Double, val code: Int) {
     }
 }
 
+/** A place the weather is for: what the user typed (or the time zone city) found on a map. */
+internal data class WeatherSpot(val label: String, val lat: Float, val lon: Float)
+
 /**
- * Weather from Open-Meteo (no account, no key). The place is the TV's own
- * time zone city ("Europe/London" is London): the only thing sent is that
- * city name, once, to find its coordinates, then those coordinates rounded to
- * a tenth of a degree. Refreshed at most every 30 minutes.
+ * Weather from Open-Meteo (no account, no key). The place is the one set in
+ * Top bar › Weather location (a city, "City, State", or a postcode), or else
+ * the TV's own time zone city ("Europe/London" is London). The only things
+ * sent are that place name, once, to find its coordinates, then those
+ * coordinates rounded to a tenth of a degree. Refreshed at most every 30 minutes.
  */
 internal object WeatherStore {
     private const val PREFS = "weather"
@@ -84,19 +88,91 @@ internal object WeatherStore {
 
     fun regionFahrenheit() = Locale.getDefault().country in setOf("US", "LR", "MM", "BS", "BZ", "KY", "PW")
 
-    /** Network: off the main thread. Null when offline or the place is unknown. */
-    fun load(context: Context): Weather? = try {
+    /** The place the shown weather is for ("Springfield, Ohio, US"), once found. */
+    fun spotLabel(context: Context): String? = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("label", null)
+
+    /** The new place takes over at once: the old place's reading is dropped. */
+    fun forget(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove("key").remove("zone").remove("lat").remove("lon").remove("label")
+            .remove("tc").remove("c").remove("at").apply()
+    }
+
+    /** The time zone's city: "America/Los_Angeles" is "Los Angeles". Null for GMT, UTC and Etc/ zones, which name no place. */
+    fun zoneCity(zone: String = TimeZone.getDefault().id): String? =
+        zone.takeIf { '/' in it && !it.startsWith("Etc/") }?.substringAfterLast('/')?.replace('_', ' ')
+
+    /**
+     * "Springfield, OH" → ("Springfield", "OH"); "90210" → ("90210", null).
+     * The part after the first comma picks among places with the same name.
+     */
+    fun split(typed: String): Pair<String, String?> {
+        val name = typed.substringBefore(',').trim()
+        val qualifier = typed.substringAfter(',', "").trim().takeIf { it.isNotEmpty() }
+        return name to qualifier
+    }
+
+    /**
+     * The result the qualifier means: it matches the state or region, the country,
+     * the country code, or a US state's two letters. With no qualifier, or none that
+     * matches, the geocoder's own first (most likely) result.
+     */
+    fun pick(results: List<Map<String, String?>>, qualifier: String?): Map<String, String?>? {
+        if (results.isEmpty()) return null
+        val q = qualifier?.lowercase(Locale.ROOT)?.trim() ?: return results.first()
+        val state = US_STATES[q.uppercase(Locale.ROOT)]?.lowercase(Locale.ROOT)
+        return results.firstOrNull { r ->
+            val admin = r["admin1"]?.lowercase(Locale.ROOT)
+            val country = r["country"]?.lowercase(Locale.ROOT)
+            val code = r["country_code"]?.lowercase(Locale.ROOT)
+            admin == state && state != null || admin?.startsWith(q) == true || country?.startsWith(q) == true || code == q
+        } ?: results.first()
+    }
+
+    fun label(r: Map<String, String?>): String =
+        listOfNotNull(r["name"], r["admin1"]?.takeIf { it != r["name"] }, r["country_code"]).joinToString(", ")
+
+    /** Network: finds a typed place. Null when nothing matches or offline. */
+    fun find(typed: String): WeatherSpot? = try {
+        val (name, qualifier) = split(typed)
+        if (name.length < 2) null else {
+            val geo = JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?count=10&name=" + URLEncoder.encode(name, "UTF-8")))
+            val list = geo.optJSONArray("results")
+            val results = (0 until (list?.length() ?: 0)).map { i ->
+                val o = list!!.getJSONObject(i)
+                mapOf(
+                    "name" to o.optString("name").ifEmpty { null },
+                    "admin1" to o.optString("admin1").ifEmpty { null },
+                    "country" to o.optString("country").ifEmpty { null },
+                    "country_code" to o.optString("country_code").ifEmpty { null },
+                    "lat" to o.getDouble("latitude").toString(),
+                    "lon" to o.getDouble("longitude").toString(),
+                )
+            }
+            pick(results, qualifier)?.let { r ->
+                WeatherSpot(
+                    label(r),
+                    (Math.round(r["lat"]!!.toDouble() * 10) / 10.0).toFloat(),
+                    (Math.round(r["lon"]!!.toDouble() * 10) / 10.0).toFloat(),
+                )
+            }
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    /** Network: off the main thread. Null when offline or the place is unknown. [place] blank = the time zone city. */
+    fun load(context: Context, place: String): Weather? = try {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val zone = TimeZone.getDefault().id
+        val typed = place.trim()
+        val key = if (typed.isEmpty()) "zone:" + TimeZone.getDefault().id else "place:" + typed.lowercase(Locale.ROOT)
         var lat = p.getFloat("lat", Float.NaN)
         var lon = p.getFloat("lon", Float.NaN)
-        if (p.getString("zone", null) != zone || lat.isNaN()) {
-            val city = zone.substringAfterLast('/').replace('_', ' ')
-            val geo = JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + URLEncoder.encode(city, "UTF-8")))
-            val first = geo.getJSONArray("results").getJSONObject(0)
-            lat = (Math.round(first.getDouble("latitude") * 10) / 10.0).toFloat()
-            lon = (Math.round(first.getDouble("longitude") * 10) / 10.0).toFloat()
-            p.edit().putString("zone", zone).putFloat("lat", lat).putFloat("lon", lon).apply()
+        if (p.getString("key", null) != key || lat.isNaN()) {
+            val spot = find(typed.ifEmpty { zoneCity() ?: error("time zone names no place") }) ?: error("place not found")
+            lat = spot.lat
+            lon = spot.lon
+            p.edit().putString("key", key).putFloat("lat", lat).putFloat("lon", lon).putString("label", spot.label).apply()
         }
         // Always Celsius: the unit is a display choice, so switching it needs no new request.
         val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code"
@@ -107,6 +183,19 @@ internal object WeatherStore {
     } catch (_: Exception) {
         null
     }
+
+    private val US_STATES = mapOf(
+        "AL" to "Alabama", "AK" to "Alaska", "AZ" to "Arizona", "AR" to "Arkansas", "CA" to "California",
+        "CO" to "Colorado", "CT" to "Connecticut", "DE" to "Delaware", "DC" to "District of Columbia", "FL" to "Florida",
+        "GA" to "Georgia", "HI" to "Hawaii", "ID" to "Idaho", "IL" to "Illinois", "IN" to "Indiana",
+        "IA" to "Iowa", "KS" to "Kansas", "KY" to "Kentucky", "LA" to "Louisiana", "ME" to "Maine",
+        "MD" to "Maryland", "MA" to "Massachusetts", "MI" to "Michigan", "MN" to "Minnesota", "MS" to "Mississippi",
+        "MO" to "Missouri", "MT" to "Montana", "NE" to "Nebraska", "NV" to "Nevada", "NH" to "New Hampshire",
+        "NJ" to "New Jersey", "NM" to "New Mexico", "NY" to "New York", "NC" to "North Carolina", "ND" to "North Dakota",
+        "OH" to "Ohio", "OK" to "Oklahoma", "OR" to "Oregon", "PA" to "Pennsylvania", "RI" to "Rhode Island",
+        "SC" to "South Carolina", "SD" to "South Dakota", "TN" to "Tennessee", "TX" to "Texas", "UT" to "Utah",
+        "VT" to "Vermont", "VA" to "Virginia", "WA" to "Washington", "WV" to "West Virginia", "WI" to "Wisconsin", "WY" to "Wyoming",
+    )
 
     private fun get(url: String): String {
         val parsed = URL(url)

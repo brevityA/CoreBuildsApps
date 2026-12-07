@@ -328,7 +328,16 @@
     <string name="temp_auto">Automatic (%1$s)</string>
     <string name="temp_celsius">Celsius (°C)</string>
     <string name="temp_fahrenheit">Fahrenheit (°F)</string>
-    <string name="setting_weather_meta">Open-Meteo, for the city of your TV time zone</string>
+    <string name="setting_weather_meta">Open-Meteo, for your weather location</string>
+    <string name="setting_weather_location">Weather location</string>
+    <string name="weather_location_auto">Auto</string>
+    <string name="weather_location_auto_meta">From the TV time zone: %1$s</string>
+    <string name="weather_location_for">Weather for %1$s</string>
+    <string name="weather_location_looking">Finding the place…</string>
+    <string name="weather_location_no_city">The TV time zone names no city: set a place</string>
+    <string name="weather_location_hint">Brisbane, 90210 or Springfield, OH</string>
+    <string name="weather_location_message">A city, \"City, State\" or a postcode. Leave it empty to follow the TV time zone.</string>
+    <string name="weather_location_not_found">No place called \"%1$s\". Try a nearby city or a postcode.</string>
     <string name="setting_now_playing">Now playing</string>
     <string name="setting_now_playing_meta">What is playing, beside the clock</string>
     <string name="setting_now_playing_access">Needs the Core Keys add-on, with Notification access (media only)</string>

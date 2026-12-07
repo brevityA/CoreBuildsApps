@@ -1071,10 +1071,12 @@ class LauncherActivity : Activity() {
             if (!WeatherStore.fresh(this) && !weatherLoading && Build.FINGERPRINT != "robolectric") {
                 weatherLoading = true
                 runNet {
-                    val w = WeatherStore.load(applicationContext)
+                    val w = WeatherStore.load(applicationContext, state.settings.weatherLocation)
                     runOnUiThread {
                         weatherLoading = false
                         if (w != null && state.settings.weather) showWeather(w)
+                        // The Weather location row names the place once it is found.
+                        if (panel.isOpen) panel.refresh()
                     }
                 }
             }
@@ -1985,6 +1987,70 @@ class LauncherActivity : Activity() {
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
+    /**
+     * Weather location: type a city, "City, State" or a postcode with the TV keyboard;
+     * an empty box goes back to the time zone's city. The place is looked up before it
+     * is kept, so a typo says so instead of leaving the weather blank.
+     */
+    private fun askWeatherLocation() {
+        val field = android.widget.EditText(this).apply {
+            setText(state.settings.weatherLocation)
+            setSelection(text.length)
+            hint = getString(R.string.weather_location_hint)
+            isSingleLine = true
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+        }
+        val box = FrameLayout(this).apply {
+            setPadding(dp(24), dp(8), dp(24), 0)
+            addView(field)
+        }
+        val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(R.string.setting_weather_location)
+            .setMessage(R.string.weather_location_message)
+            .setView(box)
+            .setPositiveButton(android.R.string.ok, null)
+            .setNeutralButton(R.string.weather_location_auto, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        fun keep(typed: String) {
+            val place = typed.trim()
+            if (place.isEmpty()) {
+                setWeatherLocation("")
+                dialog.dismiss()
+                return
+            }
+            runNet {
+                val spot = WeatherStore.find(place)
+                runOnUiThread {
+                    if (spot == null) {
+                        toast(getString(R.string.weather_location_not_found, place))
+                    } else {
+                        setWeatherLocation(place)
+                        toast(getString(R.string.weather_location_for, spot.label))
+                        dialog.dismiss()
+                    }
+                }
+            }
+        }
+        field.setOnEditorActionListener { _, _, _ -> keep(field.text.toString()); true }
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { keep(field.text.toString()) }
+            dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener { keep("") }
+            field.requestFocus()
+        }
+        dialog.show()
+    }
+
+    private fun setWeatherLocation(place: String) {
+        if (place == state.settings.weatherLocation && WeatherStore.cached(this) != null) return
+        updateSettings { it.copy(weatherLocation = place) }
+        WeatherStore.forget(this)
+        weatherShown = null
+        weatherText.visibility = View.GONE
+        refreshWidgets()
+        if (panel.isOpen) panel.refresh()
+    }
+
     private fun installedInOrder(): List<String> = apps.map { it.packageName }
 
     private fun setFavourite(app: LaunchableApp, favourite: Boolean, announce: Boolean) {
@@ -2744,6 +2810,15 @@ class LauncherActivity : Activity() {
             if (s.weather) {
                 add(cycle(getString(R.string.setting_weather_place), WeatherPlace.entries, s.weatherPlace, ::weatherPlaceLabel) { v -> updateSettings { it.copy(weatherPlace = v) } })
                 add(cycle(getString(R.string.setting_temp_unit), TempUnit.entries, s.tempUnit, ::tempUnitLabel) { v -> updateSettings { it.copy(tempUnit = v) } })
+                add(PanelItem(
+                    getString(R.string.setting_weather_location),
+                    value = s.weatherLocation.ifBlank { getString(R.string.weather_location_auto) },
+                    meta = WeatherStore.spotLabel(this@LauncherActivity)?.let { getString(R.string.weather_location_for, it) }
+                        ?: when {
+                            s.weatherLocation.isNotBlank() -> getString(R.string.weather_location_looking)
+                            else -> WeatherStore.zoneCity()?.let { getString(R.string.weather_location_auto_meta, it) } ?: getString(R.string.weather_location_no_city)
+                        },
+                ) { askWeatherLocation() })
             }
             add(toggle(
                 getString(R.string.setting_now_playing), s.nowPlaying,

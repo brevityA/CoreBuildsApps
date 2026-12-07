@@ -5,6 +5,16 @@ shows (tools/generate_release_metadata.py reads the section whose version the
 tag publishes). Bullets under `### Fixed` show as fixed, the rest as new; the
 first sentence after a lead is its detail line.
 
+## [0.4.3] — Unreleased
+
+### New
+
+- **Weather location.** Customise › Top bar › Weather location takes a city, "City, State" (`Springfield, OH`) or a postcode (`90210`); empty follows the TV time zone. The place is looked up before it is kept: the row names what was found ("Weather for Springfield, Ohio, US"), and a place that isn't found says so.
+
+### Fixed
+
+- **Weather on GMT and UTC.** A time zone with no city (`GMT`, `UTC`, `Etc/…`) was sent to the geocoder as a place name and showed some other place's weather (14 °F fog on the emulator). It now shows no weather and asks for a place.
+
 ## [0.4.2] — 2026-12-07
 
 ### Fixed

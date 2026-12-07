@@ -124,6 +124,8 @@ internal data class HomeSettings(
     val weatherPlace: WeatherPlace = WeatherPlace.RIGHT,
     val tempUnit: TempUnit = TempUnit.AUTO,
     val weather: Boolean = true,
+    /** Where the weather is for: a city, "City, State" or a postcode. Blank: the TV time zone's city. */
+    val weatherLocation: String = "",
     val nowPlaying: Boolean = true,
     /** Favourites: the user's own order, or last used first, most used, or A to Z. */
     val favOrder: AppOrder = AppOrder.CUSTOM,
@@ -226,6 +228,7 @@ internal object LauncherPreferences {
     private const val KEY_WEATHER_PLACE = "weather_place"
     private const val KEY_TEMP_UNIT = "temp_unit"
     private const val KEY_WEATHER = "weather"
+    private const val KEY_WEATHER_LOCATION = "weather_location"
     private const val KEY_NOW_PLAYING = "now_playing"
     private const val KEY_FAV_ORDER = "fav_order"
     private const val KEY_APPS_ORDER = "apps_order"
@@ -374,6 +377,7 @@ internal object LauncherPreferences {
             weatherPlace = enumValue(preferences.getString(KEY_WEATHER_PLACE, null), defaults.weatherPlace),
             tempUnit = enumValue(preferences.getString(KEY_TEMP_UNIT, null), defaults.tempUnit),
             weather = preferences.getBoolean(KEY_WEATHER, defaults.weather),
+            weatherLocation = preferences.getString(KEY_WEATHER_LOCATION, null) ?: defaults.weatherLocation,
             nowPlaying = preferences.getBoolean(KEY_NOW_PLAYING, defaults.nowPlaying),
             favOrder = enumValue(preferences.getString(KEY_FAV_ORDER, null), defaults.favOrder),
             appsOrder = enumValue(preferences.getString(KEY_APPS_ORDER, null), defaults.appsOrder),
@@ -425,6 +429,7 @@ internal object LauncherPreferences {
             .putString(KEY_WEATHER_PLACE, settings.weatherPlace.name)
             .putString(KEY_TEMP_UNIT, settings.tempUnit.name)
             .putBoolean(KEY_WEATHER, settings.weather)
+            .putString(KEY_WEATHER_LOCATION, settings.weatherLocation)
             .putBoolean(KEY_NOW_PLAYING, settings.nowPlaying)
             .putString(KEY_FAV_ORDER, settings.favOrder.name)
             .putString(KEY_APPS_ORDER, settings.appsOrder.name)
