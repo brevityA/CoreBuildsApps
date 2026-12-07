@@ -1,81 +1,40 @@
 {
-  "versionCode": 8,
-  "versionName": "0.4.1",
+  "versionCode": 9,
+  "versionName": "0.4.2",
   "releaseDate": "2026-12-07",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "e9a8bc07ecd36901b4299cc4c7b2ab9d9b0f562d885a46b6ba7889ce928e4adb",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.4.1",
+  "apkSha256": "a3303e3963f451fc9382a6eb6cb56ba0e2f821c556672008f5ed302fb8630935",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.4.2",
   "minSdk": 30,
   "addon": {
-    "versionCode": 8,
-    "versionName": "0.4.1",
+    "versionCode": 9,
+    "versionName": "0.4.2",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "93a03e2b85f4a7a86b6ad325a4f8860bd8bedc035d6cd1161a46554a03518a26"
+    "apkSha256": "c7d38d936462b8b70ec35238ff11071013ce07c84e346f3442b38d944cd65384"
   },
   "highlights": [
-    "Core search.",
-    "Double-press OK.",
-    "App stacks.",
-    "Per-app scenes.",
-    "Tune this box.",
-    "Projector mode.",
+    "Smoother scrolling with see-through cards.",
+    "Continue watching order.",
     "Glance line.",
-    "Start-up animation."
+    "Image on this TV, fonts, restore and custom art pickers."
   ],
-  "new": [
-    {
-      "title": "Core search",
-      "detail": "OK on Search opens Core's own search: apps, the TV's settings pages (Bluetooth, Wi-Fi, Display and 9 more), HDMI inputs, Core's own pages, sums (124+3) and\u2026"
-    },
-    {
-      "title": "Double-press OK",
-      "detail": "Hold OK on a card \u203a Double-press OK: a second thing the card does, another app, an input, Quick settings, Play/pause or Mute."
-    },
-    {
-      "title": "App stacks",
-      "detail": "Hold OK on a favourite \u203a Stack: up to 8 more apps under one card, marked +N."
-    },
-    {
-      "title": "Per-app scenes",
-      "detail": "Hold OK on a card \u203a Scene: volume, sleep timer and frame-rate matching while that app is in front, put back when you leave it."
-    },
-    {
-      "title": "Tune this box",
-      "detail": "Customise \u203a Tune this box: free memory, the sleep timer, the three animation speeds and frame-rate matching, each with what it was before Core changed it and\u2026"
-    },
-    {
-      "title": "Projector mode",
-      "detail": "In Tune this box: black background, stronger dim, softer text, less motion."
-    },
-    {
-      "title": "Glance line",
-      "detail": "One line under the status capsule, changing every 20 seconds: a live game from a Home feed, a new Core version, the show you were watching, the weather when\u2026"
-    },
-    {
-      "title": "Start-up animation",
-      "detail": "When Core starts, the Core mark builds itself (the hexagon draws on, the gem lands, one ring goes out, the wordmark rises) and Home fades in under it, about\u2026"
-    }
-  ],
+  "new": [],
   "fixed": [
     {
-      "title": "Faster first Home",
-      "detail": "After a restart Core re-read every app's banner before showing the rows (about 1.6 s on a RockTek)."
-    },
-    {
-      "title": "Sharper Continue watching",
-      "detail": "Posters from TMDB, Metahub and YouTube are fetched at their largest size (w1280, big, maxresdefault) and drawn at up to 960 px wide."
+      "title": "Smoother scrolling with see-through cards",
+      "detail": "With Cards \u203a Opacity under 100 %, every card was drawn into its own offscreen layer on each frame."
     },
     {
       "title": "Continue watching order",
-      "detail": "One app's watchlist could fill the row."
+      "detail": "Core read the watch-next type (CONTINUE) without asking for it: 444 CursorWindow errors per start on the XGIMI, and a show an app marked as started but with\u2026"
     },
     {
-      "title": "Smoother Home on slower boxes",
-      "detail": "The Core mark beside the wordmark pulsed forever, and on boxes that repaint the whole frame for any change that redrew Home 60 times a second at idle: 606\u2026"
+      "title": "Glance line",
+      "detail": "A long line lost its first letter (\"ontinue\")."
     },
     {
-      "title": "Search over Home",
-      "detail": "The sheet's backdrop is now 97% black, so Home's headings no longer show through behind the results."
+      "title": "Image on this TV, fonts, restore and custom art pickers",
+      "detail": "On Google TV the system lists a stub \"Documents\" app (com.android.tv.frameworkpackagestubs) for file pickers that opens and returns nothing."
     }
   ]
 }
