@@ -1,77 +1,81 @@
 {
-  "versionCode": 7,
-  "versionName": "0.4.0",
-  "releaseDate": "2026-12-06",
+  "versionCode": 8,
+  "versionName": "0.4.1",
+  "releaseDate": "2026-12-07",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "d384b0faac13395f83cee3226793c8e92296adefcaedbe39074dd3178c4bae8a",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.4.0",
+  "apkSha256": "e9a8bc07ecd36901b4299cc4c7b2ab9d9b0f562d885a46b6ba7889ce928e4adb",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.4.1",
   "minSdk": 30,
   "addon": {
-    "versionCode": 7,
-    "versionName": "0.4.0",
+    "versionCode": 8,
+    "versionName": "0.4.1",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "37a8b699fa4b91b626fe0b8175475c839411483ecab69d9c6289cbbc4800623e"
+    "apkSha256": "93a03e2b85f4a7a86b6ad325a4f8860bd8bedc035d6cd1161a46554a03518a26"
   },
   "highlights": [
-    "Colour themes.",
-    "Clear themes for colour-blind viewers.",
-    "Your own colours.",
-    "Move a row from Home.",
-    "New version prompt.",
-    "What changed, after updating.",
-    "Wallpaper apps.",
-    "For this time of day."
+    "Core search.",
+    "Double-press OK.",
+    "App stacks.",
+    "Per-app scenes.",
+    "Tune this box.",
+    "Projector mode.",
+    "Glance line.",
+    "Start-up animation."
   ],
   "new": [
     {
-      "title": "Colour themes",
-      "detail": "Customise \u203a Look \u203a Colours \u203a Colour theme: 10 Core Builds themes (Core, Aurora, Ember, Orchid, Midnight, Glacier, Daylight and three Clear themes), each\u2026"
+      "title": "Core search",
+      "detail": "OK on Search opens Core's own search: apps, the TV's settings pages (Bluetooth, Wi-Fi, Display and 9 more), HDMI inputs, Core's own pages, sums (124+3) and\u2026"
     },
     {
-      "title": "Clear themes for colour-blind viewers",
-      "detail": "Clear: red-green (protanopia, deuteranopia) and Clear: blue-yellow (tritanopia) use colour pairs built on Okabe and Ito's colour-blind-safe palette; Clear:\u2026"
+      "title": "Double-press OK",
+      "detail": "Hold OK on a card \u203a Double-press OK: a second thing the card does, another app, an input, Quick settings, Play/pause or Mute."
     },
     {
-      "title": "Your own colours",
-      "detail": "Accent colour \u203a My own colour: a swatch to start from, then Hue, Saturation and Brightness in steps of 10, and where the ring's gradient goes (next hue, one\u2026"
+      "title": "App stacks",
+      "detail": "Hold OK on a favourite \u203a Stack: up to 8 more apps under one card, marked +N."
     },
     {
-      "title": "Move a row from Home",
-      "detail": "Hold OK on any card \u203a Move this row, then Up and Down carry the whole row past the others; OK puts it down."
+      "title": "Per-app scenes",
+      "detail": "Hold OK on a card \u203a Scene: volume, sleep timer and frame-rate matching while that app is in front, put back when you leave it."
     },
     {
-      "title": "New version prompt",
-      "detail": "When an update is out, Home shows what's new and what's fixed, with Update now and Later."
+      "title": "Tune this box",
+      "detail": "Customise \u203a Tune this box: free memory, the sleep timer, the three animation speeds and frame-rate matching, each with what it was before Core changed it and\u2026"
     },
     {
-      "title": "What changed, after updating",
-      "detail": "The first Home after an in-app update lists the new version's changes once."
+      "title": "Projector mode",
+      "detail": "In Tune this box: black background, stronger dim, softer text, less motion."
     },
     {
-      "title": "Wallpaper apps",
-      "detail": "Customise \u203a Background lists wallpaper apps written for Projectivy's plugin API (Apache-2.0, API version 1) and shows their pictures as the slideshow."
+      "title": "Glance line",
+      "detail": "One line under the status capsule, changing every 20 seconds: a live game from a Home feed, a new Core version, the show you were watching, the weather when\u2026"
     },
     {
-      "title": "For this time of day",
-      "detail": "A favourites and All apps order that puts first what you open at this time of day (mornings, afternoons, evenings, nights counted apart)."
+      "title": "Start-up animation",
+      "detail": "When Core starts, the Core mark builds itself (the hexagon draws on, the gem lands, one ring goes out, the wordmark rises) and Home fades in under it, about\u2026"
     }
   ],
   "fixed": [
     {
-      "title": "Updates install",
-      "detail": "0.3.1 and 0.3.2 stopped at \"Installing\u2026\": Android's answer to the install never reached Core, so its confirmation never opened."
+      "title": "Faster first Home",
+      "detail": "After a restart Core re-read every app's banner before showing the rows (about 1.6 s on a RockTek)."
     },
     {
-      "title": "Photos the right way up",
-      "detail": "Portrait phone photos set as the wallpaper showed sideways."
+      "title": "Sharper Continue watching",
+      "detail": "Posters from TMDB, Metahub and YouTube are fetched at their largest size (w1280, big, maxresdefault) and drawn at up to 960 px wide."
     },
     {
-      "title": "Wallpaper on start",
-      "detail": "After a restart the wallpaper came up seconds after the rows (8 s on the emulator), behind weather and feed downloads."
+      "title": "Continue watching order",
+      "detail": "One app's watchlist could fill the row."
     },
     {
-      "title": "Customise titles",
-      "detail": "The panel heading read \"BACKGROUND \u203a BACKGROUND \u203a BACKGROUND\"."
+      "title": "Smoother Home on slower boxes",
+      "detail": "The Core mark beside the wordmark pulsed forever, and on boxes that repaint the whole frame for any change that redrew Home 60 times a second at idle: 606\u2026"
+    },
+    {
+      "title": "Search over Home",
+      "detail": "The sheet's backdrop is now 97% black, so Home's headings no longer show through behind the results."
     }
   ]
 }
