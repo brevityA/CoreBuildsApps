@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Core mark at its start-up pose: hexagon not yet drawn, gem and ring at
+     nothing. boot_mark_anim builds it. Same 512 box and colours as CoreMark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="132dp"
+    android:height="132dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:name="hex_glow"
+        android:pathData="M256,41 L442,149 L442,363 L256,471 L70,363 L70,149 Z"
+        android:strokeColor="#00E5FF"
+        android:strokeAlpha="0.12"
+        android:strokeWidth="40"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:trimPathEnd="0" />
+    <path
+        android:name="hex"
+        android:pathData="M256,41 L442,149 L442,363 L256,471 L70,363 L70,149 Z"
+        android:strokeWidth="14"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:trimPathEnd="0">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="256" android:startY="41"
+                android:endX="256" android:endY="471"
+                android:startColor="#00E5FF"
+                android:endColor="#4FACFE" />
+        </aapt:attr>
+    </path>
+    <group
+        android:name="ring"
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.72"
+        android:scaleY="0.72">
+        <path
+            android:name="ring_line"
+            android:pathData="M256,170 A86,86 0 1,1 255.99,170 Z"
+            android:strokeColor="#A78BFA"
+            android:strokeWidth="7"
+            android:strokeAlpha="0" />
+    </group>
+    <group
+        android:name="gem"
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0"
+        android:scaleY="0">
+        <path
+            android:name="gem_fill"
+            android:pathData="M256,166 L346,256 L256,346 L166,256 Z"
+            android:fillAlpha="0.9">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="166" android:startY="166"
+                    android:endX="346" android:endY="346"
+                    android:startColor="#4FACFE"
+                    android:centerColor="#8A4890"
+                    android:endColor="#C03A20" />
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

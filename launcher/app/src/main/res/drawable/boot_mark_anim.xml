@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Core's start-up, 1.14 s, on the render thread so a busy start cannot stall it:
+     the hexagon draws on (0-560 ms), the gem lands with a small overshoot
+     (380-740 ms), one ring goes out (620-1140 ms). Timings match BootIntro. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/boot_mark">
+    <target android:name="hex" android:animation="@animator/boot_hex" />
+    <target android:name="hex_glow" android:animation="@animator/boot_hex" />
+    <target android:name="gem" android:animation="@animator/boot_gem" />
+    <target android:name="ring" android:animation="@animator/boot_ring" />
+    <target android:name="ring_line" android:animation="@animator/boot_ring_line" />
+</animated-vector>

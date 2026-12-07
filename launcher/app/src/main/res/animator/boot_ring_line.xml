@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Held at nothing until the gem lands (a start offset alone shows the
+         starting value early), then out and fading as it spreads. -->
+    <set android:ordering="sequentially">
+        <objectAnimator
+            android:propertyName="strokeAlpha"
+            android:valueFrom="0" android:valueTo="0" android:valueType="floatType"
+            android:duration="620" />
+        <objectAnimator
+            android:propertyName="strokeAlpha"
+            android:valueFrom="0.7" android:valueTo="0" android:valueType="floatType"
+            android:duration="520"
+            android:interpolator="@android:interpolator/decelerate_quad" />
+    </set>
+    <objectAnimator
+        android:propertyName="strokeWidth"
+        android:valueFrom="7" android:valueTo="2" android:valueType="floatType"
+        android:startOffset="620" android:duration="520"
+        android:interpolator="@android:interpolator/decelerate_quad" />
+</set>

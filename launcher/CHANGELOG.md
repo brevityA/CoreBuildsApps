@@ -16,6 +16,7 @@ first sentence after a lead is its detail line.
 - **Tune this box.** Customise › Tune this box: free memory, the sleep timer, the three animation speeds and frame-rate matching, each with what it was before Core changed it and one Undo for all. Settings rows need the adb grant and show the command until it is given.
 - **Projector mode.** In Tune this box: black background, stronger dim, softer text, less motion. Off puts the earlier look back. Core suggests it when the TV has a keystone page or a projector maker's apps.
 - **Glance line.** One line under the status capsule, changing every 20 seconds: a live game from a Home feed, a new Core version, the show you were watching, the weather when the capsule hides it. Customise › Top bar › Glance line turns it off.
+- **Start-up animation.** When Core starts, the Core mark builds itself (the hexagon draws on, the gem lands, one ring goes out, the wordmark rises) and Home fades in under it, about 1.4 s. It runs on the render thread, so a busy start cannot stall it. Any button skips it; it never replays on a return to Home, is off with Animations off, and Customise › Look › Start-up animation turns it off.
 - **adb commands.** Customise › System › Core on this TV › adb commands: every one-time command Core can use (settings grant, Core Keys service, Now playing, Home role), each marked done or not, and why Google TV still opens its own Home.
 
 ### Fixed
@@ -23,7 +24,7 @@ first sentence after a lead is its detail line.
 - **Faster first Home.** After a restart Core re-read every app's banner before showing the rows (about 1.6 s on a RockTek). It now reuses the art it cached last time.
 - **Sharper Continue watching.** Posters from TMDB, Metahub and YouTube are fetched at their largest size (`w1280`, `big`, `maxresdefault`) and drawn at up to 960 px wide.
 - **Continue watching order.** One app's watchlist could fill the row. Shows you have started now come first, newest first, at most 4 per app, as Monet orders them.
-- **Smoother Home on slower boxes.** The Core mark beside the wordmark pulsed forever, and on boxes without partial redraw that redrew the whole screen 60 times a second: 606 frames in 10 idle seconds on an XGIMI Elfin Flip 4K. It now pulses once when Home opens, then holds still: 28 frames in 10 idle seconds on the emulator. The setup screen keeps the loop.
+- **Smoother Home on slower boxes.** The Core mark beside the wordmark pulsed forever, and on boxes that repaint the whole frame for any change that redrew Home 60 times a second at idle: 606 frames in 10 idle seconds on an XGIMI Elfin Flip 4K, where scrolling ran at p50 46 ms and 30.7% janky. The mark is now still, on Home and in setup: 0 frames in 10 idle seconds on the emulator.
 - **Search over Home.** The sheet's backdrop is now 97% black, so Home's headings no longer show through behind the results.
 
 ### Internal

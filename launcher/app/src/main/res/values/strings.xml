@@ -855,6 +855,8 @@
 
     <!-- 0.4.1: glance -->
     <string name="setting_glance">Glance line</string>
+    <string name="setting_boot_intro">Start-up animation</string>
+    <string name="setting_boot_intro_meta">The Core mark builds itself when Core starts, about 1.4 s. Any button skips it</string>
     <string name="setting_glance_meta">One line under the clock: live games, updates, what you were watching, weather</string>
     <string name="glance_update">Core %1$s is ready</string>
 

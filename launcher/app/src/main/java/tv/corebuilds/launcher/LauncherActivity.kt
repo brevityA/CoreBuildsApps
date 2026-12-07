@@ -145,6 +145,7 @@ class LauncherActivity : Activity() {
         val home = buildHome()
         android.util.Log.i("CoreStart", "built at ${since()}ms")
         setContentView(home)
+        maybePlayIntro(home as FrameLayout, savedInstanceState, intent?.getIntExtra(EXTRA_SETUP_STEP, -1) ?: -1)
         enterImmersiveMode()
         registerHomeBackHandler()
         showInfoText(getString(R.string.info_scanning_title), getString(R.string.info_scanning_meta), eyebrow = "")
@@ -350,6 +351,33 @@ class LauncherActivity : Activity() {
 
     // ---------------------------------------------------------------- layout
 
+    private var intro: BootIntro? = null
+
+    /**
+     * The start-up intro: once per process, on a real start (not a recreate),
+     * not before first-run setup, not with animations off or the setting off.
+     * Home is hidden under it so only the intro is painted, then shown as it fades.
+     */
+    private fun maybePlayIntro(root: FrameLayout, saved: Bundle?, setupAt: Int) {
+        if (saved != null || BootIntro.played) return
+        BootIntro.played = true
+        if (Motion.off || !android.animation.ValueAnimator.areAnimatorsEnabled()) return
+        if (setupAt >= 0 || !Setup.done(this) || !LauncherPreferences.readSettings(this).bootIntro) return
+        val hidden = (0 until root.childCount).map { root.getChildAt(it) }.filter { it.visibility == View.VISIBLE }
+        hidden.forEach { it.visibility = View.INVISIBLE }
+        val view = BootIntro(this).apply {
+            onReveal = {
+                android.util.Log.i("CoreStart", "intro reveal at ${since()}ms")
+                hidden.forEach { it.visibility = View.VISIBLE }
+                if (navRows.isNotEmpty()) riseRows(gentle = false)
+            }
+            onDone = { intro = null; android.util.Log.i("CoreStart", "intro done at ${since()}ms") }
+        }
+        intro = view
+        root.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        view.playOnFirstFrame()
+    }
+
     private fun buildHome(): View {
         val root = FrameLayout(this)
         root.setBackgroundColor(CardArtFactory.VOID)
@@ -370,8 +398,8 @@ class LauncherActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }.also { brandRow = it }
-        // The configurator's animated mark: one pulse when Home opens, then still (see CoreMark).
-        brand.addView(CoreMark(this, loops = 1), LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(10) })
+        // The Core mark, still: its motion lives in the start-up intro (BootIntro).
+        brand.addView(CoreMark(this), LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(10) })
         // The configurator's wordmark: serif, "Builds" in signal cyan.
         brand.addView(text(android.text.SpannableString(getString(R.string.brand_name)).apply {
             val split = indexOf(' ').takeIf { it > 0 } ?: length
@@ -1283,7 +1311,7 @@ class LauncherActivity : Activity() {
             showInfoText(getString(R.string.info_empty_title), getString(R.string.info_empty_meta), eyebrow = "")
         }
 
-        if (firstRender) riseRows(gentle = false)
+        if (firstRender && intro?.isPlaying != true) riseRows(gentle = false)
 
         if (panel.isOpen) return
         val target = when {
@@ -1637,6 +1665,8 @@ class LauncherActivity : Activity() {
     // ---------------------------------------------------------------- remote
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Any key skips the start-up intro, and is not passed on to Home.
+        intro?.takeIf { it.isPlaying }?.let { if (event.action == KeyEvent.ACTION_DOWN) it.skip(); return true }
         if (event.action == KeyEvent.ACTION_DOWN) userInteracted = true
         KeyRemap.learner?.let { learn ->
             if (KeyRemap.learnable(event.keyCode) && event.keyCode != KeyEvent.KEYCODE_BACK) {
@@ -2346,6 +2376,7 @@ class LauncherActivity : Activity() {
             slider(getString(R.string.cards_opacity), s.cardOpacity, OPACITY_MIN, 100, 10, getString(R.string.cards_opacity_meta)) { v -> updateSettings { it.copy(cardOpacity = v) } },
             toggle(getString(R.string.rows_card_names), s.showNames) { v -> updateSettings { it.copy(showNames = v) } },
             cycle(getString(R.string.setting_motion), MotionLevel.entries, s.style.motion, ::motionLabel, getString(R.string.setting_motion_meta)) { v -> updateStyle { it.copy(motion = v) } },
+            toggle(getString(R.string.setting_boot_intro), s.bootIntro, getString(R.string.setting_boot_intro_meta)) { v -> updateSettings { it.copy(bootIntro = v) } },
         ))
     }
 
