@@ -89,6 +89,14 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
     }
 
+    /**
+     * A see-through card (Cards › Opacity under 100 %) fades each thing it
+     * draws, not the card as one picture: with overlapping rendering on, the
+     * GPU drew every such card into its own offscreen layer each frame, which
+     * on the XGIMI (MT5896) cost most of a scroll frame.
+     */
+    override fun hasOverlappingRendering() = false
+
     /** 0 to 1 while the light sweeps across a newly focused card; -1 when there is none. */
     private var sweep = -1f
     private var sweepAnim: android.animation.ValueAnimator? = null

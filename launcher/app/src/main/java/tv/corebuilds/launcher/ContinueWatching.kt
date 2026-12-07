@@ -102,6 +102,9 @@ internal object WatchNext {
             TvContract.WatchNextPrograms.COLUMN_INTENT_URI,
             TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS,
             TvContract.WatchNextPrograms.COLUMN_BROWSABLE,
+            // 13: read below as "started"; it was missing, so every row logged a CursorWindow error
+            // and a CONTINUE entry with no saved position was taken for a watchlist one.
+            TvContract.WatchNextPrograms.COLUMN_WATCH_NEXT_TYPE,
         )
         val out = ArrayList<Entry>()
         try {

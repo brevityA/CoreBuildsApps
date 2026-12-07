@@ -359,10 +359,18 @@ class LauncherActivity : Activity() {
      * Home is hidden under it so only the intro is painted, then shown as it fades.
      */
     private fun maybePlayIntro(root: FrameLayout, saved: Bundle?, setupAt: Int) {
-        if (saved != null || BootIntro.played) return
+        val skip = when {
+            saved != null -> "recreated"
+            BootIntro.played -> "already played"
+            Motion.off -> "animations off in Core"
+            !android.animation.ValueAnimator.areAnimatorsEnabled() -> "animations off on the TV"
+            setupAt >= 0 || !Setup.done(this) -> "setup"
+            !LauncherPreferences.readSettings(this).bootIntro -> "setting off"
+            else -> null
+        }
         BootIntro.played = true
-        if (Motion.off || !android.animation.ValueAnimator.areAnimatorsEnabled()) return
-        if (setupAt >= 0 || !Setup.done(this) || !LauncherPreferences.readSettings(this).bootIntro) return
+        android.util.Log.i("CoreStart", "intro ${skip?.let { "skipped: $it" } ?: "playing"}")
+        if (skip != null) return
         val hidden = (0 until root.childCount).map { root.getChildAt(it) }.filter { it.visibility == View.VISIBLE }
         hidden.forEach { it.visibility = View.INVISIBLE }
         val view = BootIntro(this).apply {
@@ -528,7 +536,9 @@ class LauncherActivity : Activity() {
             letterSpacing = 0.04f
             ellipsize = android.text.TextUtils.TruncateAt.END
             maxWidth = dp(460)
-            gravity = Gravity.END
+            // START, not END: with letter spacing an end-aligned ellipsized line was shifted
+            // left and lost its first letter ("ontinue"). The view itself sits at the right.
+            gravity = Gravity.START
             visibility = View.GONE
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
