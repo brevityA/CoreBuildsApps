@@ -23,6 +23,7 @@ first sentence after a lead is its detail line.
 - **Faster first Home.** After a restart Core re-read every app's banner before showing the rows (about 1.6 s on a RockTek). It now reuses the art it cached last time.
 - **Sharper Continue watching.** Posters from TMDB, Metahub and YouTube are fetched at their largest size (`w1280`, `big`, `maxresdefault`) and drawn at up to 960 px wide.
 - **Continue watching order.** One app's watchlist could fill the row. Shows you have started now come first, newest first, at most 4 per app, as Monet orders them.
+- **Smoother Home on slower boxes.** The Core mark beside the wordmark pulsed forever, and on boxes without partial redraw that redrew the whole screen 60 times a second: 606 frames in 10 idle seconds on an XGIMI Elfin Flip 4K. It now pulses once when Home opens, then holds still: 28 frames in 10 idle seconds on the emulator. The setup screen keeps the loop.
 - **Search over Home.** The sheet's backdrop is now 97% black, so Home's headings no longer show through behind the results.
 
 ### Internal

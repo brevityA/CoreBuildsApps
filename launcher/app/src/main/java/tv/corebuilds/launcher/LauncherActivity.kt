@@ -370,8 +370,8 @@ class LauncherActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }.also { brandRow = it }
-        // The configurator's animated mark: breathing hexagon, pulsing gem, rippling ring.
-        brand.addView(CoreMark(this), LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(10) })
+        // The configurator's animated mark: one pulse when Home opens, then still (see CoreMark).
+        brand.addView(CoreMark(this, loops = 1), LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(10) })
         // The configurator's wordmark: serif, "Builds" in signal cyan.
         brand.addView(text(android.text.SpannableString(getString(R.string.brand_name)).apply {
             val split = indexOf(' ').takeIf { it > 0 } ?: length

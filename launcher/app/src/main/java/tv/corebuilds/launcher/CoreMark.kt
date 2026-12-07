@@ -21,8 +21,13 @@ import kotlin.math.cos
  * - a blurred copy of the gem swells to 1.24 and brightens (coreGlowPulse, 2.6s);
  * - a violet ring ripples out from the centre (supportRingPulse, 2s).
  * It stops animating when hidden or when the system turns animations off.
+ *
+ * [loops] caps how many 5.2 s loops it plays in its life; 0 loops forever.
+ * Home plays one and then holds the resting frame: an endless loop made the
+ * whole screen redraw 60 times a second on boxes without partial redraw
+ * (XGIMI MT5896: 606 frames in 10 idle seconds), and scrolling paid for it.
  */
-internal class CoreMark(context: Context) : View(context) {
+internal class CoreMark(context: Context, private val loops: Int = 0) : View(context) {
     private val hex = Path()
     private val gem = Path()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -37,10 +42,22 @@ internal class CoreMark(context: Context) : View(context) {
     private var t = 0L
     private val clock = ValueAnimator.ofFloat(0f, 1f).apply {
         duration = 5200 // two 2.6s pulses; the 2s ring runs off the same clock
-        repeatCount = ValueAnimator.INFINITE
+        repeatCount = if (loops > 0) loops - 1 else ValueAnimator.INFINITE
         interpolator = LinearInterpolator()
         addUpdateListener { t = it.currentPlayTime % 5200; invalidate() }
+        addListener(object : android.animation.AnimatorListenerAdapter() {
+            private var cancelled = false
+            override fun onAnimationStart(animation: android.animation.Animator) { cancelled = false }
+            override fun onAnimationCancel(animation: android.animation.Animator) { cancelled = true }
+            override fun onAnimationEnd(animation: android.animation.Animator) {
+                // Played out (not hidden mid-loop): rest on the loop's first frame for good.
+                if (!cancelled && loops > 0) { done = true; t = 0; invalidate() }
+            }
+        })
     }
+
+    /** True once a capped mark has played all its loops. */
+    private var done = false
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -148,7 +165,7 @@ internal class CoreMark(context: Context) : View(context) {
         // Respect "remove animations": draw the resting frame and stop.
         val enabled = ValueAnimator.areAnimatorsEnabled()
         when {
-            visible && enabled && !clock.isStarted -> clock.start()
+            visible && enabled && !done && !clock.isStarted -> clock.start()
             (!visible || !enabled) && clock.isStarted -> clock.cancel()
         }
     }
