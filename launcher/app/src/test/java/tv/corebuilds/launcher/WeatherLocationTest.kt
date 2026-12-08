@@ -42,3 +42,21 @@ class WeatherZoneCityTest {
         assertNull(WeatherStore.zoneCity("Etc/GMT+5"))
     }
 }
+
+class AppLockPinTest {
+    @org.junit.Test fun pinsAreFourToEightDigits() {
+        org.junit.Assert.assertTrue(AppLock.validPin("1234"))
+        org.junit.Assert.assertTrue(AppLock.validPin("12345678"))
+        org.junit.Assert.assertFalse(AppLock.validPin("123"))
+        org.junit.Assert.assertFalse(AppLock.validPin("123456789"))
+        org.junit.Assert.assertFalse(AppLock.validPin("12a4"))
+    }
+
+    @org.junit.Test fun hashDependsOnSaltAndPin() {
+        val a = AppLock.hash("1234", "s1")
+        org.junit.Assert.assertEquals(a, AppLock.hash("1234", "s1"))
+        org.junit.Assert.assertNotEquals(a, AppLock.hash("1234", "s2"))
+        org.junit.Assert.assertNotEquals(a, AppLock.hash("1235", "s1"))
+        org.junit.Assert.assertFalse(a.contains("1234"))
+    }
+}

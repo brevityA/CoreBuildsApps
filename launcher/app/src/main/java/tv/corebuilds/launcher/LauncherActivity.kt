@@ -265,6 +265,12 @@ class LauncherActivity : Activity() {
     /** The add-on published a new Now playing: show it without waiting for the tick. */
     private val nowPlayingChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refreshWidgets() }
 
+    override fun onStop() {
+        // Home has left: Customise and the PIN lock page ask for the PIN again.
+        AppLock.unlocked = false
+        super.onStop()
+    }
+
     override fun onPause() {
         Updates.listener = null
         getSharedPreferences(Bridge.NOW_PLAYING, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(nowPlayingChanged)
@@ -1910,6 +1916,11 @@ class LauncherActivity : Activity() {
     // ---------------------------------------------------------------- launch + actions
 
     private fun switchInput(input: HdmiInput) {
+        if (AppLock.isLocked(this, AppLock.inputKey(input.id))) { askPin(input.label) { openInput(input) }; return }
+        openInput(input)
+    }
+
+    private fun openInput(input: HdmiInput) {
         try {
             startActivity(TvInputs.intent(this, input.id), growFrom())
             returningFromApp = true
@@ -1973,6 +1984,11 @@ class LauncherActivity : Activity() {
     }
 
     private fun launchApp(app: LaunchableApp) {
+        if (AppLock.isLocked(this, app.packageName)) { askPin(app.label) { openApp(app) }; return }
+        openApp(app)
+    }
+
+    private fun openApp(app: LaunchableApp) {
         val intent = Intent(Intent.ACTION_MAIN)
             .addCategory(if (app.tvOptimized) Intent.CATEGORY_LEANBACK_LAUNCHER else Intent.CATEGORY_LAUNCHER)
             .setComponent(ComponentName(app.packageName, app.activityName))
@@ -2022,6 +2038,109 @@ class LauncherActivity : Activity() {
      * an empty box goes back to the time zone's city. The place is looked up before it
      * is kept, so a typo says so instead of leaving the weather blank.
      */
+    // ---------------------------------------------------------------- PIN lock
+
+    /** Runs [then] at once when there is no PIN or it was given this visit; otherwise after the PIN. */
+    private fun withPin(then: () -> Unit) {
+        if (!AppLock.hasPin(this) || AppLock.unlocked) then() else askPin(message = getString(R.string.lock_enter_settings)) { AppLock.unlocked = true; then() }
+    }
+
+    /** Hold OK on an app or input: lock it behind the PIN, or take the lock off. */
+    private fun lockItem(key: String, label: String): PanelItem {
+        val on = AppLock.isLocked(this, key)
+        return PanelItem(getString(if (on) R.string.lock_remove else R.string.lock_add), meta = getString(R.string.lock_item_meta)) {
+            fun apply() {
+                AppLock.setLocked(applicationContext, key, !on)
+                toast(getString(if (on) R.string.lock_toast_off else R.string.lock_toast_on, label))
+                panel.refresh()
+            }
+            if (AppLock.hasPin(this)) withPin { apply() } else askNewPin { apply() }
+        }
+    }
+
+    private fun pinField() = android.widget.EditText(this).apply {
+        inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        filters = arrayOf(android.text.InputFilter.LengthFilter(AppLock.MAX_DIGITS))
+        isSingleLine = true
+        imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+        gravity = Gravity.CENTER
+        textSize = 28f
+    }
+
+    private fun pinDialog(title: String, message: String, onEntered: (String, android.app.AlertDialog, android.widget.EditText) -> Unit) {
+        val field = pinField()
+        val box = FrameLayout(this).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(field) }
+        val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(title).setMessage(message).setView(box)
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        field.setOnEditorActionListener { _, _, _ -> onEntered(field.text.toString(), dialog, field); true }
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { onEntered(field.text.toString(), dialog, field) }
+            field.requestFocus()
+        }
+        dialog.show()
+    }
+
+    /** The PIN, then [then]. A wrong PIN says so and stays open; five in a row wait 30 seconds. */
+    private fun askPin(what: String = "", message: String = getString(R.string.lock_enter_message, what), then: () -> Unit) {
+        AppLock.waitMs(this).takeIf { it > 0 }?.let { toast(getString(R.string.lock_wait, ((it + 999) / 1000).toInt())); return }
+        pinDialog(getString(R.string.lock_enter_title), message) { pin, dialog, field ->
+            when {
+                AppLock.check(applicationContext, pin) -> { dialog.dismiss(); then() }
+                AppLock.waitMs(this).let { it > 0 } -> { dialog.dismiss(); toast(getString(R.string.lock_wait, 30)) }
+                else -> { field.setText(""); toast(getString(R.string.lock_wrong)) }
+            }
+        }
+    }
+
+    /** A new PIN, typed twice. */
+    private fun askNewPin(then: () -> Unit) {
+        pinDialog(getString(R.string.lock_new_title), getString(R.string.lock_new_message, AppLock.MIN_DIGITS, AppLock.MAX_DIGITS)) { first, dialog, field ->
+            if (!AppLock.validPin(first)) { field.setText(""); toast(getString(R.string.lock_new_invalid, AppLock.MIN_DIGITS, AppLock.MAX_DIGITS)); return@pinDialog }
+            dialog.dismiss()
+            pinDialog(getString(R.string.lock_new_title), getString(R.string.lock_again_message)) { second, d2, _ ->
+                d2.dismiss()
+                if (second != first) { toast(getString(R.string.lock_mismatch)); return@pinDialog }
+                AppLock.setPin(applicationContext, first)
+                AppLock.unlocked = true
+                toast(getString(R.string.lock_set))
+                then()
+            }
+        }
+    }
+
+    /** Customise › Apps › PIN lock: reached only with the PIN (or before there is one). */
+    private fun lockPage(): PanelPage {
+        if (!AppLock.hasPin(this)) {
+            return page(getString(R.string.lock_title), listOf(
+                PanelItem(getString(R.string.lock_set_pin), meta = getString(R.string.lock_set_pin_meta)) { askNewPin { panel.refresh() } },
+            ), body = getString(R.string.lock_body))
+        }
+        val locked = AppLock.locked(this)
+        return page(getString(R.string.lock_title), listOf(
+            PanelItem(getString(R.string.lock_choose), value = resources.getQuantityString(R.plurals.lock_count, locked.size, locked.size), kind = ItemKind.NAV) { panel.push { lockChoosePage() } },
+            toggle(getString(R.string.lock_customise), AppLock.customiseLocked(this), getString(R.string.lock_customise_meta)) { v ->
+                AppLock.setCustomiseLocked(applicationContext, v); panel.refresh()
+            },
+            PanelItem(getString(R.string.lock_change)) { askNewPin { panel.refresh() } },
+            PanelItem(getString(R.string.lock_turn_off), meta = getString(R.string.lock_turn_off_meta)) {
+                AppLock.clear(applicationContext); toast(getString(R.string.lock_cleared)); panel.refresh()
+            },
+        ), body = getString(R.string.lock_body))
+    }
+
+    private fun lockChoosePage(): PanelPage {
+        val ports = try { TvInputs.hdmi(this) } catch (_: RuntimeException) { emptyList() }
+        val items = ports.map { input ->
+            toggle(input.label, AppLock.isLocked(this, AppLock.inputKey(input.id)), input.device) { v -> AppLock.setLocked(applicationContext, AppLock.inputKey(input.id), v); panel.refresh() }
+        } + apps.sortedBy { it.label.lowercase() }.map { app ->
+            toggle(app.label, AppLock.isLocked(this, app.packageName)) { v -> AppLock.setLocked(applicationContext, app.packageName, v); panel.refresh() }
+        }
+        return page(getString(R.string.lock_choose), items)
+    }
+
     private fun askWeatherLocation() {
         val field = android.widget.EditText(this).apply {
             setText(state.settings.weatherLocation)
@@ -2315,6 +2434,10 @@ class LauncherActivity : Activity() {
     // ---------------------------------------------------------------- panels
 
     private fun openPanel(page: () -> PanelPage) {
+        if (AppLock.customiseLocked(this) && !AppLock.unlocked) {
+            askPin(getString(R.string.customise_title)) { AppLock.unlocked = true; openPanel(page) }
+            return
+        }
         // Nothing behind the panel can take focus while it is open.
         shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
@@ -2391,6 +2514,7 @@ class LauncherActivity : Activity() {
                         refreshApps()
                     })
                 }
+                add(lockItem(app.packageName, app.label))
                 if (hidden) {
                     add(PanelItem(getString(R.string.option_unhide)) { panel.close(); setHidden(app, false, announce = true) })
                 } else {
@@ -2846,6 +2970,10 @@ class LauncherActivity : Activity() {
                 getString(R.string.setting_hide_system), s.hideSystem,
                 apps.filter { it.utility }.joinToString(", ") { it.label }.ifEmpty { getString(R.string.setting_hide_system_none) },
             ) { v -> updateSettings { it.copy(hideSystem = v) } },
+            PanelItem(getString(R.string.lock_title), kind = ItemKind.NAV, meta = getString(R.string.lock_meta),
+                value = if (!AppLock.hasPin(this)) getString(R.string.lock_off) else resources.getQuantityString(R.plurals.lock_count, AppLock.locked(this).size, AppLock.locked(this).size)) {
+                withPin { panel.push { lockPage() } }
+            },
             PanelItem(getString(R.string.setting_artwork), value = artworkLabel(), kind = ItemKind.NAV) { panel.push { artworkPage() } },
             PanelItem(
                 getString(R.string.setting_custom_art),
@@ -4094,6 +4222,12 @@ class LauncherActivity : Activity() {
     }
 
     private fun resume(item: WatchItem) {
+        val pkg = item.packageName
+        if (pkg != null && AppLock.isLocked(this, pkg)) { askPin(apps.firstOrNull { it.packageName == pkg }?.label ?: item.title) { openWatch(item) }; return }
+        openWatch(item)
+    }
+
+    private fun openWatch(item: WatchItem) {
         val intent = item.intent() ?: item.packageName?.let { packageManager.getLeanbackLaunchIntentForPackage(it) ?: packageManager.getLaunchIntentForPackage(it) }
         if (intent == null) {
             Toast.makeText(this, R.string.watch_cannot_open, Toast.LENGTH_SHORT).show()
@@ -4743,6 +4877,7 @@ class LauncherActivity : Activity() {
                     PanelItem(getString(R.string.row_settings), value = rowName(card.kind), meta = getString(R.string.option_row_settings_meta),
                         kind = ItemKind.NAV) { panel.push { rowStylePage(card.kind) } },
                     removeRowItem(card.kind),
+                    lockItem(AppLock.inputKey(input.id), input.label),
                 ),
             )
         }
