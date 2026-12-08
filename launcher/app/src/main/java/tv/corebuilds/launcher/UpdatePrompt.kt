@@ -5,6 +5,7 @@ import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 
@@ -35,6 +36,27 @@ internal class UpdatePrompt(context: Context) : FrameLayout(context) {
     private var before: View? = null
 
     val isOpen: Boolean get() = visibility == VISIBLE
+
+    /**
+     * Home keeps working behind the card: a reload after resume puts focus back
+     * on the last app card. While the card is open, focus that lands outside it
+     * comes straight back to the first button, and the card returns it to that
+     * newer view when it closes.
+     */
+    private val holdFocus = ViewTreeObserver.OnGlobalFocusChangeListener { _, now ->
+        if (!isOpen || buttons.isEmpty() || (now != null && inside(now))) return@OnGlobalFocusChangeListener
+        if (now != null) before = now
+        post { if (isOpen && buttons.none { it.isFocused }) buttons.firstOrNull()?.requestFocus() }
+    }
+
+    private fun inside(v: View): Boolean {
+        var p: View? = v
+        while (p != null) {
+            if (p === this) return true
+            p = p.parent as? View
+        }
+        return false
+    }
 
     init {
         visibility = GONE
@@ -101,10 +123,13 @@ internal class UpdatePrompt(context: Context) : FrameLayout(context) {
         animate().alpha(1f).setDuration(Motion.ms(220)).start()
         card.animate().translationY(0f).setDuration(Motion.ms(260)).start()
         buttons.firstOrNull()?.requestFocus()
+        viewTreeObserver.removeOnGlobalFocusChangeListener(holdFocus)
+        viewTreeObserver.addOnGlobalFocusChangeListener(holdFocus)
     }
 
     fun close() {
         if (!isOpen) return
+        viewTreeObserver.removeOnGlobalFocusChangeListener(holdFocus)
         visibility = GONE
         card.removeAllViews()
         buttons.clear()
@@ -125,6 +150,13 @@ internal class UpdatePrompt(context: Context) : FrameLayout(context) {
             KeyEvent.KEYCODE_DPAD_LEFT -> -1
             KeyEvent.KEYCODE_DPAD_RIGHT -> 1
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> 0
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A -> {
+                // OK presses the focused button. With focus anywhere else it would
+                // open the app card behind the card, so it takes focus back instead.
+                if (buttons.any { it.isFocused }) return false
+                buttons.firstOrNull()?.requestFocus()
+                return true
+            }
             else -> return false
         }
         if (event.action == KeyEvent.ACTION_DOWN && d != 0) {

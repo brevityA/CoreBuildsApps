@@ -14,6 +14,7 @@ first sentence after a lead is its detail line.
 ### Fixed
 
 - **Weather on GMT and UTC.** A time zone with no city (`GMT`, `UTC`, `Etc/…`) was sent to the geocoder as a place name and showed some other place's weather (14 °F fog on the emulator). It now shows no weather and asks for a place.
+- **Update card keeps focus.** After an update, Home reloaded behind the "Core x is out" and "You're on Core x" cards and put focus back on the last app card, so OK went to the app behind and only Back closed the card. Focus that leaves the card now comes back to its first button, OK with nothing on the card takes focus back instead of opening an app, and the card takes keys before anything else on Home.
 
 ## [0.4.2] — 2026-12-07
 

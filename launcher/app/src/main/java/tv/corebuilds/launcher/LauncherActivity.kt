@@ -1687,6 +1687,12 @@ class LauncherActivity : Activity() {
             }
         }
         val direction = direction(event.keyCode)
+        // The update card is on top of everything: it takes keys first.
+        if (::updatePrompt.isInitialized && updatePrompt.isOpen) {
+            if (updatePrompt.handleKey(event)) return true
+            if (event.keyCode == KeyEvent.KEYCODE_SETTINGS || event.keyCode == KeyEvent.KEYCODE_MENU) return true
+            return super.dispatchKeyEvent(event)
+        }
         if (::searchSheet.isInitialized && searchSheet.isOpen) {
             if (searchSheet.handleKey(event)) return true
             return super.dispatchKeyEvent(event)
@@ -1704,11 +1710,6 @@ class LauncherActivity : Activity() {
                     return true
                 }
             }
-        }
-        if (::updatePrompt.isInitialized && updatePrompt.isOpen) {
-            if (updatePrompt.handleKey(event)) return true
-            if (event.keyCode == KeyEvent.KEYCODE_SETTINGS || event.keyCode == KeyEvent.KEYCODE_MENU) return true
-            return super.dispatchKeyEvent(event)
         }
         if (setup.isOpen) {
             if (setup.handleKey(event)) return true
