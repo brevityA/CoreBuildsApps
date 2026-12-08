@@ -1367,6 +1367,10 @@ class LauncherActivity : Activity() {
             }
             navRows += old.rows
             next[key] = old
+            // A reused row keeps the cards it was built with: any still showing the app's
+            // logo because its poster did not arrive (no network yet after the TV woke)
+            // try again, instead of waiting for the app to change its list.
+            old.rows.flatMap { it.cards }.filterIsInstance<WatchCard>().filter { it.showArt == null }.takeIf { it.isNotEmpty() }?.let { loadWatchArt(it) }
             return
         }
         val firstView = shelvesContent.childCount
@@ -4190,13 +4194,27 @@ class LauncherActivity : Activity() {
         if (::setup.isInitialized) setup.refresh()
     }
 
+    /** Posters asked for, and when: a failed one is tried again after [ART_RETRY_MS], not on every render. */
+    private val artAsked = HashMap<String, Long>()
+
     private fun loadWatchArt(pills: List<WatchCard>) {
-        val missing = pills.filter { WatchNext.cachedArt(it.item) == null && it.item.art != null }
+        // Fetched since (another card, an earlier try): put it on the card now.
+        pills.forEach { pill -> if (pill.showArt == null) WatchNext.cachedArt(pill.item)?.let { pill.setArt(it) } }
+        val now = android.os.SystemClock.elapsedRealtime()
+        val missing = pills.filter { pill ->
+            val uri = pill.item.art ?: return@filter false
+            if (WatchNext.cachedArt(pill.item) != null) return@filter false
+            val last = artAsked[uri]
+            if (last != null && now - last < ART_RETRY_MS) return@filter false
+            artAsked[uri] = now
+            true
+        }
         if (missing.isEmpty()) return
         runNet {
             for (pill in missing) {
                 val bitmap = WatchNext.art(applicationContext, pill.item) ?: continue
                 runOnUiThread {
+                    pill.item.art?.let { artAsked.remove(it) }
                     if (!pill.isAttachedToWindow) return@runOnUiThread
                     pill.setArt(bitmap)
                     if (pill.isFocused) { updateInfo(pill); syncHero(pill) }
@@ -5187,6 +5205,8 @@ class LauncherActivity : Activity() {
     })
 
     internal companion object {
+        /** A poster that did not arrive is asked for again after this long. */
+        const val ART_RETRY_MS = 30_000L
         /** The rundown's place among the setup steps (Customise › System opens it on its own). */
         const val SETUP_TOUR = 3
         /** Just past the rows' gentle rise on return from an app (riseRows: 380 ms). */

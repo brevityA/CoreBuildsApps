@@ -18,6 +18,8 @@ first sentence after a lead is its detail line.
 ### Fixed
 
 - **Weather on GMT and UTC.** A time zone with no city (`GMT`, `UTC`, `Etc/…`) was sent to the geocoder as a place name and showed some other place's weather (14 °F fog on the emulator). It now shows no weather and asks for a place.
+- **Continue watching posters come back.** When Home was rebuilt with the same Continue watching list, it reused the old row as it was: a poster that had not arrived (no network yet after the TV woke) stayed as the app's logo until the app changed its list. Reused rows now ask again for missing posters, at most every 30 seconds each, and put on any that arrived since. Seen on the XGIMI with WuPlay.
+- **App name on long titles.** A title that wrapped to two lines made the Continue watching hero taller than its box, and centring pushed the app name off the top. The details drop to one line, then the title steps down from 40 to 26 sp, until it fits.
 - **Update card keeps focus.** After an update, Home reloaded behind the "Core x is out" and "You're on Core x" cards and put focus back on the last app card, so OK went to the app behind and only Back closed the card. Focus that leaves the card now comes back to its first button, OK with nothing on the card takes focus back instead of opening an app, and the card takes keys before anything else on Home.
 
 ## [0.4.2] — 2026-12-07

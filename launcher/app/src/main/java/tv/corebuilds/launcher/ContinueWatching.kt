@@ -500,10 +500,13 @@ internal object ShowTone {
  * the card (no second copy), so it costs a view and a path, not memory.
  */
 @SuppressLint("ViewConstructor")
+private const val TITLE_SP = 40f
+private const val MIN_TITLE_SP = 26f
+
 internal class WatchHero(context: Context) : android.widget.FrameLayout(context) {
     private val layer = Layer(context)
     private val kicker: TextView = context.eyebrow(context.getString(R.string.row_continue), Accent.primary, sizeSp = 11f)
-    private val title: TextView = context.text("", 40f, 0xFFF4F7FA.toInt(), weight = 700, maxLines = 2).apply {
+    private val title: TextView = context.text("", TITLE_SP, 0xFFF4F7FA.toInt(), weight = 700, maxLines = 2).apply {
         typeface = Voice.display
         letterSpacing = -0.03f
     }
@@ -513,11 +516,13 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
     var showing: Long? = null
         private set
 
+    private val column: LinearLayout
+
     init {
         visibility = GONE
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         addView(layer, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        val column = LinearLayout(context).apply {
+        column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(context.dp(40), context.dp(20), 0, context.dp(20))
@@ -531,11 +536,37 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
 
     private lateinit var columnParams: LayoutParams
 
+    /**
+     * The words, centred, but never taller than the hero: a long title wrapping
+     * to two lines used to push the app name off the top. Too tall, and the
+     * details drop to one line, then the title steps down from 40 to 26 sp.
+     * Run after the text or the size changes, not while measuring.
+     */
+    private fun fit() {
+        val room = column.height
+        val w = column.width
+        if (room <= 0 || w <= 0) return
+        var sp = TITLE_SP
+        var lines = 2
+        fun tall(): Boolean {
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
+            meta.maxLines = lines
+            column.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+            return column.measuredHeight > room
+        }
+        if (tall()) {
+            lines = 1
+            while (tall() && sp > MIN_TITLE_SP) sp -= 2f
+        }
+        // The trial measures used an open height: lay out again at the real one.
+        column.requestLayout()
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         // The words take the left half; the artwork shows through on the right.
         columnParams.width = (w * 0.5f).toInt()
-        post { requestLayout() }
+        post { requestLayout(); post { fit() } }
     }
 
     /** Shows [item] (or refreshes it, when its artwork arrives). */
@@ -548,6 +579,7 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
         kicker.setTextColor(ShowTone.lift(tone))
         bar.set(item.progress, ShowTone.lift(tone))
         layer.set(art, tone)
+        post { fit() }
         if (!arriving) return
         visibility = VISIBLE
         animate().cancel()
