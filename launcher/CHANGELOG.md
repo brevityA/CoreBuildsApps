@@ -5,7 +5,7 @@ shows (tools/generate_release_metadata.py reads the section whose version the
 tag publishes). Bullets under `### Fixed` show as fixed, the rest as new; the
 first sentence after a lead is its detail line.
 
-## [0.4.3] — Unreleased
+## [0.4.3] — 2026-12-08
 
 ### New
 
