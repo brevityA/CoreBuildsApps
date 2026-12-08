@@ -10,6 +10,7 @@ first sentence after a lead is its detail line.
 ### New
 
 - **Weather location.** Customise › Top bar › Weather location takes a city, "City, State" (`Springfield, OH`) or a postcode (`90210`); empty follows the TV time zone. The place is looked up before it is kept: the row names what was found ("Weather for Springfield, Ohio, US"), and a place that isn't found says so.
+- **Core Builds apps.** Customise › System › Core Builds apps lists the Icon Pack, EQ, Line, Shift, Doctor and Motion with the version installed, and installs, updates or opens each; Install all fetches every missing one, one Android confirmation after another. Each stays its own app from its own GitHub release: the APK must come from the suite's releases, match the feed's SHA-256 where it has one, and be signed by the key of the copy installed or of a Core Builds app already on the TV.
 - **Remove any row.** Hold OK on a card: Remove this row takes that row off Home, Favourites included, and on an app's channel row only that channel. Customise › Layout › Rows on Home brings each back, and adding a favourite brings the Favourites row back with it.
 - **Steadier scrolling.** A key press during a scroll now takes the running scroll over from where it is, instead of starting a second one that fights it; a held D-pad glides. Rows part-way through the fade at the top draw from a cached layer instead of an offscreen redraw each frame.
 

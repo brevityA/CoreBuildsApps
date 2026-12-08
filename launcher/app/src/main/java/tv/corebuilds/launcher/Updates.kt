@@ -311,8 +311,8 @@ internal object Updates {
         }
     }
 
-    private fun download(context: Context, apkUrl: String, progress: (Long, Long) -> Unit): File {
-        val dest = File(File(context.cacheDir, "updates").apply { mkdirs() }, "launcher-update.apk")
+    internal fun download(context: Context, apkUrl: String, name: String = "launcher-update.apk", progress: (Long, Long) -> Unit): File {
+        val dest = File(File(context.cacheDir, "updates").apply { mkdirs() }, name)
         dest.delete()
         var url = apkUrl
         var conn: HttpURLConnection? = null
@@ -383,14 +383,14 @@ internal object Updates {
         }
     }
 
-    private fun certs(info: PackageInfo): Set<String> {
+    internal fun certs(info: PackageInfo): Set<String> {
         val signing = info.signingInfo ?: return emptySet()
         val sigs = if (signing.hasMultipleSigners()) signing.apkContentsSigners else signing.signingCertificateHistory
         return sigs.orEmpty().map { sha256(it.toByteArray()) }.toSet()
     }
 
     /** One session with the system installer; it shows its own confirmation and reports to [ResultReceiver]. */
-    private fun commit(context: Context, file: File, packageName: String) {
+    internal fun commit(context: Context, file: File, packageName: String) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(packageName)
@@ -406,7 +406,7 @@ internal object Updates {
             }
             val callback = PendingIntent.getBroadcast(
                 context, id,
-                resultIntent(context),
+                resultIntent(context).putExtra(EXTRA_FOR, packageName),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
             )
             session.commit(callback.intentSender)
@@ -419,12 +419,17 @@ internal object Updates {
      * action and package only; a manifest receiver with no intent filter never matches that, so
      * Android's confirmation never opened and Updates stayed on "Installing…" (emulator, 0.3.1 to 0.3.2).
      */
+    /** Which package a session was for: Core Builds apps report to [CoreApps], not to Core's own update row. */
+    internal const val EXTRA_FOR = "tv.corebuilds.launcher.extra.FOR"
+
     internal fun resultIntent(context: Context): Intent =
         Intent(ACTION_RESULT).setClass(context, ResultReceiver::class.java)
 
     /** Where the installer answers: ask the user to confirm, or say why it did not take. */
     class ResultReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            val forPkg = intent.getStringExtra(EXTRA_FOR)
+            if (forPkg != null && CoreApps.isSuite(forPkg)) { CoreApps.onInstallerResult(context, forPkg, intent); return }
             when (val code = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                     @Suppress("DEPRECATION")
@@ -442,7 +447,7 @@ internal object Updates {
         }
     }
 
-    private fun readBounded(conn: HttpURLConnection, max: Long): ByteArray {
+    internal fun readBounded(conn: HttpURLConnection, max: Long): ByteArray {
         check(conn.contentLengthLong <= max) { "update feed is too large" }
         val out = java.io.ByteArrayOutputStream()
         conn.inputStream.use { input ->
@@ -457,7 +462,7 @@ internal object Updates {
         return out.toByteArray()
     }
 
-    private fun sha256(file: File): String = file.inputStream().use { input ->
+    internal fun sha256(file: File): String = file.inputStream().use { input ->
         val md = MessageDigest.getInstance("SHA-256")
         val buf = ByteArray(64 * 1024)
         while (true) {

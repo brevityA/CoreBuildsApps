@@ -10,6 +10,14 @@
       these intent queries narrow; do not request QUERY_ALL_PACKAGES.
     -->
     <queries>
+        <!-- The Core Builds apps System › Core Builds apps installs, updates and opens (CoreApps.kt). -->
+        <package android:name="tv.corebuilds.iconpack" />
+        <package android:name="tv.corebuilds.iconpack.play" />
+        <package android:name="tv.corebuilds.glyphs" />
+        <package android:name="dev.corebuilds.line" />
+        <package android:name="dev.corebuilds.shift" />
+        <package android:name="dev.corebuilds.doctor" />
+        <package android:name="tv.corebuilds.motion" />
         <!-- File pickers, so Core can leave out Google TV's stub (startPicker). -->
         <intent>
             <action android:name="android.intent.action.GET_CONTENT" />

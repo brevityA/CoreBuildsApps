@@ -1,0 +1,245 @@
+package tv.corebuilds.launcher
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.widget.Toast
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+import java.util.concurrent.Executors
+
+/**
+ * The other Core Builds apps, installed, updated and opened from Core
+ * (System › Core Builds apps). Each one stays its own app with its own
+ * package, settings and release; Core only fetches the release asset the
+ * suite already publishes and hands it to Android's installer, which asks
+ * the user to confirm each one.
+ *
+ * Safety is the updater's: the feed and the APK come only from the suite's
+ * repository, the APK must be the named package (and, where the feed has
+ * one, its SHA-256), and it must be signed by the key of the copy already
+ * installed, or, for a first install, by the key of a Core Builds app
+ * already on this TV (Core itself on the GitHub beta).
+ */
+internal object CoreApps {
+    private const val TAG = "CoreApps"
+    private const val FEEDS = "https://raw.githubusercontent.com/brevityA/CoreBuildsApps/main/Latestrelease/"
+    private const val ASSETS = UpdateRules.APK_PREFIX
+
+    data class App(
+        val key: String,
+        val name: String,
+        val blurb: Int,
+        /** Every package this app ships as; the first is the one Core installs. */
+        val packages: List<String>,
+        val feed: String?,
+        val apk: String,
+    ) {
+        val installPackage get() = packages.first()
+    }
+
+    val APPS = listOf(
+        App("iconpack", "Core Builds Icon Pack", R.string.coreapp_iconpack, IconPacks.CORE_BUILDS_BANNERS + IconPacks.CORE_BUILDS_GLYPHS.take(1),
+            "version.json", "iconpack/iconpack-release.apk"),
+        App("eq", "Core EQ", R.string.coreapp_eq, listOf("tv.corebuilds.eq"), "coreeq-version.json", "coreeq/coreeq-release.apk"),
+        App("line", "Core Line", R.string.coreapp_line, listOf("dev.corebuilds.line"), "coreline-version.json", "coreline/coreline-release.apk"),
+        App("shift", "Core Shift", R.string.coreapp_shift, listOf("dev.corebuilds.shift"), "shift-version.json", "shift/coreshift-release.apk"),
+        App("doctor", "Core Doctor", R.string.coreapp_doctor, listOf("dev.corebuilds.doctor"), null, "doctor/coredoctor-release.apk"),
+        App("motion", "Core Motion", R.string.coreapp_motion, listOf("tv.corebuilds.motion"), null, "motion/coremotion-release.apk"),
+    )
+
+    fun isSuite(pkg: String) = APPS.any { pkg in it.packages }
+
+    /** What a feed names. An app with no feed has a version only once installed. */
+    data class Remote(val versionName: String, val versionCode: Long, val apkUrl: String, val sha256: String?)
+
+    sealed class State {
+        object Idle : State()
+        data class Downloading(val percent: Int) : State()
+        object Confirming : State()
+        data class Failed(val reason: String) : State()
+    }
+
+    @Volatile var remote: Map<String, Remote> = emptyMap()
+        private set
+    @Volatile var checked = false
+        private set
+    private val states = HashMap<String, State>()
+    fun state(app: App): State = synchronized(states) { states[app.key] } ?: State.Idle
+
+    /** Told about every change, on the main thread. */
+    var listener: (() -> Unit)? = null
+
+    private val io = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private val queue = ArrayDeque<App>()
+    @Volatile private var current: App? = null
+
+    private fun set(app: App, s: State) {
+        synchronized(states) { states[app.key] = s }
+        main.post { listener?.invoke() }
+    }
+
+    /** The installed copy: the package and its version name, or null. */
+    fun installed(context: Context, app: App): Pair<String, String>? = app.packages.firstNotNullOfOrNull { p ->
+        try {
+            p to (context.packageManager.getPackageInfo(p, 0).versionName ?: "?")
+        } catch (_: PackageManager.NameNotFoundException) {
+            null
+        }
+    }
+
+    private fun installedCode(context: Context, pkg: String): Long? = try {
+        context.packageManager.getPackageInfo(pkg, 0).longVersionCode
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    /** The feed's build, when it is newer than the copy installed. */
+    fun update(context: Context, app: App): Remote? {
+        val (pkg, _) = installed(context, app) ?: return null
+        val r = remote[app.key] ?: return null
+        // A feed speaks for the package Core installs, not for a Play twin.
+        if (pkg != app.installPackage) return null
+        return r.takeIf { UpdateRules.isNewer(it.versionCode, installedCode(context, pkg) ?: 0L) }
+    }
+
+    fun missing(context: Context) = APPS.filter { installed(context, it) == null }
+
+    fun launchIntent(context: Context, app: App): Intent? {
+        val pm = context.packageManager
+        val pkg = installed(context, app)?.first ?: return null
+        return (pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg))?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    /** Reads the four feeds the suite publishes; apps with no feed are skipped. */
+    fun check(context: Context) {
+        val app = context.applicationContext
+        io.execute {
+            val found = HashMap<String, Remote>()
+            for (a in APPS) {
+                val feed = a.feed ?: continue
+                try {
+                    fetch(FEEDS + feed)?.let { found[a.key] = it }
+                } catch (e: Exception) {
+                    Log.w(TAG, "feed ${a.key} failed: ${e.message}")
+                }
+            }
+            remote = found
+            checked = true
+            main.post { listener?.invoke() }
+            Log.i(TAG, "feeds: ${found.mapValues { it.value.versionName }} on ${app.packageName}")
+        }
+    }
+
+    private fun fetch(url: String): Remote? {
+        require(UpdateRules.isApprovedManifestUrl(url)) { "feed is not the suite's" }
+        val conn = URL(url).openConnection() as HttpURLConnection
+        val json = try {
+            conn.connectTimeout = 10_000
+            conn.readTimeout = 10_000
+            conn.setRequestProperty("User-Agent", "CoreLauncher-Updater")
+            check(conn.responseCode == 200) { "HTTP ${conn.responseCode}" }
+            JSONObject(String(Updates.readBounded(conn, 64 * 1024L), Charsets.UTF_8))
+        } finally {
+            conn.disconnect()
+        }
+        val code = json.optLong("versionCode")
+        val apk = json.optString("apkUrl")
+        val sha = json.optString("apkSha256").takeIf { it.isNotBlank() }
+        if (code <= 0 || !UpdateRules.isApprovedApkUrl(apk) || (sha != null && !UpdateRules.isSha256(sha))) return null
+        return Remote(json.optString("versionName", "?"), code, apk, sha)
+    }
+
+    /** Install or update one app. */
+    fun install(context: Context, app: App) = enqueue(context, listOf(app))
+
+    /** Every app not on this TV, one installer confirmation after another. */
+    fun installAll(context: Context) = enqueue(context, missing(context))
+
+    private fun enqueue(context: Context, apps: List<App>) {
+        val ctx = context.applicationContext
+        synchronized(queue) { apps.filter { it !in queue && it != current }.forEach { queue.addLast(it) } }
+        if (current == null) next(ctx)
+    }
+
+    private fun next(context: Context) {
+        val app = synchronized(queue) { queue.removeFirstOrNull() } ?: run { current = null; return }
+        current = app
+        set(app, State.Downloading(0))
+        io.execute {
+            try {
+                val r = remote[app.key]
+                val url = r?.apkUrl ?: (ASSETS + app.apk)
+                var last = -1
+                val file = Updates.download(context, url, "suite-${app.key}.apk") { got, total ->
+                    val pct = if (total > 0) (got * 100 / total).toInt() else 0
+                    if (pct != last) { last = pct; set(app, State.Downloading(pct)) }
+                }
+                try {
+                    verify(context, file, app, r)
+                } catch (e: Exception) {
+                    file.delete(); throw e
+                }
+                set(app, State.Confirming)
+                Updates.commit(context, file, app.installPackage)
+            } catch (e: Exception) {
+                Log.w(TAG, "install ${app.key} failed", e)
+                set(app, State.Failed(e.message ?: e.javaClass.simpleName))
+                main.post { next(context) }
+            }
+        }
+    }
+
+    private fun verify(context: Context, file: java.io.File, app: App, r: Remote?) {
+        r?.sha256?.let { want ->
+            check(Updates.sha256(file) == want.lowercase(Locale.US)) { "checksum does not match the feed" }
+        }
+        val pm = context.packageManager
+        val archive = pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+            ?: error("download is not an installable APK")
+        check(archive.packageName == app.installPackage) { "APK is for ${archive.packageName}" }
+        installedCode(context, app.installPackage)?.let { have ->
+            check(archive.longVersionCode > have) { "that is the version already installed" }
+        }
+        val theirs = Updates.certs(archive)
+        // The installed copy's key when there is one (Android insists on it anyway);
+        // otherwise a key some Core Builds app on this TV, or Core itself, is signed with.
+        val trusted = (listOf(app.installPackage).filter { installedCode(context, it) != null }
+            .ifEmpty { APPS.flatMap { it.packages }.filter { installedCode(context, it) != null } + context.packageName })
+            .flatMap { p -> try { Updates.certs(pm.getPackageInfo(p, PackageManager.GET_SIGNING_CERTIFICATES)) } catch (_: Exception) { emptySet() } }
+            .toSet()
+        check(theirs.isNotEmpty() && theirs.intersect(trusted).isNotEmpty()) { "signed with a key no Core Builds app on this TV uses" }
+    }
+
+    /** The installer's answer for a Core Builds app: ask the user, or move on to the next one. */
+    fun onInstallerResult(context: Context, pkg: String, intent: Intent) {
+        val app = APPS.firstOrNull { pkg in it.packages } ?: return
+        when (val code = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                @Suppress("DEPRECATION")
+                val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                if (confirm != null) context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            }
+            PackageInstaller.STATUS_SUCCESS -> {
+                Log.i(TAG, "installed ${app.key}")
+                set(app, State.Idle)
+            }
+            else -> {
+                val why = if (code == PackageInstaller.STATUS_FAILURE_ABORTED) context.getString(R.string.coreapps_cancelled)
+                    else intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $code"
+                Log.w(TAG, "install ${app.key} failed: $why")
+                set(app, State.Failed(why))
+                Toast.makeText(context, context.getString(R.string.coreapps_failed_toast, app.name, why), Toast.LENGTH_LONG).show()
+            }
+        }
+        if (current == app) main.post { next(context.applicationContext) }
+    }
+}

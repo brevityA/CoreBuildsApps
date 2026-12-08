@@ -213,6 +213,7 @@ class LauncherActivity : Activity() {
         ticker.removeCallbacks(resumeLoads)
         if (returningFromApp) ticker.postDelayed(resumeLoads, RESUME_LOADS_DELAY_MS) else resumeLoads.run()
         Updates.listener = { if (panel.isOpen) panel.refresh() }
+        CoreApps.listener = { if (panel.isOpen) panel.refresh() }
         if (!pluginReceiverOn) {
             // Sent by plugin apps, so exported; it only ever drops a cached list.
             val f = IntentFilter(WallpaperPlugins.ACTION_UPDATED)
@@ -2986,6 +2987,10 @@ class LauncherActivity : Activity() {
                 value = if (n == 0) getString(R.string.status_all_set) else resources.getQuantityString(R.plurals.status_to_fix, n, n)) { panel.push { statusPage() } }
         },
     ) + updateItems() + listOf(
+        CoreApps.APPS.count { CoreApps.installed(this, it) != null }.let { have ->
+            PanelItem(getString(R.string.coreapps_title), kind = ItemKind.NAV, meta = getString(R.string.coreapps_meta),
+                value = getString(R.string.coreapps_count, have, CoreApps.APPS.size)) { panel.push { coreAppsPage() } }
+        },
         PanelItem(getString(R.string.setup_again), meta = getString(R.string.setup_again_meta), section = getString(R.string.section_setup)) {
             panel.close(); openSetup()
         },
@@ -3076,6 +3081,48 @@ class LauncherActivity : Activity() {
             panel.refresh()
         }
         return items
+    }
+
+    /** System › Core Builds apps: each app's version, and Install, Update or Open. */
+    private fun coreAppsPage(): PanelPage {
+        if (!CoreApps.checked) CoreApps.check(this)
+        val missing = CoreApps.missing(this)
+        val items = buildList {
+            if (missing.isNotEmpty()) {
+                add(PanelItem(getString(R.string.coreapps_install_all, missing.size), meta = missing.joinToString(" · ") { it.name }) { startCoreApps(missing) })
+            }
+            for (app in CoreApps.APPS) {
+                val have = CoreApps.installed(this@LauncherActivity, app)
+                val update = CoreApps.update(this@LauncherActivity, app)
+                val busy = when (val st = CoreApps.state(app)) {
+                    is CoreApps.State.Downloading -> getString(R.string.update_downloading, st.percent)
+                    CoreApps.State.Confirming -> getString(R.string.update_installing)
+                    else -> null
+                }
+                val failed = (CoreApps.state(app) as? CoreApps.State.Failed)?.reason
+                val meta = listOfNotNull(getString(app.blurb), failed?.let { getString(R.string.coreapps_failed, it) }).joinToString("\n")
+                add(when {
+                    have == null -> PanelItem(app.name, meta = meta, value = busy ?: getString(R.string.coreapps_install)) { startCoreApps(listOf(app)) }
+                    update != null -> PanelItem(app.name, meta = meta,
+                        value = busy ?: getString(R.string.coreapps_update, have.second, update.versionName)) { startCoreApps(listOf(app)) }
+                    else -> PanelItem(app.name, meta = meta, value = busy ?: have.second) {
+                        CoreApps.launchIntent(this@LauncherActivity, app)?.let { panel.close(); startActivity(it) }
+                            ?: toast(getString(R.string.coreapps_no_screen, app.name))
+                    }
+                })
+            }
+        }
+        return page(getString(R.string.coreapps_title), items, body = getString(R.string.coreapps_body))
+    }
+
+    private fun startCoreApps(apps: List<CoreApps.App>) {
+        if (!Updates.canInstall(this)) {
+            toast(getString(R.string.update_permission))
+            Updates.openInstallPermission(this)
+            return
+        }
+        if (apps.size == 1) CoreApps.install(this, apps.first()) else CoreApps.installAll(this)
+        panel.refresh()
     }
 
     /** The Core Keys add-on: installed and current, to install, or to update. */
