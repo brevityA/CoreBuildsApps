@@ -1,40 +1,65 @@
 {
-  "versionCode": 9,
-  "versionName": "0.4.2",
-  "releaseDate": "2026-12-07",
+  "versionCode": 10,
+  "versionName": "0.4.3",
+  "releaseDate": "2026-12-08",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "a3303e3963f451fc9382a6eb6cb56ba0e2f821c556672008f5ed302fb8630935",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.4.2",
+  "apkSha256": "90cb28af9740834166f2f6f623ab4c5e8832c51abce651f21cf59ecaca93b01d",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.4.3",
   "minSdk": 30,
   "addon": {
-    "versionCode": 9,
-    "versionName": "0.4.2",
+    "versionCode": 10,
+    "versionName": "0.4.3",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "c7d38d936462b8b70ec35238ff11071013ce07c84e346f3442b38d944cd65384"
+    "apkSha256": "f774ddf36ef284260a28e40cb6a1be4867906f8aefea4ceb647d7d9f74280ff1"
   },
   "highlights": [
-    "Smoother scrolling with see-through cards.",
-    "Continue watching order.",
-    "Glance line.",
-    "Image on this TV, fonts, restore and custom art pickers."
+    "Weather location.",
+    "Core Builds apps.",
+    "PIN lock.",
+    "Remove any row.",
+    "Steadier scrolling.",
+    "Weather on GMT and UTC.",
+    "Continue watching posters come back.",
+    "App name on long titles."
   ],
-  "new": [],
+  "new": [
+    {
+      "title": "Weather location",
+      "detail": "Customise \u203a Top bar \u203a Weather location takes a city, \"City, State\" (Springfield, OH) or a postcode (90210); empty follows the TV time zone."
+    },
+    {
+      "title": "Core Builds apps",
+      "detail": "Customise \u203a System \u203a Core Builds apps lists the Icon Pack, EQ, Line, Shift, Doctor and Motion with the version installed, and installs, updates or opens each;\u2026"
+    },
+    {
+      "title": "PIN lock",
+      "detail": "Customise \u203a Apps \u203a PIN lock sets a 4 to 8 digit PIN, then locks chosen apps and HDMI inputs (or hold OK on one: Lock with PIN), and optionally Customise itself."
+    },
+    {
+      "title": "Remove any row",
+      "detail": "Hold OK on a card: Remove this row takes that row off Home, Favourites included, and on an app's channel row only that channel."
+    },
+    {
+      "title": "Steadier scrolling",
+      "detail": "A key press during a scroll now takes the running scroll over from where it is, instead of starting a second one that fights it; a held D-pad glides."
+    }
+  ],
   "fixed": [
     {
-      "title": "Smoother scrolling with see-through cards",
-      "detail": "With Cards \u203a Opacity under 100 %, every card was drawn into its own offscreen layer on each frame."
+      "title": "Weather on GMT and UTC",
+      "detail": "A time zone with no city (GMT, UTC, Etc/\u2026) was sent to the geocoder as a place name and showed some other place's weather (14 \u00b0F fog on the emulator)."
     },
     {
-      "title": "Continue watching order",
-      "detail": "Core read the watch-next type (CONTINUE) without asking for it: 444 CursorWindow errors per start on the XGIMI, and a show an app marked as started but with\u2026"
+      "title": "Continue watching posters come back",
+      "detail": "When Home was rebuilt with the same Continue watching list, it reused the old row as it was: a poster that had not arrived (no network yet after the TV woke)\u2026"
     },
     {
-      "title": "Glance line",
-      "detail": "A long line lost its first letter (\"ontinue\")."
+      "title": "App name on long titles",
+      "detail": "A title that wrapped to two lines made the Continue watching hero taller than its box, and centring pushed the app name off the top."
     },
     {
-      "title": "Image on this TV, fonts, restore and custom art pickers",
-      "detail": "On Google TV the system lists a stub \"Documents\" app (com.android.tv.frameworkpackagestubs) for file pickers that opens and returns nothing."
+      "title": "Update card keeps focus",
+      "detail": "After an update, Home reloaded behind the \"Core x is out\" and \"You're on Core x\" cards and put focus back on the last app card, so OK went to the app behind\u2026"
     }
   ]
 }
