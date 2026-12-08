@@ -142,6 +142,9 @@
     <string name="toast_hidden">%1$s hidden from All apps</string>
     <string name="toast_shown">%1$s is back in All apps</string>
     <string name="toast_reset">Home screen reset</string>
+    <string name="option_remove_row">Remove this row</string>
+    <string name="option_remove_row_meta">Bring it back in Customise › Layout › Rows on Home</string>
+    <string name="toast_row_removed">%1$s removed from Home</string>
     <string name="toast_artwork_custom">%1$s has new artwork</string>
     <string name="toast_artwork_default">%1$s is back to its default artwork</string>
     <string name="app_no_longer_available">%1$s is no longer installed. Refreshing apps.</string>

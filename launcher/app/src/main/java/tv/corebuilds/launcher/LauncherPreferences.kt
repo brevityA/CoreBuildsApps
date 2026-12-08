@@ -85,8 +85,9 @@ internal data class HomeSettings(
     val cardSize: CardSize = CardSize.STANDARD,
     val showRecents: Boolean = true,
     val showClock: Boolean = true,
-    /** Shelves top to bottom. Favourites is always shown; the rest can be switched off. */
+    /** Shelves top to bottom. Each can be switched off, Favourites included. */
     val rowOrder: List<RowKind> = DEFAULT_ROW_ORDER,
+    val showFavourites: Boolean = true,
     val showInputs: Boolean = true,
     /** Continue watching, from Android TV's Watch Next list. */
     val showContinue: Boolean = true,
@@ -198,6 +199,7 @@ internal object LauncherPreferences {
     private const val KEY_ROW_ORDER = "row_order"
     private const val KEY_SHOW_INPUTS = "show_inputs"
     private const val KEY_SHOW_ALL_APPS = "show_all_apps"
+    private const val KEY_SHOW_FAVOURITES = "show_favourites"
     private const val KEY_ALL_APPS_GRID = "all_apps_grid"
     private const val KEY_ROW_SPACING = "row_spacing"
     private const val KEY_ROWS_PLACE = "rows_place"
@@ -382,6 +384,7 @@ internal object LauncherPreferences {
             favOrder = enumValue(preferences.getString(KEY_FAV_ORDER, null), defaults.favOrder),
             appsOrder = enumValue(preferences.getString(KEY_APPS_ORDER, null), defaults.appsOrder),
             showAllApps = preferences.getBoolean(KEY_SHOW_ALL_APPS, defaults.showAllApps),
+            showFavourites = preferences.getBoolean(KEY_SHOW_FAVOURITES, defaults.showFavourites),
             allAppsGrid = preferences.getBoolean(KEY_ALL_APPS_GRID, defaults.allAppsGrid),
             rowSpacing = enumValue(preferences.getString(KEY_ROW_SPACING, null), defaults.rowSpacing),
             rowsPlace = enumValue(preferences.getString(KEY_ROWS_PLACE, null), defaults.rowsPlace),
@@ -434,6 +437,7 @@ internal object LauncherPreferences {
             .putString(KEY_FAV_ORDER, settings.favOrder.name)
             .putString(KEY_APPS_ORDER, settings.appsOrder.name)
             .putBoolean(KEY_SHOW_ALL_APPS, settings.showAllApps)
+            .putBoolean(KEY_SHOW_FAVOURITES, settings.showFavourites)
             .putBoolean(KEY_ALL_APPS_GRID, settings.allAppsGrid)
             .putString(KEY_ROW_SPACING, settings.rowSpacing.name)
             .putString(KEY_ROWS_PLACE, settings.rowsPlace.name)

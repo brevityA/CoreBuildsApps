@@ -833,7 +833,7 @@ class LauncherActivity : Activity() {
         append(allAppsShown().joinToString(",") { it.packageName })
         val s = state.settings
         append(s.cardSize).append(s.showRecents).append(s.rowOrder).append(s.showInputs)
-        append(s.showAllApps).append(s.allAppsGrid).append(s.rowSpacing).append(s.showContinue).append(s.showNames)
+        append(s.showAllApps).append(s.showFavourites).append(s.allAppsGrid).append(s.rowSpacing).append(s.showContinue).append(s.showNames)
         append(s.cardOpacity).append(s.iconPlate).append(s.theme).append(s.style)
         append(s.sideMargin).append(s.rowsAlign).append(resources.configuration.screenWidthDp).append('x').append(resources.configuration.screenHeightDp)
         watching.forEach { append(it.id).append(':').append(it.positionMs).append(',') }
@@ -1229,7 +1229,7 @@ class LauncherActivity : Activity() {
 
         val settings = state.settings
         for (kind in settings.rowOrder) when (kind) {
-            RowKind.FAVOURITES -> reuseRow("fav|$look|${favouritesShown().joinToString { keyOf(byPackage[it]) }}|${apps.isEmpty()}", nextBuilt) {
+            RowKind.FAVOURITES -> if (settings.showFavourites) reuseRow("fav|$look|${favouritesShown().joinToString { keyOf(byPackage[it]) }}|${apps.isEmpty()}", nextBuilt) {
                 val favouriteCards = favouritesShown().mapNotNull { byPackage[it] }.map { appCard(it, RowKind.FAVOURITES) }
                 val addCard = AddCard(this).apply {
                     setOnClickListener { openFavouritesPicker(asRoot = true) }
@@ -1300,6 +1300,7 @@ class LauncherActivity : Activity() {
                     val app = byPackage[ch.packageName]
                     val cards = ch.items.map { item ->
                         WatchCard(this, item, info, app?.art?.banner ?: app?.art?.icon, app?.label, RowKind.CHANNELS).apply {
+                            tag = ch
                             setOnClickListener { resume(item) }
                             setOnLongClickListener { openRowSettings(this); true }
                             setOnFocusChangeListener { view, focused -> onCardFocus(view as FocusCard, focused) }
@@ -1557,6 +1558,12 @@ class LauncherActivity : Activity() {
             // Rows above the focused one, still on screen, follow Rows above.
             if (focusedBlock != null && i < focusedBlock) a = minOf(a, above)
             if (block.alpha != a) block.alpha = a
+            // A row part-way faded would be drawn into an offscreen buffer every frame it
+            // scrolls. Its own content does not change while the page scrolls, so a
+            // hardware layer draws it once and the fade costs only a blend. Rows taller
+            // than the screen (the All apps grid) stay unlayered: their texture costs more.
+            val layer = if (a > 0f && a < 1f && block.height <= shelves.height) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_NONE
+            if (block.layerType != layer) block.setLayerType(layer, null)
         }
         val hide = shelves.scrollY > dp(24) && !topBar.hasFocus()
         val target = if (hide) 0f else 1f
@@ -1868,14 +1875,35 @@ class LauncherActivity : Activity() {
     /** A row set to Carousel in its row settings (a one-card row has nothing to carry round). */
     private fun carousel(row: NavRow) = row.cards.size > 1 && state.settings.style.row(row.kind).carousel
 
+    /** The scroll running on each view and axis: a new key press takes it over instead of racing it. */
+    private val scrolls = HashMap<Pair<View, String>, Pair<ObjectAnimator, Int>>()
+
     private fun animateScroll(view: View, property: String, target: Int) {
-        val current = if (property == "scrollY") view.scrollY else view.scrollX
-        if (current == target) return
-        ObjectAnimator.ofInt(view, property, current, target).apply {
-            duration = 320
-            interpolator = Motion.EASE
-            start()
+        val key = view to property
+        val (running, heading) = scrolls[key] ?: (null to 0)
+        if (running != null && running.isRunning) {
+            // Already heading there: let it finish rather than restart the curve.
+            if (heading == target) return
+            running.cancel()
         }
+        val current = if (property == "scrollY") view.scrollY else view.scrollX
+        if (current == target) { scrolls.remove(key); return }
+        if (Motion.off) { if (property == "scrollY") view.scrollY = target else view.scrollX = target; return }
+        // A press that lands mid-scroll continues from where the row is, a little quicker,
+        // so a held D-pad glides instead of restarting a 320 ms ease on every card.
+        val dur = if (running != null && running.isRunning) 220L else 320L
+        val anim = ObjectAnimator.ofInt(view, property, current, target).apply {
+            duration = dur
+            interpolator = if (dur < 320L) DecelerateInterpolator(1.6f) else Motion.EASE
+        }
+        // Dropped when done, so a row rebuilt later is not held here.
+        anim.addListener(object : android.animation.AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: android.animation.Animator) {
+                if (scrolls[key]?.first === animation) scrolls.remove(key)
+            }
+        })
+        scrolls[key] = anim to target
+        anim.start()
     }
 
     // ---------------------------------------------------------------- launch + actions
@@ -2058,6 +2086,8 @@ class LauncherActivity : Activity() {
         LauncherPreferences.setFavourite(applicationContext, app.packageName, favourite, installedInOrder())
         state = state.copy(favourites = if (favourite) state.favourites - app.packageName + app.packageName else state.favourites - app.packageName)
         if (announce) toast(getString(if (favourite) R.string.toast_favourite_added else R.string.toast_favourite_removed, app.label))
+        // Adding a favourite brings back a Favourites row the user removed: otherwise it would vanish.
+        if (favourite && !state.settings.showFavourites) { updateSettings { it.copy(showFavourites = true) }; return }
         refreshApps()
     }
 
@@ -2293,7 +2323,31 @@ class LauncherActivity : Activity() {
     /** Hold OK on a Continue Watching, input or Add card: straight to that row's settings. */
     private fun openRowSettings(card: FocusCard) {
         lastCard = card.kind to cardKey(card)
-        openPanel { rowStylePage(card.kind) }
+        openPanel { rowStylePage(card.kind, card.tag as? AppChannel) }
+    }
+
+    /** "Remove this row", in every row's hold-OK menu: one app's channel, or the whole row. */
+    private fun removeRowItem(kind: RowKind, channel: AppChannel? = null): PanelItem =
+        PanelItem(getString(R.string.option_remove_row), meta = getString(R.string.option_remove_row_meta)) { removeRow(kind, channel) }
+
+    private fun removeRow(kind: RowKind, channel: AppChannel?) {
+        panel.close()
+        val name = channel?.let { channelTitle(it) } ?: rowName(kind)
+        updateSettings {
+            when {
+                channel != null -> it.copy(hiddenChannels = it.hiddenChannels + channel.id)
+                kind == RowKind.FAVOURITES -> it.copy(showFavourites = false)
+                kind == RowKind.CONTINUE -> it.copy(showContinue = false)
+                kind == RowKind.INPUTS -> it.copy(showInputs = false)
+                kind == RowKind.RECENT -> it.copy(showRecents = false)
+                kind == RowKind.CHANNELS -> it.copy(showChannels = false)
+                else -> it.copy(showAllApps = false)
+            }
+        }
+        if (channel != null) loadChannels()
+        lastCard = null
+        toast(getString(R.string.toast_row_removed, name))
+        window.decorView.post { goToTop() }
     }
 
     private fun openAppOptions(card: AppCard) {
@@ -2309,6 +2363,7 @@ class LauncherActivity : Activity() {
                 add(PanelItem(getString(R.string.row_settings), value = rowName(kind), meta = getString(R.string.option_row_settings_meta),
                     kind = ItemKind.NAV) { panel.push { rowStylePage(kind) } })
                 add(PanelItem(getString(R.string.option_move_row), meta = getString(R.string.option_move_row_meta)) { startRowMove(kind) })
+                add(removeRowItem(kind))
                 if (favourite) {
                     add(PanelItem(getString(R.string.option_remove_favourite)) { panel.close(); setFavourite(app, false, announce = true) })
                 } else {
@@ -2705,13 +2760,14 @@ class LauncherActivity : Activity() {
         RowPlate.NONE -> plateLabel(IconPlate.NONE)
     }
 
-    private fun rowStylePage(kind: RowKind): PanelPage {
+    private fun rowStylePage(kind: RowKind, channel: AppChannel? = null): PanelPage {
         val st = state.settings.style.row(kind)
         val watch = state.settings.style.watch
         fun set(change: (RowStyle) -> RowStyle) = updateStyle { it.withRow(kind, change(it.row(kind))) }
         fun setWatch(change: (WatchInfo) -> WatchInfo) = updateStyle { it.copy(watch = change(it.watch)) }
         val items = buildList {
             add(PanelItem(getString(R.string.option_move_row), meta = getString(R.string.option_move_row_meta)) { startRowMove(kind) })
+            add(removeRowItem(kind, channel))
             add(cycle(getString(R.string.row_size), RowSize.entries, st.size, ::rowSizeLabel, getString(R.string.row_size_meta)) { v -> set { it.copy(size = v) } })
             if (kind == RowKind.INPUTS) {
                 add(PanelItem(getString(R.string.auto_switch), value = autoSwitchLabel(AutoInput.read(this@LauncherActivity).mode),
@@ -4284,6 +4340,7 @@ class LauncherActivity : Activity() {
         val s = state.settings
         return page(getString(R.string.rows_shown), listOf(
             PanelItem(getString(R.string.rows_order), meta = getString(R.string.rows_order_meta), kind = ItemKind.NAV) { panel.push { rowOrderPage() } },
+            toggle(getString(R.string.row_favourites), s.showFavourites) { v -> updateSettings { it.copy(showFavourites = v) } },
             toggle(getString(R.string.row_continue), s.showContinue) { v -> updateSettings { it.copy(showContinue = v) } },
             toggle(getString(R.string.row_inputs), s.showInputs) { v -> updateSettings { it.copy(showInputs = v) } },
             toggle(getString(R.string.row_recent), s.showRecents) { v -> updateSettings { it.copy(showRecents = v) } },
@@ -4479,7 +4536,7 @@ class LauncherActivity : Activity() {
     })
 
     private fun rowShown(kind: RowKind): Boolean = when (kind) {
-        RowKind.FAVOURITES -> true
+        RowKind.FAVOURITES -> state.settings.showFavourites
         RowKind.CONTINUE -> state.settings.showContinue
         RowKind.INPUTS -> state.settings.showInputs
         RowKind.RECENT -> state.settings.showRecents
@@ -4638,6 +4695,7 @@ class LauncherActivity : Activity() {
                         kind = ItemKind.NAV) { openInputArtPicker(input) },
                     PanelItem(getString(R.string.row_settings), value = rowName(card.kind), meta = getString(R.string.option_row_settings_meta),
                         kind = ItemKind.NAV) { panel.push { rowStylePage(card.kind) } },
+                    removeRowItem(card.kind),
                 ),
             )
         }
