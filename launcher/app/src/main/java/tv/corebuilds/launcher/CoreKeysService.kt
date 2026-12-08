@@ -52,7 +52,9 @@ class CoreKeysService : AccessibilityService() {
         }.also { it.start() }
         // Start-up: once per boot when the service first connects, and on every wake if chosen.
         if (android.os.SystemClock.elapsedRealtime() < 10 * 60_000L) {
-            Startup.forBoot(this)?.let { action -> handler.postDelayed({ perform(action) }, 3000) }
+            val action = Startup.forBoot(this)
+            if (action != null) handler.postDelayed({ perform(action) }, 3000)
+            else if (android.os.SystemClock.elapsedRealtime() < BOOT_HOME_MS) handler.postDelayed({ bootHome() }, 800)
         }
         registerReceiver(wake, android.content.IntentFilter(Intent.ACTION_SCREEN_ON))
     }
@@ -263,6 +265,20 @@ class CoreKeysService : AccessibilityService() {
         }
     }
 
+    /**
+     * Just after boot the TV's own Home is usually up before this service connects, so no
+     * window event ever reaches [onAccessibilityEvent] and the TV stays on it. Open Core
+     * instead, unless something else (an HDMI input, an app) has come to the front since.
+     */
+    private fun bootHome() {
+        val home = stockHome ?: return
+        if (!homeButtonEnabled()) return
+        val now = front
+        if (now != null && now != home.packageName) return
+        Log.i(TAG, "boot: opening Core over $home")
+        goHome()
+    }
+
     private fun homeButtonEnabled(): Boolean = try {
         LauncherPreferences.readSettings(this).homeButton
     } catch (_: RuntimeException) {
@@ -370,5 +386,7 @@ class CoreKeysService : AccessibilityService() {
 
     companion object {
         private const val TAG = "CoreKeys"
+        /** How long after boot the service still puts Core over the TV's own Home. */
+        private const val BOOT_HOME_MS = 3 * 60_000L
     }
 }

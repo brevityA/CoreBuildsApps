@@ -78,6 +78,7 @@
       on), and Continue Watching posters from the URLs apps publish.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Continue watching: reads the Watch Next list other apps publish, as Monet does. -->
     <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
     <!-- Updates for the GitHub beta: Android's own installer, which asks the user to confirm every install. -->
@@ -139,6 +140,14 @@
             </intent-filter>
         </activity>
 
+        <!-- After a restart, switch Core Keys back on if Android turned it off (BootRepair.kt). -->
+        <receiver
+            android:name=".BootRepair"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
         <!-- The system installer's answer to an update (Updates.kt); only Android can send it. -->
         <receiver
             android:name=".Updates$ResultReceiver"

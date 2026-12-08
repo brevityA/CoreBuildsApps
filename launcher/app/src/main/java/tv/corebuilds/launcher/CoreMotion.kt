@@ -110,7 +110,18 @@ internal class MotionView(context: Context) : TextureView(context), TextureView.
 
     fun resume() {
         playing = true
+        if (player == null) { if (source != null && surface != null) start(); return }
         try { player?.start() } catch (_: IllegalStateException) { }
+    }
+
+    /**
+     * Home is no longer on screen: give the video decoder back. Cheap TV chips have one or
+     * two, and a paused player keeps its own while Netflix or YouTube needs one. [resume]
+     * opens the same loop again.
+     */
+    fun suspend() {
+        playing = false
+        release()
     }
 
     private fun start() {

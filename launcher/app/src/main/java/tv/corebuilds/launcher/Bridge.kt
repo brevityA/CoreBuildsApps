@@ -131,8 +131,10 @@ internal object Bridge {
      * it back on. Never switches on a service that was never on.
      */
     fun restoreKeys(context: Context): Boolean {
-        if (isAddon(context) || !canWriteSecure(context) || !keepKeysOn(context)) return false
+        if (isAddon(context)) return false
+        // keys() first: it is what remembers Core Keys was on, even while the grant is missing.
         if (keys(context) != Keys.STOPPED) return false
+        if (!canWriteSecure(context) || !keepKeysOn(context)) return false
         return try {
             val cr = context.contentResolver
             val list = Settings.Secure.getString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)

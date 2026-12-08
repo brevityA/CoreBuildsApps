@@ -268,6 +268,7 @@ class LauncherActivity : Activity() {
     override fun onStop() {
         // Home has left: Customise and the PIN lock page ask for the PIN again.
         AppLock.unlocked = false
+        if (::motion.isInitialized) motion.suspend()
         super.onStop()
     }
 
@@ -2079,7 +2080,11 @@ class LauncherActivity : Activity() {
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
             .create()
-        field.setOnEditorActionListener { _, _, _ -> onEntered(field.text.toString(), dialog, field); true }
+        // A hardware Enter arrives here twice (down and up): act once, and only while open.
+        field.setOnEditorActionListener { _, _, event ->
+            if ((event == null || event.action == KeyEvent.ACTION_DOWN) && dialog.isShowing) onEntered(field.text.toString(), dialog, field)
+            true
+        }
         dialog.setOnShowListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { onEntered(field.text.toString(), dialog, field) }
             field.requestFocus()
@@ -2358,6 +2363,9 @@ class LauncherActivity : Activity() {
         val order = movingOrder ?: return
         val row = navRows.firstOrNull { it.kind == RowKind.FAVOURITES } ?: return
         val index = row.cards.indexOf(card)
+        // Home was rebuilt mid-move (a favourite updated, a feed reloaded): this card is gone.
+        val parent = card.parent as? ViewGroup
+        if (index < 0 || parent == null) { finishMove(); return }
         val target = when (direction) {
             View.FOCUS_LEFT -> index - 1
             View.FOCUS_RIGHT -> index + 1
@@ -2365,7 +2373,6 @@ class LauncherActivity : Activity() {
         }
         val neighbour = row.cards.getOrNull(target) as? AppCard ?: return
         // Move the neighbour, never the focused card, so focus never drops.
-        val parent = card.parent as ViewGroup
         val gap = dp(gapDp(state.settings.cardSize))
         parent.removeView(neighbour)
         parent.addView(neighbour, index)

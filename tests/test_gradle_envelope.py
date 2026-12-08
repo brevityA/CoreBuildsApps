@@ -908,15 +908,26 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         # WRITE_SECURE_SETTINGS (0.3.2) is a development permission Android never
         # grants on install: only the user's own `adb shell pm grant` gives it,
         # and Core uses it for one thing, checked below.
+        # RECEIVE_BOOT_COMPLETED (0.4.4) runs BootRepair once per restart: it only
+        # calls Bridge.restoreKeys, under the same rules as on resume.
         self.assertEqual(permissions, {
             "android.permission.INTERNET",
             "android.permission.READ_TV_LISTINGS",
+            "android.permission.RECEIVE_BOOT_COMPLETED",
             "android.permission.REQUEST_INSTALL_PACKAGES",
             "android.permission.WRITE_SECURE_SETTINGS",
         })
         receivers = self.manifest.findall("application/receiver")
-        self.assertEqual([r.get(f"{{{self.ANDROID}}}name") for r in receivers], [".Updates$ResultReceiver"])
-        self.assertEqual(receivers[0].get(f"{{{self.ANDROID}}}exported"), "false")
+        self.assertEqual([r.get(f"{{{self.ANDROID}}}name") for r in receivers], [".BootRepair", ".Updates$ResultReceiver"])
+        self.assertEqual(receivers[1].get(f"{{{self.ANDROID}}}exported"), "false")
+        # BootRepair is exported only because BOOT_COMPLETED is a system broadcast; it
+        # listens for that one action and ignores anything else sent to it.
+        boot = receivers[0]
+        self.assertEqual([a.get(f"{{{self.ANDROID}}}name") for a in boot.findall("intent-filter/action")],
+                         ["android.intent.action.BOOT_COMPLETED"])
+        repair = (self.SRC / "BootRepair.kt").read_text(encoding="utf-8")
+        self.assertIn("intent.action != Intent.ACTION_BOOT_COMPLETED) return", repair)
+        self.assertIn("Bridge.restoreKeys(context)", repair)
         # No services at all. Google Play Protect blocks a sideloaded app that
         # declares an accessibility service or a notification listener
         # ("App blocked to protect your device", seen on Google TV for 0.3.1),
