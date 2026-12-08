@@ -253,11 +253,23 @@ internal class RemotePrefs private constructor(private val app: Context, private
 
     private val observer = object : ContentObserver(main) {
         override fun onChange(selfChange: Boolean) {
-            map = null
-            Bridge.changed(app, name)
-            listeners.forEach { it.onSharedPreferenceChanged(this@RemotePrefs, null) }
+            // Keep answering from the copy we have; read the new one off the main thread.
+            // A Home press must never wait on (or cold-start) the launcher's process.
+            refresher.execute {
+                fetch()?.let { map = it }
+                main.post {
+                    Bridge.changed(app, name)
+                    listeners.forEach { it.onSharedPreferenceChanged(this@RemotePrefs, null) }
+                }
+            }
         }
     }
+
+    /** One thread per file, so refreshes never run out of order. */
+    private val refresher = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    /** When a read last failed: retried only after [RETRY_MS], never cached as "no settings". */
+    @Volatile private var failedAt = 0L
 
     init {
         try {
@@ -267,10 +279,15 @@ internal class RemotePrefs private constructor(private val app: Context, private
         }
     }
 
-    private fun load(): Map<String, Any?> = map ?: fetch().also { map = it }
+    private fun load(): Map<String, Any?> {
+        map?.let { return it }
+        if (android.os.SystemClock.elapsedRealtime() - failedAt < RETRY_MS) return emptyMap()
+        return fetch()?.also { map = it } ?: emptyMap()
+    }
 
+    /** The whole file from the launcher, or null when it cannot be read (not cached). */
     @Suppress("DEPRECATION")
-    private fun fetch(): Map<String, Any?> = try {
+    private fun fetch(): Map<String, Any?>? = try {
         val b = app.contentResolver.call(uri, BridgeProvider.GET, name, null) ?: Bundle()
         b.keySet().associateWith { k ->
             when (val v = b.get(k)) {
@@ -281,7 +298,8 @@ internal class RemotePrefs private constructor(private val app: Context, private
     } catch (e: RuntimeException) {
         // No launcher, or not the right signature: the add-on runs on defaults.
         Log.w("CoreBridge", "cannot read $name", e)
-        emptyMap()
+        failedAt = android.os.SystemClock.elapsedRealtime()
+        null
     }
 
     override fun getAll(): MutableMap<String, *> = HashMap(load())
@@ -337,6 +355,7 @@ internal class RemotePrefs private constructor(private val app: Context, private
     }
 
     companion object {
+        private const val RETRY_MS = 5_000L
         private val files = HashMap<String, RemotePrefs>()
         fun of(context: Context, name: String): RemotePrefs = synchronized(files) {
             files.getOrPut(name) { RemotePrefs(context.applicationContext, name) }
