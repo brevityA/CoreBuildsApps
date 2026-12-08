@@ -893,7 +893,10 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
             ("android.intent.action.OPEN_DOCUMENT", "android.intent.category.OPENABLE"),
         })
         packages = {node.get(f"{{{self.ANDROID}}}name") for node in self.manifest.findall("queries/package")}
-        self.assertEqual(packages, {"tv.corebuilds.eq", "com.mediatek.tv.oneworld.tvcenter", "${applicationId}.keys"})
+        # System > Core Builds apps sees the suite's own packages, and no others (CoreApps.kt, 0.4.3).
+        suite = {"tv.corebuilds.iconpack", "tv.corebuilds.iconpack.play", "tv.corebuilds.glyphs", "dev.corebuilds.line",
+                 "dev.corebuilds.shift", "dev.corebuilds.doctor", "tv.corebuilds.motion"}
+        self.assertEqual(packages, {"tv.corebuilds.eq", "com.mediatek.tv.oneworld.tvcenter", "${applicationId}.keys"} | suite)
         permissions = {
             node.get(f"{{{self.ANDROID}}}name")
             for node in self.manifest.findall("uses-permission")
@@ -974,8 +977,12 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         )
         # Posters, weather, the wallpaper feed (CoreMotion fetches through
         # WallpaperStore), the beta's updater, and pictures a wallpaper plugin
-        # names (https only, redirects checked, 25 MB cap).
-        self.assertEqual(users, ["ContinueWatching.kt", "TopBarWidgets.kt", "Updates.kt", "WallpaperPlugins.kt", "WallpaperStore.kt"])
+        # names (https only, redirects checked, 25 MB cap), and the Core Builds
+        # apps' feeds, read from the same Latestrelease folder as the updater's.
+        self.assertEqual(users, ["ContinueWatching.kt", "CoreApps.kt", "TopBarWidgets.kt", "Updates.kt", "WallpaperPlugins.kt", "WallpaperStore.kt"])
+        apps = (self.SRC / "CoreApps.kt").read_text(encoding="utf-8")
+        self.assertIn("UpdateRules.isApprovedManifestUrl(url)", apps)
+        self.assertIn("UpdateRules.isApprovedApkUrl(apk)", apps)
         plugins = (self.SRC / "WallpaperPlugins.kt").read_text(encoding="utf-8")
         self.assertIn('require(target.protocol == "https")', plugins)
         sources = "".join(p.read_text(encoding="utf-8") for p in self.SRC.glob("*.kt"))
