@@ -445,6 +445,12 @@
     <string name="toast_backup_saved">Saved to %1$s</string>
     <string name="toast_backup_failed">Could not save the backup</string>
     <string name="toast_restored">Settings restored</string>
+    <string name="repair_channel">Home screen repair</string>
+    <string name="repair_title">Home opens Google TV again</string>
+    <string name="repair_text">Android switched Core Keys off after the restart, so Home goes to the stock screen. Open Core to switch it back on.</string>
+    <string name="repair_setting">Tell me if Home stops opening Core</string>
+    <string name="repair_setting_meta">After a restart, one notification if Android switched Core Keys off and Core could not switch it back on</string>
+    <string name="repair_setting_on">Already on. Turn it off in Android Settings › Apps › Core Builds Launcher › Notifications</string>
     <string name="input_name">Name this input</string>
     <string name="input_name_meta">Call %1$s after what is plugged in: Netflix, Xbox, Blu-ray</string>
     <string name="input_name_title">Name %1$s</string>

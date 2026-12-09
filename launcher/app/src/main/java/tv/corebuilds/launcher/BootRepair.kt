@@ -17,6 +17,8 @@ class BootRepair : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         val keys = Bridge.keys(context)
         val restored = Bridge.restoreKeys(context)
-        Log.i("CoreBoot", "after restart: Core Keys $keys, switched back on: $restored")
+        // Off and staying off: say so, so the TV owner is not left on the stock Home wondering why.
+        val told = keys == Bridge.Keys.STOPPED && !restored && RepairNotice.post(context)
+        Log.i("CoreBoot", "after restart: Core Keys $keys, switched back on: $restored, notice: $told")
     }
 }

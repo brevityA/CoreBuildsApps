@@ -80,6 +80,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- The top bar's network icon: whether the TV is on Wi-Fi or Ethernet, and how strong (StatusIcons.kt). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- One notification after a restart when Home could not be repaired (RepairNotice.kt).
+         Asked for only from Status, when the user turns it on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Continue watching: reads the Watch Next list other apps publish, as Monet does. -->
     <uses-permission android:name="android.permission.READ_TV_LISTINGS" />

@@ -914,9 +914,12 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         # confirmation, which Android allows only for apps Core itself installed last.
         # ACCESS_NETWORK_STATE (0.4.4) is the top bar's network icon: an install-time
         # permission that reads the connection type and Wi-Fi strength, nothing more.
+        # POST_NOTIFICATIONS (0.4.4) is one notice after a restart when Home could not be
+        # repaired (RepairNotice.kt); asked for only from Status, when the user turns it on.
         self.assertEqual(permissions, {
             "android.permission.ACCESS_NETWORK_STATE",
             "android.permission.INTERNET",
+            "android.permission.POST_NOTIFICATIONS",
             "android.permission.READ_TV_LISTINGS",
             "android.permission.RECEIVE_BOOT_COMPLETED",
             "android.permission.REQUEST_INSTALL_PACKAGES",

@@ -166,6 +166,7 @@ class LauncherActivity : Activity() {
             }
         })
         if (intent?.getBooleanExtra(EXTRA_OPEN_CUSTOMISE, false) == true) customiseButton.post { openCustomise() }
+        if (intent?.getBooleanExtra(RepairNotice.EXTRA_OPEN_STATUS, false) == true) customiseButton.post { openPanel { statusPage() } }
     }
 
     /** Lays out the 960 x 540dp design on this screen's real pixels: 720p, 1080p and 4K look the same. */
@@ -193,6 +194,8 @@ class LauncherActivity : Activity() {
     override fun onResume() {
         super.onResume()
         android.util.Log.i("CoreStart", "resume at ${since()}ms")
+        // Core is in front again: whatever the repair notice was about has been seen.
+        RepairNotice.clear(this)
         if (!receiverRegistered) {
             val filter = IntentFilter().apply {
                 addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -322,6 +325,7 @@ class LauncherActivity : Activity() {
         super.onNewIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) goToTop()
         if (intent.getBooleanExtra(EXTRA_OPEN_CUSTOMISE, false)) openCustomise()
+        if (intent.getBooleanExtra(RepairNotice.EXTRA_OPEN_STATUS, false)) openPanel { statusPage() }
     }
 
     // ---------------------------------------------------------------- back
@@ -3163,6 +3167,13 @@ class LauncherActivity : Activity() {
                     panel.push { remotePage() }
                 })
             }
+            if (keys != Bridge.Keys.MISSING) {
+                val told = RepairNotice.allowed(this@LauncherActivity)
+                add(PanelItem(getString(R.string.repair_setting), value = if (told) on else off, meta = getString(R.string.repair_setting_meta)) {
+                    if (told) toast(getString(R.string.repair_setting_on))
+                    else try { requestPermissions(arrayOf(RepairNotice.PERMISSION), REQUEST_NOTIFY) } catch (_: Exception) { }
+                })
+            }
             TvStatus.otherKeyListeners(this@LauncherActivity).forEachIndexed { i, other ->
                 add(PanelItem(getString(R.string.status_other_keys, other.label), meta = getString(R.string.status_other_keys_meta),
                     section = getString(R.string.status_section_remote).takeIf { i == 0 }) { openAccessibilitySettings() })
@@ -4405,6 +4416,7 @@ class LauncherActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_LISTINGS) loadWatchNext()
+        if (requestCode == REQUEST_NOTIFY && panel.isOpen) panel.refresh()
         if (::setup.isInitialized) setup.refresh()
     }
 
@@ -5602,6 +5614,7 @@ class LauncherActivity : Activity() {
         private const val ASKED_FILE = "launcher_asked"
         private const val REQUEST_RESTORE = 45
         private const val REQUEST_LOOK = 46
+        private const val REQUEST_NOTIFY = 48
         private const val PILL_H_DP = 64
         /** The TV overscan-safe margins: 48dp at the sides, 27dp top and bottom. */
         const val EXTRA_OPEN_CUSTOMISE = "tv.corebuilds.launcher.OPEN_CUSTOMISE"
