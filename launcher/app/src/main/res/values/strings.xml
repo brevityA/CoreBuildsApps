@@ -1000,6 +1000,19 @@
     <string name="adb_media">Now playing</string>
     <string name="adb_home_role">Default Home app</string>
     <string name="adb_section_home">Home button</string>
+    <string name="adb_body_local">This TV\'s own debug port is open, so OK runs a command here, no computer needed. The first time, the TV asks "Allow USB debugging?" for Core: choose Always allow.</string>
+    <string name="adb_running">Running on this TV…</string>
+    <string name="adb_done">Done</string>
+    <string name="adb_failed">Did not work: %1$s</string>
+    <string name="adb_no_port">This TV\'s debug port is closed. Turn on network debugging, or run adb tcpip 5555 once from a computer.</string>
+    <string name="adb_not_allowed">The TV did not allow Core\'s debugging key. Try again and choose Allow on the TV.</string>
+    <string name="adb_needs_tls">This port uses Wireless debugging, which Core cannot use. Run adb tcpip 5555 once from a computer.</string>
+    <string name="only_home_section">Only Home</string>
+    <string name="only_home">Make Core the only Home</string>
+    <string name="only_home_meta">Sets Core as Home and switches off %1$s, as Launcher Manager does. Others report it can stop casting or make a Google TV Streamer restart. Undo is here.</string>
+    <string name="only_home_confirm">Press OK again to switch off %1$s</string>
+    <string name="only_home_undo">Undo: switch the stock Home back on</string>
+    <string name="only_home_undo_meta">Switches %1$s back on</string>
     <string name="adb_why_home">Why Home still opens Google TV</string>
     <string name="adb_why_home_meta">Google TV\'s launcher claims Home above the default app. Like Projectivy and Monet, Core takes the Home button through Core Keys instead</string>
 </resources>

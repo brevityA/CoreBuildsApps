@@ -1,0 +1,207 @@
+package tv.corebuilds.launcher
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.OutputStream
+import java.math.BigInteger
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.security.KeyPairGenerator
+import java.security.KeyStore
+import java.security.PrivateKey
+import java.security.Signature
+import java.security.interfaces.RSAPublicKey
+
+/**
+ * The ADB wire protocol, spoken to this TV's own adbd on 127.0.0.1:5555, the way
+ * Launcher Manager runs its shell commands. It works only where the owner switched on
+ * network debugging (a TV's "ADB over network", or `adb tcpip 5555` once from a computer),
+ * and the first time the TV shows Android's "Allow debugging?" prompt for Core's key.
+ * Nothing leaves the TV: the socket is the loopback address. Plain TCP only; Android's
+ * Wireless debugging (TLS on a random port) is not spoken here.
+ */
+internal object SelfAdb {
+    const val HOST = "127.0.0.1"
+    const val PORT = 5555
+    private const val KEY_ALIAS = "core_self_adb"
+
+    private const val A_CNXN = 0x4e584e43
+    private const val A_AUTH = 0x48545541
+    private const val A_OPEN = 0x4e45504f
+    private const val A_OKAY = 0x59414b4f
+    private const val A_CLSE = 0x45534c43
+    private const val A_WRTE = 0x45545257
+    private const val A_STLS = 0x534c5453
+    private const val VERSION = 0x01000001
+    private const val MAX_DATA = 256 * 1024
+    private const val AUTH_TOKEN = 1
+    private const val AUTH_SIGNATURE = 2
+    private const val AUTH_RSAPUBLICKEY = 3
+
+    /** How a command went: its output, or what stopped it, named. */
+    sealed class Result {
+        data class Ok(val output: String) : Result()
+        /** Nothing listening on 5555: network debugging is off. */
+        object NoPort : Result()
+        /** The TV showed (or refused) "Allow debugging?" and did not let Core in in time. */
+        object NotAllowed : Result()
+        /** The port wants TLS (Wireless debugging), which this client does not speak. */
+        object NeedsTls : Result()
+        data class Failed(val why: String) : Result()
+    }
+
+    class Message(val command: Int, val arg0: Int, val arg1: Int, val data: ByteArray)
+
+    fun encode(m: Message): ByteArray {
+        val b = ByteBuffer.allocate(24 + m.data.size).order(ByteOrder.LITTLE_ENDIAN)
+        b.putInt(m.command).putInt(m.arg0).putInt(m.arg1).putInt(m.data.size)
+        b.putInt(m.data.fold(0) { acc, x -> acc + (x.toInt() and 0xFF) })
+        b.putInt(m.command xor -1)
+        b.put(m.data)
+        return b.array()
+    }
+
+    private fun read(input: DataInputStream): Message {
+        val h = ByteArray(24).also { input.readFully(it) }
+        val b = ByteBuffer.wrap(h).order(ByteOrder.LITTLE_ENDIAN)
+        val cmd = b.int; val a0 = b.int; val a1 = b.int; val len = b.int
+        b.int // checksum, unchecked: adbd since Android 9 sends 0
+        if (b.int != cmd xor -1) error("bad magic")
+        if (len < 0 || len > MAX_DATA) error("bad length $len")
+        val data = ByteArray(len).also { input.readFully(it) }
+        return Message(cmd, a0, a1, data)
+    }
+
+    /**
+     * Android's own public-key format (adb_auth.h): word count, n0inv, modulus and R^2 mod n
+     * little-endian, exponent; base64, then " name".
+     */
+    fun androidPublicKey(key: RSAPublicKey, name: String): ByteArray {
+        val words = 64
+        val n = key.modulus
+        val r32 = BigInteger.ONE.shiftLeft(32)
+        val n0inv = n.mod(r32).modInverse(r32).negate().mod(r32).toInt()
+        val rr = BigInteger.ONE.shiftLeft(words * 32 * 2).mod(n)
+        val b = ByteBuffer.allocate(4 + 4 + words * 4 * 2 + 4).order(ByteOrder.LITTLE_ENDIAN)
+        b.putInt(words).putInt(n0inv)
+        fun putLe(v: BigInteger) { var x = v; repeat(words) { b.putInt(x.mod(r32).toInt()); x = x.shiftRight(32) } }
+        putLe(n); putLe(rr)
+        b.putInt(key.publicExponent.toInt())
+        return (Base64.encodeToString(b.array(), Base64.NO_WRAP) + " $name\u0000").toByteArray()
+    }
+
+    /** ADB signs the 20-byte token as if it were a SHA-1 digest: DigestInfo prefix, PKCS#1 v1.5. */
+    private val SHA1_PREFIX = byteArrayOf(0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14)
+
+    fun sign(key: PrivateKey, token: ByteArray): ByteArray =
+        Signature.getInstance("NONEwithRSA").run { initSign(key); update(SHA1_PREFIX + token); sign() }
+
+    /** Core's key, made once in the Android Keystore; the private half never leaves it. */
+    private fun keyPair(): Pair<PrivateKey, RSAPublicKey> {
+        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        if (!ks.containsAlias(KEY_ALIAS)) {
+            KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_RSA, "AndroidKeyStore").apply {
+                initialize(KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_SIGN)
+                    .setKeySize(2048)
+                    .setDigests(KeyProperties.DIGEST_NONE)
+                    .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1)
+                    .build())
+            }.generateKeyPair()
+        }
+        val priv = ks.getKey(KEY_ALIAS, null) as PrivateKey
+        val pub = ks.getCertificate(KEY_ALIAS).publicKey as RSAPublicKey
+        return priv to pub
+    }
+
+    /** Is anything listening? Cheap, no prompt. Network: off the main thread. */
+    fun portOpen(): Boolean = try {
+        Socket().use { it.connect(InetSocketAddress(HOST, PORT), 800); true }
+    } catch (_: Exception) {
+        false
+    }
+
+    /**
+     * Runs one shell command as the shell user. Network and possibly a 30-second wait for
+     * the TV owner to press Allow: off the main thread.
+     */
+    fun shell(context: Context, command: String, allowWaitMs: Int = 30_000): Result {
+        val socket = Socket()
+        try {
+            socket.connect(InetSocketAddress(HOST, PORT), 1500)
+        } catch (_: Exception) {
+            return Result.NoPort
+        }
+        return try {
+            socket.use { s ->
+                s.soTimeout = allowWaitMs
+                val input = DataInputStream(s.getInputStream().buffered())
+                val out = s.getOutputStream()
+                send(out, Message(A_CNXN, VERSION, MAX_DATA, "host::\u0000".toByteArray()))
+                val (priv, pub) = keyPair()
+                var offeredKey = false
+                var signed = false
+                while (true) {
+                    val m = read(input)
+                    when (m.command) {
+                        A_STLS -> return Result.NeedsTls
+                        A_CNXN -> break
+                        A_AUTH -> if (m.arg0 == AUTH_TOKEN) {
+                            if (!signed) {
+                                signed = true
+                                send(out, Message(A_AUTH, AUTH_SIGNATURE, 0, sign(priv, m.data)))
+                            } else if (!offeredKey) {
+                                // Not known yet: offer the key; the TV asks "Allow debugging?".
+                                offeredKey = true
+                                send(out, Message(A_AUTH, AUTH_RSAPUBLICKEY, 0, androidPublicKey(pub, "core-launcher@tv")))
+                            } else return Result.NotAllowed
+                        }
+                        else -> return Result.Failed("unexpected ${Integer.toHexString(m.command)} before connect")
+                    }
+                }
+                val local = 1
+                send(out, Message(A_OPEN, local, 0, "shell:$command\u0000".toByteArray()))
+                val output = ByteArrayOutputStream()
+                s.soTimeout = 20_000
+                while (true) {
+                    val m = read(input)
+                    when (m.command) {
+                        A_OKAY -> Unit
+                        A_WRTE -> { output.write(m.data); send(out, Message(A_OKAY, local, m.arg0, ByteArray(0))) }
+                        A_CLSE -> break
+                        else -> Unit
+                    }
+                }
+                Result.Ok(output.toString(Charsets.UTF_8.name()).trim())
+            }
+        } catch (_: java.net.SocketTimeoutException) {
+            Result.NotAllowed
+        } catch (e: Exception) {
+            Result.Failed(e.javaClass.simpleName + (e.message?.let { ": $it" } ?: ""))
+        }
+    }
+
+    private fun send(out: OutputStream, m: Message) {
+        out.write(encode(m))
+        out.flush()
+    }
+}
+
+/** Which stock launchers Core disabled for Make Core the only Home, so Undo enables exactly those. */
+internal object OnlyHome {
+    /** Google TV, Android TV and the setup-time Home: the launchers Launcher Manager switches off. */
+    val STOCK = listOf("com.google.android.apps.tv.launcherx", "com.google.android.tvlauncher", "com.android.tv.launcher")
+    private const val PREFS = "only_home"
+
+    fun disabled(context: Context): List<String> =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("off", "").orEmpty().split(',').filter { it.isNotBlank() }
+
+    fun setDisabled(context: Context, packages: List<String>) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("off", packages.joinToString(",")).apply()
+    }
+}

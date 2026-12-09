@@ -10,6 +10,10 @@ Core Launcher has no account, no analytics, no crash reporting and no remote con
 | `geocoding-api.open-meteo.com` | Turning a place into coordinates | Once per place: the city you typed, or, if you typed none, the city in the TV's time zone name (for example `Europe/London` gives London) | That place name | Customise › Top bar › Weather off |
 | `api.open-meteo.com` | The temperature and weather icon in the top bar | At most every 30 minutes while Home is open; after a failure it waits 1, then 5, then 30 minutes | Latitude and longitude, rounded by Core to 0.1° (about 11 km) | Customise › Top bar › Weather off |
 
+## This TV's own debug port
+
+`127.0.0.1:5555` is the TV itself, not a server: the loopback address never leaves the box. Core connects to it only when you press a row on Status › adb commands, and only if you switched on network debugging. It runs the shell command named on that row, after Android's own "Allow USB debugging?" prompt has let Core's key in. Core's key is made on the TV in the Android Keystore and never leaves it.
+
 ## Hosts chosen by other apps, not by Core
 
 Two features fetch from addresses that other apps on the TV supply. Core does not pick these hosts and sends nothing but a `GET`.

@@ -4125,12 +4125,84 @@ class LauncherActivity : Activity() {
                 "adb shell cmd notification allow_listener $addon/${MediaListener::class.java.name}", Bridge.mediaOn(this@LauncherActivity)))
             add(Triple(getString(R.string.adb_home_role), "adb shell cmd role add-role-holder android.app.role.HOME $launcher", isHomeApp()))
         }
+        val local = selfAdbPort == true
         val items = commands.mapIndexed { i, (title, cmd, done) ->
-            PanelItem(title, value = if (done) on else off, meta = cmd, section = getString(R.string.adb_section_commands).takeIf { i == 0 }) { toast(cmd) }
+            PanelItem(title, value = if (done) on else off, meta = cmd, section = getString(R.string.adb_section_commands).takeIf { i == 0 }) {
+                // With this TV's own debug port open, Core runs the command itself; otherwise it shows it.
+                if (local && !done) runOnTv(cmd.removePrefix("adb shell ")) else toast(cmd)
+            }
         } + PanelItem(getString(R.string.adb_why_home), meta = getString(R.string.adb_why_home_meta), section = getString(R.string.adb_section_home)) {
             if (Bridge.keys(this) == Bridge.Keys.ON) panel.push { remotePage() } else openHomeSettings()
+        } + onlyHomeItems(local)
+        if (selfAdbPort == null) runNet {
+            val open = SelfAdb.portOpen()
+            runOnUiThread { selfAdbPort = open; if (panel.isOpen) panel.refresh() }
         }
-        return page(getString(R.string.adb_title), items, body = getString(R.string.adb_body))
+        val body = getString(when (selfAdbPort) {
+            true -> R.string.adb_body_local
+            else -> R.string.adb_body
+        })
+        return page(getString(R.string.adb_title), items, body = body)
+    }
+
+    /** Whether this TV's own adbd answers on 127.0.0.1:5555; null until looked. */
+    private var selfAdbPort: Boolean? = null
+    private var onlyHomeArmed = false
+
+    /** Runs [command] through this TV's adbd and says what happened in words. */
+    private fun runOnTv(command: String, then: ((Boolean) -> Unit)? = null) {
+        toast(getString(R.string.adb_running))
+        runNet {
+            val r = SelfAdb.shell(applicationContext, command)
+            runOnUiThread {
+                val ok = r is SelfAdb.Result.Ok && !r.output.contains("Exception") && !r.output.startsWith("Error")
+                toast(when (r) {
+                    is SelfAdb.Result.Ok -> if (ok) getString(R.string.adb_done) else getString(R.string.adb_failed, r.output.lineSequence().firstOrNull().orEmpty())
+                    SelfAdb.Result.NoPort -> getString(R.string.adb_no_port)
+                    SelfAdb.Result.NotAllowed -> getString(R.string.adb_not_allowed)
+                    SelfAdb.Result.NeedsTls -> getString(R.string.adb_needs_tls)
+                    is SelfAdb.Result.Failed -> getString(R.string.adb_failed, r.why)
+                })
+                then?.invoke(ok)
+                if (panel.isOpen) panel.refresh()
+            }
+        }
+    }
+
+    /** The stock Home apps on this TV, enabled or not: what Make Core the only Home switches off. */
+    private fun stockHomes(): List<String> {
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val found = packageManager.queryIntentActivities(home, android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS)
+            .map { it.activityInfo.packageName }
+        return (found + OnlyHome.disabled(this)).distinct().filter { it in OnlyHome.STOCK }
+    }
+
+    /**
+     * Launcher Manager's way: Core set as the Home activity and the stock launcher disabled,
+     * so nothing else can answer Home. Opt-in, OK twice, with Undo; reports from others say it
+     * can break casting or loop a Google TV Streamer, so the warning says so.
+     */
+    private fun onlyHomeItems(local: Boolean): List<PanelItem> {
+        val off = OnlyHome.disabled(this)
+        val section = getString(R.string.only_home_section)
+        if (off.isNotEmpty()) return listOf(PanelItem(getString(R.string.only_home_undo), meta = getString(R.string.only_home_undo_meta, off.joinToString()), section = section) {
+            if (!local) { toast("adb shell " + off.joinToString(" ; ") { "pm enable $it" }); return@PanelItem }
+            runOnTv(off.joinToString(" ; ") { "pm enable $it" }) { ok -> if (ok) OnlyHome.setDisabled(applicationContext, emptyList()) }
+        })
+        val stock = stockHomes()
+        if (stock.isEmpty()) return emptyList()
+        val activity = "$packageName/${LauncherActivity::class.java.name}"
+        val cmd = "cmd package set-home-activity $activity ; " + stock.joinToString(" ; ") { "pm disable-user --user 0 $it" }
+        return listOf(PanelItem(getString(R.string.only_home), meta = getString(if (onlyHomeArmed) R.string.only_home_confirm else R.string.only_home_meta, stock.joinToString()), section = section) {
+            when {
+                !local -> toast("adb shell \"$cmd\"")
+                !onlyHomeArmed -> { onlyHomeArmed = true; panel.refresh() }
+                else -> {
+                    onlyHomeArmed = false
+                    runOnTv(cmd) { ok -> if (ok) OnlyHome.setDisabled(applicationContext, stock) }
+                }
+            }
+        })
     }
 
     /** The glance line: live games first, then an update, the show you were watching, the weather. */
