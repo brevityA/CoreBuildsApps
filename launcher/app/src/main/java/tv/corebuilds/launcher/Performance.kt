@@ -40,6 +40,12 @@ internal object Performance {
         private set
 
     val drift get() = tier == PerfTier.SMOOTH
+    /**
+     * The effects a weak GPU pays for on every frame: the light sweep over a focused card, the
+     * lifted card's shadow, and the soft fading edge over the rows. Measured on a Chromecast HD
+     * (Balanced): 98% of scroll frames janky, the time almost all in drawing, not in Core's code.
+     */
+    val richEffects get() = tier == PerfTier.SMOOTH
     val light get() = tier == PerfTier.LIGHT
 
     /** Caps the user's Animations choice: Light keeps them at Reduced. */

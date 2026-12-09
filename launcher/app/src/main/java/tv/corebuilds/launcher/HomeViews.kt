@@ -116,7 +116,7 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
         sweepAnim?.cancel()
         sweep = -1f
-        if (gainFocus && Motion.full && showsRing) {
+        if (gainFocus && Motion.full && showsRing && Performance.richEffects) {
             sweepAnim = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
                 startDelay = 60
                 duration = 650
@@ -135,7 +135,7 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
             outlineSpotShadowColor = Accent.primary
             outlineAmbientShadowColor = Accent.primary
         }
-        animate().translationZ(if (gainFocus && castsShadow) context.dp(look.liftDp).toFloat() else 0f)
+        animate().translationZ(if (gainFocus && castsShadow && Performance.richEffects) context.dp(look.liftDp).toFloat() else 0f)
     }
 
     override fun onDrawForeground(canvas: Canvas) {
@@ -496,11 +496,13 @@ internal class BackdropView(context: Context) : View(context) {
             }
             start()
         }
+        syncLayer()
     }
 
     fun stopDrift() {
         driftAnim?.cancel()
         driftAnim = null
+        syncLayer()
     }
 
     /** Scales and pans the cover image a little: up to 6% larger, drifting left and up. */
@@ -518,6 +520,29 @@ internal class BackdropView(context: Context) : View(context) {
     private class Layer(val bitmap: Bitmap?, val tint: Int) {
         var glow: Shader? = null
         var glowWidth = 0
+    }
+
+    /**
+     * Still, the backdrop is one cached texture: its colour, art, dim, glow and honeycomb are
+     * five or six full-screen fills, and without the layer a weak GPU repaints all of them on
+     * every frame of every card animation. While it fades or drifts it draws directly instead,
+     * since a layer redrawn each frame would cost one pass more.
+     */
+    private fun syncLayer() {
+        val moving = animator?.isRunning == true || wallAnimator?.isRunning == true || previewAnimator?.isRunning == true ||
+            driftAnim != null || mode == Backdrop.MOTION
+        val want = if (moving) LAYER_TYPE_NONE else LAYER_TYPE_HARDWARE
+        if (layerType != want) setLayerType(want, null)
+    }
+
+    private val layerSync = object : android.animation.AnimatorListenerAdapter() {
+        override fun onAnimationStart(animation: android.animation.Animator) = syncLayer()
+        override fun onAnimationEnd(animation: android.animation.Animator) { post { syncLayer() } }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        syncLayer()
     }
 
     private var current: Layer? = null
@@ -540,6 +565,7 @@ internal class BackdropView(context: Context) : View(context) {
     var mode: Backdrop = Backdrop.FOCUSED_APP
         set(value) {
             field = value
+            syncLayer()
             invalidate()
         }
 
@@ -559,6 +585,7 @@ internal class BackdropView(context: Context) : View(context) {
                     addListener(object : android.animation.AnimatorListenerAdapter() {
                         override fun onAnimationEnd(animation: android.animation.Animator) { oldWallpaper = null }
                     })
+                    addListener(layerSync)
                     start()
                 }
             }
@@ -602,6 +629,7 @@ internal class BackdropView(context: Context) : View(context) {
                 previewAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
                     duration = 320
                     addUpdateListener { previewFade = it.animatedValue as Float; invalidate() }
+                    addListener(layerSync)
                     start()
                 }
             }
@@ -666,6 +694,7 @@ internal class BackdropView(context: Context) : View(context) {
                 fade = it.animatedValue as Float
                 invalidate()
             }
+            addListener(layerSync)
             start()
         }
     }

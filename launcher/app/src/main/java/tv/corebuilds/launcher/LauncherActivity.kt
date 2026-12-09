@@ -1026,6 +1026,11 @@ class LauncherActivity : Activity() {
         clockColumn.visibility = if (settings.showClock) View.VISIBLE else View.GONE
         searchButton.visibility = if (settings.showSearch) View.VISIBLE else View.GONE
         backdrop.blur = Performance.blur(settings.wallBlur)
+        // The fading edge draws every row into an offscreen buffer on every scroll frame; the rows
+        // already fade by their own alpha, so only a fast GPU gets the softer edge on top.
+        shelves.isVerticalFadingEdgeEnabled = Performance.richEffects
+        // The opaque backdrop covers the window: its theme background was one more full-screen fill per frame.
+        window.setBackgroundDrawable(null)
         motion.play(if (motionOn) CoreMotion.path(this) else null)
         applyClockStyle(settings.clockStyle)
         placeWeather(settings.weatherPlace)
