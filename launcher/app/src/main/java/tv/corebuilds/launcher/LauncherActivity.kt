@@ -3669,9 +3669,9 @@ class LauncherActivity : Activity() {
             // One switch per HDMI port: on means that device switches the TV when it comes on.
             ports.forEachIndexed { i, input ->
                 val on = AutoInput.wants(a, input)
-                add(PanelItem(input.device ?: input.label,
-                    meta = listOfNotNull(input.label.takeIf { input.device != null },
-                        getString(if (AutoInput.isConsole(input.device)) R.string.auto_switch_console_found else R.string.auto_switch_device)).joinToString(" · "),
+                add(PanelItem(TvInputs.cecDevice(input) ?: input.label,
+                    meta = listOfNotNull(input.label.takeIf { TvInputs.cecDevice(input) != null },
+                        getString(if (AutoInput.isConsole(TvInputs.cecDevice(input))) R.string.auto_switch_console_found else R.string.auto_switch_device)).joinToString(" · "),
                     kind = ItemKind.TOGGLE, on = on,
                     section = getString(R.string.auto_switch_devices).takeIf { i == 0 }) {
                     // Changing one device makes the choice explicit: start from what is switching now.
@@ -3716,7 +3716,7 @@ class LauncherActivity : Activity() {
             listOf(KeyAction.CoreHome, KeyAction.QuickSettings).forEach { a -> add(PanelItem(actionLabel(a), selected = current == a) { choose(a) }) }
             TvInputs.hdmi(this@LauncherActivity).forEachIndexed { i, input ->
                 val a = KeyAction.Input(input.id)
-                add(PanelItem(input.device ?: input.label, meta = input.label, selected = current == a,
+                add(PanelItem(TvInputs.cecDevice(input) ?: input.label, meta = input.label, selected = current == a,
                     section = getString(R.string.row_inputs).takeIf { i == 0 }) { choose(a) })
             }
             apps.sortedBy { it.label.lowercase(Locale.getDefault()) }.forEachIndexed { i, app ->
@@ -3824,7 +3824,7 @@ class LauncherActivity : Activity() {
             KeyAction.SIMPLE.forEach { action -> add(PanelItem(actionLabel(action), selected = current == action) { choose(action) }) }
             TvInputs.hdmi(this@LauncherActivity).forEach { input ->
                 val action = KeyAction.Input(input.id)
-                add(PanelItem(input.device ?: input.label, meta = input.label, selected = current == action) { choose(action) })
+                add(PanelItem(TvInputs.cecDevice(input) ?: input.label, meta = input.label, selected = current == action) { choose(action) })
             }
             apps.sortedBy { it.label.lowercase(Locale.getDefault()) }.forEach { app ->
                 val action = KeyAction.OpenApp(app.packageName)
@@ -5228,6 +5228,10 @@ class LauncherActivity : Activity() {
                 body = input.device ?: getString(R.string.qs_input_meta),
                 items = listOf(
                     PanelItem(getString(R.string.input_switch)) { panel.close(); switchInput(input) },
+                    PanelItem(getString(R.string.input_name), value = if (input.named) input.label else null,
+                        meta = getString(R.string.input_name_meta, TvInputs.portLabel(input))) {
+                        askInputName(input)
+                    },
                     PanelItem(getString(R.string.input_change_icon),
                         meta = getString(if (inputArtKey(input) in state.customArt) R.string.option_artwork_custom else R.string.option_artwork_default),
                         kind = ItemKind.NAV) { openInputArtPicker(input) },
@@ -5238,6 +5242,40 @@ class LauncherActivity : Activity() {
                 ),
             )
         }
+    }
+
+    /** Names an input after what is plugged into it; a blank name puts the port's own back. */
+    private fun askInputName(input: HdmiInput) {
+        val field = android.widget.EditText(this).apply {
+            setText(if (input.named) input.label else "")
+            setSelection(text.length)
+            hint = getString(R.string.input_name_hint)
+            isSingleLine = true
+            filters = arrayOf(android.text.InputFilter.LengthFilter(24))
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+        }
+        val box = FrameLayout(this).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(field) }
+        val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(getString(R.string.input_name_title, TvInputs.portLabel(input)))
+            .setMessage(R.string.input_name_message)
+            .setView(box)
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        fun keep() {
+            if (!dialog.isShowing) return
+            dialog.dismiss()
+            TvInputs.setName(applicationContext, input.id, field.text.toString())
+            panel.close()
+            renderedKey = null
+            renderShelves()
+        }
+        field.setOnEditorActionListener { _, _, event -> if (event == null || event.action == KeyEvent.ACTION_DOWN) keep(); true }
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { keep() }
+            field.requestFocus()
+        }
+        dialog.show()
     }
 
     /** Core's own glyphs, then each icon pack's browser, then a picture from the TV's storage. */

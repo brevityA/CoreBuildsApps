@@ -57,7 +57,7 @@ internal object AutoInput {
     /** Whether [input] switches by itself under [s]. */
     fun wants(s: AutoInputSettings, input: HdmiInput): Boolean = when (s.mode) {
         AutoSwitch.OFF -> false
-        AutoSwitch.CONSOLES -> isConsole(input.device)
+        AutoSwitch.CONSOLES -> isConsole(TvInputs.cecDevice(input))
         AutoSwitch.ANY -> true
         AutoSwitch.CHOSEN -> input.id in s.chosen
     }

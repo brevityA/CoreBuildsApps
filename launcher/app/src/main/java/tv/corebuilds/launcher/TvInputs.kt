@@ -8,7 +8,7 @@ import android.media.tv.TvInputInfo
 import android.media.tv.TvInputManager
 
 /** A hardware HDMI input, with the name of the CEC device behind it (an Xbox, say) when it reports one. */
-internal data class HdmiInput(val id: String, val label: String, val device: String?)
+internal data class HdmiInput(val id: String, val label: String, val device: String?, val named: Boolean = false)
 
 /** The TV's HDMI inputs and how to switch to one. Shared by the Inputs shelf and Quick Settings. */
 internal object TvInputs {
@@ -25,8 +25,35 @@ internal object TvInputs {
     /** [fresh] reads the TV again: Auto-switch needs the CEC name the moment it arrives. */
     fun hdmi(context: Context, fresh: Boolean = false): List<HdmiInput> {
         val now = android.os.SystemClock.elapsedRealtime()
-        if (!fresh) cached?.let { if (now - cachedAt < CACHE_MS) return it }
-        return read(context).also { cached = it; cachedAt = now; watch(context) }
+        if (!fresh) cached?.let { if (now - cachedAt < CACHE_MS) return named(context, it) }
+        return named(context, read(context).also { cached = it; cachedAt = now; watch(context) })
+    }
+
+    private const val NAMES = "input_names"
+
+    /**
+     * A name the user gave an input ("Netflix" for the dongle on HDMI 1, the projector's
+     * answer to losing its own Netflix app). The port, and the CEC device if any, move under it.
+     */
+    fun name(context: Context, id: String): String? =
+        context.getSharedPreferences(NAMES, Context.MODE_PRIVATE).getString(id, null)?.takeIf { it.isNotBlank() }
+
+    fun setName(context: Context, id: String, name: String?) {
+        val p = context.getSharedPreferences(NAMES, Context.MODE_PRIVATE).edit()
+        if (name.isNullOrBlank()) p.remove(id) else p.putString(id, name.trim().take(24))
+        p.apply()
+    }
+
+    /** The original label ("HDMI 1") of an input that may carry a name of the user's. */
+    fun portLabel(input: HdmiInput): String = input.device?.substringBefore(" · ")?.takeIf { input.named } ?: input.label
+
+    /** The CEC device on the input ("Xbox"), whether or not the user named the input. */
+    fun cecDevice(input: HdmiInput): String? =
+        if (input.named) input.device?.substringAfter(" · ", "")?.takeIf { it.isNotEmpty() } else input.device
+
+    private fun named(context: Context, inputs: List<HdmiInput>): List<HdmiInput> = inputs.map { input ->
+        val name = name(context, input.id) ?: return@map input
+        input.copy(label = name, device = listOfNotNull(input.label, input.device).joinToString(" · "), named = true)
     }
 
     private fun watch(context: Context) {

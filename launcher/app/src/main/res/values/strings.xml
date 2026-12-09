@@ -445,6 +445,11 @@
     <string name="toast_backup_saved">Saved to %1$s</string>
     <string name="toast_backup_failed">Could not save the backup</string>
     <string name="toast_restored">Settings restored</string>
+    <string name="input_name">Name this input</string>
+    <string name="input_name_meta">Call %1$s after what is plugged in: Netflix, Xbox, Blu-ray</string>
+    <string name="input_name_title">Name %1$s</string>
+    <string name="input_name_message">The card shows this name, with the port above it. Leave it empty to go back to the port\'s own name.</string>
+    <string name="input_name_hint">Netflix</string>
     <string name="my_rows_section">Your rows</string>
     <string name="my_row_default">My row</string>
     <string name="my_row_new">New row</string>

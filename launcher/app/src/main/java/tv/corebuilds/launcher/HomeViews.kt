@@ -383,12 +383,13 @@ internal class InputCard(
                 background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xE6080C10.toInt(), 0x66080C10, 0x00080C10)).apply { cornerRadius = radius }
             }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         } else {
-            val icon = art ?: context.getDrawable(if (input.device != null) R.drawable.qs_game else R.drawable.qs_input)?.mutate()
+            val icon = art ?: context.getDrawable(if (TvInputs.cecDevice(input) != null) R.drawable.qs_game else R.drawable.qs_input)?.mutate()
             row.addView(HexIcon(context, icon, tinted = art == null || glyph).also { hex = it },
                 LinearLayout.LayoutParams(context.dp(46), context.dp(52)).apply { marginEnd = context.dp(14) })
         }
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        kicker = context.eyebrow(context.getString(R.string.input_kicker), Accent.primary, sizeSp = 9f, tracking = 0.16f)
+        // A named input ("Netflix") keeps its port in the kicker, so HDMI 1 is still findable.
+        kicker = context.eyebrow(if (input.named) TvInputs.portLabel(input) else context.getString(R.string.input_kicker), Accent.primary, sizeSp = 9f, tracking = 0.16f)
         column.addView(kicker)
         // The name shrinks to fit (down to 11sp) and may take two lines before it is ever cut.
         name = context.text(input.label, 17f, context.getColor(R.color.cb_text), weight = 600, maxLines = 2).apply {
