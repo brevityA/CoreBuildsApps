@@ -3210,6 +3210,14 @@ class LauncherActivity : Activity() {
             toast(if (where != null) getString(R.string.toast_backup_saved, where) else getString(R.string.toast_backup_failed))
         },
         PanelItem(getString(R.string.setting_restore), meta = getString(R.string.setting_restore_meta)) { restoreBackup() },
+        PanelItem(getString(R.string.setting_share_look), meta = getString(R.string.setting_share_look_meta)) {
+            val where = LookShare.saveToDownloads(applicationContext, getString(R.string.look_name, android.os.Build.MODEL))
+            toast(if (where != null) getString(R.string.toast_backup_saved, where) else getString(R.string.toast_backup_failed))
+        },
+        PanelItem(getString(R.string.setting_use_look), meta = getString(R.string.setting_use_look_meta)) {
+            val pick = Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
+            if (!startPicker(pick, REQUEST_LOOK, getString(R.string.setting_use_look))) toast(getString(R.string.toast_no_picker))
+        },
         PanelItem(
             getString(R.string.setting_reset),
             meta = getString(if (resetArmed) R.string.setting_reset_confirm else R.string.setting_reset_meta),
@@ -4175,6 +4183,18 @@ class LauncherActivity : Activity() {
         }
         val pick = Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
         if (!startPicker(pick, REQUEST_RESTORE, getString(R.string.setting_restore))) toast(getString(R.string.toast_restore_none))
+    }
+
+    private fun applyLook(json: String?) {
+        val n = json?.let { LookShare.apply(applicationContext, it) } ?: -1
+        if (n < 0) {
+            toast(getString(R.string.toast_look_failed))
+            return
+        }
+        panel.close()
+        renderedKey = null
+        toast(getString(R.string.toast_look_used, n))
+        refreshApps()
     }
 
     private fun applyBackup(json: String?) {
@@ -5250,6 +5270,11 @@ class LauncherActivity : Activity() {
             if (resultCode == RESULT_OK && uri != null) importFont(uri) else pendingFont = null
             return
         }
+        if (requestCode == REQUEST_LOOK) {
+            super.onActivityResult(requestCode, resultCode, data)
+            data?.data?.takeIf { resultCode == RESULT_OK }?.let { uri -> applyLook(LauncherBackup.read(applicationContext, uri)) }
+            return
+        }
         if (requestCode == REQUEST_RESTORE) {
             super.onActivityResult(requestCode, resultCode, data)
             data?.data?.takeIf { resultCode == RESULT_OK }?.let { uri -> applyBackup(LauncherBackup.read(applicationContext, uri)) }
@@ -5409,6 +5434,7 @@ class LauncherActivity : Activity() {
         /** Not the settings file: Core Keys reloads that one on every write. */
         private const val ASKED_FILE = "launcher_asked"
         private const val REQUEST_RESTORE = 45
+        private const val REQUEST_LOOK = 46
         private const val PILL_H_DP = 64
         /** The TV overscan-safe margins: 48dp at the sides, 27dp top and bottom. */
         const val EXTRA_OPEN_CUSTOMISE = "tv.corebuilds.launcher.OPEN_CUSTOMISE"

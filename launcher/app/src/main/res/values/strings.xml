@@ -72,7 +72,7 @@
     <string name="setting_reset">Reset home screen</string>
     <string name="setting_reset_meta">Favourites, hidden apps, custom artwork and settings go back to how they started</string>
     <string name="setting_reset_confirm">Press OK again to reset</string>
-    <string name="customise_footer">No ads, no account. Network use: Core Builds wallpapers and Core Motion loops you choose, and weather from Open-Meteo when it is on. Your choices stay on this TV.</string>
+    <string name="customise_footer">No ads, no account, no tracking. Core talks to 5 servers: GitHub for updates, wallpapers and Motion, and Open-Meteo for weather. The full list is in docs/NETWORK.md on the Core Builds GitHub. Your choices stay on this TV.</string>
 
     <string name="selected_state">Selected</string>
     <string name="value_on">On</string>
@@ -440,6 +440,14 @@
     <string name="toast_backup_saved">Saved to %1$s</string>
     <string name="toast_backup_failed">Could not save the backup</string>
     <string name="toast_restored">Settings restored</string>
+    <string name="setting_share_look">Share this look</string>
+    <string name="setting_share_look_meta">Saves the theme, colours, fonts, cards and row styles to Downloads, without your apps or location. Send the file to another TV.</string>
+    <string name="setting_use_look">Use a shared look</string>
+    <string name="setting_use_look_meta">Pick a core-launcher-look.json. Your apps, favourites and remote buttons stay as they are.</string>
+    <string name="look_name">Look from %1$s</string>
+    <string name="toast_look_used">Look applied: %1$d settings</string>
+    <string name="toast_no_picker">This TV has no file picker. Install a file manager, then try again.</string>
+    <string name="toast_look_failed">That file is not a Core look</string>
     <string name="toast_restore_failed">That is not a Core launcher backup</string>
     <string name="toast_restore_none">No backup found and no file picker on this TV</string>
     <string name="option_style_cards">Card style</string>

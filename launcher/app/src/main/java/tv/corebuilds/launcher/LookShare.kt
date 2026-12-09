@@ -1,0 +1,113 @@
+package tv.corebuilds.launcher
+
+import android.content.ContentValues
+import android.content.Context
+import android.net.Uri
+import android.provider.MediaStore
+import org.json.JSONObject
+
+/**
+ * A look another TV can use: theme, colours, fonts, cards, row styles and spacing,
+ * and nothing about this TV's apps or owner. Unlike a backup, it carries no
+ * favourites, hidden apps, recents, PIN, remote buttons, weather place or usage,
+ * and importing it changes only the keys it names.
+ */
+internal object LookShare {
+    const val FILE_NAME = "core-launcher-look.json"
+    const val KIND = "look"
+
+    /** Settings that make up a look. Anything else in the preferences stays on this TV. */
+    private val KEYS = setOf(
+        "theme", "accent", "backdrop", "backdrop_dim", "wall_blur",
+        "card_size", "card_opacity", "icon_plate", "show_names", "all_apps_grid",
+        "row_spacing", "rows_place", "rows_align", "rows_top_v2", "side_margin",
+        "scroll_mode", "rows_above", "edge_fade", "fade_bottom",
+        "show_headline", "clock_style",
+        "watch_info", "font_headline", "font_body", "text_scale", "accent_color",
+        "surface_tone", "text_tone", "high_contrast", "add_card", "colour_theme",
+        "accent_gradient", "bold_focus", "motion_level",
+    )
+    private const val ROW_STYLE = "row_style_"
+
+    fun isLookKey(key: String) = key in KEYS || key.startsWith(ROW_STYLE)
+
+    fun toJson(context: Context, name: String): String {
+        val entries = JSONObject()
+        for ((key, value) in context.getSharedPreferences(LauncherPreferences.FILE, Context.MODE_PRIVATE).all) {
+            if (!isLookKey(key)) continue
+            // A font file the user imported is not in the look: the other TV keeps its own.
+            if ((key == "font_headline" || key == "font_body") && value == FontChoice.CUSTOM.name) continue
+            val typed = when (value) {
+                is Boolean -> JSONObject().put("t", "b").put("v", value)
+                is Int -> JSONObject().put("t", "i").put("v", value)
+                is Long -> JSONObject().put("t", "l").put("v", value)
+                is Float -> JSONObject().put("t", "f").put("v", value.toDouble())
+                is String -> JSONObject().put("t", "s").put("v", value)
+                else -> continue
+            }
+            entries.put(key, typed)
+        }
+        return JSONObject().put("app", "core-launcher").put("kind", KIND).put("v", 1).put("name", name).put("settings", entries).toString(2)
+    }
+
+    /**
+     * Applies [json]'s look over this TV's settings. Returns how many settings changed hands,
+     * or -1 when it is not a look. A Wallpaper or Motion background is kept only when this TV
+     * has a wallpaper or loop of its own; the picture itself is not in the file.
+     */
+    fun apply(context: Context, json: String): Int = try {
+        val root = JSONObject(json)
+        if (root.optString("app") != "core-launcher" || root.optString("kind") != KIND) -1 else {
+            val entries = root.getJSONObject("settings")
+            val edit = context.getSharedPreferences(LauncherPreferences.FILE, Context.MODE_PRIVATE).edit()
+            var n = 0
+            for (key in entries.keys()) {
+                if (!isLookKey(key)) continue
+                val e = entries.getJSONObject(key)
+                if (key == "backdrop" && !backdropFits(context, e.optString("v"))) continue
+                when (e.getString("t")) {
+                    "b" -> edit.putBoolean(key, e.getBoolean("v"))
+                    "i" -> edit.putInt(key, e.getInt("v"))
+                    "l" -> edit.putLong(key, e.getLong("v"))
+                    "f" -> edit.putFloat(key, e.getDouble("v").toFloat())
+                    "s" -> edit.putString(key, e.getString("v"))
+                    else -> continue
+                }
+                n++
+            }
+            edit.commit()
+            n
+        }
+    } catch (_: Exception) {
+        -1
+    }
+
+    private fun backdropFits(context: Context, value: String) = when (value) {
+        Backdrop.WALLPAPER.name -> WallpaperStore.has(context)
+        Backdrop.MOTION.name -> CoreMotion.has(context)
+        else -> true
+    }
+
+    /** Writes the look to Downloads, replacing this app's earlier one. Returns where, or null. */
+    fun saveToDownloads(context: Context, name: String): String? = try {
+        val resolver = context.contentResolver
+        own(context)?.let { resolver.delete(it, null, null) }
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, FILE_NAME)
+            put(MediaStore.Downloads.MIME_TYPE, "application/json")
+        }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+        uri?.let { u -> resolver.openOutputStream(u)?.use { it.write(toJson(context, name).toByteArray()) } }?.let { "Download/$FILE_NAME" }
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun own(context: Context): Uri? = try {
+        context.contentResolver.query(
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Downloads._ID),
+            "${MediaStore.Downloads.DISPLAY_NAME} = ?", arrayOf(FILE_NAME), null,
+        )?.use { c -> if (c.moveToFirst()) android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0)) else null }
+    } catch (_: Exception) {
+        null
+    }
+}
