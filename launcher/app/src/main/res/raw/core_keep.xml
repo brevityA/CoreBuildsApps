@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resource shrinking: Core's own glyphs are also looked up by name (CustomArt.kt). -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/qs_*,@drawable/glyph_*" />

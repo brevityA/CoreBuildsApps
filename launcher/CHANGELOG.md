@@ -5,6 +5,20 @@ shows (tools/generate_release_metadata.py reads the section whose version the
 tag publishes). Bullets under `### Fixed` show as fixed, the rest as new; the
 first sentence after a lead is its detail line.
 
+## [Unreleased]
+
+### New
+
+- **A quarter of the size.** The launcher is 0.9 MB instead of 3.6 MB, and the Core Keys add-on 0.4 MB instead of 3.5 MB: R8 now removes unused code and resources from release builds. Classes are never renamed, so the two apps still find each other and crash reports stay readable.
+- **Stays Home after a restart.** On Google TV the TV's own Home is often up before Core Keys starts; for 3 minutes after boot Core Keys now opens Core over it, unless a Start-up action is set or an input or app is already in front. If Android switched Core Keys off, it is switched back on at boot (with the adb permission granted), not only when Core is next opened.
+
+### Fixed
+
+- **Home never waits on Core.** After any app launch the next Home press re-read Core's settings across processes inside the key handler, starting Core first if Android had closed it. Core Keys now keeps its copy and refreshes it in the background; a failed read no longer leaves remapped buttons and Start-up on defaults.
+- **Core Motion gives the video decoder back.** Leaving Home only paused the loop, holding a hardware decoder while Netflix or YouTube played. It is now released and reopened when Home returns.
+- **Moving a favourite while Home refreshed** no longer crashes.
+- **PIN entry counts once per press.** Enter on the PIN field acted on key down and key up, so one wrong PIN could count twice.
+
 ## [0.4.3] — 2026-12-08
 
 ### New

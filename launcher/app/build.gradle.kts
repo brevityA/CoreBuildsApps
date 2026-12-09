@@ -56,8 +56,10 @@ android {
         }
         release {
             manifestPlaceholders["appLabel"] = "Core Builds Launcher"
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 shrinks code and resources but never renames (core-rules.pro). 0.4.3 beta: 3.6 MB -> 0.9 MB.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), rootProject.file("core-rules.pro"))
         }
         // The XGIMI build as it should run day to day: the same package and
         // signing key as debug, so it installs over it and keeps its settings
