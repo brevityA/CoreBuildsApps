@@ -1015,8 +1015,9 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         doc = (self.SRC.parents[6] / "docs" / "NETWORK.md").read_text(encoding="utf-8")
         for host in hosts:
             self.assertIn("| `" + host + "` |", doc)
-        keys = "".join(p.read_text(encoding="utf-8") for p in (self.SRC.parents[6] / "keys").rglob("*.kt"))
-        self.assertNotIn("HttpURLConnection", keys)
+        # Core Keys compiles the launcher's sources, so what keeps it offline is its manifest: no INTERNET.
+        keys = (self.SRC.parents[6] / "keys/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+        self.assertNotIn("android.permission.INTERNET", keys)
 
     def test_home_never_forces_default_home_or_removes_apps(self):
         sources = "".join(p.read_text(encoding="utf-8") for p in self.SRC.glob("*.kt"))
