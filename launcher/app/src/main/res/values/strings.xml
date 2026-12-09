@@ -411,6 +411,14 @@
     <string name="weather_location_hint">Brisbane, 90210 or Springfield, OH</string>
     <string name="weather_location_message">A city, \"City, State\" or a postcode. Leave it empty to follow the TV time zone.</string>
     <string name="weather_location_not_found">No place called \"%1$s\". Try a nearby city or a postcode.</string>
+    <string name="setting_status_network">Network icon</string>
+    <string name="setting_status_network_meta">Wi-Fi strength, Ethernet, or a warning when the TV is offline</string>
+    <string name="setting_status_bluetooth">Bluetooth icon</string>
+    <string name="setting_status_bluetooth_meta">Shows while Bluetooth is on</string>
+    <string name="status_wifi">Wi-Fi, %1$d of 3 bars</string>
+    <string name="status_ethernet">Ethernet</string>
+    <string name="status_offline">No network</string>
+    <string name="status_bluetooth">Bluetooth on</string>
     <string name="setting_now_playing">Now playing</string>
     <string name="setting_now_playing_meta">What is playing, beside the clock</string>
     <string name="setting_now_playing_access">Needs the Core Keys add-on, with Notification access (media only)</string>

@@ -78,6 +78,8 @@
       on), and Continue Watching posters from the URLs apps publish.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The top bar's network icon: whether the TV is on Wi-Fi or Ethernet, and how strong (StatusIcons.kt). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Continue watching: reads the Watch Next list other apps publish, as Monet does. -->
     <uses-permission android:name="android.permission.READ_TV_LISTINGS" />

@@ -128,6 +128,10 @@ internal data class HomeSettings(
     /** Where the weather is for: a city, "City, State" or a postcode. Blank: the TV time zone's city. */
     val weatherLocation: String = "",
     val nowPlaying: Boolean = true,
+    /** Top bar status: Wi-Fi strength, Ethernet or offline. */
+    val statusNetwork: Boolean = true,
+    /** Top bar status: Bluetooth on (shown only while it is on). */
+    val statusBluetooth: Boolean = true,
     /** Favourites: the user's own order, or last used first, most used, or A to Z. */
     val favOrder: AppOrder = AppOrder.CUSTOM,
     val appsOrder: AppOrder = AppOrder.NAME,
@@ -232,6 +236,8 @@ internal object LauncherPreferences {
     private const val KEY_WEATHER = "weather"
     private const val KEY_WEATHER_LOCATION = "weather_location"
     private const val KEY_NOW_PLAYING = "now_playing"
+    private const val KEY_STATUS_NETWORK = "status_network"
+    private const val KEY_STATUS_BLUETOOTH = "status_bluetooth"
     private const val KEY_FAV_ORDER = "fav_order"
     private const val KEY_APPS_ORDER = "apps_order"
     private const val KEY_APPS_CUSTOM = "apps_custom_order"
@@ -381,6 +387,8 @@ internal object LauncherPreferences {
             weather = preferences.getBoolean(KEY_WEATHER, defaults.weather),
             weatherLocation = preferences.getString(KEY_WEATHER_LOCATION, null) ?: defaults.weatherLocation,
             nowPlaying = preferences.getBoolean(KEY_NOW_PLAYING, defaults.nowPlaying),
+            statusNetwork = preferences.getBoolean(KEY_STATUS_NETWORK, defaults.statusNetwork),
+            statusBluetooth = preferences.getBoolean(KEY_STATUS_BLUETOOTH, defaults.statusBluetooth),
             favOrder = enumValue(preferences.getString(KEY_FAV_ORDER, null), defaults.favOrder),
             appsOrder = enumValue(preferences.getString(KEY_APPS_ORDER, null), defaults.appsOrder),
             showAllApps = preferences.getBoolean(KEY_SHOW_ALL_APPS, defaults.showAllApps),
@@ -434,6 +442,8 @@ internal object LauncherPreferences {
             .putBoolean(KEY_WEATHER, settings.weather)
             .putString(KEY_WEATHER_LOCATION, settings.weatherLocation)
             .putBoolean(KEY_NOW_PLAYING, settings.nowPlaying)
+            .putBoolean(KEY_STATUS_NETWORK, settings.statusNetwork)
+            .putBoolean(KEY_STATUS_BLUETOOTH, settings.statusBluetooth)
             .putString(KEY_FAV_ORDER, settings.favOrder.name)
             .putString(KEY_APPS_ORDER, settings.appsOrder.name)
             .putBoolean(KEY_SHOW_ALL_APPS, settings.showAllApps)

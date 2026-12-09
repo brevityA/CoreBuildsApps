@@ -10,6 +10,8 @@
     <color name="cb_text">#E6EDF3</color>
     <color name="cb_text2">#AAB4C0</color>
     <color name="cb_muted">#8B949E</color>
+    <!-- The top bar's offline icon: the one status worth noticing. -->
+    <color name="cb_warning">#F59E0B</color>
     <color name="cb_line">#29313D</color>
     <color name="cb_line_strong">#414D5E</color>
     <color name="cb_violet">#A78BFA</color>

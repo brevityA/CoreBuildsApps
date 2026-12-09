@@ -79,6 +79,7 @@ class LauncherActivity : Activity() {
     private lateinit var statusCapsule: LinearLayout
     private var weatherShown: Weather? = null
     private lateinit var nowText: TextView
+    private lateinit var statusIcons: StatusIcons
     private lateinit var motion: MotionView
     private val ticker = android.os.Handler(android.os.Looper.getMainLooper())
     private var lastSlideAt = 0L
@@ -224,6 +225,7 @@ class LauncherActivity : Activity() {
         // Android switches an accessibility service off on a force-stop; with the user's grant, Core puts it back.
         Bridge.restoreKeys(this)
         getSharedPreferences(Bridge.NOW_PLAYING, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(nowPlayingChanged)
+        if (::statusIcons.isInitialized) statusIcons.start()
         if (::setup.isInitialized && setup.isOpen) setup.refresh()
         showUpdatedNotes()
         Updates.checkQuietly(this) { offer -> promptUpdate(offer) }
@@ -279,6 +281,7 @@ class LauncherActivity : Activity() {
         CoreApps.listener = null
         AppUpdates.listener = null
         getSharedPreferences(Bridge.NOW_PLAYING, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(nowPlayingChanged)
+        if (::statusIcons.isInitialized) statusIcons.stop()
         Bridge.publishAccent(this)
         // Leaving mid-move keeps the order as it stands, like pressing OK.
         finishMove()
@@ -492,6 +495,14 @@ class LauncherActivity : Activity() {
             visibility = View.GONE
         }
         capsule.addView(nowText, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            marginEnd = dp(14)
+        })
+        // Network and Bluetooth, before the time as on a phone's status bar.
+        // A rebuilt home must not leave the last one's listeners registered.
+        val wasListening = ::statusIcons.isInitialized && statusIcons.listening
+        if (::statusIcons.isInitialized) statusIcons.stop()
+        statusIcons = StatusIcons(this).also { if (wasListening) it.start() }
+        capsule.addView(statusIcons, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             marginEnd = dp(14)
         })
         capsule.addView(clockColumn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -1021,6 +1032,8 @@ class LauncherActivity : Activity() {
         weatherShown?.let { showWeather(it) }
         if (!settings.weather) weatherText.visibility = View.GONE
         if (!settings.nowPlaying) nowText.visibility = View.GONE
+        statusIcons.showNetwork = settings.statusNetwork
+        statusIcons.showBluetooth = settings.statusBluetooth
         applyAccent()
     }
 
@@ -3056,6 +3069,12 @@ class LauncherActivity : Activity() {
             ) { v ->
                 updateSettings { it.copy(nowPlaying = v) }
                 refreshWidgets()
+            })
+            add(toggle(getString(R.string.setting_status_network), s.statusNetwork, getString(R.string.setting_status_network_meta)) { v ->
+                updateSettings { it.copy(statusNetwork = v) }
+            })
+            add(toggle(getString(R.string.setting_status_bluetooth), s.statusBluetooth, getString(R.string.setting_status_bluetooth_meta)) { v ->
+                updateSettings { it.copy(statusBluetooth = v) }
             })
         }
         return page(getString(R.string.group_top), items)

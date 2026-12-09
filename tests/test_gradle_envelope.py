@@ -912,7 +912,10 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         # calls Bridge.restoreKeys, under the same rules as on resume.
         # UPDATE_PACKAGES_WITHOUT_USER_ACTION (0.4.4) lets App updates skip Android's
         # confirmation, which Android allows only for apps Core itself installed last.
+        # ACCESS_NETWORK_STATE (0.4.4) is the top bar's network icon: an install-time
+        # permission that reads the connection type and Wi-Fi strength, nothing more.
         self.assertEqual(permissions, {
+            "android.permission.ACCESS_NETWORK_STATE",
             "android.permission.INTERNET",
             "android.permission.READ_TV_LISTINGS",
             "android.permission.RECEIVE_BOOT_COMPLETED",
