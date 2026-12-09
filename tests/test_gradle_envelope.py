@@ -1011,6 +1011,12 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         import re as _re
         hosts = set(_re.findall(r'"https://([^/"?]+)', sources))
         self.assertEqual(hosts, {"raw.githubusercontent.com", "github.com", "api.github.com", "geocoding-api.open-meteo.com", "api.open-meteo.com"})
+        # The published list of servers names every one of them, so the doc cannot fall behind the code.
+        doc = (self.SRC.parents[6] / "docs" / "NETWORK.md").read_text(encoding="utf-8")
+        for host in hosts:
+            self.assertIn("| `" + host + "` |", doc)
+        keys = "".join(p.read_text(encoding="utf-8") for p in (self.SRC.parents[6] / "keys").rglob("*.kt"))
+        self.assertNotIn("HttpURLConnection", keys)
 
     def test_home_never_forces_default_home_or_removes_apps(self):
         sources = "".join(p.read_text(encoding="utf-8") for p in self.SRC.glob("*.kt"))
