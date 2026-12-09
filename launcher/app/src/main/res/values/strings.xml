@@ -10,6 +10,7 @@
     <!-- Info area: follows the focused card -->
     <string name="info_eyebrow_favourite">FAVOURITE</string>
     <string name="info_eyebrow_recent">RECENTLY OPENED</string>
+    <string name="info_eyebrow_my_row">YOUR ROW</string>
     <string name="info_eyebrow_all_apps">ALL APPS</string>
     <string name="info_tv_app">TV app</string>
     <string name="info_app">App</string>
@@ -315,6 +316,10 @@
     <string name="group_remote_meta">Home button and button mapping</string>
     <string name="rows_shown">Rows on Home</string>
     <string name="rows_shown_meta">Choose rows and their order</string>
+    <plurals name="my_row_apps">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
     <plurals name="rows_count">
         <item quantity="one">%d row</item>
         <item quantity="other">%d rows</item>
@@ -440,6 +445,21 @@
     <string name="toast_backup_saved">Saved to %1$s</string>
     <string name="toast_backup_failed">Could not save the backup</string>
     <string name="toast_restored">Settings restored</string>
+    <string name="my_rows_section">Your rows</string>
+    <string name="my_row_default">My row</string>
+    <string name="my_row_new">New row</string>
+    <string name="my_row_new_meta">A row of apps you pick, with a name of your own: Games, Kids, Music. Up to 3.</string>
+    <string name="my_row_name_hint">Games</string>
+    <string name="my_row_apps_title">Apps in this row</string>
+    <string name="my_row_apps_meta">Pick the apps and their order</string>
+    <string name="my_row_apps_body">OK adds an app at the end of the row, or takes it out. Hidden apps never show on Home.</string>
+    <string name="my_row_in_row">In this row · %1$d</string>
+    <string name="my_row_all_apps">All apps</string>
+    <string name="my_row_in_state">In this row</string>
+    <string name="my_row_rename">Rename</string>
+    <string name="my_row_delete">Delete row</string>
+    <string name="my_row_delete_meta">The apps stay installed</string>
+    <string name="my_row_delete_confirm">Press OK again to delete it</string>
     <string name="setting_share_look">Share this look</string>
     <string name="setting_share_look_meta">Saves the theme, colours, fonts, cards and row styles to Downloads, without your apps or location. Send the file to another TV.</string>
     <string name="setting_use_look">Use a shared look</string>

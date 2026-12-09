@@ -1334,6 +1334,14 @@ class LauncherActivity : Activity() {
                 }
                 }
             }
+            RowKind.MY_1, RowKind.MY_2, RowKind.MY_3 -> MyRows.get(this, kind)?.let { row ->
+                val shown = row.apps.filter { it in byPackage && it !in state.hidden }
+                if (shown.isNotEmpty()) reuseRow("my|${kind.name}|$look|${row.name}|${shown.joinToString { keyOf(byPackage[it]) }}", nextBuilt) {
+                    val cards = shown.mapNotNull { byPackage[it] }.map { appCard(it, kind) }
+                    val (w, h, g) = sizeFor(kind, cards.size)
+                    addShelf(row.name, kind, cards, w, h, g)
+                }
+            }
             RowKind.RECENT -> if (settings.showRecents && state.recents.isNotEmpty()) reuseRow("rec|$look|${state.recents.joinToString { keyOf(byPackage[it]) }}", nextBuilt) {
                 val recentCards = state.recents.mapNotNull { byPackage[it] }.map { appCard(it, RowKind.RECENT) }
                 if (recentCards.isNotEmpty()) {
@@ -1670,6 +1678,7 @@ class LauncherActivity : Activity() {
                     RowKind.RECENT -> R.string.info_eyebrow_recent
                     RowKind.CHANNELS -> R.string.info_eyebrow_channel
                     RowKind.ALL_APPS -> R.string.info_eyebrow_all_apps
+                    RowKind.MY_1, RowKind.MY_2, RowKind.MY_3 -> R.string.info_eyebrow_my_row
                 })
                 val type = getString(if (card.app.tvOptimized) R.string.info_tv_app else R.string.info_app)
                 showInfoText(card.app.label, getString(R.string.info_meta, type, getString(R.string.info_hint)), eyebrow)
@@ -2521,6 +2530,8 @@ class LauncherActivity : Activity() {
                 kind == RowKind.INPUTS -> it.copy(showInputs = false)
                 kind == RowKind.RECENT -> it.copy(showRecents = false)
                 kind == RowKind.CHANNELS -> it.copy(showChannels = false)
+                // A row of the user's own has no switch: removing it deletes it (its apps stay installed).
+                MyRows.isMine(kind) -> { MyRows.delete(applicationContext, kind); it.copy(rowOrder = it.rowOrder - kind) }
                 else -> it.copy(showAllApps = false)
             }
         }
@@ -2921,7 +2932,7 @@ class LauncherActivity : Activity() {
 
     // ---------------------------------------------------------------- per-row settings
 
-    private fun rowSettingsPage(): PanelPage = page(getString(R.string.row_settings), RowKind.entries.map { kind ->
+    private fun rowSettingsPage(): PanelPage = page(getString(R.string.row_settings), RowKind.entries.filter { !MyRows.isMine(it) || MyRows.get(this, it) != null }.map { kind ->
         val st = state.settings.style.row(kind)
         PanelItem(rowName(kind), value = rowSizeLabel(st.size), kind = ItemKind.NAV) { panel.push { rowStylePage(kind) } }
     })
@@ -4689,13 +4700,14 @@ class LauncherActivity : Activity() {
 
     // ---------------------------------------------------------------- rows
 
-    private fun rowName(kind: RowKind): String = getString(when (kind) {
+    private fun rowName(kind: RowKind): String = if (MyRows.isMine(kind)) MyRows.get(this, kind)?.name ?: getString(R.string.my_row_default) else getString(when (kind) {
         RowKind.FAVOURITES -> R.string.row_favourites
         RowKind.CONTINUE -> R.string.row_continue
         RowKind.INPUTS -> R.string.row_inputs
         RowKind.RECENT -> R.string.row_recent
         RowKind.CHANNELS -> R.string.row_channels
         RowKind.ALL_APPS -> R.string.row_all_apps
+        RowKind.MY_1, RowKind.MY_2, RowKind.MY_3 -> R.string.my_row_default
     })
 
     /** Where the rows sit and how they are spaced. Which rows, and their order, is one level down. */
@@ -4744,6 +4756,7 @@ class LauncherActivity : Activity() {
         val s = state.settings
         return page(getString(R.string.rows_shown), listOf(
             PanelItem(getString(R.string.rows_order), meta = getString(R.string.rows_order_meta), kind = ItemKind.NAV) { panel.push { rowOrderPage() } },
+        ) + myRowItems() + listOf(
             toggle(getString(R.string.row_favourites), s.showFavourites) { v -> updateSettings { it.copy(showFavourites = v) } },
             toggle(getString(R.string.row_continue), s.showContinue) { v ->
                 // Turning it back on is the way to be asked for TV listings again (the hint says so).
@@ -4760,6 +4773,121 @@ class LauncherActivity : Activity() {
                 updateStyle { st -> RowKind.entries.fold(st) { acc, k -> acc.withRow(k, acc.row(k).copy(title = v)) } }
             },
         ))
+    }
+
+    /** Rows on Home: each of the user's own rows, then New row while there is a free slot. */
+    private fun myRowItems(): List<PanelItem> {
+        val rows = MyRows.all(this)
+        val section = getString(R.string.my_rows_section)
+        val items = rows.mapIndexed { i, row ->
+            PanelItem(row.name, value = resources.getQuantityString(R.plurals.my_row_apps, row.apps.size, row.apps.size),
+                kind = ItemKind.NAV, section = if (i == 0) section else null) { panel.push { myRowPage(row.kind) } }
+        }
+        val add = if (rows.size < MyRows.KINDS.size) PanelItem(getString(R.string.my_row_new), meta = getString(R.string.my_row_new_meta),
+            section = if (rows.isEmpty()) section else null) {
+            askRowName(null) { name ->
+                val row = MyRows.create(applicationContext, name) ?: return@askRowName
+                // In under Favourites, where a row of picked apps is expected; Row order moves it.
+                updateSettings { s ->
+                    val order = s.rowOrder - row.kind
+                    val at = (order.indexOf(RowKind.FAVOURITES) + 1).coerceIn(0, order.size)
+                    s.copy(rowOrder = order.take(at) + row.kind + order.drop(at))
+                }
+                panel.push { myRowAppsPage(row.kind) }
+            }
+        } else null
+        return items + listOfNotNull(add)
+    }
+
+    private var deleteArmed: RowKind? = null
+
+    private fun myRowPage(kind: RowKind): PanelPage {
+        val row = MyRows.get(this, kind) ?: return page(getString(R.string.my_row_default), emptyList())
+        return page(row.name, listOf(
+            PanelItem(getString(R.string.my_row_apps_title), value = resources.getQuantityString(R.plurals.my_row_apps, row.apps.size, row.apps.size),
+                meta = getString(R.string.my_row_apps_meta), kind = ItemKind.NAV) { panel.push { myRowAppsPage(kind) } },
+            PanelItem(getString(R.string.my_row_rename), value = row.name) {
+                askRowName(row.name) { name ->
+                    MyRows.save(applicationContext, row.copy(name = name))
+                    renderedKey = null
+                    renderShelves()
+                    panel.refresh()
+                }
+            },
+            PanelItem(getString(R.string.row_settings), meta = getString(R.string.row_settings_meta), kind = ItemKind.NAV) { panel.push { rowStylePage(kind) } },
+            PanelItem(getString(R.string.my_row_delete),
+                meta = getString(if (deleteArmed == kind) R.string.my_row_delete_confirm else R.string.my_row_delete_meta)) {
+                if (deleteArmed != kind) {
+                    deleteArmed = kind
+                    panel.refresh()
+                } else {
+                    deleteArmed = null
+                    MyRows.delete(applicationContext, kind)
+                    updateSettings { it.copy(rowOrder = it.rowOrder - kind) }
+                    toast(getString(R.string.toast_row_removed, row.name))
+                    panel.back()
+                }
+            },
+        ))
+    }
+
+    /** The row's apps first, in order (OK takes one out), then every app A to Z (OK adds it at the end). */
+    private fun myRowAppsPage(kind: RowKind): PanelPage {
+        val row = MyRows.get(this, kind) ?: return page(getString(R.string.my_row_default), emptyList())
+        val pickable = apps.filterNot { state.settings.hideSystem && it.utility }
+        val byPackage = pickable.associateBy { it.packageName }
+        val inRow = row.apps.mapNotNull { byPackage[it] }
+        val items = ArrayList<PanelItem>()
+        fun flip(app: LaunchableApp, fromRow: Boolean) {
+            val at = panel.focusedIndex
+            val adding = app.packageName !in row.apps
+            MyRows.toggle(applicationContext, kind, app.packageName)
+            renderedKey = null
+            renderShelves()
+            panel.refresh(if (fromRow) at else at + if (adding) 1 else -1)
+        }
+        inRow.forEachIndexed { i, app ->
+            items += PanelItem(app.label, art = app.art, selected = true,
+                section = if (i == 0) getString(R.string.my_row_in_row, inRow.size) else null) { flip(app, fromRow = true) }
+        }
+        pickable.sortedBy { it.label.lowercase(Locale.getDefault()) }.forEachIndexed { i, app ->
+            val inIt = app.packageName in row.apps
+            items += PanelItem(app.label, meta = if (inIt) getString(R.string.my_row_in_state) else null, art = app.art, selected = inIt,
+                section = if (i == 0) getString(R.string.my_row_all_apps) else null) { flip(app, fromRow = false) }
+        }
+        return PanelPage(eyebrow = getString(R.string.customise_eyebrow), title = row.name, body = getString(R.string.my_row_apps_body), items = items)
+    }
+
+    /** One line of text for a row's name; [done] gets it cleaned and never blank. */
+    private fun askRowName(current: String?, done: (String) -> Unit) {
+        val field = android.widget.EditText(this).apply {
+            setText(current.orEmpty())
+            setSelection(text.length)
+            hint = getString(R.string.my_row_name_hint)
+            isSingleLine = true
+            filters = arrayOf(android.text.InputFilter.LengthFilter(MyRows.NAME_MAX))
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+        }
+        val box = FrameLayout(this).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(field) }
+        val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(if (current == null) R.string.my_row_new else R.string.my_row_rename)
+            .setView(box)
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        fun keep() {
+            if (!dialog.isShowing) return
+            val typed = field.text.toString().ifBlank { getString(R.string.my_row_default) }
+            dialog.dismiss()
+            done(MyRows.clean(typed))
+        }
+        // Once per press: the editor reports both key down and key up.
+        field.setOnEditorActionListener { _, _, event -> if (event == null || event.action == KeyEvent.ACTION_DOWN) keep(); true }
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { keep() }
+            field.requestFocus()
+        }
+        dialog.show()
     }
 
     /** The row being carried on the Row order page, or null. */
@@ -4951,6 +5079,7 @@ class LauncherActivity : Activity() {
         RowKind.RECENT -> state.settings.showRecents
         RowKind.CHANNELS -> state.settings.showChannels
         RowKind.ALL_APPS -> state.settings.showAllApps
+        RowKind.MY_1, RowKind.MY_2, RowKind.MY_3 -> MyRows.get(this, kind)?.apps?.isNotEmpty() == true
     }
 
     /** A Left/Right slider row: the value steps by [step] between [min] and [max], live. */
