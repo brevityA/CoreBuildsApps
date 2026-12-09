@@ -27,6 +27,8 @@ internal object WallpaperStore {
     private const val HOST = "raw.githubusercontent.com"
     private const val MAX_W = 1920
     private const val MAX_H = 1080
+    /** 40 MB: a 50-megapixel JPEG fits; a RAW file or a video picked by mistake does not. */
+    private const val MAX_PICK_BYTES = 40L * 1024 * 1024
 
     private fun file(context: Context) = File(context.filesDir, "wallpaper.jpg")
     private fun keyFile(context: Context) = File(context.filesDir, "wallpaper.key")
@@ -47,16 +49,36 @@ internal object WallpaperStore {
 
     /** Saves an image the user picked on the TV. */
     fun importUri(context: Context, uri: Uri): Bitmap? = try {
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+        val bytes = context.contentResolver.openInputStream(uri)?.use { readCapped(it) } ?: return null
         saveBytes(context, bytes)?.also { keyFile(context).delete() }
     } catch (_: Exception) {
         null
+    } catch (_: OutOfMemoryError) {
+        // A huge photo on a 1.5 GB TV: no wallpaper is better than Home crashing.
+        null
+    }
+
+    /** A picked file is read whole for its EXIF; anything over [MAX_PICK_BYTES] is not a wallpaper worth the memory. */
+    private fun readCapped(input: java.io.InputStream): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val n = input.read(buf)
+            if (n <= 0) break
+            total += n
+            if (total > MAX_PICK_BYTES) return null
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
     }
 
     /** Saves a picture from a wallpaper plugin; [key] says which plugin it came from. */
     fun importBytes(context: Context, bytes: ByteArray, key: String): Bitmap? = try {
         saveBytes(context, bytes)?.also { keyFile(context).writeText(key) }
     } catch (_: Exception) {
+        null
+    } catch (_: OutOfMemoryError) {
         null
     }
 

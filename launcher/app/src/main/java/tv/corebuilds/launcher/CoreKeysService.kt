@@ -75,7 +75,8 @@ class CoreKeysService : AccessibilityService() {
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
-            Log.d(TAG, "key ${KeyEvent.keyCodeToString(event.keyCode)} scan=${event.scanCode} dev=${event.device?.name}")
+            // Every press, with its remote's name: only with `setprop log.tag.CoreKeys DEBUG`, never by default.
+            if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "key ${KeyEvent.keyCodeToString(event.keyCode)} scan=${event.scanCode} dev=${event.device?.name}")
         }
         // Learning a button for the Customise panel: the press is captured, never acted on.
         KeyRemap.learner?.let { learn ->

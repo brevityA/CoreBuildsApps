@@ -16,6 +16,8 @@ first sentence after a lead is its detail line.
 
 ### Fixed
 
+- **A huge picked photo no longer crashes Home.** A wallpaper file over 40 MB is refused, and running out of memory while decoding one leaves the wallpaper unchanged instead of stopping Core.
+- **Core Keys no longer logs every press.** The key name and remote name went to the system log on each press; they now appear only after `adb shell setprop log.tag.CoreKeys DEBUG`.
 - **Lighter scrolling on Balanced and Light.** On a Chromecast HD (1.4 GB, Balanced) 98% of scroll frames were janky, and almost all of each frame was drawing, not Core's code. The still backdrop is now one cached texture instead of five or six full-screen fills per frame, and the theme's window background under it is gone. Only Smooth keeps the light sweep over a focused card, the lifted card's shadow and the soft fading edge over the rows. On the emulator, whose GPU is software, the median scroll frame went from 133 ms to 109–117 ms; the Chromecast figure is still to be measured.
 - **Home never waits on Core.** After any app launch the next Home press re-read Core's settings across processes inside the key handler, starting Core first if Android had closed it. Core Keys now keeps its copy and refreshes it in the background; a failed read no longer leaves remapped buttons and Start-up on defaults.
 - **Core Motion gives the video decoder back.** Leaving Home only paused the loop, holding a hardware decoder while Netflix or YouTube played. It is now released and reopened when Home returns.
