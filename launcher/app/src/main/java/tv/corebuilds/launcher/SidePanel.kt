@@ -274,6 +274,8 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         val trail = parents.ifEmpty { listOf(page.eyebrow) }
         eyebrow.text = trail.joinToString("  \u203A  ").uppercase(java.util.Locale.getDefault())
         title.text = page.title
+        // TalkBack says the page's name when it changes, as it does for a new screen in Settings.
+        sheet.accessibilityPaneTitle = page.title
         body.text = page.body.orEmpty()
         body.visibility = if (page.body.isNullOrEmpty()) GONE else VISIBLE
         footer.text = page.footer.orEmpty()
@@ -427,9 +429,23 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         contentDescription = listOfNotNull(
             item.title,
             item.meta,
-            if (item.kind == ItemKind.TOGGLE) context.getString(if (item.on) R.string.value_on else R.string.value_off) else item.value,
+            // A toggle's state comes from isChecked below; saying it here too made TalkBack read it twice.
+            if (item.kind == ItemKind.TOGGLE) null else item.value,
             if (item.selected) context.getString(R.string.selected_state) else null,
         ).joinToString(". ")
+        // TalkBack: a toggle reads as a switch with its state, a page link as a button.
+        accessibilityDelegate = object : View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                if (item.kind == ItemKind.TOGGLE) {
+                    info.className = android.widget.Switch::class.java.name
+                    info.isCheckable = true
+                    info.isChecked = item.on
+                } else {
+                    info.className = android.widget.Button::class.java.name
+                }
+            }
+        }
         setOnClickListener { item.onSelect() }
         // The list keeps the focused row in the middle (Google TV's settings), so its neighbours are
         // always whole or fading, never cut through the text at the edge.

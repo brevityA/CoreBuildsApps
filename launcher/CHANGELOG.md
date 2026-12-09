@@ -17,6 +17,7 @@ first sentence after a lead is its detail line.
 
 ### Fixed
 
+- **TalkBack in Customise.** A settings toggle is now read as a switch with its state ("Favourites, switch, on") instead of a plain row with "On" in its name, other rows as buttons, and each page's title is announced when it opens.
 - **A huge picked photo no longer crashes Home.** A wallpaper file over 40 MB is refused, and running out of memory while decoding one leaves the wallpaper unchanged instead of stopping Core.
 - **Core Keys no longer logs every press.** The key name and remote name went to the system log on each press; they now appear only after `adb shell setprop log.tag.CoreKeys DEBUG`.
 - **Lighter scrolling on Balanced and Light.** On a Chromecast HD (1.4 GB, Balanced) 98% of scroll frames were janky, and almost all of each frame was drawing, not Core's code. The still backdrop is now one cached texture instead of five or six full-screen fills per frame, and the theme's window background under it is gone. Only Smooth keeps the light sweep over a focused card, the lifted card's shadow and the soft fading edge over the rows. On the emulator, whose GPU is software, the median scroll frame went from 133 ms to 109–117 ms; the Chromecast figure is still to be measured.
