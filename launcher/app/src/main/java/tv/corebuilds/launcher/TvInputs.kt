@@ -15,8 +15,37 @@ internal object TvInputs {
     const val TV_APP_PACKAGE = "com.mediatek.tv.oneworld.tvcenter"
     const val TV_APP_ACTIVITY = "com.mediatek.tv.oneworld.tvcenter.nav.TurnkeyUiMainActivity"
 
-    fun hdmi(context: Context): List<HdmiInput> {
-        val manager = context.getSystemService(TvInputManager::class.java) ?: return emptyList()
+    @Volatile private var cached: List<HdmiInput>? = null
+    @Volatile private var cachedAt = 0L
+    private var watching = false
+
+    /** Kept for [CACHE_MS], or until an input or its CEC device comes or goes: Home asks on every render. */
+    private const val CACHE_MS = 60_000L
+
+    /** [fresh] reads the TV again: Auto-switch needs the CEC name the moment it arrives. */
+    fun hdmi(context: Context, fresh: Boolean = false): List<HdmiInput> {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!fresh) cached?.let { if (now - cachedAt < CACHE_MS) return it }
+        return read(context).also { cached = it; cachedAt = now; watch(context) }
+    }
+
+    private fun watch(context: Context) {
+        if (watching) return
+        val manager = context.applicationContext.getSystemService(TvInputManager::class.java) ?: return
+        try {
+            manager.registerCallback(object : TvInputManager.TvInputCallback() {
+                override fun onInputAdded(inputId: String) { cached = null }
+                override fun onInputRemoved(inputId: String) { cached = null }
+                override fun onInputUpdated(inputId: String) { cached = null }
+                override fun onInputStateChanged(inputId: String, state: Int) { cached = null }
+                override fun onTvInputInfoUpdated(inputInfo: TvInputInfo) { cached = null }
+            }, android.os.Handler(android.os.Looper.getMainLooper()))
+            watching = true
+        } catch (_: Exception) { }
+    }
+
+    private fun read(context: Context): List<HdmiInput> {
+        val manager = context.applicationContext.getSystemService(TvInputManager::class.java) ?: return emptyList()
         val all = try { manager.tvInputList } catch (_: Exception) { return emptyList() }
         return all.filter { it.type == TvInputInfo.TYPE_HDMI && it.parentId == null && !it.isHidden(context) }
             .map { info ->

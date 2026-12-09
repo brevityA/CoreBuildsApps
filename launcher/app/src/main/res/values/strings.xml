@@ -253,6 +253,7 @@
     <string name="feed_today">Today %1$s</string>
     <string name="feed_tomorrow">Tomorrow %1$s</string>
     <string name="feed_guide">TV Guide</string>
+    <string name="channels_loading">Looking for app channels…</string>
     <string name="channels_none">No app has published a channel yet. Open YouTube, Plex or another TV app once and its rows appear here.</string>
     <string name="channels_no_permission">Core needs permission to read TV listings for app rows. Turn on Continue watching to be asked again.</string>
     <string name="info_eyebrow_channel">FROM YOUR APPS</string>

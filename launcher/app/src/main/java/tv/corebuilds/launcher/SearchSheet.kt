@@ -180,7 +180,7 @@ internal class SearchSheet(context: Context) : FrameLayout(context) {
         SmartSearch.Kind.WEB -> "GTV"
     }
 
-    /** Back closes; Up from the first result returns to the field. */
+    /** Back closes; Up from the first result returns to the field; focus never leaves the sheet. */
     fun handleKey(event: KeyEvent): Boolean {
         if (!isOpen) return false
         if (event.keyCode == KeyEvent.KEYCODE_BACK) {
@@ -191,6 +191,11 @@ internal class SearchSheet(context: Context) : FrameLayout(context) {
             field.requestFocus()
             return true
         }
+        // Results are one column: Left and Right go nowhere, and Down stops at the last one.
+        val inList = !field.hasFocus()
+        if (inList && (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)) return true
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && list.childCount > 0 && list.getChildAt(list.childCount - 1).hasFocus()) return true
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && field.hasFocus() && list.childCount == 0) return true
         return false
     }
 }

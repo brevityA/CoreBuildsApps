@@ -18,6 +18,13 @@ first sentence after a lead is its detail line.
 - **Core Motion gives the video decoder back.** Leaving Home only paused the loop, holding a hardware decoder while Netflix or YouTube played. It is now released and reopened when Home returns.
 - **Moving a favourite while Home refreshed** no longer crashes.
 - **PIN entry counts once per press.** Enter on the PIN field acted on key down and key up, so one wrong PIN could count twice.
+- **Rows don't wait on posters.** Continue watching and app channels were read on the same thread that downloads posters and the weather, so on slow Wi-Fi they stayed stale behind a dozen downloads. They now have their own thread; posters download two at a time, and a card that has left the screen is skipped.
+- **App channels page never freezes Home.** Customise › Layout › Rows on Home › App channels read every feed app and the TV database on the main thread; it now shows "Looking for app channels…" and fills in.
+- **Less memory for card art on 4K.** App art is made at no more than 1080p's pixels (2 px per dp) and scaled up on a 4K screen: about 130 MB down to about 33 MB for 150 apps. Balanced (where a 2 GB TV lands) keeps posters at 640 px and a 20 MB cache, from 800 px and 28 MB.
+- **Inputs read once a minute.** Home read every HDMI input and its label on each render; the list is now kept and refreshed when an input or its CEC device changes. Auto-switch still reads it fresh.
+- **Search keeps focus.** Left, Right or Down from a search result could move focus to a card hidden behind the sheet, and OK then opened it. Focus now stays on the sheet.
+- **Weather offline backs off.** Without a network the weather was tried every 20 seconds; it now waits 1, then 5, then 30 minutes. Enter in the location field acts once.
+- **TV listings asked once.** The Continue watching permission prompt came back on every cold start after a "no"; it is asked once, and again when Continue watching is turned back on.
 
 ## [0.4.3] — 2026-12-08
 

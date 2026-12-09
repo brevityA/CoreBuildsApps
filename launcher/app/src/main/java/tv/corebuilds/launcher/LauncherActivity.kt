@@ -304,6 +304,8 @@ class LauncherActivity : Activity() {
         // Let any queued preference write finish; never start new work.
         appLoader.shutdown()
         netLoader.shutdown()
+        localLoader.shutdown()
+        artLoader.shutdownNow()
         window.decorView.viewTreeObserver.takeIf { it.isAlive }?.removeOnGlobalFocusChangeListener(focusListener)
         super.onDestroy()
     }
@@ -657,7 +659,11 @@ class LauncherActivity : Activity() {
             source = { searchSource() }
             artFor = { pkg -> apps.firstOrNull { it.packageName == pkg }?.art }
             onRun = { runSearchResult(it) }
-            onClosed = { searchButton.requestFocus() }
+            onClosed = {
+                shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+                topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+                searchButton.requestFocus()
+            }
         }
         root.addView(searchSheet, root.indexOfChild(updatePrompt), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         stackTray = StackTray(this).apply { onLaunch = { launchApp(it) } }
@@ -851,7 +857,11 @@ class LauncherActivity : Activity() {
     /** Card and icon pixel sizes for the chosen card size, from this screen's width. */
     private fun artSpec(settings: HomeSettings): ArtSpec {
         val (w, h) = cardSizeDp(settings.cardSize, settings.sideMargin)
-        return ArtSpec(dp(w), dp(h), dp(h * 0.42f), source = "", cornerRadius = dp(12).toFloat())
+        // Art is made no sharper than 1080p's 2 px per dp: a 4K screen scales it up, which a card
+        // seen from the sofa never shows, and every app's art costs a quarter of the memory.
+        val px = minOf(resources.displayMetrics.density, ART_MAX_DENSITY)
+        fun art(v: Float) = (v * px).roundToInt().coerceAtLeast(1)
+        return ArtSpec(art(w), art(h), art(h * 0.42f), source = "", cornerRadius = 12 * px)
     }
 
     private fun cardSizeDp(size: CardSize, side: Int = state.settings.sideMargin): Pair<Float, Float> =
@@ -1065,6 +1075,8 @@ class LauncherActivity : Activity() {
     // ---------------------------------------------------------------- top bar widgets
 
     private var weatherLoading = false
+    private var weatherFailures = 0
+    private var weatherRetryAt = 0L
 
     private fun refreshWidgets() {
         val s = state.settings
@@ -1076,12 +1088,18 @@ class LauncherActivity : Activity() {
         }
         if (s.weather) {
             WeatherStore.cached(this)?.let { showWeather(it) }
-            if (!WeatherStore.fresh(this) && !weatherLoading && Build.FINGERPRINT != "robolectric") {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (!WeatherStore.fresh(this) && !weatherLoading && now >= weatherRetryAt && Build.FINGERPRINT != "robolectric") {
                 weatherLoading = true
                 runNet {
                     val w = WeatherStore.load(applicationContext, state.settings.weatherLocation)
                     runOnUiThread {
                         weatherLoading = false
+                        // Offline: wait 1, then 5, then 30 minutes between tries, not one every tick.
+                        if (w == null) {
+                            weatherRetryAt = android.os.SystemClock.elapsedRealtime() + WEATHER_BACKOFF_MS[weatherFailures.coerceAtMost(WEATHER_BACKOFF_MS.lastIndex)]
+                            weatherFailures++
+                        } else { weatherFailures = 0; weatherRetryAt = 0L }
                         if (w != null && state.settings.weather) showWeather(w)
                         // The Weather location row names the place once it is found.
                         if (panel.isOpen) panel.refresh()
@@ -2190,7 +2208,10 @@ class LauncherActivity : Activity() {
                 }
             }
         }
-        field.setOnEditorActionListener { _, _, _ -> keep(field.text.toString()); true }
+        // Once per press: the editor reports both key down and key up.
+        field.setOnEditorActionListener { _, _, event ->
+            if ((event == null || event.action == KeyEvent.ACTION_DOWN) && dialog.isShowing) keep(field.text.toString()); true
+        }
         dialog.setOnShowListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { keep(field.text.toString()) }
             dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener { keep("") }
@@ -2203,6 +2224,8 @@ class LauncherActivity : Activity() {
         if (place == state.settings.weatherLocation && WeatherStore.cached(this) != null) return
         updateSettings { it.copy(weatherLocation = place) }
         WeatherStore.forget(this)
+        weatherFailures = 0
+        weatherRetryAt = 0L
         weatherShown = null
         weatherText.visibility = View.GONE
         refreshWidgets()
@@ -3693,6 +3716,9 @@ class LauncherActivity : Activity() {
     private fun openCoreSearch() {
         if (panel.isOpen) panel.close()
         lastCard = null
+        // Nothing behind the sheet can take focus: OK must never open a card the user cannot see.
+        shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         searchSheet.open()
     }
 
@@ -4083,12 +4109,20 @@ class LauncherActivity : Activity() {
     // ---------------------------------------------------------------- wallpaper
 
     private val netLoader = Executors.newSingleThreadExecutor()
+    /** Watch Next and app channels: local provider reads, never queued behind a poster download or the weather. */
+    private val localLoader = Executors.newSingleThreadExecutor()
+    /** Posters: two at a time, and a card that has left the screen is skipped. */
+    private val artLoader = Executors.newFixedThreadPool(2)
     private var catalog: List<CoreWallpaper>? = null
     private var catalogLoading = false
     private var previewKey: String? = null
 
     private fun runNet(work: () -> Unit) {
         try { netLoader.execute(work) } catch (_: RejectedExecutionException) { }
+    }
+
+    private fun runLocal(work: () -> Unit) {
+        try { localLoader.execute(work) } catch (_: RejectedExecutionException) { }
     }
 
     // ---------------------------------------------------------------- continue watching
@@ -4100,13 +4134,16 @@ class LauncherActivity : Activity() {
     private fun loadWatchNext() {
         if (!WatchNext.granted(this)) {
             // During first-run setup its Continue watching row asks; a dialog over the welcome page would not say why.
-            if (!askedForListings && state.settings.showContinue && Setup.done(this)) {
+            // Asked once, remembered across restarts: a "no" is not asked again on every cold start.
+            val prefs = getSharedPreferences(ASKED_FILE, MODE_PRIVATE)
+            if (!askedForListings && !prefs.getBoolean(KEY_LISTINGS_ASKED, false) && state.settings.showContinue && Setup.done(this)) {
                 askedForListings = true
+                prefs.edit().putBoolean(KEY_LISTINGS_ASKED, true).apply()
                 try { requestPermissions(arrayOf(WatchNext.PERMISSION), REQUEST_LISTINGS) } catch (_: Exception) { }
             }
             return
         }
-        runNet {
+        runLocal {
             val items = WatchNext.load(applicationContext)
             runOnUiThread { showWatching(items) }
         }
@@ -4121,7 +4158,7 @@ class LauncherActivity : Activity() {
             return
         }
         val hidden = state.settings.hiddenChannels
-        runNet {
+        runLocal {
             val sources = AppFeeds.sources(applicationContext)
             val list = AppChannels.load(applicationContext, hidden)
             runOnUiThread {
@@ -4166,10 +4203,24 @@ class LauncherActivity : Activity() {
     private fun channelName(card: WatchCard): String =
         channels.firstOrNull { ch -> ch.items.any { it === card.item } }?.let(::channelTitle) ?: getString(R.string.row_channels)
 
+    /** The channels page's list, read once per Customise visit. */
+    private var channelList: List<Triple<Long, String, String>>? = null
+    private var channelListLoading = false
+
     /** Every app channel with a switch: off keeps that channel's row off Home. */
     private fun channelsPage(): PanelPage {
         val hidden = state.settings.hiddenChannels
-        val all = AppChannels.all(this)
+        // Reading every feed app and the TV database can take seconds: never on the main thread.
+        val all = channelList ?: run {
+            if (!channelListLoading) {
+                channelListLoading = true
+                runLocal {
+                    val list = AppChannels.all(applicationContext)
+                    runOnUiThread { channelListLoading = false; channelList = list; panel.refresh() }
+                }
+            }
+            emptyList()
+        }
         return PanelPage(
             eyebrow = getString(R.string.customise_eyebrow),
             title = getString(R.string.channels_choose),
@@ -4180,7 +4231,11 @@ class LauncherActivity : Activity() {
                     loadChannels()
                 }
             },
-            empty = getString(if (WatchNext.granted(this)) R.string.channels_none else R.string.channels_no_permission),
+            empty = getString(when {
+                channelList == null -> R.string.channels_loading
+                WatchNext.granted(this) -> R.string.channels_none
+                else -> R.string.channels_no_permission
+            }),
         )
     }
 
@@ -4217,9 +4272,11 @@ class LauncherActivity : Activity() {
             true
         }
         if (missing.isEmpty()) return
-        runNet {
-            for (pill in missing) {
-                val bitmap = WatchNext.art(applicationContext, pill.item) ?: continue
+        for (pill in missing) try {
+            artLoader.execute {
+                // Scrolled away or Home rebuilt while it waited: try again when it is shown.
+                if (!pill.isAttachedToWindow) { pill.item.art?.let { uri -> runOnUiThread { artAsked.remove(uri) } }; return@execute }
+                val bitmap = WatchNext.art(applicationContext, pill.item) ?: return@execute
                 runOnUiThread {
                     pill.item.art?.let { artAsked.remove(it) }
                     if (!pill.isAttachedToWindow) return@runOnUiThread
@@ -4227,7 +4284,7 @@ class LauncherActivity : Activity() {
                     if (pill.isFocused) { updateInfo(pill); syncHero(pill) }
                 }
             }
-        }
+        } catch (_: RejectedExecutionException) { }
     }
 
     /** "Season 1 · Episode 6 — The Eye · 34 min left · done by 17:57". */
@@ -4547,11 +4604,16 @@ class LauncherActivity : Activity() {
         return page(getString(R.string.rows_shown), listOf(
             PanelItem(getString(R.string.rows_order), meta = getString(R.string.rows_order_meta), kind = ItemKind.NAV) { panel.push { rowOrderPage() } },
             toggle(getString(R.string.row_favourites), s.showFavourites) { v -> updateSettings { it.copy(showFavourites = v) } },
-            toggle(getString(R.string.row_continue), s.showContinue) { v -> updateSettings { it.copy(showContinue = v) } },
+            toggle(getString(R.string.row_continue), s.showContinue) { v ->
+                // Turning it back on is the way to be asked for TV listings again (the hint says so).
+                if (v) { askedForListings = false; getSharedPreferences(ASKED_FILE, MODE_PRIVATE).edit().remove(KEY_LISTINGS_ASKED).apply() }
+                updateSettings { it.copy(showContinue = v) }
+                if (v) loadWatchNext()
+            },
             toggle(getString(R.string.row_inputs), s.showInputs) { v -> updateSettings { it.copy(showInputs = v) } },
             toggle(getString(R.string.row_recent), s.showRecents) { v -> updateSettings { it.copy(showRecents = v) } },
             toggle(getString(R.string.row_channels), s.showChannels, getString(R.string.row_channels_meta)) { v -> updateSettings { it.copy(showChannels = v) } },
-            PanelItem(getString(R.string.channels_choose), meta = getString(R.string.channels_choose_meta), kind = ItemKind.NAV) { panel.push { channelsPage() } },
+            PanelItem(getString(R.string.channels_choose), meta = getString(R.string.channels_choose_meta), kind = ItemKind.NAV) { channelList = null; panel.push { channelsPage() } },
             toggle(getString(R.string.row_all_apps), s.showAllApps) { v -> updateSettings { it.copy(showAllApps = v) } },
             toggle(getString(R.string.setting_row_titles), RowKind.entries.any { s.style.row(it).title }, getString(R.string.setting_row_titles_meta)) { v ->
                 updateStyle { st -> RowKind.entries.fold(st) { acc, k -> acc.withRow(k, acc.row(k).copy(title = v)) } }
@@ -5214,11 +5276,17 @@ class LauncherActivity : Activity() {
     internal companion object {
         /** A poster that did not arrive is asked for again after this long. */
         const val ART_RETRY_MS = 30_000L
+        /** Card art is rendered at no more than 1080p's pixels per dp. */
+        const val ART_MAX_DENSITY = 2f
+        val WEATHER_BACKOFF_MS = longArrayOf(60_000L, 5 * 60_000L, 30 * 60_000L)
         /** The rundown's place among the setup steps (Customise › System opens it on its own). */
         const val SETUP_TOUR = 3
         /** Just past the rows' gentle rise on return from an app (riseRows: 380 ms). */
         private const val RESUME_LOADS_DELAY_MS = 400L
         private const val REQUEST_LISTINGS = 44
+        private const val KEY_LISTINGS_ASKED = "listings_asked"
+        /** Not the settings file: Core Keys reloads that one on every write. */
+        private const val ASKED_FILE = "launcher_asked"
         private const val REQUEST_RESTORE = 45
         private const val PILL_H_DP = 64
         /** The TV overscan-safe margins: 48dp at the sides, 27dp top and bottom. */

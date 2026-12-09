@@ -50,7 +50,8 @@ internal object Performance {
 
     val artCacheBytes get() = when (tier) {
         PerfTier.SMOOTH -> 40 * 1024 * 1024
-        PerfTier.BALANCED -> 28 * 1024 * 1024
+        // A 2 GB TV lands here: its streaming app needs the memory more than a poster does.
+        PerfTier.BALANCED -> 20 * 1024 * 1024
         PerfTier.LIGHT -> 14 * 1024 * 1024
     }
 
@@ -61,7 +62,7 @@ internal object Performance {
      */
     val posterWidth get() = when (tier) {
         PerfTier.SMOOTH -> 960
-        PerfTier.BALANCED -> 800
+        PerfTier.BALANCED -> 640
         PerfTier.LIGHT -> 420
     }
 

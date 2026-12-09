@@ -100,7 +100,7 @@ internal object AutoInput {
             handler.removeCallbacksAndMessages(null)
         }
 
-        private fun snapshot(): Map<String, String?> = TvInputs.hdmi(context).associate { it.id to it.device }
+        private fun snapshot(): Map<String, String?> = TvInputs.hdmi(context, fresh = true).associate { it.id to it.device }
 
         private fun changed(inputId: String, why: String) {
             // CEC fills in the device's name a moment after it appears: read the inputs once it has.
@@ -109,7 +109,7 @@ internal object AutoInput {
 
         private fun check(inputId: String, why: String) {
             val before = known
-            val now = TvInputs.hdmi(context)
+            val now = TvInputs.hdmi(context, fresh = true)
             known = now.associate { it.id to it.device }
             val all = try { manager?.tvInputList.orEmpty() } catch (_: Exception) { emptyList() }
             // A CEC device's input sits under its HDMI port: the port is what we switch to.
