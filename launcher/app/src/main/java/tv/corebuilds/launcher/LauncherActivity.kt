@@ -214,6 +214,7 @@ class LauncherActivity : Activity() {
         if (returningFromApp) ticker.postDelayed(resumeLoads, RESUME_LOADS_DELAY_MS) else resumeLoads.run()
         Updates.listener = { if (panel.isOpen) panel.refresh() }
         CoreApps.listener = { if (panel.isOpen) panel.refresh() }
+        AppUpdates.listener = { if (panel.isOpen) panel.refresh() }
         if (!pluginReceiverOn) {
             // Sent by plugin apps, so exported; it only ever drops a cached list.
             val f = IntentFilter(WallpaperPlugins.ACTION_UPDATED)
@@ -226,6 +227,7 @@ class LauncherActivity : Activity() {
         if (::setup.isInitialized && setup.isOpen) setup.refresh()
         showUpdatedNotes()
         Updates.checkQuietly(this) { offer -> promptUpdate(offer) }
+        AppUpdates.checkQuietly(this)
         if (state.settings.backdrop == Backdrop.MOTION && !Performance.light) motion.resume()
         perfWatch.start()
         backdrop.startDrift()
@@ -274,6 +276,8 @@ class LauncherActivity : Activity() {
 
     override fun onPause() {
         Updates.listener = null
+        CoreApps.listener = null
+        AppUpdates.listener = null
         getSharedPreferences(Bridge.NOW_PLAYING, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(nowPlayingChanged)
         Bridge.publishAccent(this)
         // Leaving mid-move keeps the order as it stands, like pressing OK.
@@ -3008,6 +3012,12 @@ class LauncherActivity : Activity() {
                 value = if (!AppLock.hasPin(this)) getString(R.string.lock_off) else resources.getQuantityString(R.plurals.lock_count, AppLock.locked(this).size, AppLock.locked(this).size)) {
                 withPin { panel.push { lockPage() } }
             },
+            AppUpdates.updates(this).size.let { n ->
+                PanelItem(getString(R.string.appupdates_title), meta = getString(R.string.appupdates_meta), kind = ItemKind.NAV,
+                    value = if (n == 0) getString(R.string.appupdates_count_none) else resources.getQuantityString(R.plurals.appupdates_count, n, n)) {
+                    sideloaded = null; panel.push { appUpdatesPage() }
+                }
+            },
             PanelItem(getString(R.string.setting_artwork), value = artworkLabel(), kind = ItemKind.NAV) { panel.push { artworkPage() } },
             PanelItem(
                 getString(R.string.setting_custom_art),
@@ -3243,6 +3253,93 @@ class LauncherActivity : Activity() {
             panel.refresh()
         }
         return items
+    }
+
+    /** Launchable apps installed from a file that no source covers yet, read off the main thread. */
+    private var sideloaded: List<LaunchableApp>? = null
+    private var sideloadedLoading = false
+
+    /** Apps › App updates: catalog apps with their version and an Update, then the rest installed from a file. */
+    private fun appUpdatesPage(): PanelPage {
+        if (AppUpdates.releases.isEmpty() && !AppUpdates.checking && AppUpdates.lastChecked(this) == 0L) AppUpdates.check(this)
+        val tracked = AppUpdates.tracked(this)
+        val pending = tracked.filter { AppUpdates.update(it) != null }
+        val items = buildList {
+            if (pending.size > 1) add(PanelItem(getString(R.string.appupdates_update_all, pending.size), meta = pending.joinToString(" · ") { it.source.name }) {
+                startAppUpdates(pending.map { it.source.packageName })
+            })
+            for (t in tracked) {
+                val pkg = t.source.packageName
+                val st = AppUpdates.state(pkg)
+                val busy = when (st) {
+                    is AppUpdates.State.Downloading -> getString(R.string.update_downloading, st.percent)
+                    AppUpdates.State.Confirming -> getString(R.string.update_installing)
+                    else -> null
+                }
+                val release = AppUpdates.update(t)
+                val meta = listOfNotNull(
+                    "github.com/${t.source.repo}",
+                    (st as? AppUpdates.State.Failed)?.reason?.let { getString(R.string.coreapps_failed, it) },
+                ).joinToString("\n")
+                val art = apps.firstOrNull { it.packageName == pkg }?.art
+                add(when {
+                    t.byPlay -> PanelItem(t.source.name, meta = getString(R.string.appupdates_by_play), value = t.versionName, art = art) {}
+                    release != null -> PanelItem(t.source.name, meta = meta, art = art,
+                        value = busy ?: getString(R.string.coreapps_update, t.versionName, release.tag)) { startAppUpdates(listOf(pkg)) }
+                    AppUpdates.releases[pkg] == null -> PanelItem(t.source.name, meta = meta, art = art, value = busy ?: getString(R.string.appupdates_unknown, t.versionName)) {}
+                    else -> PanelItem(t.source.name, meta = meta, art = art, value = busy ?: getString(R.string.appupdates_current, t.versionName)) {}
+                })
+            }
+            val last = AppUpdates.lastChecked(this@LauncherActivity)
+            val checkedMeta = listOfNotNull(
+                if (last == 0L) getString(R.string.appupdates_never)
+                else getString(R.string.appupdates_checked, android.text.format.DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS)),
+                AppUpdates.lastError?.let { getString(R.string.appupdates_failed_check, it) },
+            ).joinToString("\n")
+            if (tracked.isNotEmpty()) add(PanelItem(getString(if (AppUpdates.checking) R.string.appupdates_checking else R.string.appupdates_check), meta = checkedMeta) {
+                AppUpdates.check(this@LauncherActivity)
+            })
+            val others = sideloaded ?: run {
+                if (!sideloadedLoading) {
+                    sideloadedLoading = true
+                    // Core's own builds and the suite update through Core's own feeds, not here.
+                    val candidates = apps.filter { a ->
+                        !AppUpdates.handles(a.packageName) && !CoreApps.isSuite(a.packageName) && !a.utility &&
+                            !a.packageName.startsWith("tv.corebuilds.") && !a.packageName.startsWith("dev.corebuilds.")
+                    }
+                    runLocal {
+                        val list = candidates.filter { a ->
+                            val by = AppUpdates.installer(applicationContext, a.packageName)
+                            val system = try { (packageManager.getApplicationInfo(a.packageName, 0).flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0 } catch (_: Exception) { true }
+                            !system && by != "com.android.vending"
+                        }
+                        runOnUiThread { sideloadedLoading = false; sideloaded = list; panel.refresh() }
+                    }
+                }
+                emptyList()
+            }
+            others.forEachIndexed { i, a ->
+                add(PanelItem(a.label, value = packageManager.packageInfoOrNull(a.packageName)?.versionName.orEmpty(), art = a.art,
+                    section = if (i == 0) getString(R.string.appupdates_other) else null) {})
+            }
+        }
+        return PanelPage(
+            eyebrow = getString(R.string.customise_eyebrow),
+            title = getString(R.string.appupdates_title),
+            body = getString(R.string.appupdates_body) + if (tracked.isEmpty()) "\n\n" + getString(R.string.appupdates_none) else "",
+            items = items,
+            empty = getString(R.string.appupdates_none),
+        )
+    }
+
+    private fun startAppUpdates(pkgs: List<String>) {
+        if (!Updates.canInstall(this)) {
+            toast(getString(R.string.update_permission))
+            Updates.openInstallPermission(this)
+            return
+        }
+        AppUpdates.install(this, pkgs)
+        panel.refresh()
     }
 
     /** System › Core Builds apps: each app's version, and Install, Update or Open. */

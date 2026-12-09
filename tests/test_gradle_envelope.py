@@ -910,11 +910,14 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         # and Core uses it for one thing, checked below.
         # RECEIVE_BOOT_COMPLETED (0.4.4) runs BootRepair once per restart: it only
         # calls Bridge.restoreKeys, under the same rules as on resume.
+        # UPDATE_PACKAGES_WITHOUT_USER_ACTION (0.4.4) lets App updates skip Android's
+        # confirmation, which Android allows only for apps Core itself installed last.
         self.assertEqual(permissions, {
             "android.permission.INTERNET",
             "android.permission.READ_TV_LISTINGS",
             "android.permission.RECEIVE_BOOT_COMPLETED",
             "android.permission.REQUEST_INSTALL_PACKAGES",
+            "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION",
             "android.permission.WRITE_SECURE_SETTINGS",
         })
         receivers = self.manifest.findall("application/receiver")
@@ -990,7 +993,12 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         # WallpaperStore), the beta's updater, and pictures a wallpaper plugin
         # names (https only, redirects checked, 25 MB cap), and the Core Builds
         # apps' feeds, read from the same Latestrelease folder as the updater's.
-        self.assertEqual(users, ["ContinueWatching.kt", "CoreApps.kt", "TopBarWidgets.kt", "Updates.kt", "WallpaperPlugins.kt", "WallpaperStore.kt"])
+        # App updates reads the latest release of the catalog's repositories from api.github.com,
+        # and downloads only that repository's own release assets (AppUpdateRules.isAssetOf).
+        self.assertEqual(users, ["AppUpdates.kt", "ContinueWatching.kt", "CoreApps.kt", "TopBarWidgets.kt", "Updates.kt", "WallpaperPlugins.kt", "WallpaperStore.kt"])
+        updates = (self.SRC / "AppUpdates.kt").read_text(encoding="utf-8")
+        self.assertIn("AppUpdateRules.isAssetOf(source.repo, release.apkUrl)", updates)
+        self.assertIn("theirs.intersect(mine).isNotEmpty()", updates)
         apps = (self.SRC / "CoreApps.kt").read_text(encoding="utf-8")
         self.assertIn("UpdateRules.isApprovedManifestUrl(url)", apps)
         self.assertIn("UpdateRules.isApprovedApkUrl(apk)", apps)
@@ -999,7 +1007,7 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         sources = "".join(p.read_text(encoding="utf-8") for p in self.SRC.glob("*.kt"))
         import re as _re
         hosts = set(_re.findall(r'"https://([^/"?]+)', sources))
-        self.assertEqual(hosts, {"raw.githubusercontent.com", "github.com", "geocoding-api.open-meteo.com", "api.open-meteo.com"})
+        self.assertEqual(hosts, {"raw.githubusercontent.com", "github.com", "api.github.com", "geocoding-api.open-meteo.com", "api.open-meteo.com"})
 
     def test_home_never_forces_default_home_or_removes_apps(self):
         sources = "".join(p.read_text(encoding="utf-8") for p in self.SRC.glob("*.kt"))

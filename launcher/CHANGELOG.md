@@ -10,6 +10,7 @@ first sentence after a lead is its detail line.
 ### New
 
 - **A quarter of the size.** The launcher is 0.9 MB instead of 3.6 MB, and the Core Keys add-on 0.4 MB instead of 3.5 MB: R8 now removes unused code and resources from release builds. Classes are never renamed, so the two apps still find each other and crash reports stay readable.
+- **App updates.** Customise › Apps › App updates checks SmartTube, Jellyfin for Android TV, Moonlight and Streamyfin against their own GitHub releases, once a day on Home or with Check now, and updates them one at a time or with Update all. An update installs only if it is a release asset of that app's repository, the same package, a higher versionCode, and signed with the key of the copy on the TV. The APK picked is the TV's own CPU build when there are several. Apps the Play Store installed are left to the Play Store, and other apps installed from a file are listed as having no update source yet. On Android 12 and later, an app Core updated once can be updated again without a confirmation (`UPDATE_PACKAGES_WITHOUT_USER_ACTION`); not yet tried on a TV.
 - **Stays Home after a restart.** On Google TV the TV's own Home is often up before Core Keys starts; for 3 minutes after boot Core Keys now opens Core over it, unless a Start-up action is set or an input or app is already in front. If Android switched Core Keys off, it is switched back on at boot (with the adb permission granted), not only when Core is next opened.
 
 ### Fixed

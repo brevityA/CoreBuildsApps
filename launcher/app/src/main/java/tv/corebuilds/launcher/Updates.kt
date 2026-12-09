@@ -8,6 +8,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -390,11 +391,16 @@ internal object Updates {
     }
 
     /** One session with the system installer; it shows its own confirmation and reports to [ResultReceiver]. */
-    internal fun commit(context: Context, file: File, packageName: String) {
+    /**
+     * [quiet]: ask Android not to show its confirmation. It agrees only when Core installed the
+     * app the last time (Android 12+), so the first update through Core still asks, and later ones don't.
+     */
+    internal fun commit(context: Context, file: File, packageName: String, quiet: Boolean = false) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(packageName)
             setSize(file.length())
+            if (quiet && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
         val id = installer.createSession(params)
         installer.openSession(id).use { session ->
@@ -430,6 +436,7 @@ internal object Updates {
         override fun onReceive(context: Context, intent: Intent) {
             val forPkg = intent.getStringExtra(EXTRA_FOR)
             if (forPkg != null && CoreApps.isSuite(forPkg)) { CoreApps.onInstallerResult(context, forPkg, intent); return }
+            if (forPkg != null && AppUpdates.handles(forPkg)) { AppUpdates.onInstallerResult(context, forPkg, intent); return }
             when (val code = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                     @Suppress("DEPRECATION")

@@ -175,6 +175,25 @@
     <string name="lock_turn_off">Turn off PIN lock</string>
     <string name="lock_turn_off_meta">Forgets the PIN and every lock</string>
     <string name="lock_cleared">PIN lock is off</string>
+    <string name="appupdates_title">App updates</string>
+    <string name="appupdates_meta">Updates for apps installed from a file, from their own GitHub releases</string>
+    <string name="appupdates_body">Checked once a day against each app\'s own GitHub releases. An update installs only if it is the same app, newer, and signed with the same key as the copy on this TV.</string>
+    <string name="appupdates_update_all">Update all %1$d</string>
+    <string name="appupdates_check">Check now</string>
+    <string name="appupdates_checking">Checking…</string>
+    <string name="appupdates_checked">Last checked %1$s</string>
+    <string name="appupdates_never">Not checked yet</string>
+    <string name="appupdates_by_play">Updated by the Play Store</string>
+    <string name="appupdates_current">%1$s · up to date</string>
+    <string name="appupdates_unknown">%1$s · no release read yet</string>
+    <string name="appupdates_none">Works with SmartTube, Jellyfin, Moonlight and Streamyfin. None is on this TV yet.</string>
+    <string name="appupdates_failed_check">Last check: %1$s</string>
+    <string name="appupdates_other">Installed from a file, no update source</string>
+    <string name="appupdates_count_none">Up to date</string>
+    <plurals name="appupdates_count">
+        <item quantity="one">%d update</item>
+        <item quantity="other">%d updates</item>
+    </plurals>
     <string name="coreapps_title">Core Builds apps</string>
     <string name="coreapps_meta">Install, update and open the other Core Builds apps</string>
     <string name="coreapps_count">%1$d of %2$d</string>

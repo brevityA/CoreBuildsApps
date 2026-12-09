@@ -83,6 +83,8 @@
     <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
     <!-- Updates for the GitHub beta: Android's own installer, which asks the user to confirm every install. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android 12+: updating an app Core installed itself needs no confirmation (AppUpdates.kt). -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!--
       Never granted by installing. Only when the user grants it from a computer
       (adb shell pm grant <package> android.permission.WRITE_SECURE_SETTINGS) can
