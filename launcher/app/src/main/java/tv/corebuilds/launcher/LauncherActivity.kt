@@ -3368,7 +3368,9 @@ class LauncherActivity : Activity() {
                 else getString(R.string.appupdates_checked, android.text.format.DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS)),
                 AppUpdates.lastError?.let { getString(R.string.appupdates_failed_check, it) },
             ).joinToString("\n")
-            if (tracked.isNotEmpty()) add(PanelItem(getString(if (AppUpdates.checking) R.string.appupdates_checking else R.string.appupdates_check), meta = checkedMeta) {
+            // Only apps installed from a file are checked: with every tracked app kept current by
+            // the Play Store, Check now would have nothing to ask GitHub and seem to do nothing.
+            if (tracked.any { !it.byPlay }) add(PanelItem(getString(if (AppUpdates.checking) R.string.appupdates_checking else R.string.appupdates_check), meta = checkedMeta) {
                 AppUpdates.check(this@LauncherActivity)
             })
             val others = sideloaded ?: run {
