@@ -1014,4 +1014,17 @@
     <string name="only_home_undo_meta">Schaltet %1$s wieder ein</string>
     <string name="adb_why_home">Warum Start noch Google TV öffnet</string>
     <string name="adb_why_home_meta">Der Google TV Launcher beansprucht Start noch vor der Standard-App. Wie Projectivy und Monet übernimmt Core die Starttaste über Core Keys</string>
+    <!-- Continue watching: which apps' shows it carries -->
+    <string name="watch_apps">Apps in Weiterschauen</string>
+    <string name="watch_apps_meta">Von welchen Apps Titel in dieser Reihe erscheinen</string>
+    <string name="watch_apps_body">Aus hält die Titel dieser App aus Weiterschauen heraus. Die App und ihre eigene Reihe bleiben.</string>
+    <string name="watch_apps_none">Noch keine App hat Titel in Weiterschauen</string>
+    <string name="watch_apps_all">Alle</string>
+    <string name="watch_hide_app">%1$s in dieser Reihe ausblenden</string>
+    <string name="watch_hide_app_meta">Zurückholen unter Anpassen › Layout › Reiheneinstellungen › Weiterschauen</string>
+    <string name="watch_hidden_toast">%1$s ist in Weiterschauen ausgeblendet</string>
+    <plurals name="watch_apps_hidden">
+        <item quantity="one">%d ausgeblendet</item>
+        <item quantity="other">%d ausgeblendet</item>
+    </plurals>
 </resources>

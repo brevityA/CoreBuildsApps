@@ -1026,7 +1026,11 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         sources = "".join(p.read_text(encoding="utf-8") for p in self.SRC.glob("*.kt"))
         # The Home role is the user's choice: hand off to Android's settings.
         self.assertIn("Settings.ACTION_HOME_SETTINGS", sources)
-        self.assertNotIn("RoleManager", sources)
+        # Core may read whether it holds the Home role (adb commands page), never ask for it.
+        for forbidden in ("createRequestRoleIntent", "addRoleHolder"):
+            self.assertNotIn(forbidden, sources)
+        role_lines = [l.strip() for l in sources.splitlines() if "RoleManager" in l]
+        self.assertTrue(all("isRoleHeld(android.app.role.RoleManager.ROLE_HOME)" in l for l in role_lines), role_lines)
         # App actions are local: App info through Android Settings, no uninstall or kill.
         self.assertIn("Settings.ACTION_APPLICATION_DETAILS_SETTINGS", sources)
         self.assertIn('Uri.fromParts("package", app.packageName, null)', sources)

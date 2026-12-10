@@ -873,7 +873,8 @@ class LauncherActivity : Activity() {
         append(s.showAllApps).append(s.showFavourites).append(s.allAppsGrid).append(s.rowSpacing).append(s.showContinue).append(s.showNames)
         append(s.cardOpacity).append(s.iconPlate).append(s.theme).append(s.style)
         append(s.sideMargin).append(s.rowsAlign).append(resources.configuration.screenWidthDp).append('x').append(resources.configuration.screenHeightDp)
-        watching.forEach { append(it.id).append(':').append(it.positionMs).append(',') }
+        append(s.hiddenWatchApps.sorted())
+        watchingShown.forEach { append(it.id).append(':').append(it.positionMs).append(',') }
         channels.forEach { ch -> append('#').append(ch.id); ch.items.forEach { append(it.hashCode()).append(',') } }
     }
 
@@ -1299,10 +1300,11 @@ class LauncherActivity : Activity() {
                     addShelf(getString(R.string.row_favourites), kind, cards, w, h, g)
                 }
             }
-            RowKind.CONTINUE -> if (settings.showContinue && watching.isNotEmpty()) reuseRow("cw|$look|${watching.hashCode()}|${watching.joinToString { keyOf(it.packageName?.let(byPackage::get)) }}", nextBuilt) {
+            RowKind.CONTINUE -> if (settings.showContinue && watchingShown.isNotEmpty()) reuseRow("cw|$look|${watchingShown.hashCode()}|${watchingShown.joinToString { keyOf(it.packageName?.let(byPackage::get)) }}", nextBuilt) {
+                val shown = watchingShown
                 val info = settings.style.watch
-                val (w, h, g) = sizeFor(kind, watching.size)
-                val cards = watching.map { item ->
+                val (w, h, g) = sizeFor(kind, shown.size)
+                val cards = shown.map { item ->
                     val app = item.packageName?.let { byPackage[it] }
                     WatchCard(this, item, info, app?.art?.banner ?: app?.art?.icon, app?.label).apply {
                         setOnClickListener { resume(item) }
@@ -1318,7 +1320,7 @@ class LauncherActivity : Activity() {
                     val fit = settings.style.row(kind).size == RowSize.FIT
                     val usable = resources.configuration.screenWidthDp - sideDp() * 2
                     val pillW = if (fit) {
-                        val n = watching.size.coerceIn(2, 5)
+                        val n = shown.size.coerceIn(2, 5)
                         dp((usable - gapDp(n) * (n - 1)).toFloat() / n)
                     } else (w * 1.45f).toInt().coerceAtLeast(dp(300))
                     addShelf(getString(R.string.row_continue), kind, cards, pillW, dp(PILL_H_DP), g)
@@ -2522,7 +2524,8 @@ class LauncherActivity : Activity() {
     /** Hold OK on a Continue Watching, input or Add card: straight to that row's settings. */
     private fun openRowSettings(card: FocusCard) {
         lastCard = card.kind to cardKey(card)
-        openPanel { rowStylePage(card.kind, card.tag as? AppChannel) }
+        val watchApp = if (card.kind == RowKind.CONTINUE) (card as? WatchCard)?.item?.packageName else null
+        openPanel { rowStylePage(card.kind, card.tag as? AppChannel, watchApp) }
     }
 
     /** "Remove this row", in every row's hold-OK menu: one app's channel, or the whole row. */
@@ -2974,12 +2977,21 @@ class LauncherActivity : Activity() {
         RowPlate.NONE -> plateLabel(IconPlate.NONE)
     }
 
-    private fun rowStylePage(kind: RowKind, channel: AppChannel? = null): PanelPage {
+    private fun rowStylePage(kind: RowKind, channel: AppChannel? = null, watchApp: String? = null): PanelPage {
         val st = state.settings.style.row(kind)
         val watch = state.settings.style.watch
         fun set(change: (RowStyle) -> RowStyle) = updateStyle { it.withRow(kind, change(it.row(kind))) }
         fun setWatch(change: (WatchInfo) -> WatchInfo) = updateStyle { it.copy(watch = change(it.watch)) }
         val items = buildList {
+            // Held on a show: hide that show's app first, the row's own settings after.
+            if (watchApp != null) {
+                val name = apps.firstOrNull { it.packageName == watchApp }?.label ?: watchApp
+                add(PanelItem(getString(R.string.watch_hide_app, name), meta = getString(R.string.watch_hide_app_meta)) {
+                    panel.close()
+                    setWatchAppHidden(watchApp, true)
+                    toast(getString(R.string.watch_hidden_toast, name))
+                })
+            }
             add(PanelItem(getString(R.string.option_move_row), meta = getString(R.string.option_move_row_meta)) { startRowMove(kind) })
             add(removeRowItem(kind, channel))
             add(cycle(getString(R.string.row_size), RowSize.entries, st.size, ::rowSizeLabel, getString(R.string.row_size_meta)) { v -> set { it.copy(size = v) } })
@@ -2998,6 +3010,11 @@ class LauncherActivity : Activity() {
                 add(toggle(getString(R.string.row_add_card), state.settings.style.addCard, getString(R.string.row_add_card_meta)) { v -> updateStyle { it.copy(addCard = v) } })
             }
             if (kind == RowKind.CONTINUE) {
+                val off = state.settings.hiddenWatchApps.size
+                add(PanelItem(getString(R.string.watch_apps), meta = getString(R.string.watch_apps_meta), kind = ItemKind.NAV,
+                    value = if (off == 0) getString(R.string.watch_apps_all) else resources.getQuantityString(R.plurals.watch_apps_hidden, off, off)) {
+                    panel.push { watchAppsPage() }
+                })
                 add(cycle(getString(R.string.watch_layout), WatchLayout.entries, watch.layout,
                     { getString(if (it == WatchLayout.PILL) R.string.watch_layout_pill else R.string.watch_layout_card) }) { v -> setWatch { it.copy(layout = v) } })
                 add(cycle(getString(R.string.watch_colour), WatchColour.entries, watch.colour, { getString(when (it) {
@@ -3585,6 +3602,14 @@ class LauncherActivity : Activity() {
         )
     }
 
+    /**
+     * Whether Android's Home role is Core's: what the adb command sets. Google TV's own launcher
+     * can still answer the Home button above the role holder, which [isHomeApp] reports.
+     */
+    private fun holdsHomeRole(): Boolean = try {
+        getSystemService(android.app.role.RoleManager::class.java)?.isRoleHeld(android.app.role.RoleManager.ROLE_HOME) == true
+    } catch (_: Exception) { false }
+
     private fun isHomeApp(): Boolean = try {
         packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
             ?.activityInfo?.packageName == packageName
@@ -4144,7 +4169,7 @@ class LauncherActivity : Activity() {
                 "adb shell settings put secure enabled_accessibility_services ${Bridge.keysComponent(this@LauncherActivity)}", Bridge.keysOn(this@LauncherActivity)))
             if (keysInstalled) add(Triple(getString(R.string.adb_media),
                 "adb shell cmd notification allow_listener $addon/${MediaListener::class.java.name}", Bridge.mediaOn(this@LauncherActivity)))
-            add(Triple(getString(R.string.adb_home_role), "adb shell cmd role add-role-holder android.app.role.HOME $launcher", isHomeApp()))
+            add(Triple(getString(R.string.adb_home_role), "adb shell cmd role add-role-holder android.app.role.HOME $launcher", holdsHomeRole()))
         }
         val local = selfAdbPort == true
         val items = commands.mapIndexed { i, (title, cmd, done) ->
@@ -4233,7 +4258,7 @@ class LauncherActivity : Activity() {
         val unit = state.settings.tempUnit
         val inputs = Glance.Inputs(
             live = channels.flatMap { c -> c.items.filter { it.live }.map { it.title } }.distinct(),
-            resume = watching.firstOrNull { it.positionMs > 0 && it.badge == null }?.let { w ->
+            resume = watchingShown.firstOrNull { it.positionMs > 0 && it.badge == null }?.let { w ->
                 listOfNotNull(w.title, if (w.season != null && w.episode != null) "S${w.season} E${w.episode}" else null).joinToString("  ·  ")
             },
             update = glanceOffer?.let { getString(R.string.glance_update, it.versionName) },
@@ -4384,7 +4409,42 @@ class LauncherActivity : Activity() {
     // ---------------------------------------------------------------- continue watching
 
     /** Watch Next entries, newest first. Empty until the list loads or when READ_TV_LISTINGS is not granted. */
+    /** Every item the TV's Watch Next holds, apps hidden from Continue watching included. */
     internal var watching: List<WatchItem> = emptyList()
+
+    /**
+     * What Continue watching shows: [watching] less the apps hidden from it. Worked out when
+     * the row is drawn, so the settings read at start-up apply however late they arrive.
+     */
+    internal val watchingShown: List<WatchItem>
+        get() {
+            val hidden = state.settings.hiddenWatchApps
+            return if (hidden.isEmpty()) watching else watching.filter { it.packageName !in hidden }
+        }
+
+    /** Keeps [pkg]'s shows out of Continue watching, or lets them back in. */
+    private fun setWatchAppHidden(pkg: String, hide: Boolean) {
+        updateSettings { it.copy(hiddenWatchApps = if (hide) it.hiddenWatchApps + pkg else it.hiddenWatchApps - pkg) }
+    }
+
+    /** Apps that have, or had, shows in Continue watching, each with a switch. */
+    private fun watchAppsPage(): PanelPage {
+        val hidden = state.settings.hiddenWatchApps
+        val packages = (watching.mapNotNull { it.packageName } + hidden).distinct()
+        val items = packages.map { pkg ->
+            val app = apps.firstOrNull { it.packageName == pkg }
+            PanelItem(app?.label ?: pkg, art = app?.art, kind = ItemKind.TOGGLE, on = pkg !in hidden) {
+                setWatchAppHidden(pkg, pkg !in state.settings.hiddenWatchApps)
+            }
+        }.sortedBy { it.title.lowercase(Locale.getDefault()) }
+        return PanelPage(
+            eyebrow = getString(R.string.customise_eyebrow),
+            title = getString(R.string.watch_apps),
+            body = getString(R.string.watch_apps_body),
+            items = items,
+            empty = getString(R.string.watch_apps_none),
+        )
+    }
     private var askedForListings = false
 
     private fun loadWatchNext() {

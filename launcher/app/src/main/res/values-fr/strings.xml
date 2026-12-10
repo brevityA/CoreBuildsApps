@@ -1025,4 +1025,17 @@
     <string name="only_home_undo_meta">Réactive %1$s</string>
     <string name="adb_why_home">Pourquoi Accueil ouvre encore Google TV</string>
     <string name="adb_why_home_meta">Le launcher de Google TV revendique Accueil avant l\'appli par défaut. Comme Projectivy et Monet, Core prend la touche Accueil via Core Keys</string>
+    <!-- Continue watching: which apps' shows it carries -->
+    <string name="watch_apps">Applis dans Reprendre</string>
+    <string name="watch_apps_meta">Les applis dont les titres s\'affichent dans cette rangée</string>
+    <string name="watch_apps_body">Désactivée, les titres de cette appli ne s\'affichent plus dans Reprendre. L\'appli et sa propre rangée restent.</string>
+    <string name="watch_apps_none">Aucune appli n\'a encore de titres dans Reprendre</string>
+    <string name="watch_apps_all">Toutes</string>
+    <string name="watch_hide_app">Masquer %1$s dans cette rangée</string>
+    <string name="watch_hide_app_meta">La remettre dans Personnaliser › Disposition › Paramètres de rangée › Reprendre</string>
+    <string name="watch_hidden_toast">%1$s est masquée dans Reprendre</string>
+    <plurals name="watch_apps_hidden">
+        <item quantity="one">%d masquée</item>
+        <item quantity="other">%d masquées</item>
+    </plurals>
 </resources>

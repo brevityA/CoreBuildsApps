@@ -1025,4 +1025,17 @@
     <string name="only_home_undo_meta">Vuelve a activar %1$s</string>
     <string name="adb_why_home">Por qué Inicio sigue abriendo Google TV</string>
     <string name="adb_why_home_meta">El launcher de Google TV reclama Inicio por encima de la app predeterminada. Como Projectivy y Monet, Core toma el botón Inicio mediante Core Keys</string>
+    <!-- Continue watching: which apps' shows it carries -->
+    <string name="watch_apps">Apps en Seguir viendo</string>
+    <string name="watch_apps_meta">De qué apps aparecen títulos en esta fila</string>
+    <string name="watch_apps_body">Desactivada, los títulos de esa app no salen en Seguir viendo. La app y su propia fila se quedan.</string>
+    <string name="watch_apps_none">Todavía ninguna app tiene títulos en Seguir viendo</string>
+    <string name="watch_apps_all">Todas</string>
+    <string name="watch_hide_app">Ocultar %1$s de esta fila</string>
+    <string name="watch_hide_app_meta">Recupérala en Personalizar › Diseño › Ajustes de fila › Seguir viendo</string>
+    <string name="watch_hidden_toast">%1$s está oculta en Seguir viendo</string>
+    <plurals name="watch_apps_hidden">
+        <item quantity="one">%d oculta</item>
+        <item quantity="other">%d ocultas</item>
+    </plurals>
 </resources>

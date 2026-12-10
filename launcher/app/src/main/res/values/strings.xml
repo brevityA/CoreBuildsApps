@@ -1058,4 +1058,17 @@
     <string name="only_home_undo_meta">Switches %1$s back on</string>
     <string name="adb_why_home">Why Home still opens Google TV</string>
     <string name="adb_why_home_meta">Google TV\'s launcher claims Home above the default app. Like Projectivy and Monet, Core takes the Home button through Core Keys instead</string>
+    <!-- Continue watching: which apps' shows it carries -->
+    <string name="watch_apps">Apps in Continue watching</string>
+    <string name="watch_apps_meta">Which apps\' shows appear in this row</string>
+    <string name="watch_apps_body">Off keeps that app\'s shows out of Continue watching. The app and its own row stay.</string>
+    <string name="watch_apps_none">No app has shows in Continue watching yet</string>
+    <string name="watch_apps_all">All</string>
+    <string name="watch_hide_app">Hide %1$s from this row</string>
+    <string name="watch_hide_app_meta">Bring it back in Customise › Layout › Row settings › Continue watching</string>
+    <string name="watch_hidden_toast">%1$s is hidden from Continue watching</string>
+    <plurals name="watch_apps_hidden">
+        <item quantity="one">%d hidden</item>
+        <item quantity="other">%d hidden</item>
+    </plurals>
 </resources>

@@ -7,6 +7,16 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.5.1] — 2026-12-11
+
+### New
+
+- **Choose which apps fill Continue watching.** Hold OK on a show and choose Hide [app] from this row, or switch apps on and off in Customise › Layout › Row settings › Continue watching › Apps in Continue watching. A hidden app's shows stay out of the row; the app and its own row on Home stay. That page lists every app with shows there, hidden ones included, so any can come back.
+
+### Fixed
+
+- **Default Home app shows On when Core holds the Home role.** System › Core on this TV › adb commands read Off on a Google TV where Core held Android's Home role but Google TV's own launcher still answers the Home button. The row now reads the role itself, which is what its command sets.
+
 ## [0.5.0] — 2026-12-11
 
 ### New

@@ -102,6 +102,8 @@ internal data class HomeSettings(
     /** Hide the TV's own utilities (system updater, keystone, vendor tools) from Home. */
     val hideSystem: Boolean = true,
     val hiddenChannels: Set<Long> = emptySet(),
+    /** Apps whose shows stay out of Continue watching, by package. */
+    val hiddenWatchApps: Set<String> = emptySet(),
     /** Names under icon cards. Off: the focused app's name is the headline. */
     val showNames: Boolean = false,
     /** Where the first row starts, as a share of the screen height (Projectivy's top margin). */
@@ -219,6 +221,7 @@ internal object LauncherPreferences {
     private const val KEY_BOOT_INTRO = "boot_intro"
     private const val KEY_HIDE_SYSTEM = "hide_system_apps"
     private const val KEY_HIDDEN_CHANNELS = "hidden_channels"
+    private const val KEY_HIDDEN_WATCH_APPS = "hidden_watch_apps"
     private const val KEY_SHOW_NAMES = "show_names"
     private const val KEY_ROWS_TOP = "rows_top_v2"
     private const val KEY_SIDE_MARGIN = "side_margin"
@@ -370,6 +373,7 @@ internal object LauncherPreferences {
             bootIntro = preferences.getBoolean(KEY_BOOT_INTRO, defaults.bootIntro),
             hideSystem = preferences.getBoolean(KEY_HIDE_SYSTEM, defaults.hideSystem),
             hiddenChannels = preferences.getStringSet(KEY_HIDDEN_CHANNELS, emptySet())!!.mapNotNull { it.toLongOrNull() }.toSet(),
+            hiddenWatchApps = preferences.getStringSet(KEY_HIDDEN_WATCH_APPS, emptySet())!!.toSet(),
             showNames = preferences.getBoolean(KEY_SHOW_NAMES, defaults.showNames),
             rowsTop = preferences.getInt(KEY_ROWS_TOP, defaults.rowsTop).coerceIn(ROWS_TOP_MIN, ROWS_TOP_MAX),
             sideMargin = preferences.getInt(KEY_SIDE_MARGIN, defaults.sideMargin).coerceIn(SIDE_MIN, SIDE_MAX),
@@ -425,6 +429,7 @@ internal object LauncherPreferences {
             .putBoolean(KEY_BOOT_INTRO, settings.bootIntro)
             .putBoolean(KEY_HIDE_SYSTEM, settings.hideSystem)
             .putStringSet(KEY_HIDDEN_CHANNELS, settings.hiddenChannels.map { it.toString() }.toSet())
+            .putStringSet(KEY_HIDDEN_WATCH_APPS, settings.hiddenWatchApps)
             .putBoolean(KEY_SHOW_NAMES, settings.showNames)
             .putInt(KEY_ROWS_TOP, settings.rowsTop)
             .putInt(KEY_SIDE_MARGIN, settings.sideMargin)
