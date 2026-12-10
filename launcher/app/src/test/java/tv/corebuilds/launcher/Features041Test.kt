@@ -35,21 +35,21 @@ class Features041Test {
 
     @Test
     fun searchFindsAppsInputsSettingsAndCorePagesAndAlwaysEndsWithGoogleTv() {
-        val yt = SmartSearch.search("you", apps, inputs)
+        val yt = SmartSearch.search(context, "you", apps, inputs)
         assertEquals("YouTube", yt.first().title)
         assertEquals(SmartSearch.Kind.WEB, yt.last().kind)
 
-        val ps = SmartSearch.search("playstation", apps, inputs)
+        val ps = SmartSearch.search(context, "playstation", apps, inputs)
         assertEquals(SmartSearch.Target.Input("hdmi2"), ps.first().target)
 
-        val bt = SmartSearch.search("blu", apps, inputs)
+        val bt = SmartSearch.search(context, "blu", apps, inputs)
         assertTrue(bt.any { it.kind == SmartSearch.Kind.SETTING && it.title == "Bluetooth" })
 
-        val tune = SmartSearch.search("tune", apps, inputs)
+        val tune = SmartSearch.search(context, "tune", apps, inputs)
         assertEquals(SmartSearch.Target.CorePage(SmartSearch.CorePageId.TUNE), tune.first().target)
 
-        assertTrue(SmartSearch.search("", apps, inputs).isEmpty())
-        assertTrue(SmartSearch.search("e", apps, inputs).size <= 12)
+        assertTrue(SmartSearch.search(context, "", apps, inputs).isEmpty())
+        assertTrue(SmartSearch.search(context, "e", apps, inputs).size <= 12)
     }
 
     @Test
@@ -65,16 +65,16 @@ class Features041Test {
         assertEquals("8497529", SmartSearch.downloaderCode("8497529"))
         assertEquals("8497529", SmartSearch.downloaderCode("dl 8497529"))
         assertNull(SmartSearch.downloaderCode("123"))
-        val r = SmartSearch.search("8497529", apps, inputs)
+        val r = SmartSearch.search(context, "8497529", apps, inputs)
         assertEquals(SmartSearch.Target.Downloader("8497529"), r.first().target)
-        assertEquals(SmartSearch.Kind.SUM, SmartSearch.search("6*7", apps, inputs).first().kind)
+        assertEquals(SmartSearch.Kind.SUM, SmartSearch.search(context, "6*7", apps, inputs).first().kind)
     }
 
     @Test
     fun recentSearchesRoundTripStayFiveLongAndDropAppsThatHaveGone() {
-        val yt = SmartSearch.search("you", apps, inputs).first()
-        val web = SmartSearch.search("storm v broncos", apps, inputs).last()
-        val sum = SmartSearch.search("6*7", apps, inputs).first()
+        val yt = SmartSearch.search(context, "you", apps, inputs).first()
+        val web = SmartSearch.search(context, "storm v broncos", apps, inputs).last()
+        val sum = SmartSearch.search(context, "6*7", apps, inputs).first()
         assertEquals(yt.copy(score = 0), SmartSearch.decode(SmartSearch.encode(yt)!!))
         assertEquals(web.copy(score = 0), SmartSearch.decode(SmartSearch.encode(web)!!))
         assertNull(SmartSearch.encode(sum))

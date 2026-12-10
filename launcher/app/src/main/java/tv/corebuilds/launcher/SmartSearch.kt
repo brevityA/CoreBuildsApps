@@ -33,46 +33,47 @@ internal object SmartSearch {
     data class InputEntry(val id: String, val label: String, val device: String?)
 
     /** A TV settings page, found by any of its words. */
-    data class SettingEntry(val title: String, val words: List<String>, val action: String)
+    data class SettingEntry(val title: Int, val words: List<String>, val action: String)
 
     /** Core pages, found by any of their words. */
-    data class CoreEntry(val title: String, val words: List<String>, val page: CorePageId)
+    data class CoreEntry(val title: Int, val words: List<String>, val page: CorePageId)
 
     val SETTINGS = listOf(
-        SettingEntry("Bluetooth", listOf("bluetooth", "bt", "pair", "remote", "headphones", "controller"), Settings.ACTION_BLUETOOTH_SETTINGS),
-        SettingEntry("Wi-Fi and network", listOf("wifi", "wi-fi", "network", "internet", "ethernet"), Settings.ACTION_WIFI_SETTINGS),
-        SettingEntry("Display", listOf("display", "resolution", "hdr", "screen", "picture"), Settings.ACTION_DISPLAY_SETTINGS),
-        SettingEntry("Sound", listOf("sound", "audio", "volume", "speaker", "arc", "earc"), Settings.ACTION_SOUND_SETTINGS),
-        SettingEntry("Date and time", listOf("date", "time", "clock", "timezone"), Settings.ACTION_DATE_SETTINGS),
-        SettingEntry("Apps", listOf("apps", "applications", "uninstall", "storage"), Settings.ACTION_APPLICATION_SETTINGS),
-        SettingEntry("Accessibility", listOf("accessibility", "captions", "subtitles", "talkback"), Settings.ACTION_ACCESSIBILITY_SETTINGS),
-        SettingEntry("Screensaver", listOf("screensaver", "ambient", "dream", "sleep"), Settings.ACTION_DREAM_SETTINGS),
-        SettingEntry("About this TV", listOf("about", "version", "update", "system", "android"), Settings.ACTION_DEVICE_INFO_SETTINGS),
-        SettingEntry("Keyboard", listOf("keyboard", "input method", "language"), Settings.ACTION_INPUT_METHOD_SETTINGS),
-        SettingEntry("Developer options", listOf("developer", "adb", "debugging"), Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
-        SettingEntry("All settings", listOf("settings", "setting", "options"), Settings.ACTION_SETTINGS),
+        SettingEntry(R.string.search_bluetooth, listOf("bluetooth", "bt", "pair", "remote", "headphones", "controller"), Settings.ACTION_BLUETOOTH_SETTINGS),
+        SettingEntry(R.string.search_network, listOf("wifi", "wi-fi", "network", "internet", "ethernet"), Settings.ACTION_WIFI_SETTINGS),
+        SettingEntry(R.string.search_display, listOf("display", "resolution", "hdr", "screen", "picture"), Settings.ACTION_DISPLAY_SETTINGS),
+        SettingEntry(R.string.search_sound, listOf("sound", "audio", "volume", "speaker", "arc", "earc"), Settings.ACTION_SOUND_SETTINGS),
+        SettingEntry(R.string.search_date_time, listOf("date", "time", "clock", "timezone"), Settings.ACTION_DATE_SETTINGS),
+        SettingEntry(R.string.search_apps, listOf("apps", "applications", "uninstall", "storage"), Settings.ACTION_APPLICATION_SETTINGS),
+        SettingEntry(R.string.search_accessibility, listOf("accessibility", "captions", "subtitles", "talkback"), Settings.ACTION_ACCESSIBILITY_SETTINGS),
+        SettingEntry(R.string.search_screensaver, listOf("screensaver", "ambient", "dream", "sleep"), Settings.ACTION_DREAM_SETTINGS),
+        SettingEntry(R.string.search_about, listOf("about", "version", "update", "system", "android"), Settings.ACTION_DEVICE_INFO_SETTINGS),
+        SettingEntry(R.string.search_keyboard, listOf("keyboard", "input method", "language"), Settings.ACTION_INPUT_METHOD_SETTINGS),
+        SettingEntry(R.string.search_developer, listOf("developer", "adb", "debugging"), Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
+        SettingEntry(R.string.search_all_settings, listOf("settings", "setting", "options"), Settings.ACTION_SETTINGS),
     )
 
     val CORE = listOf(
-        CoreEntry("Customise Core", listOf("customise", "customize", "core", "launcher"), CorePageId.CUSTOMISE),
-        CoreEntry("Quick settings", listOf("quick", "qs", "panel"), CorePageId.QUICK_SETTINGS),
-        CoreEntry("Colours", listOf("colour", "color", "theme", "accent", "colour blind", "color blind"), CorePageId.COLOURS),
-        CoreEntry("Layout and rows", listOf("layout", "rows", "row", "favourites", "favorites"), CorePageId.LAYOUT),
-        CoreEntry("Background and wallpaper", listOf("background", "wallpaper", "motion"), CorePageId.BACKGROUND),
-        CoreEntry("Remote buttons", listOf("remote", "buttons", "button", "remap", "keys"), CorePageId.REMOTE),
-        CoreEntry("Tune this box", listOf("tune", "speed", "faster", "memory", "ram", "clean", "slow"), CorePageId.TUNE),
-        CoreEntry("Core on this TV", listOf("home", "default", "setup", "status"), CorePageId.STATUS),
-        CoreEntry("Core updates", listOf("update", "updates", "version", "new"), CorePageId.UPDATES),
+        CoreEntry(R.string.search_customise, listOf("customise", "customize", "core", "launcher"), CorePageId.CUSTOMISE),
+        CoreEntry(R.string.search_quick_settings, listOf("quick", "qs", "panel"), CorePageId.QUICK_SETTINGS),
+        CoreEntry(R.string.search_colours, listOf("colour", "color", "theme", "accent", "colour blind", "color blind"), CorePageId.COLOURS),
+        CoreEntry(R.string.search_layout, listOf("layout", "rows", "row", "favourites", "favorites"), CorePageId.LAYOUT),
+        CoreEntry(R.string.search_background, listOf("background", "wallpaper", "motion"), CorePageId.BACKGROUND),
+        CoreEntry(R.string.search_remote, listOf("remote", "buttons", "button", "remap", "keys"), CorePageId.REMOTE),
+        CoreEntry(R.string.search_tune, listOf("tune", "speed", "faster", "memory", "ram", "clean", "slow"), CorePageId.TUNE),
+        CoreEntry(R.string.search_status, listOf("home", "default", "setup", "status"), CorePageId.STATUS),
+        CoreEntry(R.string.search_updates, listOf("update", "updates", "version", "new"), CorePageId.UPDATES),
     )
 
     private const val MAX = 12
 
-    fun search(query: String, apps: List<AppEntry>, inputs: List<InputEntry>): List<Result> {
+    /** Titles come from [context] in the TV's language; the English words still match too, so "blu" finds Bluetooth anywhere. */
+    fun search(context: android.content.Context, query: String, apps: List<AppEntry>, inputs: List<InputEntry>): List<Result> {
         val q = normal(query)
         if (q.isEmpty()) return emptyList()
         val out = ArrayList<Result>()
 
-        downloaderCode(q)?.let { out += Result(Kind.DOWNLOADER, "Downloader code $it", "Opens Downloader with this code", Target.Downloader(it), 95) }
+        downloaderCode(q)?.let { out += Result(Kind.DOWNLOADER, context.getString(R.string.search_downloader_title, it), context.getString(R.string.search_downloader_meta), Target.Downloader(it), 95) }
         calculate(query)?.let { v ->
             out += Result(Kind.SUM, "= ${format(v)}", query.trim(), Target.None, 100)
         }
@@ -87,16 +88,18 @@ internal object SmartSearch {
             if (s > 0) out += Result(Kind.INPUT, input.device ?: input.label, input.label, Target.Input(input.id), s - 1)
         }
         for (e in SETTINGS) {
-            val s = e.words.maxOf { score(q, it) }.coerceAtLeast(score(q, normal(e.title)))
-            if (s > 0) out += Result(Kind.SETTING, e.title, "TV settings", Target.SystemPage(e.action), s - 2)
+            val title = context.getString(e.title)
+            val s = e.words.maxOf { score(q, it) }.coerceAtLeast(score(q, normal(title)))
+            if (s > 0) out += Result(Kind.SETTING, title, context.getString(R.string.search_meta_tv), Target.SystemPage(e.action), s - 2)
         }
         for (e in CORE) {
-            val s = e.words.maxOf { score(q, it) }.coerceAtLeast(score(q, normal(e.title)))
-            if (s > 0) out += Result(Kind.CORE, e.title, "Core", Target.CorePage(e.page), s - 3)
+            val title = context.getString(e.title)
+            val s = e.words.maxOf { score(q, it) }.coerceAtLeast(score(q, normal(title)))
+            if (s > 0) out += Result(Kind.CORE, title, context.getString(R.string.search_meta_core), Target.CorePage(e.page), s - 3)
         }
         val best = out.sortedWith(compareByDescending<Result> { it.score }.thenBy { it.title.lowercase(Locale.ROOT) })
             .distinctBy { it.kind to it.title }.take(MAX - 1)
-        return best + Result(Kind.WEB, "Search Google TV for “${query.trim()}”", "Shows, films and the web", Target.Web(query.trim()), 0)
+        return best + Result(Kind.WEB, context.getString(R.string.search_web_title, query.trim()), context.getString(R.string.search_web_meta), Target.Web(query.trim()), 0)
     }
 
     /** 0 = no match. Whole word 90, starts with 80, a word starts with 70, initials 60, contains 50. */

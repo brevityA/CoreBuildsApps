@@ -988,6 +988,7 @@ class LauncherActivity : Activity() {
 
     private fun applyStyle(s: StyleSettings) {
         Motion.level = Performance.motion(s.motion)
+        Motion.feel = s.feel
         if (::backdrop.isInitialized) backdrop.drift = Motion.full && Performance.drift
         Fonts.use(this, s.headlineFont, s.bodyFont)
         val before = Palette.highContrast
@@ -1012,7 +1013,7 @@ class LauncherActivity : Activity() {
                 recreate()
             }
         }
-        Look.current = Look.of(settings.theme)
+        Look.current = Look.of(settings.theme).withFeel(settings.style.feel)
         applyLayout(settings)
         FocusCard.restOpacity = settings.cardOpacity / 100f
         if (::infoTitle.isInitialized) {
@@ -1141,7 +1142,7 @@ class LauncherActivity : Activity() {
         // The bare degree sign while the unit follows the region; a chosen unit is spelled out.
         val sign = if (unit == TempUnit.AUTO) "°" else w.shortUnit(unit)
         weatherText.text = "${w.symbol()} ${w.degrees(unit)}$sign".trim()
-        weatherText.contentDescription = "${w.degrees(unit)} degrees ${if (w.fahrenheit(unit)) "Fahrenheit" else "Celsius"}, ${w.label()}"
+        weatherText.contentDescription = getString(if (w.fahrenheit(unit)) R.string.weather_description_f else R.string.weather_description_c, w.degrees(unit), w.label(this))
         weatherText.visibility = View.VISIBLE
     }
 
@@ -1996,9 +1997,10 @@ class LauncherActivity : Activity() {
      * Rows rise into place one after another: fully on the first paint, a shorter
      * lift on the way back from an app. Off: rows just appear.
      */
-    private fun riseRows(gentle: Boolean) {
-        if (Motion.off || (gentle && !Motion.full) || panel.isOpen) return
-        val lift = dp(if (gentle) 18 else 36).toFloat()
+    private fun riseRows(gentle: Boolean, preview: Boolean = false) {
+        if (Motion.off || (gentle && !Motion.full) || (panel.isOpen && !preview)) return
+        val feel = Motion.feel
+        val lift = dp(if (gentle) feel.liftDp / 2 else feel.liftDp).toFloat()
         for (i in 0 until shelvesContent.childCount) {
             shelvesContent.getChildAt(i).apply {
                 if (height == 0 && gentle) return@apply
@@ -2006,8 +2008,8 @@ class LauncherActivity : Activity() {
                 alpha = 0f
                 translationY = lift
                 animate().alpha(1f).translationY(0f)
-                    .setStartDelay(if (gentle) 40L + i * 50L else 80L + i * 70L)
-                    .setDuration(if (gentle) 380 else 520).setInterpolator(Motion.EASE)
+                    .setStartDelay(if (gentle) 40L + i * (feel.staggerMs * 5 / 7) else 80L + i * feel.staggerMs)
+                    .setDuration(if (gentle) feel.riseMs * 73 / 100 else feel.riseMs).setInterpolator(feel.riseCurve)
                     .withEndAction { updateChrome() }.start()
             }
         }
@@ -2704,9 +2706,21 @@ class LauncherActivity : Activity() {
             slider(getString(R.string.cards_opacity), s.cardOpacity, OPACITY_MIN, 100, 10, getString(R.string.cards_opacity_meta)) { v -> updateSettings { it.copy(cardOpacity = v) } },
             toggle(getString(R.string.rows_card_names), s.showNames) { v -> updateSettings { it.copy(showNames = v) } },
             cycle(getString(R.string.setting_motion), MotionLevel.entries, s.style.motion, ::motionLabel, getString(R.string.setting_motion_meta)) { v -> updateStyle { it.copy(motion = v) } },
+            cycle(getString(R.string.setting_motion_feel), MotionFeel.entries, s.style.feel, ::feelLabel, getString(R.string.setting_motion_feel_meta)) { v ->
+                updateStyle { it.copy(feel = v) }
+                // Show it at once: the rows rise again in the new feel behind the panel.
+                shelvesContent.post { riseRows(gentle = false, preview = true) }
+            },
             toggle(getString(R.string.setting_boot_intro), s.bootIntro, getString(R.string.setting_boot_intro_meta)) { v -> updateSettings { it.copy(bootIntro = v) } },
         ))
     }
+
+    private fun feelLabel(f: MotionFeel) = getString(when (f) {
+        MotionFeel.LOOK -> R.string.feel_look
+        MotionFeel.SPRINGY -> R.string.feel_springy
+        MotionFeel.CALM -> R.string.feel_calm
+        MotionFeel.SNAPPY -> R.string.feel_snappy
+    })
 
     private fun motionLabel(m: MotionLevel) = getString(when (m) {
         MotionLevel.FULL -> R.string.motion_full
@@ -4217,7 +4231,7 @@ class LauncherActivity : Activity() {
             },
             update = glanceOffer?.let { getString(R.string.glance_update, it.versionName) },
             // The capsule already shows the weather when it is on: the line only carries it when it is off.
-            weather = weatherShown?.takeIf { !state.settings.weather }?.let { "${it.degrees(unit)}${it.shortUnit(unit)}  ${it.label()}" },
+            weather = weatherShown?.takeIf { !state.settings.weather }?.let { "${it.degrees(unit)}${it.shortUnit(unit)}  ${it.label(this)}" },
             nowPlaying = nowPlaying?.takeIf { it.playing }?.title,
         )
         val line = Glance.pick(Glance.lines(inputs), glanceTick)

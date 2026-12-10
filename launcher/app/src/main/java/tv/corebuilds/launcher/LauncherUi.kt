@@ -133,11 +133,40 @@ internal data class Look(
         /** The theme in use. Set before cards are built; views read it as they are made. */
         var current: Look = of(LauncherTheme.CORE)
     }
+
+    /** This look's focus timing, unless [feel] replaces it. */
+    fun withFeel(feel: MotionFeel): Look =
+        if (feel.focusMs == null || feel.curve == null) this else copy(focusMs = feel.focusMs, curve = feel.curve)
+}
+
+/**
+ * How motion feels, apart from how much there is (Animations): the focus lift's
+ * timing and curve, and how rows rise in when Home opens. LOOK keeps each
+ * look's own (Core springy, Google TV quick, Apple TV slow); the others apply
+ * the same feel to every look.
+ */
+internal enum class MotionFeel(
+    val focusMs: Long?,
+    val curve: android.view.animation.Interpolator?,
+    val riseMs: Long,
+    val staggerMs: Long,
+    val liftDp: Int,
+    val riseCurve: android.view.animation.Interpolator,
+) {
+    LOOK(null, null, 520, 70, 36, PathInterpolator(0.2f, 0.8f, 0.2f, 1f)),
+    /** A clear overshoot on focus; rows bounce up a little further. */
+    SPRINGY(260, PathInterpolator(0.18f, 0.9f, 0.2f, 1.3f), 600, 85, 44, PathInterpolator(0.2f, 0.9f, 0.25f, 1.12f)),
+    /** Slow and even: no overshoot anywhere. */
+    CALM(380, PathInterpolator(0.4f, 0f, 0.2f, 1f), 720, 110, 24, PathInterpolator(0.4f, 0f, 0.2f, 1f)),
+    /** Quick and crisp: focus lands in 120 ms; rows barely rise. */
+    SNAPPY(120, DecelerateInterpolator(2f), 300, 35, 18, DecelerateInterpolator(2f)),
 }
 
 internal object Motion {
     /** Customise → Look → Animations. Off turns every transition into a cut; Reduced keeps only the essentials. */
     var level = MotionLevel.FULL
+    /** Customise → Look → Motion feel. */
+    var feel = MotionFeel.LOOK
     val full get() = level == MotionLevel.FULL
     val off get() = level == MotionLevel.OFF
 

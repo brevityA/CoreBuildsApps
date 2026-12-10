@@ -118,7 +118,7 @@ internal class SearchSheet(context: Context) : FrameLayout(context) {
 
     internal fun render(query: String) {
         val (apps, inputs) = source()
-        results = SmartSearch.search(query, apps, inputs)
+        results = SmartSearch.search(context, query, apps, inputs)
         list.removeAllViews()
         if (query.isBlank()) {
             val recent = SmartSearch.stillThere(recent(), apps, inputs)

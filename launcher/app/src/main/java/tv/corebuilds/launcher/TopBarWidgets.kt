@@ -38,17 +38,18 @@ internal data class Weather(val celsius: Double, val code: Int) {
     fun shortUnit(unit: TempUnit) = if (fahrenheit(unit)) "°F" else "°C"
 
     /** A short word for WMO weather [code]. */
-    fun label(): String = when (code) {
-        0 -> "Clear"
-        1, 2 -> "Partly cloudy"
-        3 -> "Cloudy"
-        45, 48 -> "Fog"
-        in 51..57 -> "Drizzle"
-        in 61..67, in 80..82 -> "Rain"
-        in 71..77, 85, 86 -> "Snow"
-        in 95..99 -> "Storm"
-        else -> ""
-    }
+    /** The condition in the TV's language, or null for a code Open-Meteo did not name. */
+    fun label(context: android.content.Context): String = when (code) {
+        0 -> R.string.weather_clear
+        1, 2 -> R.string.weather_partly_cloudy
+        3 -> R.string.weather_cloudy
+        45, 48 -> R.string.weather_fog
+        in 51..57 -> R.string.weather_drizzle
+        in 61..67, in 80..82 -> R.string.weather_rain
+        in 71..77, 85, 86 -> R.string.weather_snow
+        in 95..99 -> R.string.weather_storm
+        else -> 0
+    }.let { if (it == 0) "" else context.getString(it) }
 
     /** A single symbol for the condition (drawn by the system emoji font). */
     fun symbol(): String = when (code) {

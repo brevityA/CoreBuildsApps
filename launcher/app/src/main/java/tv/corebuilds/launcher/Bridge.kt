@@ -179,9 +179,10 @@ internal object Bridge {
     fun applyLook(context: Context) {
         val s = try { LauncherPreferences.readSettings(context) } catch (_: RuntimeException) { return }
         Motion.level = Performance.motion(s.style.motion)
+        Motion.feel = s.style.feel
         Fonts.use(context, s.style.headlineFont, s.style.bodyFont)
         Palette.use(s.style.surface, s.style.textTone, s.style.highContrast)
-        Look.current = Look.of(s.theme)
+        Look.current = Look.of(s.theme).withFeel(s.style.feel)
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (p.contains("accent1")) Accent.restore(p.getInt("accent1", Accent.CORE_PRIMARY), p.getInt("accent2", Accent.CORE_SECONDARY))
     }

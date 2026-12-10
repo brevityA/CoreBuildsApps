@@ -312,6 +312,7 @@ internal data class StyleSettings(
     /** The "+ Add" card at the end of Favourites. Off, favourites are added from an app's options or Customise. */
     val addCard: Boolean = true,
     val motion: MotionLevel = MotionLevel.FULL,
+    val feel: MotionFeel = MotionFeel.LOOK,
 ) {
     fun row(kind: RowKind) = rows[kind] ?: RowStyle()
 
@@ -332,6 +333,7 @@ internal data class StyleSettings(
             .putString(KEY_GRADIENT, gradient.name)
             .putBoolean(KEY_BOLD_FOCUS, boldFocus)
             .putString(KEY_MOTION, motion.name)
+            .putString(KEY_FEEL, feel.name)
     }
 
     companion object {
@@ -350,6 +352,7 @@ internal data class StyleSettings(
         private const val KEY_GRADIENT = "accent_gradient"
         private const val KEY_BOLD_FOCUS = "bold_focus"
         private const val KEY_MOTION = "motion_level"
+        private const val KEY_FEEL = "motion_feel"
 
         fun read(p: SharedPreferences): StyleSettings {
             val d = StyleSettings()
@@ -368,6 +371,7 @@ internal data class StyleSettings(
                 gradient = GradientStop.entries.firstOrNull { it.name == p.getString(KEY_GRADIENT, null) } ?: d.gradient,
                 boldFocus = p.getBoolean(KEY_BOLD_FOCUS, d.boldFocus),
                 motion = MotionLevel.entries.firstOrNull { it.name == p.getString(KEY_MOTION, null) } ?: d.motion,
+                feel = MotionFeel.entries.firstOrNull { it.name == p.getString(KEY_FEEL, null) } ?: d.feel,
             )
         }
     }

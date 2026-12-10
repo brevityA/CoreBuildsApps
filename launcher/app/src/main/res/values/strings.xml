@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Core Builds Launcher · Private</string>
-    <string name="brand_name">Core Builds</string>
+    <string name="app_name" translatable="false">Core Builds Launcher · Private</string>
+    <string name="brand_name" translatable="false">Core Builds</string>
 
     <!-- Top bar -->
     <string name="customise">Customise</string>
@@ -538,6 +538,43 @@
     <string name="search_description">Search</string>
     <string name="search_title">Search</string>
     <string name="search_meta">OK for Core search: apps, settings, inputs, sums. Hold OK to speak</string>
+    <string name="weather_clear">Clear</string>
+    <string name="weather_partly_cloudy">Partly cloudy</string>
+    <string name="weather_cloudy">Cloudy</string>
+    <string name="weather_fog">Fog</string>
+    <string name="weather_drizzle">Drizzle</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_snow">Snow</string>
+    <string name="weather_storm">Storm</string>
+    <string name="weather_description_c">%1$d degrees Celsius, %2$s</string>
+    <string name="weather_description_f">%1$d degrees Fahrenheit, %2$s</string>
+    <string name="search_bluetooth">Bluetooth</string>
+    <string name="search_network">Wi-Fi and network</string>
+    <string name="search_display">Display</string>
+    <string name="search_sound">Sound</string>
+    <string name="search_date_time">Date and time</string>
+    <string name="search_apps">Apps</string>
+    <string name="search_accessibility">Accessibility</string>
+    <string name="search_screensaver">Screensaver</string>
+    <string name="search_about">About this TV</string>
+    <string name="search_keyboard">Keyboard</string>
+    <string name="search_developer">Developer options</string>
+    <string name="search_all_settings">All settings</string>
+    <string name="search_customise">Customise Core</string>
+    <string name="search_quick_settings">Quick settings</string>
+    <string name="search_colours">Colours</string>
+    <string name="search_layout">Layout and rows</string>
+    <string name="search_background">Background and wallpaper</string>
+    <string name="search_remote">Remote buttons</string>
+    <string name="search_tune">Tune this box</string>
+    <string name="search_status">Core on this TV</string>
+    <string name="search_updates">Core updates</string>
+    <string name="search_meta_tv">TV settings</string>
+    <string name="search_meta_core">Core</string>
+    <string name="search_downloader_title">Downloader code %1$s</string>
+    <string name="search_downloader_meta">Opens Downloader with this code</string>
+    <string name="search_web_title">Search Google TV for “%1$s”</string>
+    <string name="search_web_meta">Shows, films and the web</string>
     <string name="search_unavailable">Search is not available on this TV</string>
     <string name="setting_search">Search button</string>
     <string name="section_appearance">Appearance</string>
@@ -557,6 +594,12 @@
     <string name="motion_full">Full</string>
     <string name="motion_reduced">Reduced</string>
     <string name="motion_off">Off</string>
+    <string name="setting_motion_feel">Motion feel</string>
+    <string name="setting_motion_feel_meta">How focus moves and rows rise in. The look\'s own, or one feel for every look. Rows rise again to show it</string>
+    <string name="feel_look">The look\'s own</string>
+    <string name="feel_springy">Springy</string>
+    <string name="feel_calm">Calm</string>
+    <string name="feel_snappy">Snappy</string>
     <string name="cards_opacity_meta">See-through at rest, solid when focused. Left and Right adjust</string>
     <string name="cards_plate">Behind icons</string>
     <string name="cards_plate_meta">Solid plate, frosted glass, or nothing so the wallpaper shows</string>
@@ -933,7 +976,7 @@
     <string name="scene_body_needs_keys">Scenes need Core Keys switched on. Sleep and frame rate also need Core\'s adb grant (Core on this TV › adb commands).</string>
     <string name="scene_leave">Leave</string>
     <string name="scene_volume">Volume</string>
-    <string name="scene_volume_meta">Media volume, % of the TV\'s maximum</string>
+    <string name="scene_volume_meta">Media volume, percent of the TV\'s maximum</string>
     <string name="scene_sleep">Sleep after</string>
     <string name="scene_sleep_meta">Needs Core\'s adb grant</string>
     <string name="scene_frame_rate">Match frame rate</string>

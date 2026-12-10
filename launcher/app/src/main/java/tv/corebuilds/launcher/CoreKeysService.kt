@@ -329,7 +329,7 @@ class CoreKeysService : AccessibilityService() {
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT,
-        ).apply { title = "Core Quick Settings" }
+        ).apply { title = getString(R.string.qs_title) }
         try {
             wm.addView(root, params)
         } catch (e: RuntimeException) {
