@@ -1,65 +1,93 @@
 {
-  "versionCode": 10,
-  "versionName": "0.4.3",
-  "releaseDate": "2026-12-08",
+  "versionCode": 11,
+  "versionName": "0.5.0",
+  "releaseDate": "2026-12-10",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "90cb28af9740834166f2f6f623ab4c5e8832c51abce651f21cf59ecaca93b01d",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.4.3",
+  "apkSha256": "8826f26656e42c399cabf8f938cf56081265699e9681c72893f77b30bc6e06ba",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.5.0",
   "minSdk": 30,
   "addon": {
-    "versionCode": 10,
-    "versionName": "0.4.3",
+    "versionCode": 11,
+    "versionName": "0.5.0",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "f774ddf36ef284260a28e40cb6a1be4867906f8aefea4ceb647d7d9f74280ff1"
+    "apkSha256": "c1303d2d80a71826e00160d4e5ac8e363fd7ec2e0bfcbb57046d8e18b8a50e6e"
   },
   "highlights": [
-    "Weather location.",
-    "Core Builds apps.",
-    "PIN lock.",
-    "Remove any row.",
-    "Steadier scrolling.",
-    "Weather on GMT and UTC.",
-    "Continue watching posters come back.",
-    "App name on long titles."
+    "Rows of your own.",
+    "Status icons in the top bar.",
+    "Share a look.",
+    "App updates.",
+    "Espa\u00f1ol, Deutsch, Fran\u00e7ais, Portugu\u00eas.",
+    "Motion feel.",
+    "Name an input after what is plugged in.",
+    "Stays Home after a restart."
   ],
   "new": [
     {
-      "title": "Weather location",
-      "detail": "Customise \u203a Top bar \u203a Weather location takes a city, \"City, State\" (Springfield, OH) or a postcode (90210); empty follows the TV time zone."
+      "title": "Rows of your own",
+      "detail": "Layout \u203a Rows on Home \u203a New row: name it (up to 24 characters), pick its apps in your order, and it goes in under Favourites."
     },
     {
-      "title": "Core Builds apps",
-      "detail": "Customise \u203a System \u203a Core Builds apps lists the Icon Pack, EQ, Line, Shift, Doctor and Motion with the version installed, and installs, updates or opens each;\u2026"
+      "title": "Status icons in the top bar",
+      "detail": "Network (Wi-Fi in 1 to 3 bars, Ethernet, or an amber \"no network\" icon) and Bluetooth while it is on sit before the clock."
     },
     {
-      "title": "PIN lock",
-      "detail": "Customise \u203a Apps \u203a PIN lock sets a 4 to 8 digit PIN, then locks chosen apps and HDMI inputs (or hold OK on one: Lock with PIN), and optionally Customise itself."
+      "title": "Share a look",
+      "detail": "Customise \u203a System \u203a Share this look saves the theme, colours, fonts, cards, row styles and spacing (40 settings on the test TV) to\u2026"
     },
     {
-      "title": "Remove any row",
-      "detail": "Hold OK on a card: Remove this row takes that row off Home, Favourites included, and on an app's channel row only that channel."
+      "title": "App updates",
+      "detail": "Customise \u203a Apps \u203a App updates checks SmartTube, Jellyfin for Android TV, Moonlight and Streamyfin against their own GitHub releases, once a day on Home or\u2026"
     },
     {
-      "title": "Steadier scrolling",
-      "detail": "A key press during a scroll now takes the running scroll over from where it is, instead of starting a second one that fights it; a held D-pad glides."
+      "title": "Espa\u00f1ol, Deutsch, Fran\u00e7ais, Portugu\u00eas",
+      "detail": "Core now follows the TV's language in Spanish, German, French and Portuguese (written as Brazilian Portuguese), with all 1,002 English strings translated in\u2026"
+    },
+    {
+      "title": "Motion feel",
+      "detail": "Customise \u203a Look \u203a Motion feel sets how focus moves and how rows rise in when Home opens, apart from how much moves (Animations)."
+    },
+    {
+      "title": "Name an input after what is plugged in",
+      "detail": "Hold OK on an input card \u203a Name this input: the HDMI 1 card can read \"Netflix\", with HDMI 1 kept in the small heading above it."
+    },
+    {
+      "title": "Stays Home after a restart",
+      "detail": "On Google TV the TV's own Home is often up before Core Keys starts; for 3 minutes after boot Core Keys now opens Core over it, unless a Start-up action is set\u2026"
     }
   ],
   "fixed": [
     {
-      "title": "Weather on GMT and UTC",
-      "detail": "A time zone with no city (GMT, UTC, Etc/\u2026) was sent to the geocoder as a place name and showed some other place's weather (14 \u00b0F fog on the emulator)."
+      "title": "Top bar buttons stay on screen",
+      "detail": "With Android's text size at 1.3\u00d7, or a long date or Now playing title, the status capsule ran past the right half of the bar and pushed the Quick settings and\u2026"
     },
     {
-      "title": "Continue watching posters come back",
-      "detail": "When Home was rebuilt with the same Continue watching list, it reused the old row as it was: a poster that had not arrived (no network yet after the TV woke)\u2026"
+      "title": "Arabic and Hebrew TVs read Core left to right",
+      "detail": "Core ships no right-to-left language, so on such a TV it shows English, but it mirrored the layout and cut the big titles off at the right edge."
     },
     {
-      "title": "App name on long titles",
-      "detail": "A title that wrapped to two lines made the Continue watching hero taller than its box, and centring pushed the app name off the top."
+      "title": "A bad look or backup file can no longer stop Home",
+      "detail": "A look file or settings backup that gave a setting the wrong type (motion_feel as true, a colour as text) was written as it was, and Home then failed to read\u2026"
     },
     {
-      "title": "Update card keeps focus",
-      "detail": "After an update, Home reloaded behind the \"Core x is out\" and \"You're on Core x\" cards and put focus back on the last app card, so OK went to the app behind\u2026"
+      "title": "TalkBack in Customise",
+      "detail": "A settings toggle is now read as a switch with its state (\"Favourites, switch, on\") instead of a plain row with \"On\" in its name, other rows as buttons, and\u2026"
+    },
+    {
+      "title": "A huge picked photo no longer crashes Home",
+      "detail": "A wallpaper file over 40 MB is refused, and running out of memory while decoding one leaves the wallpaper unchanged instead of stopping Core."
+    },
+    {
+      "title": "Core Keys no longer logs every press",
+      "detail": "The key name and remote name went to the system log on each press; they now appear only after adb shell setprop log.tag.CoreKeys DEBUG."
+    },
+    {
+      "title": "Lighter scrolling on Balanced and Light",
+      "detail": "On a Chromecast HD (1.4 GB, Balanced) 98% of scroll frames were janky, and almost all of each frame was drawing, not Core's code."
+    },
+    {
+      "title": "Home never waits on Core",
+      "detail": "After any app launch the next Home press re-read Core's settings across processes inside the key handler, starting Core first if Android had closed it."
     }
   ]
 }
