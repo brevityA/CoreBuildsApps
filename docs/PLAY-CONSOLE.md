@@ -63,7 +63,7 @@ though there is nothing to declare.
 | **Ads** | **No ads** |
 | **Content rating** | IARC questionnaire: category **All Other App Types**. **Online Content: Yes**: the full-size wallpapers and the live loops download after install, from this repo (only thumbnails are bundled). To any follow-up asking whether that content has sex, violence, language, drugs or gambling, answer No. Then "No" to ratings-relevant content in the package, user content sharing, age-restricted products, location sharing, cash rewards / gift cards / NFTs, and ads. **Purchase digital goods**: copy `listing.json → content_rating.purchases` — "no" until Core Premium is on sale (§8), "yes" from then on. Expect **Everyone / PEGI 3**. Answers come from `listing.json → content_rating` |
 | **Target audience** | 13+ / adults. Do **not** select an audience including children: it drags in the Families policy for no benefit to a wallpaper pack |
-| **Data safety** | Copy `listing.json → data_safety`. Without the request broker: collects no data, shares no data, no ads, encrypted in transit. With it (§8): collects two optional types listed under `collected`, shares none. It carries the rationale and the one user-triggered request payload |
+| **Data safety** | Copy `listing.json → data_safety`. Without the request broker: collects no data, shares no data, no ads, encrypted in transit. With it (§8): collects three optional types listed under `collected`, shares none. It carries the rationale and the two user-triggered payloads: the icon request and Send feedback's one-press topic |
 | **Government apps** | Not a government app |
 | **Financial features** | No financial features |
 | **Health apps** | No health features |
@@ -74,8 +74,11 @@ Two of these deserve care rather than speed:
 - **Data safety** is exempt only on internal testing. The moment you open a
   closed test it must be complete and accurate — it is a declaration under
   penalty of removal, and `tests/test_play_listing.py` reads the payload field
-  names straight out of `IconRequestSender.kt` so the form cannot drift from
-  the code.
+  names straight out of `IconRequestSender.kt` (and
+  `tests/test_feedback_route.py` out of `FeedbackSender.kt`) so the form
+  cannot drift from the code. A build that adds Send feedback's one-press
+  topics adds **App activity → Other user-generated content** to the form:
+  copy `collected` again when that build goes to a track.
 - **Content rating says "no purchases"** while nothing is for sale. Core
   Premium goes on sale in the same build that bakes the request broker in (§8), and
   `tools/build_play_listing.py` moves three things with that one switch: the
@@ -267,7 +270,7 @@ it runs, not on the last day:
 |---|---|---|
 | Closed test | How easy it was to recruit testers | The honest choice. |
 | Closed test | Tester engagement: *"whether testers used all available app features"* and *"whether tester usage matched expected production user behavior"* | Every tester had Core Premium through a code, so all six extras were open to them; the feature checklist below; what they actually used, from their reports. |
-| Closed test | *"Summarize the feedback received from testers and describe how feedback was collected"* | About → **Send feedback** (Play build) files a GitHub issue labelled `feedback` with the build and TV filled in; count and summarise those issues, plus Discord and Reddit threads. |
+| Closed test | *"Summarize the feedback received from testers and describe how feedback was collected"* | About → **Send feedback** (Play build): one press on a topic files or +1s a `[Feedback] <topic>` issue with the build and TV, no account needed; the QR beside it opens the GitHub form for details. Count the topic issues and their +1s, then the Discord and Reddit threads. Only reports from the Play build count here. |
 | Your app | Target audience, *"as specific as possible"* | Android TV and Google TV owners who use Projectivy Launcher (or another launcher that reads icon packs) and want every app's icon and banner in one consistent style. |
 | Your app | How the app provides value | 1045 icons and banners applied in one press, a Missing icons scan that files requests, 132 wallpapers and live loops; Core Premium optional. |
 | Your app | Estimated installs in the first year | A realistic range. |
@@ -304,7 +307,8 @@ checklist, each item one line:
 - Switch Art style to Glyphs and back.
 - With Premium on: My requests, loop rotation, the night loop, Projectivy
   walls, Spectra and Aurum.
-- Report anything, good or bad, from About → **Send feedback**.
+- Open About → **Send feedback** and press the topic that fits, *It works*
+  included. One press, no account; the QR beside it is for details.
 
 Then ship an update to the closed track inside the 14 days (2.7.0), reply to
 every report, and send one reminder half-way.
