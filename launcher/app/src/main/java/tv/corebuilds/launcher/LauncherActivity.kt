@@ -3394,7 +3394,8 @@ class LauncherActivity : Activity() {
         return PanelPage(
             eyebrow = getString(R.string.customise_eyebrow),
             title = getString(R.string.appupdates_title),
-            body = getString(R.string.appupdates_body) + if (tracked.isEmpty()) "\n\n" + getString(R.string.appupdates_none) else "",
+            // The page's text holds 5 lines: with none of the four apps here, say that, not the rules.
+            body = getString(if (tracked.isEmpty()) R.string.appupdates_none else R.string.appupdates_body),
             items = items,
             empty = getString(R.string.appupdates_none),
         )
