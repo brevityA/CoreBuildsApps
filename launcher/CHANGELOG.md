@@ -7,7 +7,7 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
-## [0.5.0] — 2026-12-10
+## [0.5.0] — 2026-12-11
 
 ### New
 
