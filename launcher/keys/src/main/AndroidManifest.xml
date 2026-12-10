@@ -57,12 +57,13 @@
         android:required="false" />
 
     <!-- The launcher's activity and provider come in with the shared source; this APK declares neither. -->
+    <!-- No right-to-left language ships yet: an Arabic or Hebrew TV gets Core in English, which reads left to right. Turn back on with an RTL translation and marginStart/End throughout. -->
     <application
         android:allowBackup="false"
         android:icon="@drawable/core_launcher_mark"
         android:label="@string/keys_app_name"
         android:roundIcon="@drawable/core_launcher_mark"
-        android:supportsRtl="true"
+        android:supportsRtl="false"
         android:theme="@style/Theme.CoreBuildsLauncher"
         tools:ignore="MissingApplicationIcon">
 

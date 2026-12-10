@@ -27,6 +27,9 @@ first sentence after a lead is its detail line.
 
 ### Fixed
 
+- **Top bar buttons stay on screen.** With Android's text size at 1.3×, or a long date or Now playing title, the status capsule ran past the right half of the bar and pushed the Quick settings and Customise buttons off screen. Now playing, then the date, now give way and end in "…"; the time, weather and the three buttons keep their room.
+- **Arabic and Hebrew TVs read Core left to right.** Core ships no right-to-left language, so on such a TV it shows English, but it mirrored the layout and cut the big titles off at the right edge. It now keeps the left-to-right layout until a right-to-left translation ships.
+- **A bad look or backup file can no longer stop Home.** A look file or settings backup that gave a setting the wrong type (`motion_feel` as true, a colour as text) was written as it was, and Home then failed to read its settings on every start. Each look setting is now kept only if Home can still read every setting with it, and a backup that leaves settings Home cannot read is undone whole. Found by a test that applies 11 kinds of bad value to every look setting.
 - **TalkBack in Customise.** A settings toggle is now read as a switch with its state ("Favourites, switch, on") instead of a plain row with "On" in its name, other rows as buttons, and each page's title is announced when it opens.
 - **A huge picked photo no longer crashes Home.** A wallpaper file over 40 MB is refused, and running out of memory while decoding one leaves the wallpaper unchanged instead of stopping Core.
 - **Core Keys no longer logs every press.** The key name and remote name went to the system log on each press; they now appear only after `adb shell setprop log.tag.CoreKeys DEBUG`.

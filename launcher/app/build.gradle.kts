@@ -53,6 +53,8 @@ android {
             applicationIdSuffix = ".xgimi" // private XGIMI build; sits beside the older .debug install
             versionNameSuffix = "-private"
             manifestPlaceholders["appLabel"] = "Core Builds Launcher · Private"
+            // en-XA (40% longer, accented) and ar-XB (right to left) for layout checks; debug only.
+            isPseudoLocalesEnabled = true
         }
         release {
             manifestPlaceholders["appLabel"] = "Core Builds Launcher"

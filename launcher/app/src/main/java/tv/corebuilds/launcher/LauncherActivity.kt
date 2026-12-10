@@ -484,6 +484,7 @@ class LauncherActivity : Activity() {
                 }
             }
             isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
             setTextColor(getColor(R.color.cb_text2))
             typeface = Voice.mono
@@ -498,7 +499,10 @@ class LauncherActivity : Activity() {
             ellipsize = android.text.TextUtils.TruncateAt.END
             visibility = View.GONE
         }
-        capsule.addView(nowText, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+        // The capsule is at most the right half of the bar. When its words don't fit (a long date,
+        // a long title, big text), the weighted ones give way, Now playing first, then the date,
+        // so the Search, Quick settings and Customise buttons always stay on screen.
+        capsule.addView(nowText, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, 3f).apply {
             marginEnd = dp(14)
         })
         // Network and Bluetooth, before the time as on a phone's status bar.
@@ -509,7 +513,7 @@ class LauncherActivity : Activity() {
         capsule.addView(statusIcons, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             marginEnd = dp(14)
         })
-        capsule.addView(clockColumn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+        capsule.addView(clockColumn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
             marginEnd = dp(14)
         })
         weatherText = text("", 14f, getColor(R.color.cb_text), weight = 600, maxLines = 1).apply { visibility = View.GONE }

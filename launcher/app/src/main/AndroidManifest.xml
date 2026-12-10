@@ -111,13 +111,14 @@
         android:name="android.software.leanback"
         android:required="false" />
 
+    <!-- No right-to-left language ships yet: an Arabic or Hebrew TV gets Core in English, which reads left to right. Turn back on with an RTL translation and marginStart/End throughout. -->
     <application
         android:allowBackup="false"
         android:banner="@drawable/core_launcher_banner"
         android:icon="@drawable/core_launcher_mark"
         android:label="${appLabel}"
         android:roundIcon="@drawable/core_launcher_mark"
-        android:supportsRtl="true"
+        android:supportsRtl="false"
         android:theme="@style/Theme.CoreBuildsLauncher">
 
         <activity

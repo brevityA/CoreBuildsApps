@@ -59,27 +59,58 @@ internal object LookShare {
         val root = JSONObject(json)
         if (root.optString("app") != "core-launcher" || root.optString("kind") != KIND) -1 else {
             val entries = root.getJSONObject("settings")
-            val edit = context.getSharedPreferences(LauncherPreferences.FILE, Context.MODE_PRIVATE).edit()
+            val prefs = context.getSharedPreferences(LauncherPreferences.FILE, Context.MODE_PRIVATE)
             var n = 0
             for (key in entries.keys()) {
                 if (!isLookKey(key)) continue
-                val e = entries.getJSONObject(key)
+                val e = entries.optJSONObject(key) ?: continue
                 if (key == "backdrop" && !backdropFits(context, e.optString("v"))) continue
-                when (e.getString("t")) {
-                    "b" -> edit.putBoolean(key, e.getBoolean("v"))
-                    "i" -> edit.putInt(key, e.getInt("v"))
-                    "l" -> edit.putLong(key, e.getLong("v"))
-                    "f" -> edit.putFloat(key, e.getDouble("v").toFloat())
-                    "s" -> edit.putString(key, e.getString("v"))
-                    else -> continue
+                val before = prefs.all[key]
+                val edit = prefs.edit()
+                try {
+                    when (e.getString("t")) {
+                        "b" -> edit.putBoolean(key, e.getBoolean("v"))
+                        "i" -> edit.putInt(key, e.getInt("v"))
+                        "l" -> edit.putLong(key, e.getLong("v"))
+                        "f" -> edit.putFloat(key, e.getDouble("v").toFloat().takeIf { it.isFinite() } ?: continue)
+                        "s" -> edit.putString(key, e.getString("v").takeIf { it.length <= MAX_TEXT } ?: continue)
+                        else -> continue
+                    }
+                } catch (_: Exception) {
+                    continue
                 }
-                n++
+                edit.apply()
+                // A file from anyone: keep a value only if Home can still read every setting with it.
+                if (homeReads(context)) n++ else restore(prefs, key, before)
             }
-            edit.commit()
+            prefs.edit().commit()
             n
         }
     } catch (_: Exception) {
         -1
+    }
+
+    private const val MAX_TEXT = 4096
+
+    private fun homeReads(context: Context) = try {
+        LauncherPreferences.readSettings(context)
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun restore(prefs: android.content.SharedPreferences, key: String, value: Any?) {
+        val edit = prefs.edit()
+        when (value) {
+            null -> edit.remove(key)
+            is Boolean -> edit.putBoolean(key, value)
+            is Int -> edit.putInt(key, value)
+            is Long -> edit.putLong(key, value)
+            is Float -> edit.putFloat(key, value)
+            is String -> edit.putString(key, value)
+            else -> edit.remove(key)
+        }
+        edit.apply()
     }
 
     private fun backdropFits(context: Context, value: String) = when (value) {

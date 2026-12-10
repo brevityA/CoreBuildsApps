@@ -122,11 +122,30 @@ internal object LauncherBackup {
     fun restore(context: Context, json: String): Boolean = try {
         val root = JSONObject(json)
         if (root.optString("app") != "core-launcher") false else {
-            for (name in FILES) {
+            val before = JSONObject(toJson(context))
+            // An edited or damaged backup must not leave settings Home cannot read on every start:
+            // if any part fails, or Home cannot read the result, the settings from before come back.
+            val ok = try {
+                write(context, root)
+                LauncherPreferences.readSettings(context)
+                true
+            } catch (_: Exception) {
+                false
+            }
+            if (!ok) write(context, before)
+            ok
+        }
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun write(context: Context, root: JSONObject) {
+        for (name in FILES) {
                 val entries = root.optJSONObject(name) ?: continue
                 val edit = context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear()
                 for (key in entries.keys()) {
-                    val e = entries.getJSONObject(key)
+                    val e = entries.optJSONObject(key) ?: continue
+                    if (!e.has("t") || !e.has("v")) continue
                     when (e.getString("t")) {
                         "b" -> edit.putBoolean(key, e.getBoolean("v"))
                         "i" -> edit.putInt(key, e.getInt("v"))
@@ -138,10 +157,6 @@ internal object LauncherBackup {
                 }
                 edit.commit()
             }
-            true
-        }
-    } catch (_: Exception) {
-        false
     }
 
     /** Writes the backup to Downloads (replacing this app's earlier one). Returns where, or null. */
