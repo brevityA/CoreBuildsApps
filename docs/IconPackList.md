@@ -1,6 +1,6 @@
 # Supported applications
 
-`1054` icons · `1319` mapped components · pack v2.7.1
+`1054` icons · `1319` mapped components · pack v2.7.2
 
 Every app below auto-assigns in Projectivy. If one doesn't, the app ships a different launcher activity on your device — open an issue with the component name and it gets added.
 

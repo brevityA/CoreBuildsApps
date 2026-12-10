@@ -6,6 +6,8 @@ All notable changes to the Core Builds Icon Pack. Format follows
 
 ## [Unreleased]
 
+## [2.7.2] — 2026-12-10
+
 ### Added
 
 - **Nine new icons from your requests.** Cinaura, XBPlayer, Alaraby Plus,

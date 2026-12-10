@@ -1,7 +1,7 @@
 {
   "frames": {
     "app-ui-auditor-qr.png": {
-      "bytes": 105054,
+      "bytes": 105038,
       "structure": "040ab20f722b2ae070743ef4ac256f7feb184324973498bdf9ce931751d01550"
     },
     "app-ui-auditor.png": {
@@ -13,8 +13,8 @@
       "structure": "cd7252af54adbc25cb7848e35781bf2eb71114d8809478340c9f7e004fa1f4c4"
     },
     "app-ui-catalogue-update.png": {
-      "bytes": 138590,
-      "structure": "e4f4316fbef2b757e7ce64f45a8cfcd96e110f0b1fd9f1f86b7a1264aeffda28"
+      "bytes": 138443,
+      "structure": "f4b0b98ceccd6f4413746f240ddd3d27e3f407160201ff5a50222f53162dd3dd"
     },
     "app-ui-catalogue.png": {
       "bytes": 126839,
@@ -57,7 +57,7 @@
   "inputs": {
     "app/src/main/assets/appfilter.xml": "483f0a28fba0b6294c255f227aac793f46e9358a6e8df6f88413bfac06e5ccec",
     "app/src/main/assets/manifest/wallpapers.json": "0bc4f85d2ff7d2e2c646088cd450957c5e7a58c0519be85923207356dafb3490",
-    "app/src/main/assets/version.json": "b5eaaee526ec69f3b00b0ef1c100fb970b2eef0ffb840d64be7df1d4a1dee4bc",
+    "app/src/main/assets/version.json": "a7045e9aa6647bfe8412b5b8d875ffc668097855384d0beaf72dbbac8794ffaa",
     "app/src/main/res/color/cb_chip_text.xml": "6dde35ecabae9189ea8eb025cb08cc480d1fb05b50450a76c0d8d018e8043313",
     "app/src/main/res/color/cta_text.xml": "467d742e872e40ef1e6933371a3534b75a316fd56d8ab305dcf7941c3b47f70e",
     "app/src/main/res/color/ghost_text.xml": "2c8ce26eef3163a20191781f5eb4f4c326fa6bb45e254ae1ec78b2792fb2f6c6",
@@ -154,13 +154,13 @@
     "glyphs/src/main/res/xml/appfilter.xml": "97f961d71587d98e9f5a87fbde6b908a6f007a7ef49403c3d35ea7a78f97c4ed",
     "glyphs/src/main/res/xml/drawable.xml": "4e8fb106ad352fbfabb51dc28877c601d64738f45985564998baab667d3e0c65",
     "tools/build_app_ui_mockups.py": "d534e71b223ac847f620521933ef03e1827a04236e9ba3d06337ca44bf901f30",
-    "tools/catalog.json": "34ab77a4187ab27ccffa148694c4f7e3151fc58d0d54f76f8b6bc0c456682465",
+    "tools/catalog.json": "9183ca2ca3e9c31694c298d95d4cbcda47da38dca1e816b001737590d4f965e2",
     "tools/fonts/DejaVuSansMono-Bold.ttf": "2964f6dac8e6e9d71613928340f17bf868e9ea51692cca333c79e74962f02233",
     "tools/fonts/DejaVuSansMono.ttf": "0f5db4f1749979d961019838b160bec74abdf7f9eca69553fe1aa856bbff49a4",
     "tools/fonts/Outfit-Bold.ttf": "04f7c9705153927058475d6c5e9f75b0a1036ec5f6f63ffb69df046191ea8933",
     "tools/fonts/Outfit-ExtraBold.ttf": "056e8cd5840cea4cfc355f672292f7de00d95f5a42bf9b7cd96d511ca8e2883e"
   },
-  "inputs_digest": "70d101efa443b82de9a6bd44885c048221cc65db129b32776673e6c5576d06fe",
+  "inputs_digest": "15103e3c99ee70e782e17cf413ac815c29b2946ecec3b9821dc3e41763d72b17",
   "metrics": {
     "mono-bold@28": 544.0,
     "mono@20": 384.0,
