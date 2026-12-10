@@ -1,0 +1,29 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://play.google.com/store/apps/details?id=com.alexvas.dvr.pro",
+  "captured": "2026-12-10",
+  "references": [
+    {
+      "path": "play-icon-320.png",
+      "sha256": "58bdb3348992ea8236e162e1d71bd2edaccd4725ab6e0755a67f50a1425f653a",
+      "size": [
+        320,
+        320
+      ],
+      "note": "the Google Play listing's icon at 320 px: a white CCTV camera with a red PRO tab"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the red PRO tab",
+      "box": [
+        290,
+        220,
+        300,
+        230
+      ],
+      "path": "play-icon-320.png",
+      "color": "#CA2117"
+    }
+  ]
+}

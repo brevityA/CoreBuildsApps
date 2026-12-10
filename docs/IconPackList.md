@@ -1,6 +1,6 @@
 # Supported applications
 
-`1045` icons · `1309` mapped components · pack v2.7.1
+`1054` icons · `1319` mapped components · pack v2.7.1
 
 Every app below auto-assigns in Projectivy. If one doesn't, the app ships a different launcher activity on your device — open an issue with the component name and it gets added.
 
@@ -37,6 +37,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Airscreen | `airscreen` | `#16BFB4` | `#16BFB4` | `com.ionitech.airscreen/com.ionitech.airscreen.ui.activity.welcome.StreamAssistantIndexActivity` |
 | AK47Sports | `ak47sports` | `#FEC500` | `#FEC500` | `app.aksports.live/app.aksports.live.activities.SplashActivity` |
 | Al Jazeera | `al_jazeera` | `#D4A843` | `#D4A843` | `net.aljazeera.english/net.aljazeera.english.MainActivity` |
+| Alaraby Plus | `alaraby_plus` | `#0073FF` | `#0073FF` | `com.fadaatmediagroup.live.tv/com.eurisko.tv.ui.splashscreen.SplashActivity` |
 | All Red Video | `liverpoolfc` | `#E31319` | `#E31319` | `com.liverpoolfc.goapp/com.applicaster.ui.activities.MainActivity` |
 | AllDebrid | `alldebrid` | `#FF7A00` | `#FF7A00` | `com.alldebrid.app/.MainActivity` |
 | Allente | `canaldigital` | `#FD6100` | `#FD6100` | `com.canaldigital.go/com.rdyrn.MainActivity` |
@@ -56,6 +57,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Anime Cast | `anime_cast` | `#5454A8` | `#5757AB` | `csc.app.anime.cast/csc.app.app.tv.activity.Splash`<br>`csc.app.anime.cast/csc.app.app.movil.activity.Splash` |
 | AnimeTV | `anime` | `#F98E41` | `#F98E41` | `com.dev.anime.one/com.dev.anime.one.MainActivity` |
 | AnimeTV | `animetv` | `#440066` | `#9500DF` | `com.amarullz.androidtv.animetvjmto/com.amarullz.androidtv.animetvjmto.MainActivity` |
+| Anis FM | `anis_fm` | `#0285FD` | `#0285FD` | `com.anisfm.radio/com.anisfm.MainActivity` |
 | Ant1 | `ant1` | `#FFB020` | `#FFB020` | `gr.antenna.ant1/com.arxnet.soeasytv.MainActivity` |
 | Anten TV | `antentv` | `#F090B0` | `#F090B0` | `com.farakav.antentv/com.farakav.antentv.app.SplashActivity` |
 | Användarmanual | `anvandarmanual` | `#94A3C0` | `#94A3C0` | `com.tcl.ocean.instructions/com.tcl.ocean.instructions.portal.home.HomeActivity` |
@@ -91,6 +93,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Baby Einstein | `babyeinstein` | `#FF7A2E` | `#FF7A2E` | `com.giant.babyeinstein/com.codes.ui.SplashActivity` |
 | Background Apps & Processes | `background_apps_processes` | `#0888E8` | `#0888E8` | `com.backgroundapps.v1.fm.ut.android/com.backgroundapps.v1.fm.ut.android.Activities.MainActivity` |
 | Background Apps And Process List | `background_apps_and_process_list` | `#19D3C5` | `#19D3C5` | `io.github.visnkmr.bapl/io.github.visnkmr.bapl.MainActivity` |
+| BackWhenTV | `backwhen_tv` | `#FE0AFE` | `#FE0AFE` | `stream.backwhen/stream.backwhen.MainActivity` |
 | Bally Sports | `ballyscorp` | `#EE0001` | `#EE0001` | `com.ballyscorp.ballylive/tv.vizbee.readyapp.firetvandroidtv.SplashActivity` |
 | Basis | `basis` | `#2C67B7` | `#2C67B7` | `com.basis.app/com.basis.app.MainActivityDefault` |
 | BBC iPlayer | `iplayer` | `#FF4C98` | `#FF4C98` | `bbc.iplayer.android/external.androidtv.bbciplayer.deeplinking.DeepLinkActivity`<br>`bbc.iplayer.android/external.androidtv.psbwrapper.deeplinking.DeepLinkActivity` |
@@ -142,6 +145,8 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Chebur TV | `chebut` | `#A366FF` | `#A366FF` | `com.chebut.tv/com.ottplay.ottplas.StartActivity` |
 | ChillHub | `chillhub` | `#4DD0E1` | `#4DD0E1` | `app.lumoslabs.chillhub/app.lumoslabs.chillhub.LauncherActivity` |
 | Chillio | `chillio` | `#4DD0E1` | `#4DD0E1` | `app.lumoslabs.chillio/.MainActivity` |
+| Cinaura | `cinaura` | `#F83C03` | `#F83C03` | `com.cinaura.tv/com.cinaura.tv.MainActivity` |
+| Cinema HQ | `cinema_hq` | `#3973A2` | `#3973A2` | `com.app.mlounge/com.app.mlounge.MainActivity` |
 | Cinemaghar TV | `cinemaghar_tv` | `#F07B2B` | `#F07B2B` | `com.thesunbi.cinemaghartv/com.thesunbi.cinemaghartv.ui.main.MainActivity` |
 | CinemaGlow | `danielkorgel` | `#00D4FF` | `#00D4FF` | `com.danielkorgel.projectivy.plugin.cinemaglow/com.danielkorgel.projectivy.plugin.cinemaglow.SettingsActivity` |
 | CinemaHD | `cinemahd_stable` | `#F8B947` | `#F8B947` | `com.yoku.marumovie/com.movie.ui.activity.SplashActivity` |
@@ -322,7 +327,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Gallery 3D | `gallery3d` | `#3399FF` | `#3399FF` | `com.android.gallery3d/com.android.gallery3d.app.GalleryActivity` |
 | Game Launcher | `gamelauncher` | `#FFB9AF` | `#FFB9AF` | `com.radikal.gamelauncher/com.radikal.gamelauncher.MainActivity` |
 | GB News | `gb_news` | `#2070F0` | `#2070F0` | `uk.gbnews.app/com.simplestream.presentation.startup.StartUpActivity` |
-| GeForce Now | `tegrazone3` | `#76B900` | `#76B900` | `com.nvidia.tegrazone3/com.nvidia.geforcenow.LaunchActivity` |
+| GeForce Now | `tegrazone3` | `#76B900` | `#76B900` | `com.nvidia.tegrazone3/com.nvidia.geforcenow.LaunchActivity`<br>`com.nvidia.geforcenow/com.nvidia.geforcenow.LaunchActivity` |
 | GenPlay | `genplay` | `#18B0E0` | `#18B0E0` | `com.genplay.apps/com.genplay.apps.MainActivity` |
 | Get Icon | `get_icon` | `#F48FB1` | `#F48FB1` | `de.lemke.geticon/de.lemke.geticon.ui.MainActivity` |
 | Getflix VPN | `digiport` | `#FF0000` | `#FF0000` | `com.digiport.getflix.vpn/com.digiport.vpnapp.ui.modules.MainActivity` |
@@ -699,6 +704,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Remote ADB | `dinhlap` | `#E6EDF3` | `#E6EDF3` | `com.dinhlap.adb/com.dinhlap.adb.ConnectActivity` |
 | Remote Starter For Yatse | `remote_starter_for_yatse` | `#2CCAC5` | `#2CCAC5` | `tv.yatse.android.remotestarter/tv.yatse.android.remotestarter.ui.MainActivity` |
 | Replaio Radio | `replaio` | `#004AAD` | `#0059CF` | `com.hv.replaio/com.hv.replaio.activities.tv.StartActivityTV` |
+| Retro Weather | `retro_weather` | `#FFD700` | `#FFD700` | `com.weatherstartv/com.weatherstartv.MainActivity` |
 | RetroArch | `retroarch` | `#000000` | `#E6EDF3` | `com.retroarch/com.retroarch.browser.mainmenu.MainMenuActivity` |
 | RetroX | `archain` | `#01B39E` | `#01B39E` | `com.archain.retrox/com.unity3d.player.UnityPlayerActivity` |
 | Rezka | `rezka` | `#FF4D4D` | `#FF4D4D` | `ru.astroapps.hdrezka/ru.astroapps.hdrezka.MainActivity` |
@@ -715,6 +721,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | RTL | `rtl` | `#D00008` | `#D00008` | `de.rtli.tvnow/de.rtl.plus.RtlPlusLauncherActivity` |
 | RTL Play | `rtl_play` | `#48A0F8` | `#48A0F8` | `com.tapptic.rtl.tvi/be.persgroep.rtlplay.RtlPlayMainActivity` |
 | RTP Play | `rtp_play` | `#0070F8` | `#0070F8` | `pt.rtp.play/pt.rtp.play.IntroActivity` |
+| RTS Planeta | `rts_planeta` | `#ED2724` | `#ED2724` | `com.morescreens.atv.rts/com.morescreens.cw.launcher.MainActivity` |
 | RTVE Play | `rtve_play` | `#F89800` | `#F89800` | `com.rtve.androidtv/com.rtve.androidtv.Activity.SplashActivity`<br>`com.rtve.androidtv/com.google.android.archive.ReactivateActivity` |
 | Rubika TV | `rbmain` | `#F6A925` | `#F6A925` | `app.rbmain.tv/com.example.vod.pages.main.MainActivity` |
 | RugbyPass TV | `rugbypass_tv` | `#48E000` | `#48E000` | `com.worldrugbypass.app/com.worldrugbypass.app.MainActivity` |
@@ -871,6 +878,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Thunder TV | `thundertv` | `#F8E800` | `#F8E800` | `com.iptv.thundertv/com.iptv.vsaclient.Main` |
 | TIDAL | `aspiro` | `#000000` | `#E6EDF3` | `com.aspiro.tidal/com.aspiro.wamp.tv.TvLauncherActivity` |
 | TIMVISION | `timvision` | `#E80028` | `#E80028` | `it.telecomitalia.cubovision/com.canal.ui.tv.TvMainActivity` |
+| tinyCam PRO | `tinycam_pro` | `#CA2117` | `#CA2117` | `com.alexvas.dvr.pro/com.alexvas.dvr.activity.TvMainActivity` |
 | TiviDeck | `tivideck` | `#0DE391` | `#0DE391` | `com.tivideck.app/com.tivideck.app.MainActivity` |
 | Tivify | `tivify` | `#00FFC0` | `#00FFC0` | `com.tvup.tivify.app.tv/com.tvup.tvapp.view.activity.MainActivityTVup` |
 | TiviMate | `tvplayer` | `#97C1FF` | `#97C1FF` | `ar.tvplayer.tv/ar.tvplayer.tv.ui.MainActivity` |
@@ -1017,6 +1025,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | X TV | `x_tv` | `#34EB7A` | `#34EB7A` | `com.x.xtv/com.x.xtv.MainActivity` |
 | X-plore | `lonelycatgames` | `#FFA512` | `#FFA512` | `com.lonelycatgames.Xplore/com.lonelycatgames.Xplore.Browser` |
 | Xbox | `xbox` | `#107C10` | `#107C10` | `com.microsoft.xboxone.gamepass/.MainActivity`<br>`gamepass.fire.tv/gamepass.fire.tv.MainActivity` |
+| XBPlayer | `xbplayer` | `#B3F318` | `#B3F318` | `eu.hetko.xbplayer/eu.hetko.xbplayer.MainActivity` |
 | XC IPTV | `nathnetwork_2` | `#074192` | `#0A5ACB` | `com.nathnetwork.xciptv/com.nathnetwork.xciptv.SplashVideoActivity` |
 | Xiaomi Media Player | `xiaomi_media_player` | `#00D4FF` | `#00D4FF` | `com.xiaomi.mitv.mediaexplorer/com.xiaomi.mitv.mediaexplorer.NewScraperMainEntryActivity` |
 | Xiaomi TV+ | `mitvplus` | `#F86800` | `#F86800` | `com.mitv.tvhome.mitvplus/com.mitv.tvhome.mitvplus.app.BannerLogoFree24`<br>`com.mitv.tvhome.mitvplus/com.mitv.tvhome.mitvplus.app.SplashActivity` |

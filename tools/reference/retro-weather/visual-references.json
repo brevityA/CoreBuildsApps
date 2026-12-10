@@ -1,0 +1,47 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://github.com/cyberbalsa/retroweather (store/icon-512.png at 0ce6715)",
+  "captured": "2026-12-10",
+  "references": [
+    {
+      "path": "store-icon-320.png",
+      "sha256": "c42162cb859a8b2234984fb7663a6d78708feabe83a342c5a6cbea9ce925bbdd",
+      "size": [
+        320,
+        320
+      ],
+      "note": "the repo's store icon, scaled from 512 to 320 px: a pixel-art sun behind a rain cloud over yellow RETRO WEATHER type"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the yellow of the R in RETRO",
+      "box": [
+        165,
+        288,
+        173,
+        296
+      ],
+      "path": "store-icon-320.png",
+      "color": "#FFD700"
+    },
+    {
+      "part": "the blue rain streak",
+      "box": [
+        136,
+        159,
+        144,
+        167
+      ],
+      "path": "store-icon-320.png",
+      "color": "#6897CA"
+    }
+  ],
+  "source_manifest": {
+    "repository": "https://github.com/cyberbalsa/retroweather",
+    "commit": "0ce6715",
+    "applicationId": "com.weatherstartv",
+    "launcher_activity": ".MainActivity",
+    "read": "app/build.gradle and app/src/main/AndroidManifest.xml, statically, 2026-12-10"
+  }
+}

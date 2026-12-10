@@ -6,6 +6,23 @@ All notable changes to the Core Builds Icon Pack. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Nine new icons from your requests.** Cinaura, XBPlayer, Alaraby Plus,
+  RTS Planeta, Anis FM, tinyCam PRO, Cinema HQ, Retro Weather and BackWhenTV
+  (#535, #532, #533, #525, #521, #516, #515, #514, #513), each drawn in the
+  pack's monoline from the app's own art: Cinaura's heavy C, a gamepad cut by
+  an X, Al Araby's canopy and plus over a line of script, a leaning ring, a
+  microphone with broadcast waves, a security camera on its bracket, the
+  letters CHQ, a sun behind a rain cloud, and a 1970s TV set with antennas.
+  1045 → 1054 icons, 2051 → 2067 components.
+
+### Fixed
+
+- **GeForce NOW's current app takes its icon.** NVIDIA's GeForce NOW now
+  installs as its own package, which the pack had drawn only under the old
+  Tegra Zone one (#531). The old component stays, for older installs.
+
 ## [2.7.1] — 2026-11-27
 
 ### Added

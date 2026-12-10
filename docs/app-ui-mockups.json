@@ -9,24 +9,24 @@
       "structure": "4fc063eec88fdad22293397b1825250bea3564c80ff9ef371b9dc6aab66810ee"
     },
     "app-ui-catalogue-play.png": {
-      "bytes": 122817,
-      "structure": "d8e758e0cdf6b6f38882abdc647f26f5f7b34776ccd34037abe16fed0d84fa49"
+      "bytes": 123956,
+      "structure": "cd7252af54adbc25cb7848e35781bf2eb71114d8809478340c9f7e004fa1f4c4"
     },
     "app-ui-catalogue-update.png": {
-      "bytes": 138037,
-      "structure": "1ba630896b19cfb7c0944866930834624528b53be122da3d2e93cd510d1f402c"
+      "bytes": 138590,
+      "structure": "e4f4316fbef2b757e7ce64f45a8cfcd96e110f0b1fd9f1f86b7a1264aeffda28"
     },
     "app-ui-catalogue.png": {
-      "bytes": 125622,
-      "structure": "5895d18bdc0b86201aa2fb1ab8322d30c57009f67703eb94e8f7c92c7b2a865c"
+      "bytes": 126839,
+      "structure": "96c349f91e8038aa830856adf9e61ccb9193c839a7f9aafaf33df03f49519f3b"
     },
     "app-ui-faq.png": {
       "bytes": 135751,
       "structure": "6e0a9b0f1d2d52446ce62406570fdd5c0b76c904f966981834a6372aff305c09"
     },
     "app-ui-glyphs-home.png": {
-      "bytes": 85708,
-      "structure": "7808890ef8d913e840f865201680d7f2fdcfa0ae341beff59b6947d2adc95774"
+      "bytes": 86980,
+      "structure": "4a3e7b0f029dfe82153ff4b5310f8396c1e756dc63e96426d144f1349ef84cea"
     },
     "app-ui-inspector.png": {
       "bytes": 113222,
@@ -55,7 +55,7 @@
   },
   "generator": "tools/build_app_ui_mockups.py",
   "inputs": {
-    "app/src/main/assets/appfilter.xml": "c358cc3a1748104a2b3775a77f2ec582569919658d38617823156540d16869ce",
+    "app/src/main/assets/appfilter.xml": "483f0a28fba0b6294c255f227aac793f46e9358a6e8df6f88413bfac06e5ccec",
     "app/src/main/assets/manifest/wallpapers.json": "0bc4f85d2ff7d2e2c646088cd450957c5e7a58c0519be85923207356dafb3490",
     "app/src/main/assets/version.json": "b5eaaee526ec69f3b00b0ef1c100fb970b2eef0ffb840d64be7df1d4a1dee4bc",
     "app/src/main/res/color/cb_chip_text.xml": "6dde35ecabae9189ea8eb025cb08cc480d1fb05b50450a76c0d8d018e8043313",
@@ -139,7 +139,7 @@
     "app/src/main/res/values/banner_aliases.xml": "8a2e4101dd8aa81516f2ead7eb23cbd1bc8a0d9b13ece46304b18b30529fbec4",
     "app/src/main/res/values/colors.xml": "c429b5ca4584d953892209912c20287b4f1c655d5ee6dad35420eb60bcd7ab4d",
     "app/src/main/res/values/dimens.xml": "51e0f1e07e01ed8eda4bd48bd50bc883d588c12027db76e993192c670d854e8d",
-    "app/src/main/res/values/icon_pack.xml": "f8aa4800c5ab59edc8df6bf06fe5d0d5d14908817935f11486395e1354076cd4",
+    "app/src/main/res/values/icon_pack.xml": "0cec23760c0a2d9e717acdf0b9e30001e8a82751f831b84af7c79fb43dfdd0e8",
     "app/src/main/res/values/integers.xml": "11f53fa581807ef4bc77de22cd01c3ad55db7e180b0d13a051a1a6cdbf819c6e",
     "app/src/main/res/values/issue_prefill.xml": "fd4289936e2a4f5b8491b14ceb908ba972308003865b750f3c65f1e6a2c7ad57",
     "app/src/main/res/values/strings.xml": "177e702b6cc4dbde3fe3f0b7cedc254ced9263f27c09e7b0796a495442ad0c0a",
@@ -151,16 +151,16 @@
     "glyphs/src/main/res/values/strings.xml": "d95d048d9c4e1c35c373d0cde1d93fa8bff6a11e63e99302cb936fd5b0be0a9a",
     "glyphs/src/main/res/values/strings_home.xml": "17c322a7574c2409827d846ecea92c9c2d2d245c0a8641639ab3025929cc340f",
     "glyphs/src/main/res/values/themes.xml": "9c4df0279da16d795dcbc7b1bfb3bd8bf479d45341edad81fb76e6f002eafe9d",
-    "glyphs/src/main/res/xml/appfilter.xml": "f637ea6b0d820fbb4035004fea1d13518f90cdac8215f9c21cf15785190201e0",
-    "glyphs/src/main/res/xml/drawable.xml": "602a9a3002b9702babbed8bdd1ba9e9e2ec31e8dc4f1aa7e1f31c0b3bbf64652",
+    "glyphs/src/main/res/xml/appfilter.xml": "97f961d71587d98e9f5a87fbde6b908a6f007a7ef49403c3d35ea7a78f97c4ed",
+    "glyphs/src/main/res/xml/drawable.xml": "4e8fb106ad352fbfabb51dc28877c601d64738f45985564998baab667d3e0c65",
     "tools/build_app_ui_mockups.py": "d534e71b223ac847f620521933ef03e1827a04236e9ba3d06337ca44bf901f30",
-    "tools/catalog.json": "e2d7bc49e5e4db4c7c436df30ec8c6ad08d15c975b6942ad203f6a6325d6a383",
+    "tools/catalog.json": "34ab77a4187ab27ccffa148694c4f7e3151fc58d0d54f76f8b6bc0c456682465",
     "tools/fonts/DejaVuSansMono-Bold.ttf": "2964f6dac8e6e9d71613928340f17bf868e9ea51692cca333c79e74962f02233",
     "tools/fonts/DejaVuSansMono.ttf": "0f5db4f1749979d961019838b160bec74abdf7f9eca69553fe1aa856bbff49a4",
     "tools/fonts/Outfit-Bold.ttf": "04f7c9705153927058475d6c5e9f75b0a1036ec5f6f63ffb69df046191ea8933",
     "tools/fonts/Outfit-ExtraBold.ttf": "056e8cd5840cea4cfc355f672292f7de00d95f5a42bf9b7cd96d511ca8e2883e"
   },
-  "inputs_digest": "95be3c93a8792c5946d48c6ee677221bc876ff2cbe4cc93c7cd528a779532188",
+  "inputs_digest": "70d101efa443b82de9a6bd44885c048221cc65db129b32776673e6c5576d06fe",
   "metrics": {
     "mono-bold@28": 544.0,
     "mono@20": 384.0,
@@ -189,5 +189,5 @@
     "count": 19,
     "digest": "d9dc5c6e30087f7db5ef4958804d07e73799bb56d056a4b3f0e8ae688efef922"
   },
-  "renderer": "python 3.11.18, freetype 2.13.2, layout raqm, PIL 10.4.0, qrcode installed, fontTools 4.59.0, resvg_py 0.4.0"
+  "renderer": "python 3.13.18, freetype 2.13.2, layout raqm, PIL 10.4.0, qrcode installed, fontTools 4.59.0, resvg_py 0.4.0"
 }

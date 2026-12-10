@@ -1,0 +1,29 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://play.google.com/store/apps/details?id=eu.hetko.xbplayer",
+  "captured": "2026-12-10",
+  "references": [
+    {
+      "path": "play-icon-320.png",
+      "sha256": "05cce1a57b40650d5a3643ee82132d6cec1bebcf92fe7b70e1ecaf666afa86bd",
+      "size": [
+        320,
+        320
+      ],
+      "note": "the Google Play listing's icon at 320 px: a lime gamepad cut by an X"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the lime top of the left grip",
+      "box": [
+        92,
+        80,
+        102,
+        90
+      ],
+      "path": "play-icon-320.png",
+      "color": "#B3F318"
+    }
+  ]
+}

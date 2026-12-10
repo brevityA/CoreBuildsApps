@@ -96,6 +96,8 @@
     <!-- Al Jazeera -->
     <item component="ComponentInfo{net.aljazeera.english/net.aljazeera.english.MainActivity}" drawable="al_jazeera"/>
     <item component="ComponentInfo{net.aljazeera.english/.MainActivity}" drawable="al_jazeera"/>
+    <!-- Alaraby Plus -->
+    <item component="ComponentInfo{com.fadaatmediagroup.live.tv/com.eurisko.tv.ui.splashscreen.SplashActivity}" drawable="alaraby_plus"/>
     <!-- All Red Video -->
     <item component="ComponentInfo{com.liverpoolfc.goapp/com.applicaster.ui.activities.MainActivity}" drawable="liverpoolfc"/>
     <!-- AllDebrid -->
@@ -147,6 +149,8 @@
     <!-- AnimeTV -->
     <item component="ComponentInfo{com.amarullz.androidtv.animetvjmto/com.amarullz.androidtv.animetvjmto.MainActivity}" drawable="animetv"/>
     <item component="ComponentInfo{com.amarullz.androidtv.animetvjmto/.MainActivity}" drawable="animetv"/>
+    <!-- Anis FM -->
+    <item component="ComponentInfo{com.anisfm.radio/com.anisfm.MainActivity}" drawable="anis_fm"/>
     <!-- Ant1 -->
     <item component="ComponentInfo{gr.antenna.ant1/com.arxnet.soeasytv.MainActivity}" drawable="ant1"/>
     <!-- Anten TV -->
@@ -252,6 +256,9 @@
     <!-- Background Apps And Process List -->
     <item component="ComponentInfo{io.github.visnkmr.bapl/io.github.visnkmr.bapl.MainActivity}" drawable="background_apps_and_process_list"/>
     <item component="ComponentInfo{io.github.visnkmr.bapl/.MainActivity}" drawable="background_apps_and_process_list"/>
+    <!-- BackWhenTV -->
+    <item component="ComponentInfo{stream.backwhen/stream.backwhen.MainActivity}" drawable="backwhen_tv"/>
+    <item component="ComponentInfo{stream.backwhen/.MainActivity}" drawable="backwhen_tv"/>
     <!-- Bally Sports -->
     <item component="ComponentInfo{com.ballyscorp.ballylive/tv.vizbee.readyapp.firetvandroidtv.SplashActivity}" drawable="ballyscorp"/>
     <!-- Basis -->
@@ -392,6 +399,12 @@
     <!-- Chillio -->
     <item component="ComponentInfo{app.lumoslabs.chillio/app.lumoslabs.chillio.MainActivity}" drawable="chillio"/>
     <item component="ComponentInfo{app.lumoslabs.chillio/.MainActivity}" drawable="chillio"/>
+    <!-- Cinaura -->
+    <item component="ComponentInfo{com.cinaura.tv/com.cinaura.tv.MainActivity}" drawable="cinaura"/>
+    <item component="ComponentInfo{com.cinaura.tv/.MainActivity}" drawable="cinaura"/>
+    <!-- Cinema HQ -->
+    <item component="ComponentInfo{com.app.mlounge/com.app.mlounge.MainActivity}" drawable="cinema_hq"/>
+    <item component="ComponentInfo{com.app.mlounge/.MainActivity}" drawable="cinema_hq"/>
     <!-- Cinemaghar TV -->
     <item component="ComponentInfo{com.thesunbi.cinemaghartv/com.thesunbi.cinemaghartv.ui.main.MainActivity}" drawable="cinemaghar_tv"/>
     <item component="ComponentInfo{com.thesunbi.cinemaghartv/.ui.main.MainActivity}" drawable="cinemaghar_tv"/>
@@ -916,6 +929,8 @@
     <item component="ComponentInfo{uk.gbnews.app/com.simplestream.presentation.startup.StartUpActivity}" drawable="gb_news"/>
     <!-- GeForce Now -->
     <item component="ComponentInfo{com.nvidia.tegrazone3/com.nvidia.geforcenow.LaunchActivity}" drawable="tegrazone3"/>
+    <item component="ComponentInfo{com.nvidia.geforcenow/com.nvidia.geforcenow.LaunchActivity}" drawable="tegrazone3"/>
+    <item component="ComponentInfo{com.nvidia.geforcenow/.LaunchActivity}" drawable="tegrazone3"/>
     <!-- GenPlay -->
     <item component="ComponentInfo{com.genplay.apps/com.genplay.apps.MainActivity}" drawable="genplay"/>
     <item component="ComponentInfo{com.genplay.apps/.MainActivity}" drawable="genplay"/>
@@ -2067,6 +2082,9 @@
     <!-- Replaio Radio -->
     <item component="ComponentInfo{com.hv.replaio/com.hv.replaio.activities.tv.StartActivityTV}" drawable="replaio"/>
     <item component="ComponentInfo{com.hv.replaio/.activities.tv.StartActivityTV}" drawable="replaio"/>
+    <!-- Retro Weather -->
+    <item component="ComponentInfo{com.weatherstartv/com.weatherstartv.MainActivity}" drawable="retro_weather"/>
+    <item component="ComponentInfo{com.weatherstartv/.MainActivity}" drawable="retro_weather"/>
     <!-- RetroArch -->
     <item component="ComponentInfo{com.retroarch/com.retroarch.browser.mainmenu.MainMenuActivity}" drawable="retroarch"/>
     <item component="ComponentInfo{com.retroarch/.browser.mainmenu.MainMenuActivity}" drawable="retroarch"/>
@@ -2107,6 +2125,8 @@
     <!-- RTP Play -->
     <item component="ComponentInfo{pt.rtp.play/pt.rtp.play.IntroActivity}" drawable="rtp_play"/>
     <item component="ComponentInfo{pt.rtp.play/.IntroActivity}" drawable="rtp_play"/>
+    <!-- RTS Planeta -->
+    <item component="ComponentInfo{com.morescreens.atv.rts/com.morescreens.cw.launcher.MainActivity}" drawable="rts_planeta"/>
     <!-- RTVE Play -->
     <item component="ComponentInfo{com.rtve.androidtv/com.rtve.androidtv.Activity.SplashActivity}" drawable="rtve_play"/>
     <item component="ComponentInfo{com.rtve.androidtv/.Activity.SplashActivity}" drawable="rtve_play"/>
@@ -2574,6 +2594,8 @@
     <item component="ComponentInfo{com.aspiro.tidal/com.aspiro.wamp.tv.TvLauncherActivity}" drawable="aspiro"/>
     <!-- TIMVISION -->
     <item component="ComponentInfo{it.telecomitalia.cubovision/com.canal.ui.tv.TvMainActivity}" drawable="timvision"/>
+    <!-- tinyCam PRO -->
+    <item component="ComponentInfo{com.alexvas.dvr.pro/com.alexvas.dvr.activity.TvMainActivity}" drawable="tinycam_pro"/>
     <!-- TiviDeck -->
     <item component="ComponentInfo{com.tivideck.app/com.tivideck.app.MainActivity}" drawable="tivideck"/>
     <item component="ComponentInfo{com.tivideck.app/.MainActivity}" drawable="tivideck"/>
@@ -3001,6 +3023,9 @@
     <item component="ComponentInfo{com.microsoft.xboxone.gamepass/.MainActivity}" drawable="xbox"/>
     <item component="ComponentInfo{gamepass.fire.tv/gamepass.fire.tv.MainActivity}" drawable="xbox"/>
     <item component="ComponentInfo{gamepass.fire.tv/.MainActivity}" drawable="xbox"/>
+    <!-- XBPlayer -->
+    <item component="ComponentInfo{eu.hetko.xbplayer/eu.hetko.xbplayer.MainActivity}" drawable="xbplayer"/>
+    <item component="ComponentInfo{eu.hetko.xbplayer/.MainActivity}" drawable="xbplayer"/>
     <!-- XC IPTV -->
     <item component="ComponentInfo{com.nathnetwork.xciptv/com.nathnetwork.xciptv.SplashVideoActivity}" drawable="nathnetwork_2"/>
     <item component="ComponentInfo{com.nathnetwork.xciptv/.SplashVideoActivity}" drawable="nathnetwork_2"/>

@@ -1,0 +1,38 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://cinemahq.app/",
+  "captured": "2026-12-10",
+  "references": [
+    {
+      "path": "launcher-icon-192.png",
+      "sha256": "a072c3b6a0c400033e33522c61348d1b1314bfb096d065aac155ca24634d5f36",
+      "size": [
+        192,
+        192
+      ],
+      "note": "the site's 192 px launcher icon (public/Branding/ic_launcher.png): white CHQ on black"
+    },
+    {
+      "path": "main-logo-640.png",
+      "sha256": "325dbda9e99e386d631db4bf2fa95721bac997f6313822cbeaa589a9339aaa4f",
+      "size": [
+        640,
+        358
+      ],
+      "note": "the site's main logo image (public/SectionImages/mainlogo.png, the README's header), scaled from 1209 to 640 px wide: the CHQ disc between blue bands"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the blue band to the left of the CHQ disc",
+      "box": [
+        92,
+        76,
+        102,
+        86
+      ],
+      "path": "main-logo-640.png",
+      "color": "#3973A2"
+    }
+  ]
+}
