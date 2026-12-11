@@ -419,6 +419,7 @@
     <string name="group_system_meta">Botão Início, backup, redefinir</string>
     <string name="setting_home_button">Core é o Início</string>
     <string name="setting_home_button_meta">Início, Voltar ao Início e acordar a TV abrem o Core, não o launcher da própria TV. Precisa do Core Keys</string>
+    <string name="setting_home_button_other">Desligado enquanto %1$s for a app inicial da TV. Escolha o Core como app inicial para usar</string>
     <string name="setting_backup">Fazer backup das configurações</string>
     <string name="setting_backup_meta">Salva fileiras, favoritos, tema e Configurações rápidas em Downloads</string>
     <string name="setting_restore">Restaurar configurações</string>

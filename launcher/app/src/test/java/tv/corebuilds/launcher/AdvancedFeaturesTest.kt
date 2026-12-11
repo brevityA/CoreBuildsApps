@@ -66,5 +66,7 @@ class AdvancedFeaturesTest {
         assertEquals(52f, DeviceStats.celsius(52), 0.01f)
         assertEquals("3.4 Mb/s", DeviceStats.rate(3400))
         assertEquals("820 kb/s", DeviceStats.rate(820))
+        assertEquals("999.9 Mb/s", DeviceStats.rate(999_900))
+        assertEquals("1.25 Gb/s", DeviceStats.rate(1_250_000))
     }
 }

@@ -412,6 +412,7 @@
     <string name="group_system_meta">Starttaste, Sicherung, Zurücksetzen</string>
     <string name="setting_home_button">Core ist Start</string>
     <string name="setting_home_button_meta">Start, Zurück zum Start und das Aufwecken des TV öffnen Core, nicht den eigenen Launcher des TV. Braucht Core Keys</string>
+    <string name="setting_home_button_other">Aus, solange %1$s die Start-App des Fernsehers ist. Wähle Core als Start-App, um es zu nutzen</string>
     <string name="setting_backup">Einstellungen sichern</string>
     <string name="setting_backup_meta">Speichert Reihen, Favoriten, Design und Schnelleinstellungen in Downloads</string>
     <string name="setting_restore">Einstellungen wiederherstellen</string>

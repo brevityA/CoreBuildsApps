@@ -419,6 +419,7 @@
     <string name="group_system_meta">Touche Accueil, sauvegarde, réinitialisation</string>
     <string name="setting_home_button">Core est l\'accueil</string>
     <string name="setting_home_button_meta">Accueil, Retour à l\'accueil et le réveil du téléviseur ouvrent Core, pas le launcher du téléviseur. Nécessite Core Keys</string>
+    <string name="setting_home_button_other">Inactif tant que %1$s est l’appli d’accueil du téléviseur. Choisissez Core comme appli d’accueil pour l’utiliser</string>
     <string name="setting_backup">Sauvegarder les paramètres</string>
     <string name="setting_backup_meta">Enregistre rangées, favoris, thème et réglages rapides dans Téléchargements</string>
     <string name="setting_restore">Restaurer les paramètres</string>

@@ -249,6 +249,20 @@ internal object OnlyHome {
     val STOCK = listOf("com.google.android.apps.tv.launcherx", "com.google.android.tvlauncher", "com.android.tv.launcher")
     private const val PREFS = "only_home"
 
+    /**
+     * The launcher the TV opens for Home when it is neither Core nor a stock one: one the
+     * user chose, such as Monet or Projectivy. Core is Home leaves that choice alone; it is
+     * for TVs whose own launcher keeps Home after Core was chosen.
+     */
+    fun otherHome(context: Context, core: String): String? = try {
+        context.packageManager.resolveActivity(
+            android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME),
+            android.content.pm.PackageManager.MATCH_DEFAULT_ONLY,
+        )?.activityInfo?.packageName?.takeIf { it != core && it != "android" && it !in STOCK }
+    } catch (_: RuntimeException) {
+        null
+    }
+
     fun disabled(context: Context): List<String> =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("off", "").orEmpty().split(',').filter { it.isNotBlank() }
 

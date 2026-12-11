@@ -93,7 +93,12 @@ internal object DeviceStats {
     fun ramLine(s: Snapshot): String = String.format(Locale.ROOT, "%.1f / %.1f GB", s.ramUsedMb / 1024f, s.ramTotalMb / 1024f)
 
     /** "3.4 Mb/s" or "820 kb/s". */
-    fun rate(kbps: Long): String = if (kbps >= 1000) String.format(Locale.ROOT, "%.1f Mb/s", kbps / 1000f) else "$kbps kb/s"
+    fun rate(kbps: Long): String = when {
+        kbps >= 999_950 -> // %.1f Mb/s would round up to 1000.0
+        String.format(Locale.ROOT, "%.2f Gb/s", kbps / 1_000_000f)
+        kbps >= 1000 -> String.format(Locale.ROOT, "%.1f Mb/s", kbps / 1000f)
+        else -> "$kbps kb/s"
+    }
 
     /** The tile's second line: "RAM 61% · 52 °C". */
     fun brief(s: Snapshot): String = listOfNotNull(
@@ -127,7 +132,10 @@ internal class StatsOverlay(context: Context) : LinearLayout(context) {
             setStroke(context.dp(1), 0x3322D3EE)
         }
         addView(context.eyebrow("CORE · STATS", 0xFF22D3EE.toInt(), sizeSp = 10f))
-        lines.forEach { addView(it) }
+        // As wide as the longest line can get, so a fast download never cuts the line short
+        // and the card does not change size every second.
+        val widest = lines[0].paint.measureText(WIDEST).toInt() + context.dp(2)
+        lines.forEach { it.minWidth = widest; addView(it) }
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
     }
 
@@ -158,5 +166,7 @@ internal class StatsOverlay(context: Context) : LinearLayout(context) {
 
     companion object {
         val GRAVITY = Gravity.TOP or Gravity.START
+        /** The longest line [update] writes: both rates at their widest ("999.9 Mb/s"). */
+        const val WIDEST = "NET  ↓ 999.9 Mb/s  ↑ 999.9 Mb/s"
     }
 }

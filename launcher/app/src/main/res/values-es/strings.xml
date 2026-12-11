@@ -419,6 +419,7 @@
     <string name="group_system_meta">Botón Inicio, copia de seguridad, restablecer</string>
     <string name="setting_home_button">Core es Inicio</string>
     <string name="setting_home_button_meta">Inicio, Atrás hasta Inicio y encender la TV abren Core, no el launcher propio de la TV. Necesita Core Keys</string>
+    <string name="setting_home_button_other">No funciona mientras %1$s sea la app de inicio del televisor. Elige Core como app de inicio para usarlo</string>
     <string name="setting_backup">Copia de seguridad de ajustes</string>
     <string name="setting_backup_meta">Guarda filas, favoritos, tema y Ajustes rápidos en Descargas</string>
     <string name="setting_restore">Restaurar ajustes</string>

@@ -419,8 +419,9 @@ class CoreKeysService : AccessibilityService() {
         goHome()
     }
 
+    /** Core is Home is on, and the TV's Home is a stock launcher or Core, not one the user picked. */
     private fun homeButtonEnabled(): Boolean = try {
-        LauncherPreferences.readSettings(this).homeButton
+        LauncherPreferences.readSettings(this).homeButton && OnlyHome.otherHome(this, Bridge.launcherPackage(this)) == null
     } catch (_: RuntimeException) {
         false
     }

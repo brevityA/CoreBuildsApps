@@ -21,7 +21,8 @@ first sentence after a lead is its detail line.
 
 ### Fixed
 
-- **Smoother Continue watching.** The cards and the large preview built their poster shader and fades again on every frame they drew, and the sweep built a new gradient each frame; each is now made once per poster, size and colour, and the sweep slides one. The hex badge on a focused card does the same. The stats card finds the TV's CPU and temperature files once instead of every second, and stops reading one Android refuses.
+- **Core is Home leaves your launcher alone.** With Core Keys on, Core is Home (on by default) sent Home to Core even when another launcher, such as Monet or Projectivy, was the TV's chosen Home app. It now acts only when the TV's Home is its own launcher (Google TV, Android TV) or Core, and says "Off while Monet is the TV's Home app" otherwise. Found on a RockTek with Monet.
+- **Smoother Continue watching.** The cards and the large preview built their poster shader and fades again on every frame they drew, and the sweep built a new gradient each frame; each is now made once per poster, size and colour, and the sweep slides one. The hex badge on a focused card does the same. The stats card finds the TV's CPU and temperature files once instead of every second, stops reading one Android refuses, and is now as wide as its longest line, so a fast download (shown in Gb/s from 1000 Mb/s) no longer cuts off the upload figure.
 
 ## [0.5.1] — 2026-12-11
 

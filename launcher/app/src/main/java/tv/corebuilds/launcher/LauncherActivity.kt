@@ -3157,7 +3157,7 @@ class LauncherActivity : Activity() {
     /** How many of the things that make Core the TV's Home are not working. */
     private fun statusProblems(): Int {
         val keys = Bridge.keys(this)
-        val home = isHomeApp() || (keys == Bridge.Keys.ON && state.settings.homeButton)
+        val home = isHomeApp() || (keys == Bridge.Keys.ON && state.settings.homeButton && OnlyHome.otherHome(this, packageName) == null)
         return listOf(!home, keys == Bridge.Keys.STOPPED || keys == Bridge.Keys.RESTRICTED).count { it } + TvStatus.otherKeyListeners(this).size
     }
 
@@ -3170,7 +3170,7 @@ class LauncherActivity : Activity() {
         val off = getString(R.string.setup_status_off)
         val keys = Bridge.keys(this)
         val homeApp = isHomeApp()
-        val redirect = keys == Bridge.Keys.ON && state.settings.homeButton
+        val redirect = keys == Bridge.Keys.ON && state.settings.homeButton && OnlyHome.otherHome(this, packageName) == null
         val items = buildList {
             add(PanelItem(getString(R.string.status_home), value = if (homeApp || redirect) on else off, section = getString(R.string.status_section_home),
                 meta = getString(when {
@@ -3654,7 +3654,7 @@ class LauncherActivity : Activity() {
         val keys = keysState == Bridge.Keys.ON
         // Google TV can keep its own launcher even after Core is chosen as Home; then
         // Core Keys opening Core in its place is what makes Core the Home screen.
-        val home = isHomeApp() || (keys && state.settings.homeButton)
+        val home = isHomeApp() || (keys && state.settings.homeButton && OnlyHome.otherHome(this, packageName) == null)
         val watch = WatchNext.granted(this)
         val media = notificationAccess()
         val addon = Bridge.addonInstalled(this)
@@ -3841,7 +3841,9 @@ class LauncherActivity : Activity() {
                         value = getString(R.string.keep_keys_needs)) {})
                 }
             }
-            add(toggle(getString(R.string.setting_home_button), s.homeButton, getString(R.string.setting_home_button_meta)) { v -> updateSettings { it.copy(homeButton = v) } })
+            val other = OnlyHome.otherHome(this@LauncherActivity, packageName)
+            val homeMeta = other?.let { getString(R.string.setting_home_button_other, try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(it, 0)).toString() } catch (_: Exception) { appLabel(it) }) } ?: getString(R.string.setting_home_button_meta)
+            add(toggle(getString(R.string.setting_home_button), s.homeButton, homeMeta) { v -> updateSettings { it.copy(homeButton = v) } })
             for (code in KeyRemap.keys(this@LauncherActivity)) {
                 val inApps = KeyRemap.apps(this@LauncherActivity, code).size
                 val summary = (listOf(pressSummary(code, null)) +

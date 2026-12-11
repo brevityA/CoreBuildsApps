@@ -438,6 +438,7 @@
     <string name="group_system_meta">Home button, backup, reset</string>
     <string name="setting_home_button">Core is Home</string>
     <string name="setting_home_button_meta">Home, Back to Home and waking the TV open Core, not the TV’s own launcher. Needs Core Keys</string>
+    <string name="setting_home_button_other">Off while %1$s is the TV’s Home app. Choose Core as the Home app to use it</string>
     <string name="setting_backup">Back up settings</string>
     <string name="setting_backup_meta">Saves rows, favourites, theme and Quick settings to Downloads</string>
     <string name="setting_restore">Restore settings</string>
