@@ -7,22 +7,17 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
-## [0.7.0] — 2026-12-11
-
-### New
-
-- **Double press and per-app remote buttons.** Customise › Remote buttons › a button now has Double press (two presses within 0.3 s) beside Press and Hold. Set for one app gives the button other jobs while that app is in front: its own Press, Double press and Hold win there, and any left As everywhere keep the everywhere job. A single press waits 0.3 s only on buttons with a double press set. Mappings saved by 0.6.0 and earlier read as before.
-- **Stats card over any app.** Quick settings › Stats, or Customise › Advanced › Stats, puts a small card in the top-left corner over every app: RAM used, the fastest core's clock, temperature and network down and up, once a second. Off by default, and it needs Core Keys, which draws it. Each reading shows only where the TV lets an app read it; a file the TV refuses once is never tried again. On the test emulator: RAM and network, no clock (it reports 0 MHz) and no temperature (blocked).
-- **Bluetooth tile.** Quick settings has a Bluetooth tile that opens the TV's Bluetooth devices and pairing.
-- **Keep Continue watching tidy.** Continue watching › Keep shows for (Always, 7, 30 or 90 days) drops a show not watched for longer, and Started shows only keeps watchlist and next-episode entries out. A feed's games always stay. Both go with the row's other settings into a backup.
-- **Customise › Advanced.** Tune this box, the performance tier, the adb commands with pairing, and the stats card move into one Advanced group at the end of Customise, so the everyday pages hold everyday settings. System keeps updates, backup, setup and reset.
-
 ## [0.6.0] — 2026-12-11
 
 ### New
 
 - **adb commands with no computer.** System › Core on this TV › adb commands › Pair Core with this TV pairs Core with the TV's own Wireless debugging, once, the way a computer would (TLS 1.3 and the 6-digit code, SPAKE2 as adbd does it). Core then runs the four commands itself: Change TV settings, Core Keys service, Now playing and Default Home app. First-run setup has the same step under adb commands. Developer options must be on; Core says how if they are not. With Core Keys on, a code box sits over the TV's pairing screen, low on the left so the code stays readable, because leaving that screen ends the pairing; Up and Down set each digit, or type it with number keys. Core's key for this is made on the TV and sealed with an Android Keystore key. Where the TV turns Wireless debugging off after a restart, Core switches it on for one command and off again after, once it has the settings permission. Android 11 TVs work only if the system lets Core reach the TLS export it needs; Core says so if not. Not yet tried on a real TV; checked against a stand-in pairing server and published HKDF and curve test values.
 - **Core Keys joins the accessibility list instead of replacing it.** The Core Keys service command now adds Core Keys to the services already on (Button Mapper and the like stay on), both when Core runs it and when the adb commands page shows it.
+- **Double press and per-app remote buttons.** Customise › Remote buttons › a button now has Double press (two presses within 0.3 s) beside Press and Hold. Set for one app gives the button other jobs while that app is in front: its own Press, Double press and Hold win there, and any left As everywhere keep the everywhere job. A single press waits 0.3 s only on buttons with a double press set. Mappings saved by 0.6.0 and earlier read as before.
+- **Stats card over any app.** Quick settings › Stats, or Customise › Advanced › Stats, puts a small card in the top-left corner over every app: RAM used, the fastest core's clock, temperature and network down and up, once a second. Off by default, and it needs Core Keys, which draws it. Each reading shows only where the TV lets an app read it; a file the TV refuses once is never tried again. On the test emulator: RAM and network, no clock (it reports 0 MHz) and no temperature (blocked).
+- **Bluetooth tile.** Quick settings has a Bluetooth tile that opens the TV's Bluetooth devices and pairing.
+- **Keep Continue watching tidy.** Continue watching › Keep shows for (Always, 7, 30 or 90 days) drops a show not watched for longer, and Started shows only keeps watchlist and next-episode entries out. A feed's games always stay. Both go with the row's other settings into a backup.
+- **Customise › Advanced.** Tune this box, the performance tier, the adb commands with pairing, and the stats card move into one Advanced group at the end of Customise, so the everyday pages hold everyday settings. System keeps updates, backup, setup and reset.
 
 ## [0.5.1] — 2026-12-11
 

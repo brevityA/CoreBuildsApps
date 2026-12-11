@@ -865,6 +865,12 @@ internal class HexIcon(context: Context, private val icon: android.graphics.draw
     } ?: false
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
+    /** The active gradient, rebuilt only when the size or the accent changes. */
+    private var glow: Shader? = null
+    private var glowW = -1f
+    private var glowH = -1f
+    private var glowFrom = 0
+    private var glowTo = 0
     var active = false
         set(value) { field = value; invalidate() }
 
@@ -878,7 +884,15 @@ internal class HexIcon(context: Context, private val icon: android.graphics.draw
         path.reset()
         path.moveTo(w / 2f, 0f); path.lineTo(w, h * 0.25f); path.lineTo(w, h * 0.75f)
         path.lineTo(w / 2f, h); path.lineTo(0f, h * 0.75f); path.lineTo(0f, h * 0.25f); path.close()
-        fill.shader = if (active) LinearGradient(0f, 0f, w, h * 0.2f, Accent.primary, Accent.secondary, Shader.TileMode.CLAMP) else null
+        fill.shader = if (!active) null else {
+            val from = Accent.primary
+            val to = Accent.secondary
+            if (glow == null || glowW != w || glowH != h || glowFrom != from || glowTo != to) {
+                glow = LinearGradient(0f, 0f, w, h * 0.2f, from, to, Shader.TileMode.CLAMP)
+                glowW = w; glowH = h; glowFrom = from; glowTo = to
+            }
+            glow
+        }
         fill.color = if (active) Color.WHITE else 0xFF0C1116.toInt()
         canvas.drawPath(path, fill)
         val d = icon ?: return

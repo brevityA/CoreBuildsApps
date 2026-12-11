@@ -1036,6 +1036,7 @@
     <string name="watch_hidden_toast">%1$s est masquée dans Reprendre</string>
     <plurals name="watch_apps_hidden">
         <item quantity="one">%d masquée</item>
+        <item quantity="many">%d masquées</item>
         <item quantity="other">%d masquées</item>
     </plurals>
     <string name="adb_section_pair">Sans ordinateur</string>

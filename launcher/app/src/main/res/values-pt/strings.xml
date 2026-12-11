@@ -1036,6 +1036,7 @@
     <string name="watch_hidden_toast">%1$s está oculto em Continuar assistindo</string>
     <plurals name="watch_apps_hidden">
         <item quantity="one">%d oculto</item>
+        <item quantity="many">%d ocultos</item>
         <item quantity="other">%d ocultos</item>
     </plurals>
     <string name="adb_section_pair">Sem computador</string>

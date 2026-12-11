@@ -223,7 +223,7 @@ class LauncherActivity : Activity() {
         if (!pluginReceiverOn) {
             // Sent by plugin apps, so exported; it only ever drops a cached list.
             val f = IntentFilter(WallpaperPlugins.ACTION_UPDATED)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) registerReceiver(pluginUpdated, f, RECEIVER_EXPORTED) else registerReceiver(pluginUpdated, f)
+            registerPluginReceiver(f)
             pluginReceiverOn = true
         }
         // Android switches an accessibility service off on a force-stop; with the user's grant, Core puts it back.
@@ -4061,6 +4061,16 @@ class LauncherActivity : Activity() {
         val single = Runnable { pendingTap = null; launchApp(app) }
         pendingTap = app.packageName to single
         ticker.postDelayed(single, CardShortcuts.WINDOW_MS)
+    }
+
+    /**
+     * Android 13+ gets RECEIVER_EXPORTED; Android 11 and 12 have no such flag, and lint cannot
+     * see the version check across the branch, so the older call is suppressed here only.
+     */
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
+    private fun registerPluginReceiver(f: IntentFilter) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) registerReceiver(pluginUpdated, f, RECEIVER_EXPORTED)
+        else registerReceiver(pluginUpdated, f)
     }
 
     /** A remote action run from Core itself (the key service runs the same ones over other apps). */

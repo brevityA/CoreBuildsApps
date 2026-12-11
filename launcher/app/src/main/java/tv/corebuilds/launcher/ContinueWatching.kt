@@ -410,6 +410,9 @@ internal class WatchCard(
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private val rect = RectF()
         private val matrix = android.graphics.Matrix()
+        /** One shader per poster, reused every frame; only its matrix changes with the size. */
+        private var shader: android.graphics.BitmapShader? = null
+        private var shaderOf: Bitmap? = null
 
         override fun onDraw(canvas: Canvas) {
             val w = width.toFloat()
@@ -425,14 +428,17 @@ internal class WatchCard(
                 val scale = if (isFallback) minOf(w / art.width, h / art.height) * 0.78f else maxOf(w / art.width, h / art.height)
                 matrix.setScale(scale, scale)
                 matrix.postTranslate((w - art.width * scale) / 2f, (h - art.height * scale) / 2f)
-                paint.shader = android.graphics.BitmapShader(art, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(matrix) }
                 if (isFallback) {
                     canvas.save()
                     canvas.concat(matrix)
-                    paint.shader = null
                     canvas.drawBitmap(art, 0f, 0f, paint)
                     canvas.restore()
                 } else {
+                    if (shaderOf !== art) {
+                        shader = android.graphics.BitmapShader(art, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+                        shaderOf = art
+                    }
+                    paint.shader = shader?.apply { setLocalMatrix(matrix) }
                     canvas.drawRoundRect(rect, r, r, paint)
                 }
             }
@@ -691,6 +697,20 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
             }
         }
 
+        /** Shaders built once per poster, size and colour: onDraw runs every frame of the sweep. */
+        private var artShader: android.graphics.BitmapShader? = null
+        private var artShaderOf: Bitmap? = null
+        private var side: Shader? = null
+        private var foot: Shader? = null
+        private var fadeW = -1f
+        private var fadeH = -1f
+        private var fadeBase = 0
+        private var band: Shader? = null
+        private var bandW = -1f
+        private var bandH = -1f
+        private var bandGlow = 0
+        private val bandMatrix = android.graphics.Matrix()
+
         override fun onDraw(canvas: Canvas) {
             val w = width.toFloat()
             val h = height.toFloat()
@@ -704,16 +724,25 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
                 val scale = maxOf(aw / bitmap.width, h / bitmap.height)
                 matrix.setScale(scale, scale)
                 matrix.postTranslate(w - aw + (aw - bitmap.width * scale) / 2f, (h - bitmap.height * scale) / 2f)
-                paint.shader = android.graphics.BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(matrix) }
+                if (artShaderOf !== bitmap) {
+                    artShader = android.graphics.BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+                    artShaderOf = bitmap
+                }
+                paint.shader = artShader?.apply { setLocalMatrix(matrix) }
                 canvas.drawRect(w - aw, 0f, w, h, paint)
                 paint.shader = null
             }
             val base = CardArtFactory.mix(CardArtFactory.VOID, tone, 0.12f)
             // The words' side: solid, then the artwork fading in.
-            paint.shader = android.graphics.LinearGradient(0f, 0f, w, 0f,
-                intArrayOf(base, base, base and 0x00FFFFFF or 0xB3000000.toInt(), 0x00000000), floatArrayOf(0f, 0.3f, 0.52f, 0.85f), Shader.TileMode.CLAMP)
+            if (side == null || fadeW != w || fadeH != h || fadeBase != base) {
+                side = android.graphics.LinearGradient(0f, 0f, w, 0f,
+                    intArrayOf(base, base, base and 0x00FFFFFF or 0xB3000000.toInt(), 0x00000000), floatArrayOf(0f, 0.3f, 0.52f, 0.85f), Shader.TileMode.CLAMP)
+                foot = android.graphics.LinearGradient(0f, h * 0.55f, 0f, h, 0x00000000, base and 0x00FFFFFF or 0xCC000000.toInt(), Shader.TileMode.CLAMP)
+                fadeW = w; fadeH = h; fadeBase = base
+            }
+            paint.shader = side
             canvas.drawRect(0f, 0f, w, h, paint)
-            paint.shader = android.graphics.LinearGradient(0f, h * 0.55f, 0f, h, 0x00000000, base and 0x00FFFFFF or 0xCC000000.toInt(), Shader.TileMode.CLAMP)
+            paint.shader = foot
             canvas.drawRect(0f, 0f, w, h, paint)
             paint.shader = null
             // The lattice: faint at rest; a bright band crosses it as the hero arrives.
@@ -726,8 +755,16 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
                 val at = -band + (w + band * 2) * sweep
                 val glow = ShowTone.lift(tone)
                 hexPaint.strokeWidth = resources.displayMetrics.density * 1.8f
-                hexPaint.shader = android.graphics.LinearGradient(at - band, 0f, at + band, h * 0.35f,
-                    intArrayOf(0x00000000, glow and 0x00FFFFFF or 0xCC000000.toInt(), 0x00000000), null, Shader.TileMode.CLAMP)
+                // One gradient per size and colour, slid across by its matrix as the sweep moves.
+                if (this.band == null || bandW != w || bandH != h || bandGlow != glow) {
+                    this.band = android.graphics.LinearGradient(-band, 0f, band, h * 0.35f,
+                        intArrayOf(0x00000000, glow and 0x00FFFFFF or 0xCC000000.toInt(), 0x00000000), null, Shader.TileMode.CLAMP)
+                    bandW = w; bandH = h; bandGlow = glow
+                }
+                val shader = this.band!!
+                bandMatrix.setTranslate(at, 0f)
+                shader.setLocalMatrix(bandMatrix)
+                hexPaint.shader = shader
                 canvas.drawPath(hexes, hexPaint)
                 hexPaint.shader = null
             }

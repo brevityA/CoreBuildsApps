@@ -61,14 +61,14 @@ internal object DeviceStats {
     }
 
     /** The fastest core's current clock, in MHz. */
-    private fun cpuMhz(): Int? = (0 until 16).mapNotNull { i ->
-        readLong("/sys/devices/system/cpu/cpu$i/cpufreq/scaling_cur_freq")
-    }.filter { it > 0 }.maxOrNull()?.let { (it / 1000).toInt() }
+    /** The files that exist on this TV, looked up once rather than 28 times a second. */
+    private val cpuFiles by lazy { (0 until 16).map { "/sys/devices/system/cpu/cpu$it/cpufreq/scaling_cur_freq" }.filter { File(it).exists() } }
+    private val thermalFiles by lazy { (0 until 12).map { "/sys/class/thermal/thermal_zone$it/temp" }.filter { File(it).exists() } }
+
+    private fun cpuMhz(): Int? = cpuFiles.mapNotNull { readLong(it) }.filter { it > 0 }.maxOrNull()?.let { (it / 1000).toInt() }
 
     /** The hottest thermal zone that reads like a temperature (millidegrees on most kernels). */
-    private fun tempC(): Float? = (0 until 12).mapNotNull { i ->
-        readLong("/sys/class/thermal/thermal_zone$i/temp")
-    }.map { celsius(it) }.filter { it in 10f..125f }.maxOrNull()
+    private fun tempC(): Float? = thermalFiles.mapNotNull { readLong(it) }.map { celsius(it) }.filter { it in 10f..125f }.maxOrNull()
 
     /** 52000 and 52 both mean 52 °C: kernels differ. */
     internal fun celsius(raw: Long): Float = if (raw > 1000) raw / 1000f else raw.toFloat()
@@ -82,8 +82,7 @@ internal object DeviceStats {
     private fun readLong(path: String): Long? {
         if (path in refused) return null
         return try {
-            val f = File(path)
-            if (!f.exists()) null else f.readText().trim().toLongOrNull()
+            File(path).readText().trim().toLongOrNull()
         } catch (_: Exception) {
             refused += path
             null
