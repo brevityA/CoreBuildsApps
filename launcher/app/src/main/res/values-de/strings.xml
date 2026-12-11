@@ -304,7 +304,7 @@
     </plurals>
     <string name="wallpaper_choose">Hintergrundbild wählen</string>
     <string name="motion_choose">Einen Loop wählen</string>
-    <string name="remote_body">Gib jeder Fernbedienungstaste eine neue Aufgabe: eine App oder einen Eingang öffnen oder ein Core-Panel öffnen. Kurz drücken und halten können Verschiedenes tun.</string>
+    <string name="remote_body">Gib jeder Fernbedienungstaste eine neue Aufgabe: eine App oder einen Eingang öffnen oder ein Core-Panel öffnen. Kurz drücken, doppelt drücken und halten können Verschiedenes tun, überall oder in einer App.</string>
     <string name="remote_service_off">Core-Tastendienst einschalten</string>
     <string name="remote_service_off_meta">Bedienungshilfen, Core Keys (das Add-on). Ohne es sieht nur Start deine Tasten</string>
     <string name="remote_service_restricted">Android hält Core Keys aus</string>
@@ -320,11 +320,11 @@
     <string name="remote_learn_title">Eine Taste drücken</string>
     <string name="remote_learn_body">Drücke die Fernbedienungstaste, die du ändern willst. Steuerkreuz und OK lassen sich nicht ändern, so findest du immer zurück. Zurück bricht ab.</string>
     <string name="remote_learn_cancel">Abbrechen</string>
-    <string name="remote_button_body">Wähle, was kurz drücken und halten tun. Normal lässt die Taste wie sie war.</string>
+    <string name="remote_button_body">Wähle, was kurz drücken, doppelt drücken und halten tun. Normal lässt die Taste wie sie war. Für eine App festlegen gibt ihr andere Aufgaben, solange diese App vorne ist.</string>
     <string name="remote_press">Drücken</string>
     <string name="remote_hold">Halten</string>
     <string name="remote_hold_meta">Eine halbe Sekunde oder länger</string>
-    <string name="remote_press_lost">Solange Halten belegt ist, tut kurz drücken nichts, außer du wählst eine Aktion</string>
+    <string name="remote_press_lost">Solange Halten oder Doppelt drücken belegt ist, tut kurz drücken nichts, außer du wählst eine Aktion</string>
     <string name="remote_reset_button">Diese Taste auf normal zurücksetzen</string>
     <string name="remote_summary_press">Drücken: %1$s</string>
     <string name="remote_summary_hold">Halten: %1$s</string>
@@ -1049,4 +1049,35 @@
     <string name="pair_failed">Koppeln hat nicht geklappt: %1$s</string>
     <string name="setup_adb">adb-Befehle</string>
     <string name="setup_adb_meta">Kopple Core einmal mit diesem TV, ohne Computer: Core führt seine vier Befehle selbst aus</string>
+    <string name="watch_age">Serien behalten</string>
+    <string name="watch_age_meta">Eine länger nicht gesehene Serie verlässt die Reihe. Spiele aus einem Feed bleiben</string>
+    <string name="watch_age_any">Immer</string>
+    <string name="watch_started_only">Nur begonnene Serien</string>
+    <string name="watch_started_only_meta">Merkliste und nächste Folgen bleiben aus der Reihe</string>
+    <string name="remote_double">Doppelt drücken</string>
+    <string name="remote_double_meta">Zweimal in 0,3 s. Ein einzelner Druck wartet dann so lange</string>
+    <string name="remote_summary_double">Doppelt: %1$s</string>
+    <string name="remote_section_apps">In einer App</string>
+    <string name="remote_add_app">Für eine App festlegen</string>
+    <string name="remote_add_app_meta">Die Taste tut etwas anderes, solange diese App vorne ist</string>
+    <string name="remote_in_app">In %1$s</string>
+    <string name="remote_app_body">Solange %1$s vorne ist, gelten diese vor den allgemeinen. Ein Druck auf Wie überall tut, was er in anderen Apps tut.</string>
+    <string name="remote_action_everywhere">Wie überall</string>
+    <string name="remote_reset_app">Belegungen dieser App entfernen</string>
+    <string name="qs_bluetooth">Bluetooth</string>
+    <string name="qs_bluetooth_meta">Geräte und Kopplung</string>
+    <string name="qs_stats">Statistik</string>
+    <string name="qs_stats_needs_keys">Braucht Core Keys</string>
+    <string name="group_advanced">Erweitert</string>
+    <string name="group_advanced_meta">Box optimieren, Leistung, adb-Befehle, Statistikkarte</string>
+    <string name="advanced_stats_meta">Eine kleine Karte oben links über jeder App: RAM, CPU-Takt, Temperatur und Netzwerk, jede Sekunde</string>
+    <string name="advanced_body">Einstellungen, die die meisten nie brauchen. Nichts hier ändert das Aussehen von Home.</string>
+    <plurals name="watch_age_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <plurals name="remote_in_apps">
+        <item quantity="one">Eigene Belegung in %d App</item>
+        <item quantity="other">Eigene Belegungen in %d Apps</item>
+    </plurals>
 </resources>

@@ -91,7 +91,7 @@ internal data class MonetScheme(
  * change line to the tile in the same column.
  */
 /** Everything Quick Settings can hold, in the user's order. */
-internal enum class QsTile { VOLUME, INPUTS, PICTURE, SOUND, CORE_EQ, KEYSTONE, NETWORK, ACCESSIBILITY, DATE_TIME, ALL_SETTINGS, CUSTOMISE, THEME }
+internal enum class QsTile { VOLUME, INPUTS, PICTURE, SOUND, CORE_EQ, KEYSTONE, NETWORK, BLUETOOTH, STATS, ACCESSIBILITY, DATE_TIME, ALL_SETTINGS, CUSTOMISE, THEME }
 
 /** Sheet width, tile height and whether tiles carry a second line. */
 internal enum class QsSize(val widthDp: Int, val tileDp: Int, val meta: Boolean, val clockSp: Float) {
@@ -350,7 +350,7 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
                 QsTile.VOLUME -> 0
                 QsTile.INPUTS -> 1
                 QsTile.PICTURE, QsTile.SOUND, QsTile.CORE_EQ, QsTile.KEYSTONE -> 2
-                QsTile.NETWORK, QsTile.ACCESSIBILITY, QsTile.DATE_TIME, QsTile.ALL_SETTINGS -> 3
+                QsTile.NETWORK, QsTile.BLUETOOTH, QsTile.STATS, QsTile.ACCESSIBILITY, QsTile.DATE_TIME, QsTile.ALL_SETTINGS -> 3
                 QsTile.CUSTOMISE, QsTile.THEME -> 4
             }
             if (group != lastGroup && group != 0) {
@@ -380,6 +380,24 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
                 QsTile.NETWORK -> add(tile(R.drawable.qs_wifi, context.getString(R.string.qs_network), context.getString(R.string.qs_network_meta)) {
                     launch(Intent(Settings.ACTION_WIFI_SETTINGS))
                 })
+                QsTile.BLUETOOTH -> add(tile(R.drawable.qs_bluetooth, context.getString(R.string.qs_bluetooth), context.getString(R.string.qs_bluetooth_meta)) {
+                    launch(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                })
+                QsTile.STATS -> {
+                    val on = prefs.getBoolean(KEY_STATS, false)
+                    val keys = Bridge.keysOn(context)
+                    add(tile(R.drawable.qs_stats, context.getString(R.string.qs_stats),
+                        if (keys) DeviceStats.brief(DeviceStats.read(context)) else context.getString(R.string.qs_stats_needs_keys), active = on && keys) {
+                        if (!keys) {
+                            launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        } else {
+                            prefs.edit().putBoolean(KEY_STATS, !on).apply()
+                            val (r, c) = position() ?: (0 to 0)
+                            open()
+                            lines.getOrNull(r)?.getOrNull(c)?.let { it.requestFocus(); post { reveal(it) } }
+                        }
+                    })
+                }
                 QsTile.ACCESSIBILITY -> add(tile(R.drawable.qs_accessibility, context.getString(R.string.qs_accessibility), null) {
                     launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 })
@@ -591,6 +609,8 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
         const val SHEET_WIDTH_DP = 420
         const val PREFS = "quick_settings"
         const val KEY_SYSTEM_MONET = "system_monet"
+        /** Core Keys draws the stats card over every app while this is on. */
+        const val KEY_STATS = "stats_overlay"
         const val CORE_EQ = "tv.corebuilds.eq"
         const val ACTION_KEYSTONE = "com.android.tv.settings.action.KEYSTONE_SETTING"
     }

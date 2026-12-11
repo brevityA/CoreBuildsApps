@@ -311,7 +311,7 @@
     </plurals>
     <string name="wallpaper_choose">Choisir un fond d\'écran</string>
     <string name="motion_choose">Choisir une boucle</string>
-    <string name="remote_body">Donnez une nouvelle tâche à n\'importe quelle touche : ouvrir une appli ou une entrée, ou un panneau Core. Un appui court et un appui long peuvent faire des choses différentes.</string>
+    <string name="remote_body">Donnez une nouvelle tâche à n\'importe quelle touche : ouvrir une appli ou une entrée, ou un panneau Core. Un appui court, un double appui et un appui long peuvent faire des choses différentes, partout ou dans une appli.</string>
     <string name="remote_service_off">Activer le service de touches Core</string>
     <string name="remote_service_off_meta">Accessibilité, Core Keys (le module). Sans lui, seul l\'accueil voit vos touches</string>
     <string name="remote_service_restricted">Android garde Core Keys désactivé</string>
@@ -327,11 +327,11 @@
     <string name="remote_learn_title">Appuyez sur une touche</string>
     <string name="remote_learn_body">Appuyez sur la touche de la télécommande à modifier. Le pavé directionnel et OK ne se modifient pas, pour que vous puissiez toujours revenir. Retour annule.</string>
     <string name="remote_learn_cancel">Annuler</string>
-    <string name="remote_button_body">Choisissez ce que font un appui court et un appui long. Normal laisse la touche telle quelle.</string>
+    <string name="remote_button_body">Choisissez ce que font un appui court, un double appui et un appui long. Normal laisse la touche telle quelle. Régler pour une appli lui donne d\'autres tâches tant que cette appli est au premier plan.</string>
     <string name="remote_press">Appui</string>
     <string name="remote_hold">Appui long</string>
     <string name="remote_hold_meta">Une demi-seconde ou plus</string>
-    <string name="remote_press_lost">Tant qu\'un appui long est défini, un appui court ne fait rien sauf si vous choisissez une action</string>
+    <string name="remote_press_lost">Tant qu\'un appui long ou un double appui est défini, un appui court ne fait rien sauf si vous choisissez une action</string>
     <string name="remote_reset_button">Remettre cette touche à la normale</string>
     <string name="remote_summary_press">Appui : %1$s</string>
     <string name="remote_summary_hold">Appui long : %1$s</string>
@@ -1060,4 +1060,37 @@
     <string name="pair_failed">L\'association n\'a pas fonctionné : %1$s</string>
     <string name="setup_adb">Commandes adb</string>
     <string name="setup_adb_meta">Associez Core à ce téléviseur une fois, sans ordinateur : Core lance lui-même ses quatre commandes</string>
+    <string name="watch_age">Garder les séries</string>
+    <string name="watch_age_meta">Une série non regardée depuis plus longtemps quitte la rangée. Les matchs d\'un flux restent</string>
+    <string name="watch_age_any">Toujours</string>
+    <string name="watch_started_only">Séries commencées uniquement</string>
+    <string name="watch_started_only_meta">Les entrées de liste et d\'épisode suivant restent hors de la rangée</string>
+    <string name="remote_double">Double appui</string>
+    <string name="remote_double_meta">Deux appuis en 0,3 s. Un appui simple attend alors ce délai</string>
+    <string name="remote_summary_double">Double : %1$s</string>
+    <string name="remote_section_apps">Dans une appli</string>
+    <string name="remote_add_app">Régler pour une appli</string>
+    <string name="remote_add_app_meta">Le bouton fait autre chose tant que cette appli est au premier plan</string>
+    <string name="remote_in_app">Dans %1$s</string>
+    <string name="remote_app_body">Tant que %1$s est au premier plan, celles-ci passent avant les générales. Un appui laissé sur Comme partout fait ce qu\'il fait ailleurs.</string>
+    <string name="remote_action_everywhere">Comme partout</string>
+    <string name="remote_reset_app">Retirer les réglages de cette appli</string>
+    <string name="qs_bluetooth">Bluetooth</string>
+    <string name="qs_bluetooth_meta">Appareils et association</string>
+    <string name="qs_stats">Stats</string>
+    <string name="qs_stats_needs_keys">Nécessite Core Keys</string>
+    <string name="group_advanced">Avancé</string>
+    <string name="group_advanced_meta">Optimiser ce boîtier, performances, commandes adb, carte de stats</string>
+    <string name="advanced_stats_meta">Une petite carte en haut à gauche sur toute appli : RAM, fréquence CPU, température et réseau, chaque seconde</string>
+    <string name="advanced_body">Des réglages dont la plupart n\'ont jamais besoin. Rien ici ne change l\'aspect de l\'accueil.</string>
+    <plurals name="watch_age_days">
+        <item quantity="one">%d jour</item>
+        <item quantity="many">%d jours</item>
+        <item quantity="other">%d jours</item>
+    </plurals>
+    <plurals name="remote_in_apps">
+        <item quantity="one">Réglage propre dans %d appli</item>
+        <item quantity="many">Réglages propres dans %d applis</item>
+        <item quantity="other">Réglages propres dans %d applis</item>
+    </plurals>
 </resources>

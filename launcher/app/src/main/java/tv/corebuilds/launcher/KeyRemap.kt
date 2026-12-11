@@ -4,8 +4,8 @@ import android.content.Context
 import android.view.KeyEvent
 import java.util.Locale
 
-/** A short press, or holding the button down. */
-internal enum class Press { SHORT, LONG }
+/** A short press, two quick presses, or holding the button down. */
+internal enum class Press { SHORT, LONG, DOUBLE }
 
 /** What a remapped button does. Stored as a short string ("app:com.netflix.ninja", "qs", ...). */
 internal sealed class KeyAction(val stored: String) {
@@ -35,8 +35,8 @@ internal sealed class KeyAction(val stored: String) {
     }
 }
 
-/** One remapped button: its key code, short or hold, and the action. */
-internal data class KeyMapping(val keyCode: Int, val press: Press, val action: KeyAction)
+/** One remapped button: its key code, the press, the action, and the one app it applies in (null: everywhere). */
+internal data class KeyMapping(val keyCode: Int, val press: Press, val action: KeyAction, val app: String? = null)
 
 /**
  * Button Mapper's job, inside the launcher: any remote button that reaches
@@ -50,6 +50,8 @@ internal object KeyRemap {
     const val FILE = "key_remap"
     private const val KEY = "mappings"
     const val HOLD_MS = 550L
+    /** How long after a release a second press still counts as a double press. */
+    const val DOUBLE_MS = 300L
 
     /** While the Customise panel is learning a button, the next press goes here instead of acting. */
     @Volatile var learner: ((KeyEvent) -> Unit)? = null
@@ -67,27 +69,53 @@ internal object KeyRemap {
 
     fun all(context: Context): List<KeyMapping> = cache ?: context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         .getString(KEY, "").orEmpty().lines().mapNotNull { line ->
-            val p = line.split('\t')
-            if (p.size != 3) return@mapNotNull null
-            val code = p[0].toIntOrNull() ?: return@mapNotNull null
-            val press = Press.entries.firstOrNull { it.name == p[1] } ?: return@mapNotNull null
-            KeyAction.parse(p[2])?.let { KeyMapping(code, press, it) }
+            parseLine(line)
         }.also { cache = it }
 
-    fun find(context: Context, keyCode: Int, press: Press): KeyAction? =
-        all(context).firstOrNull { it.keyCode == keyCode && it.press == press }?.action
+    /** "code TAB press TAB action", with a fourth field naming the one app it applies in. */
+    internal fun parseLine(line: String): KeyMapping? {
+        val p = line.split('\t')
+        if (p.size != 3 && p.size != 4) return null
+        val code = p[0].toIntOrNull() ?: return null
+        val press = Press.entries.firstOrNull { it.name == p[1] } ?: return null
+        val app = p.getOrNull(3)?.takeIf { it.isNotBlank() }
+        return KeyAction.parse(p[2])?.let { KeyMapping(code, press, it, app) }
+    }
 
-    fun hasAny(context: Context, keyCode: Int) = all(context).any { it.keyCode == keyCode }
+    internal fun line(m: KeyMapping) = "${m.keyCode}\t${m.press.name}\t${m.action.stored}" + (m.app?.let { "\t$it" } ?: "")
 
-    /** Sets [action] for (key, press), or with null puts the button back to normal. */
-    fun set(context: Context, keyCode: Int, press: Press, action: KeyAction?) {
-        val next = all(context).filterNot { it.keyCode == keyCode && it.press == press } +
-            listOfNotNull(action?.let { KeyMapping(keyCode, press, it) })
+    /**
+     * The action for (key, press) with [front] in front: that app's own mapping first, then the
+     * everywhere one. With [exact], only the mapping for exactly that scope (the settings pages).
+     */
+    fun find(context: Context, keyCode: Int, press: Press, front: String? = null, exact: Boolean = false): KeyAction? =
+        pick(all(context), keyCode, press, front, exact)
+
+    internal fun pick(all: List<KeyMapping>, keyCode: Int, press: Press, front: String?, exact: Boolean = false): KeyAction? {
+        val mine = all.filter { it.keyCode == keyCode && it.press == press }
+        if (exact) return mine.firstOrNull { it.app == front }?.action
+        return (front?.let { f -> mine.firstOrNull { it.app == f } } ?: mine.firstOrNull { it.app == null })?.action
+    }
+
+    /** True when the button does something other than normal with [front] in front (null: any app). */
+    fun hasAny(context: Context, keyCode: Int, front: String? = null) =
+        all(context).any { it.keyCode == keyCode && (it.app == null || front == null || it.app == front) }
+
+    /** The apps that have their own mapping for [keyCode]. */
+    fun apps(context: Context, keyCode: Int): List<String> = all(context).filter { it.keyCode == keyCode }.mapNotNull { it.app }.distinct()
+
+    /** Sets [action] for (key, press) in [app] (null: everywhere), or with null puts it back to normal. */
+    fun set(context: Context, keyCode: Int, press: Press, action: KeyAction?, app: String? = null) {
+        val next = all(context).filterNot { it.keyCode == keyCode && it.press == press && it.app == app } +
+            listOfNotNull(action?.let { KeyMapping(keyCode, press, it, app) })
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
-            .putString(KEY, next.joinToString("\n") { "${it.keyCode}\t${it.press.name}\t${it.action.stored}" })
+            .putString(KEY, next.joinToString("\n", transform = ::line))
             .apply()
         cache = next
     }
+
+    /** Puts every press of [keyCode] in [app] back to normal (null: the everywhere mappings). */
+    fun reset(context: Context, keyCode: Int, app: String?) = Press.entries.forEach { set(context, keyCode, it, null, app) }
 
     fun clearAll(context: Context) {
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().clear().apply()

@@ -311,7 +311,7 @@
     </plurals>
     <string name="wallpaper_choose">Escolher papel de parede</string>
     <string name="motion_choose">Escolher um loop</string>
-    <string name="remote_body">Dê uma nova função a qualquer botão do controle: abrir um app ou uma entrada, ou abrir um painel do Core. Um toque curto e um longo podem fazer coisas diferentes.</string>
+    <string name="remote_body">Dê uma nova função a qualquer botão do controle: abrir um app ou uma entrada, ou abrir um painel do Core. Um toque curto, um duplo e um longo podem fazer coisas diferentes, em todo lugar ou em um app.</string>
     <string name="remote_service_off">Ligar o serviço de botões do Core</string>
     <string name="remote_service_off_meta">Acessibilidade, Core Keys (o complemento). Sem ele, só o Início vê seus botões</string>
     <string name="remote_service_restricted">O Android mantém o Core Keys desligado</string>
@@ -327,11 +327,11 @@
     <string name="remote_learn_title">Pressione um botão</string>
     <string name="remote_learn_body">Pressione o botão do controle que você quer mudar. O direcional e o OK não podem ser mudados, para você sempre conseguir voltar. Voltar cancela.</string>
     <string name="remote_learn_cancel">Cancelar</string>
-    <string name="remote_button_body">Escolha o que um toque curto e um longo fazem. Normal deixa o botão como estava.</string>
+    <string name="remote_button_body">Escolha o que um toque curto, um duplo e um longo fazem. Normal deixa o botão como estava. Definir para um app dá outras funções enquanto esse app está na frente.</string>
     <string name="remote_press">Toque</string>
     <string name="remote_hold">Segurar</string>
     <string name="remote_hold_meta">Meio segundo ou mais</string>
-    <string name="remote_press_lost">Com Segurar definido, um toque curto não faz nada a menos que você escolha uma ação</string>
+    <string name="remote_press_lost">Com Segurar ou Toque duplo definido, um toque curto não faz nada a menos que você escolha uma ação</string>
     <string name="remote_reset_button">Voltar este botão ao normal</string>
     <string name="remote_summary_press">Toque: %1$s</string>
     <string name="remote_summary_hold">Segurar: %1$s</string>
@@ -1060,4 +1060,37 @@
     <string name="pair_failed">O pareamento não funcionou: %1$s</string>
     <string name="setup_adb">Comandos adb</string>
     <string name="setup_adb_meta">Pareie o Core com esta TV uma vez, sem computador: o Core mesmo executa os quatro comandos</string>
+    <string name="watch_age">Manter séries por</string>
+    <string name="watch_age_meta">Uma série não assistida há mais tempo sai da fileira. Os jogos de um feed ficam</string>
+    <string name="watch_age_any">Sempre</string>
+    <string name="watch_started_only">Só séries começadas</string>
+    <string name="watch_started_only_meta">Itens da lista e do próximo episódio ficam fora da fileira</string>
+    <string name="remote_double">Toque duplo</string>
+    <string name="remote_double_meta">Dois toques em 0,3 s. Um toque simples espera esse tempo</string>
+    <string name="remote_summary_double">Duplo: %1$s</string>
+    <string name="remote_section_apps">Em um app</string>
+    <string name="remote_add_app">Definir para um app</string>
+    <string name="remote_add_app_meta">O botão faz outra coisa enquanto esse app está na frente</string>
+    <string name="remote_in_app">No %1$s</string>
+    <string name="remote_app_body">Enquanto %1$s está na frente, estes vencem os gerais. Um toque deixado em Como em todo lugar faz o que faz nos outros apps.</string>
+    <string name="remote_action_everywhere">Como em todo lugar</string>
+    <string name="remote_reset_app">Remover os ajustes deste app</string>
+    <string name="qs_bluetooth">Bluetooth</string>
+    <string name="qs_bluetooth_meta">Dispositivos e pareamento</string>
+    <string name="qs_stats">Estatísticas</string>
+    <string name="qs_stats_needs_keys">Precisa do Core Keys</string>
+    <string name="group_advanced">Avançado</string>
+    <string name="group_advanced_meta">Ajustar este aparelho, desempenho, comandos adb, cartão de estatísticas</string>
+    <string name="advanced_stats_meta">Um cartão pequeno no canto superior esquerdo sobre qualquer app: RAM, clock da CPU, temperatura e rede, a cada segundo</string>
+    <string name="advanced_body">Ajustes que a maioria nunca precisa. Nada aqui muda a aparência da tela inicial.</string>
+    <plurals name="watch_age_days">
+        <item quantity="one">%d dia</item>
+        <item quantity="many">%d dias</item>
+        <item quantity="other">%d dias</item>
+    </plurals>
+    <plurals name="remote_in_apps">
+        <item quantity="one">Ajuste próprio em %d app</item>
+        <item quantity="many">Ajustes próprios em %d apps</item>
+        <item quantity="other">Ajustes próprios em %d apps</item>
+    </plurals>
 </resources>

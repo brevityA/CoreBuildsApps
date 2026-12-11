@@ -59,6 +59,46 @@ class CoreKeysService : AccessibilityService() {
         registerReceiver(wake, android.content.IntentFilter(Intent.ACTION_SCREEN_ON))
         pairPrefs = getSharedPreferences(Bridge.PREFS, MODE_PRIVATE).also { it.registerOnSharedPreferenceChangeListener(pairWatch) }
         pairChanged()
+        statsPrefs = getSharedPreferences(QuickSettings.PREFS, MODE_PRIVATE).also { it.registerOnSharedPreferenceChangeListener(statsWatch) }
+        statsChanged()
+    }
+
+    // ---------------------------------------------------------------- stats card
+
+    private var statsPrefs: android.content.SharedPreferences? = null
+    private var statsView: StatsOverlay? = null
+    private val statsWatch = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> handler.post { statsChanged() } }
+
+    /** Quick settings › Stats switched the card on or off. Not focusable: the remote never lands on it. */
+    private fun statsChanged() {
+        val on = statsPrefs?.getBoolean(QuickSettings.KEY_STATS, false) == true
+        if (on == (statsView != null)) return
+        val wm = getSystemService(WindowManager::class.java) ?: return
+        if (!on) {
+            statsView?.let { try { wm.removeView(it) } catch (_: IllegalArgumentException) {} }
+            statsView = null
+            return
+        }
+        val view = StatsOverlay(Screen.fit(this))
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = StatsOverlay.GRAVITY
+            val m = (24 * resources.displayMetrics.density).toInt()
+            x = m; y = m
+            title = getString(R.string.qs_stats)
+        }
+        try {
+            wm.addView(view, params)
+            statsView = view
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "stats card failed", e)
+        }
     }
 
     // ---------------------------------------------------------------- pairing code box
@@ -128,6 +168,9 @@ class CoreKeysService : AccessibilityService() {
     override fun onDestroy() {
         try { unregisterReceiver(wake) } catch (_: Exception) {}
         pairPrefs?.unregisterOnSharedPreferenceChangeListener(pairWatch)
+        statsPrefs?.unregisterOnSharedPreferenceChangeListener(statsWatch)
+        statsView?.let { v -> try { getSystemService(WindowManager::class.java)?.removeView(v) } catch (_: IllegalArgumentException) {} }
+        statsView = null
         removePairBox()
         inputs?.stop()
         inputs = null
@@ -260,36 +303,71 @@ class CoreKeysService : AccessibilityService() {
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private var holdFired = false
     private var holdKey = 0
+    /** The app the press began in, so an app's own mappings apply to the whole press. */
+    private var pressApp: String? = null
     private val hold = Runnable {
         holdFired = true
-        KeyRemap.find(this, holdKey, Press.LONG)?.let { perform(it) }
+        KeyRemap.find(this, holdKey, Press.LONG, pressApp)?.let { perform(it) }
     }
+    /** A first press waiting [KeyRemap.DOUBLE_MS] to see whether a second one follows. */
+    private var pendingKey = 0
+    private var pending: Runnable? = null
+    private var doubleHit = false
 
     /**
      * A remapped button. With a hold action, the decision waits for the
-     * release (or for [KeyRemap.HOLD_MS]); without one the short action runs
-     * on release. A short press with no short action does the button's normal
-     * job where the service can (Back, Home); other buttons lose it while a
-     * hold is mapped, which the Customise panel says.
+     * release (or for [KeyRemap.HOLD_MS]); with a double-press action, a single
+     * press waits [KeyRemap.DOUBLE_MS] for a second one. Otherwise the short
+     * action runs on release. A short press with no short action does the
+     * button's normal job where the service can (Back, Home, the gear); other
+     * buttons lose it while a hold or double press is mapped, which the
+     * Customise panel says. An app's own mappings win over the everywhere ones.
      */
     private fun remapped(event: KeyEvent): Boolean {
-        if (!KeyRemap.learnable(event.keyCode) || !KeyRemap.hasAny(this, event.keyCode)) return false
-        val short = KeyRemap.find(this, event.keyCode, Press.SHORT)
-        val long = KeyRemap.find(this, event.keyCode, Press.LONG)
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && pendingKey != event.keyCode) pressApp = front
+        if (!KeyRemap.learnable(event.keyCode) || !KeyRemap.hasAny(this, event.keyCode, pressApp)) return false
+        val short = KeyRemap.find(this, event.keyCode, Press.SHORT, pressApp)
+        val long = KeyRemap.find(this, event.keyCode, Press.LONG, pressApp)
+        val double = KeyRemap.find(this, event.keyCode, Press.DOUBLE, pressApp)
+        val settings = isSettingsKey(event)
+        val code = event.keyCode
+        fun single() = when {
+            short != null -> perform(short)
+            code == KeyEvent.KEYCODE_BACK -> { performGlobalAction(GLOBAL_ACTION_BACK); Unit }
+            code == KeyEvent.KEYCODE_HOME -> if (homeButtonEnabled()) goHome() else { performGlobalAction(GLOBAL_ACTION_HOME); Unit }
+            settings -> toggle()
+            else -> Unit
+        }
         when (event.action) {
             KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) {
                 holdFired = false
-                holdKey = event.keyCode
+                holdKey = code
                 handler.removeCallbacks(hold)
-                if (long != null) handler.postDelayed(hold, KeyRemap.HOLD_MS)
+                val waiting = pending
+                if (waiting != null && pendingKey == code) {
+                    handler.removeCallbacks(waiting)
+                    pending = null
+                    pendingKey = 0
+                    doubleHit = true
+                } else {
+                    // Another button: the first one's single press runs now, not late.
+                    waiting?.let { handler.removeCallbacks(it); pending = null; it.run() }
+                    doubleHit = false
+                    if (long != null) handler.postDelayed(hold, KeyRemap.HOLD_MS)
+                }
             }
             KeyEvent.ACTION_UP -> {
                 handler.removeCallbacks(hold)
-                if (!holdFired) when {
-                    short != null -> perform(short)
-                    event.keyCode == KeyEvent.KEYCODE_BACK -> performGlobalAction(GLOBAL_ACTION_BACK)
-                    event.keyCode == KeyEvent.KEYCODE_HOME -> if (homeButtonEnabled()) goHome() else performGlobalAction(GLOBAL_ACTION_HOME)
-                    isSettingsKey(event) -> toggle()
+                when {
+                    holdFired -> Unit
+                    doubleHit -> { doubleHit = false; double?.let { perform(it) } }
+                    double != null -> {
+                        val later = Runnable { pending = null; pendingKey = 0; single() }
+                        pending = later
+                        pendingKey = code
+                        handler.postDelayed(later, KeyRemap.DOUBLE_MS)
+                    }
+                    else -> single()
                 }
                 holdFired = false
             }

@@ -45,6 +45,9 @@ internal enum class WatchLayout { PILL, CARD }
 internal enum class WatchColour { SHOW, THEME, NEUTRAL }
 
 /** What a Continue Watching card and its headline show. */
+/** How long a show stays in Continue watching after it was last watched. */
+internal enum class WatchAge(val days: Int) { ANY(0), WEEK(7), MONTH(30), QUARTER(90) }
+
 internal data class WatchInfo(
     val layout: WatchLayout = WatchLayout.PILL,
     val episode: Boolean = true,
@@ -55,8 +58,17 @@ internal data class WatchInfo(
     val colour: WatchColour = WatchColour.SHOW,
     /** The focused show grows into a hero over the rows above. */
     val hero: Boolean = true,
+    /** Shows last watched longer ago than this leave the row. */
+    val age: WatchAge = WatchAge.ANY,
+    /** Only shows you have started: watchlist and "next episode" entries stay out. */
+    val startedOnly: Boolean = false,
 ) {
-    fun stored() = listOf(layout.name, episode, timeLeft, doneBy, progress, appName, colour.name, hero).joinToString(",")
+    fun stored() = listOf(layout.name, episode, timeLeft, doneBy, progress, appName, colour.name, hero, age.name, startedOnly).joinToString(",")
+
+    /** The shows this row keeps of [items], as of [now]. */
+    fun keep(items: List<WatchItem>, now: Long): List<WatchItem> = items.filter { w ->
+        (!startedOnly || w.started) && (age.days == 0 || w.engagedMs <= 0L || now - w.engagedMs <= age.days * 86_400_000L)
+    }
 
     companion object {
         fun parse(value: String?): WatchInfo {
@@ -69,6 +81,8 @@ internal data class WatchInfo(
                 progress = b(4, d.progress), appName = b(5, d.appName),
                 colour = WatchColour.entries.firstOrNull { it.name == p.getOrNull(6) } ?: d.colour,
                 hero = b(7, d.hero),
+                age = WatchAge.entries.firstOrNull { it.name == p.getOrNull(8) } ?: d.age,
+                startedOnly = b(9, d.startedOnly),
             )
         }
     }

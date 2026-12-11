@@ -2696,8 +2696,8 @@ class LauncherActivity : Activity() {
                     kind = ItemKind.NAV, icon = R.drawable.set_motion) { panel.push { startupPage() } },
                 PanelItem(getString(R.string.group_remote), value = if (mapped == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.remote_mapped, mapped, mapped), meta = getString(R.string.group_remote_meta), kind = ItemKind.NAV, icon = R.drawable.set_remote) { panel.push { remotePage() } },
                 PanelItem(getString(R.string.qs_setting), value = qsSizeLabel(QsConfig.read(this).size), meta = getString(R.string.qs_setting_meta), kind = ItemKind.NAV, icon = R.drawable.set_tune) { panel.push { qsPage() } },
-                PanelItem(getString(R.string.tune_title), value = if (ProjectorMode.on(this)) getString(R.string.projector_mode) else null, meta = getString(R.string.tune_meta), kind = ItemKind.NAV, icon = R.drawable.set_tune, section = getString(R.string.section_about)) { panel.push { tunePage() } },
-                PanelItem(getString(R.string.group_system), meta = getString(R.string.group_system_meta), kind = ItemKind.NAV, icon = R.drawable.set_info) { panel.push { systemPage() } },
+                PanelItem(getString(R.string.group_system), meta = getString(R.string.group_system_meta), kind = ItemKind.NAV, icon = R.drawable.set_info, section = getString(R.string.section_about)) { panel.push { systemPage() } },
+                PanelItem(getString(R.string.group_advanced), meta = getString(R.string.group_advanced_meta), kind = ItemKind.NAV, icon = R.drawable.set_advanced) { panel.push { advancedPage() } },
             ),
         )
     }
@@ -2963,6 +2963,9 @@ class LauncherActivity : Activity() {
         PanelItem(rowName(kind), value = rowSizeLabel(st.size), kind = ItemKind.NAV) { panel.push { rowStylePage(kind) } }
     })
 
+    private fun watchAgeLabel(a: WatchAge) = if (a == WatchAge.ANY) getString(R.string.watch_age_any)
+        else resources.getQuantityString(R.plurals.watch_age_days, a.days, a.days)
+
     private fun rowSizeLabel(size: RowSize) = when (size) {
         RowSize.AUTO -> getString(R.string.row_size_auto, cardSizeLabel(state.settings.cardSize))
         RowSize.COMPACT -> cardSizeLabel(CardSize.COMPACT)
@@ -3023,6 +3026,8 @@ class LauncherActivity : Activity() {
                     WatchColour.THEME -> R.string.watch_colour_theme
                     WatchColour.NEUTRAL -> R.string.watch_colour_neutral
                 }) }, getString(R.string.watch_colour_meta)) { v -> setWatch { it.copy(colour = v) } })
+                add(cycle(getString(R.string.watch_age), WatchAge.entries, watch.age, ::watchAgeLabel, getString(R.string.watch_age_meta)) { v -> setWatch { it.copy(age = v) } })
+                add(toggle(getString(R.string.watch_started_only), watch.startedOnly, getString(R.string.watch_started_only_meta)) { v -> setWatch { it.copy(startedOnly = v) } })
                 add(toggle(getString(R.string.watch_hero), watch.hero, getString(R.string.watch_hero_meta)) { v -> setWatch { it.copy(hero = v) } })
                 add(toggle(getString(R.string.watch_show_episode), watch.episode) { v -> setWatch { it.copy(episode = v) } })
                 add(toggle(getString(R.string.watch_show_left), watch.timeLeft) { v -> setWatch { it.copy(timeLeft = v) } })
@@ -3251,15 +3256,6 @@ class LauncherActivity : Activity() {
         PanelItem(getString(R.string.setup_tour_open), meta = getString(R.string.setup_tour_open_meta)) {
             panel.close(); openSetup(start = SETUP_TOUR)
         },
-        cycle(
-            getString(R.string.setting_perf), PerfMode.entries, Performance.mode(this), ::perfLabel,
-            getString(if (Performance.mode(this) == PerfMode.AUTO && Performance.steppedDown(this)) R.string.setting_perf_meta_stepped else R.string.setting_perf_meta),
-        ) { v ->
-            Performance.setMode(applicationContext, v)
-            renderedKey = null
-            applySettings(state.settings)
-            panel.refresh()
-        },
         PanelItem(getString(R.string.setting_set_home), meta = getString(R.string.setting_set_home_meta)) {
             panel.close(); openHomeSettings()
         },
@@ -3295,6 +3291,40 @@ class LauncherActivity : Activity() {
             }
         },
     ), body = getString(R.string.customise_footer))
+
+    /**
+     * Customise › Advanced: the settings most people never need, kept off the everyday pages.
+     * Tune this box, the performance tier, the adb commands and pairing, and the stats card.
+     */
+    private fun advancedPage(): PanelPage {
+        val qs = getSharedPreferences(QuickSettings.PREFS, MODE_PRIVATE)
+        val keys = Bridge.keysOn(this)
+        return page(getString(R.string.group_advanced), listOf(
+            PanelItem(getString(R.string.tune_title), value = if (ProjectorMode.on(this)) getString(R.string.projector_mode) else null,
+                meta = getString(R.string.tune_meta), kind = ItemKind.NAV) { panel.push { tunePage() } },
+            cycle(
+                getString(R.string.setting_perf), PerfMode.entries, Performance.mode(this), ::perfLabel,
+                getString(if (Performance.mode(this) == PerfMode.AUTO && Performance.steppedDown(this)) R.string.setting_perf_meta_stepped else R.string.setting_perf_meta),
+            ) { v ->
+                Performance.setMode(applicationContext, v)
+                renderedKey = null
+                applySettings(state.settings)
+                panel.refresh()
+            },
+            if (keys) {
+                toggle(getString(R.string.qs_stats), qs.getBoolean(QuickSettings.KEY_STATS, false), getString(R.string.advanced_stats_meta)) { v ->
+                    qs.edit().putBoolean(QuickSettings.KEY_STATS, v).apply()
+                    panel.refresh()
+                }
+            } else {
+                PanelItem(getString(R.string.qs_stats), value = getString(R.string.value_off), meta = getString(R.string.qs_stats_needs_keys)) {
+                    try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
+                }
+            },
+            PanelItem(getString(R.string.adb_title), meta = getString(R.string.adb_meta), kind = ItemKind.NAV,
+                value = getString(if (AdbWireless.paired(this)) R.string.adb_paired else R.string.adb_not_paired)) { panel.push { adbPage() } },
+        ), body = getString(R.string.advanced_body))
+    }
 
     /** The Updates group at the top of System: what is installed, what is offered, and the one button. */
     private fun updateItems(): List<PanelItem> {
@@ -3813,12 +3843,10 @@ class LauncherActivity : Activity() {
             }
             add(toggle(getString(R.string.setting_home_button), s.homeButton, getString(R.string.setting_home_button_meta)) { v -> updateSettings { it.copy(homeButton = v) } })
             for (code in KeyRemap.keys(this@LauncherActivity)) {
-                val short = KeyRemap.find(this@LauncherActivity, code, Press.SHORT)
-                val long = KeyRemap.find(this@LauncherActivity, code, Press.LONG)
-                val summary = listOfNotNull(
-                    short?.let { getString(R.string.remote_summary_press, actionLabel(it)) },
-                    long?.let { getString(R.string.remote_summary_hold, actionLabel(it)) },
-                ).joinToString(" \u00B7 ")
+                val inApps = KeyRemap.apps(this@LauncherActivity, code).size
+                val summary = (listOf(pressSummary(code, null)) +
+                    listOfNotNull(inApps.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.remote_in_apps, it, it) }))
+                    .filter { it.isNotEmpty() }.joinToString(" \u00B7 ")
                 add(PanelItem(KeyRemap.keyName(code), meta = summary, kind = ItemKind.NAV) { panel.push { buttonPage(code) } })
             }
             add(PanelItem(getString(R.string.remote_add), meta = getString(R.string.remote_add_meta), kind = ItemKind.NAV) { panel.push { learnPage() } })
@@ -3850,48 +3878,94 @@ class LauncherActivity : Activity() {
         panel.push { buttonPage(keyCode) }
     }
 
-    private fun buttonPage(keyCode: Int): PanelPage {
-        val short = KeyRemap.find(this, keyCode, Press.SHORT)
-        val long = KeyRemap.find(this, keyCode, Press.LONG)
+    /** "Press: Netflix · Hold: Quick settings" for the mappings of [keyCode] in exactly [app]'s scope. */
+    private fun pressSummary(keyCode: Int, app: String?): String = listOfNotNull(
+        KeyRemap.find(this, keyCode, Press.SHORT, app, exact = true)?.let { getString(R.string.remote_summary_press, actionLabel(it)) },
+        KeyRemap.find(this, keyCode, Press.DOUBLE, app, exact = true)?.let { getString(R.string.remote_summary_double, actionLabel(it)) },
+        KeyRemap.find(this, keyCode, Press.LONG, app, exact = true)?.let { getString(R.string.remote_summary_hold, actionLabel(it)) },
+    ).joinToString(" \u00B7 ")
+
+    private fun appLabel(pkg: String) = apps.firstOrNull { it.packageName == pkg }?.label ?: pkg
+
+    /**
+     * One button: its press, double press and hold everywhere, or with [app] only while that app
+     * is in front (where an app's own mapping wins and an unset press falls back to everywhere).
+     */
+    private fun buttonPage(keyCode: Int, app: String? = null): PanelPage {
+        fun get(p: Press) = KeyRemap.find(this, keyCode, p, app, exact = true)
+        val short = get(Press.SHORT)
+        val long = get(Press.LONG)
+        val double = get(Press.DOUBLE)
         // Back, Home and the gear keep their normal short press while a hold is set; other buttons cannot be replayed.
         val keepsNormal = keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_HOME ||
             keyCode == KeyEvent.KEYCODE_SETTINGS || keyCode == KeyEvent.KEYCODE_BUTTON_6
-        return page(KeyRemap.keyName(keyCode), listOf(
-            PanelItem(getString(R.string.remote_press), value = actionLabel(short),
-                meta = if (short == null && long != null && !keepsNormal) getString(R.string.remote_press_lost) else null) {
-                panel.push { actionPage(keyCode, Press.SHORT) }
-            },
-            PanelItem(getString(R.string.remote_hold), value = actionLabel(long), meta = getString(R.string.remote_hold_meta)) {
-                panel.push { actionPage(keyCode, Press.LONG) }
-            },
-            PanelItem(getString(R.string.remote_reset_button)) {
-                KeyRemap.set(this, keyCode, Press.SHORT, null)
-                KeyRemap.set(this, keyCode, Press.LONG, null)
+        val fallback = if (app == null) null else getString(R.string.remote_action_everywhere)
+        fun value(a: KeyAction?) = if (a == null && fallback != null) fallback else actionLabel(a)
+        val items = buildList {
+            add(PanelItem(getString(R.string.remote_press), value = value(short),
+                meta = if (app == null && short == null && (long != null || double != null) && !keepsNormal) getString(R.string.remote_press_lost) else null) {
+                panel.push { actionPage(keyCode, Press.SHORT, app) }
+            })
+            add(PanelItem(getString(R.string.remote_double), value = value(double), meta = getString(R.string.remote_double_meta)) {
+                panel.push { actionPage(keyCode, Press.DOUBLE, app) }
+            })
+            add(PanelItem(getString(R.string.remote_hold), value = value(long), meta = getString(R.string.remote_hold_meta)) {
+                panel.push { actionPage(keyCode, Press.LONG, app) }
+            })
+            if (app == null) {
+                val section = getString(R.string.remote_section_apps)
+                KeyRemap.apps(this@LauncherActivity, keyCode).sortedBy { appLabel(it).lowercase(Locale.getDefault()) }.forEachIndexed { i, pkg ->
+                    add(PanelItem(appLabel(pkg), meta = pressSummary(keyCode, pkg), kind = ItemKind.NAV,
+                        art = apps.firstOrNull { it.packageName == pkg }?.art, section = if (i == 0) section else null) {
+                        panel.push { buttonPage(keyCode, pkg) }
+                    })
+                }
+                add(PanelItem(getString(R.string.remote_add_app), meta = getString(R.string.remote_add_app_meta), kind = ItemKind.NAV,
+                    section = if (KeyRemap.apps(this@LauncherActivity, keyCode).isEmpty()) section else null) {
+                    panel.push { remoteAppPickPage(keyCode) }
+                })
+            }
+            add(PanelItem(getString(if (app == null) R.string.remote_reset_button else R.string.remote_reset_app)) {
+                if (app == null) KeyRemap.apps(this@LauncherActivity, keyCode).forEach { KeyRemap.reset(this@LauncherActivity, keyCode, it) }
+                KeyRemap.reset(this@LauncherActivity, keyCode, app)
                 panel.back()
-            },
-        ), body = getString(R.string.remote_button_body))
+            })
+        }
+        return if (app == null) page(KeyRemap.keyName(keyCode), items, body = getString(R.string.remote_button_body))
+        else PanelPage(eyebrow = KeyRemap.keyName(keyCode).uppercase(Locale.getDefault()), title = getString(R.string.remote_in_app, appLabel(app)),
+            items = items, body = getString(R.string.remote_app_body, appLabel(app)))
     }
 
-    private fun actionPage(keyCode: Int, press: Press): PanelPage {
-        val current = KeyRemap.find(this, keyCode, press)
+    /** Picks the app whose own mappings [keyCode] gets. */
+    private fun remoteAppPickPage(keyCode: Int): PanelPage {
+        val have = KeyRemap.apps(this, keyCode).toSet()
+        val items = apps.filterNot { it.packageName in have || it.packageName == packageName }
+            .sortedBy { it.label.lowercase(Locale.getDefault()) }
+            .map { app -> PanelItem(app.label, art = app.art) { panel.back(); panel.push { buttonPage(keyCode, app.packageName) } } }
+        return PanelPage(eyebrow = KeyRemap.keyName(keyCode).uppercase(Locale.getDefault()), title = getString(R.string.remote_add_app), items = items)
+    }
+
+    private fun actionPage(keyCode: Int, press: Press, app: String? = null): PanelPage {
+        val current = KeyRemap.find(this, keyCode, press, app, exact = true)
         fun choose(action: KeyAction?) {
-            KeyRemap.set(this, keyCode, press, action)
+            KeyRemap.set(this, keyCode, press, action, app)
             panel.back()
         }
         val items = buildList {
-            add(PanelItem(getString(R.string.remote_action_normal), selected = current == null) { choose(null) })
+            add(PanelItem(getString(if (app == null) R.string.remote_action_normal else R.string.remote_action_everywhere), selected = current == null) { choose(null) })
             KeyAction.SIMPLE.forEach { action -> add(PanelItem(actionLabel(action), selected = current == action) { choose(action) }) }
             TvInputs.hdmi(this@LauncherActivity).forEach { input ->
                 val action = KeyAction.Input(input.id)
                 add(PanelItem(TvInputs.cecDevice(input) ?: input.label, meta = input.label, selected = current == action) { choose(action) })
             }
-            apps.sortedBy { it.label.lowercase(Locale.getDefault()) }.forEach { app ->
-                val action = KeyAction.OpenApp(app.packageName)
-                add(PanelItem(app.label, art = app.art, selected = current == action) { choose(action) })
+            apps.sortedBy { it.label.lowercase(Locale.getDefault()) }.forEach { a ->
+                val action = KeyAction.OpenApp(a.packageName)
+                add(PanelItem(a.label, art = a.art, selected = current == action) { choose(action) })
             }
         }
-        val title = getString(if (press == Press.SHORT) R.string.remote_press else R.string.remote_hold)
-        return PanelPage(eyebrow = KeyRemap.keyName(keyCode).uppercase(Locale.getDefault()), title = title, items = items)
+        val title = getString(when (press) { Press.SHORT -> R.string.remote_press; Press.LONG -> R.string.remote_hold; Press.DOUBLE -> R.string.remote_double })
+        val eyebrow = KeyRemap.keyName(keyCode) + (app?.let { " \u00B7 " + appLabel(it) } ?: "")
+        return PanelPage(eyebrow = eyebrow.uppercase(Locale.getDefault()), title = title, items = items)
     }
 
     private fun actionLabel(action: KeyAction?): String = when (action) {
@@ -4495,7 +4569,8 @@ class LauncherActivity : Activity() {
     internal val watchingShown: List<WatchItem>
         get() {
             val hidden = state.settings.hiddenWatchApps
-            return if (hidden.isEmpty()) watching else watching.filter { it.packageName !in hidden }
+            val apps = if (hidden.isEmpty()) watching else watching.filter { it.packageName !in hidden }
+            return state.settings.style.watch.keep(apps, System.currentTimeMillis())
         }
 
     /** Keeps [pkg]'s shows out of Continue watching, or lets them back in. */
@@ -5193,6 +5268,8 @@ class LauncherActivity : Activity() {
         QsTile.CORE_EQ -> R.string.qs_core_eq
         QsTile.KEYSTONE -> R.string.qs_keystone
         QsTile.NETWORK -> R.string.qs_network
+        QsTile.BLUETOOTH -> R.string.qs_bluetooth
+        QsTile.STATS -> R.string.qs_stats
         QsTile.ACCESSIBILITY -> R.string.qs_accessibility
         QsTile.DATE_TIME -> R.string.qs_date_time
         QsTile.ALL_SETTINGS -> R.string.qs_all_settings

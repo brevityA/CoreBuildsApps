@@ -39,6 +39,10 @@ internal data class WatchItem(
     val startMs: Long = 0L,
     /** When it ends (UTC ms), for a feed's games; 0 when not given. */
     val endMs: Long = 0L,
+    /** When it was last watched (UTC ms), from Watch Next; 0 for a feed's entries. */
+    val engagedMs: Long = 0L,
+    /** Started, not just on a watchlist; a feed's entries count as started. */
+    val started: Boolean = true,
 ) {
     val progress: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val remainingMs: Long get() = (durationMs - positionMs).coerceAtLeast(0)
@@ -128,7 +132,8 @@ internal object WatchNext {
                     // Started: the app says so (type CONTINUE) or a position is saved. Watchlist
                     // and "next episode" entries are not, however recent the app marks them.
                     val started = (!cur.isNull(13) && cur.getInt(13) == TvContract.WatchNextPrograms.WATCH_NEXT_TYPE_CONTINUE) || item.positionMs > 0
-                    out += Entry(if (cur.isNull(11)) 0L else cur.getLong(11), item, started)
+                    val engaged = if (cur.isNull(11)) 0L else cur.getLong(11)
+                    out += Entry(engaged, item.copy(engagedMs = engaged, started = started), started)
                 }
             }
         } catch (_: Exception) {

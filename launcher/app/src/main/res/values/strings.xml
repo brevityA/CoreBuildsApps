@@ -330,7 +330,7 @@
     </plurals>
     <string name="wallpaper_choose">Choose wallpaper</string>
     <string name="motion_choose">Choose a loop</string>
-    <string name="remote_body">Give any remote button a new job: open an app or an input, or open a Core panel. A short press and a hold can do different things.</string>
+    <string name="remote_body">Give any remote button a new job: open an app or an input, or open a Core panel. A short press, a double press and a hold can each do something different, everywhere or in one app.</string>
     <string name="remote_service_off">Turn on the Core key service</string>
     <string name="remote_service_off_meta">Accessibility, Core Keys (the add-on). Without it only Home sees your buttons</string>
     <string name="remote_service_restricted">Android keeps Core Keys off</string>
@@ -346,11 +346,11 @@
     <string name="remote_learn_title">Press a button</string>
     <string name="remote_learn_body">Press the remote button you want to change. The D-pad and OK cannot be changed, so you can always find your way back. Back cancels.</string>
     <string name="remote_learn_cancel">Cancel</string>
-    <string name="remote_button_body">Choose what a short press and a hold do. Normal leaves the button as it was.</string>
+    <string name="remote_button_body">Choose what a short press, a double press and a hold do. Normal leaves the button as it was. Set for one app gives it different jobs while that app is in front.</string>
     <string name="remote_press">Press</string>
     <string name="remote_hold">Hold</string>
     <string name="remote_hold_meta">Half a second or longer</string>
-    <string name="remote_press_lost">While Hold is set, a short press does nothing unless you choose an action</string>
+    <string name="remote_press_lost">While Hold or Double press is set, a short press does nothing unless you choose an action</string>
     <string name="remote_reset_button">Put this button back to normal</string>
     <string name="remote_summary_press">Press: %1$s</string>
     <string name="remote_summary_hold">Hold: %1$s</string>
@@ -1093,4 +1093,35 @@
     <string name="pair_failed">Pairing didn\'t work: %1$s</string>
     <string name="setup_adb">adb commands</string>
     <string name="setup_adb_meta">Pair Core with this TV once, no computer: Core runs its four commands itself</string>
+    <string name="watch_age">Keep shows for</string>
+    <string name="watch_age_meta">A show not watched for longer leaves the row. A feed\'s games stay</string>
+    <string name="watch_age_any">Always</string>
+    <string name="watch_started_only">Started shows only</string>
+    <string name="watch_started_only_meta">Watchlist and next-episode entries stay out of the row</string>
+    <string name="remote_double">Double press</string>
+    <string name="remote_double_meta">Two presses within 0.3 s. A single press then waits that long</string>
+    <string name="remote_summary_double">Double: %1$s</string>
+    <string name="remote_section_apps">In one app</string>
+    <string name="remote_add_app">Set for one app</string>
+    <string name="remote_add_app_meta">The button does something else while that app is in front</string>
+    <string name="remote_in_app">In %1$s</string>
+    <string name="remote_app_body">While %1$s is in front, these win over the everywhere ones. A press left As everywhere does what it does in other apps.</string>
+    <string name="remote_action_everywhere">As everywhere</string>
+    <string name="remote_reset_app">Remove this app\'s mappings</string>
+    <string name="qs_bluetooth">Bluetooth</string>
+    <string name="qs_bluetooth_meta">Devices and pairing</string>
+    <string name="qs_stats">Stats</string>
+    <string name="qs_stats_needs_keys">Needs Core Keys</string>
+    <string name="group_advanced">Advanced</string>
+    <string name="group_advanced_meta">Tune this box, performance, adb commands, stats card</string>
+    <string name="advanced_stats_meta">A small card in the top-left corner over every app: RAM, CPU clock, temperature and network, once a second</string>
+    <string name="advanced_body">Settings most people never need. Nothing here changes how Home looks.</string>
+    <plurals name="watch_age_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="remote_in_apps">
+        <item quantity="one">Own setting in %d app</item>
+        <item quantity="other">Own settings in %d apps</item>
+    </plurals>
 </resources>
