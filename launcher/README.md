@@ -2,7 +2,19 @@
 
 An installable, **private-use** Android TV / Google TV HOME launcher experiment. This is not a suite release: it has no `suite.json` entry or store listing. The only distribution lane is a dispatch-only GitHub **pre-release** that attaches the public test APK (the `beta` build: not debuggable, signed with the suite release key) for a `launcher-v*` tag, plus a floating `launcher` release whose [`core-builds-launcher.apk`](https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk) is always the newest beta and which installed betas update from; see [Private pre-release lane](#private-pre-release-lane).
 
-**Supported Android: 11 (API 30) to the latest.** `minSdk` is 30 and `targetSdk` 37. Home opens with a focused card on API 30, 31, 32, 33, 34 and 35 under Robolectric. 0.3's private build runs on the owner's XGIMI projector, but the device checklist below has not been run against it; see [the device checklist](#required-physical-device-validation-merge-gate).
+**Supported Android: 11 (API 30) to the latest.** `minSdk` is 30 and `targetSdk` 37. Home opens with a focused card on API 30, 31, 32, 33, 34 and 35 under Robolectric. The private build runs on the owner's XGIMI projector, but the device checklist below has not been run against it; see [the device checklist](#required-physical-device-validation-merge-gate).
+
+## What 0.4 to 0.6 add
+
+The current beta is **0.6.0** (versionCode `13`). [CHANGELOG.md](CHANGELOG.md) has every change; the main ones since 0.3:
+
+- **Make Home yours (0.4 to 0.5):** colour themes, your own colours and clear themes for colour-blind viewers; rows of your own (up to 3); move or remove any row from Home; Motion feel; share a look as a file; name an input after what is plugged in; PIN lock, App stacks, a Glance line and Core search.
+- **Continue watching:** hide an app's shows (0.5.1); in 0.6.0, Keep shows for (Always, 7, 30 or 90 days) and Started shows only.
+- **Remote buttons (0.6.0):** Double press beside Press and Hold, and per-app buttons that fall back to the everywhere setting.
+- **Quick settings (0.6.0):** a Bluetooth tile and a Stats tile, which puts a card with RAM, CPU clock, temperature and network speed over any app (needs Core Keys).
+- **adb commands with no computer (0.5 to 0.6):** Core runs its one-time commands itself, over the TV's network debugging port (0.5.0) or, from 0.6.0, after pairing once with the TV's Wireless debugging and the 6-digit code. Not yet tried on a real TV.
+- **Customise › Advanced (0.6.0):** Tune this box, the performance tier, adb commands and the stats card in one group, so the everyday pages hold everyday settings.
+- **Lighter:** the beta APK went from 3.2 MB (0.3.1) to 1.3 MB (0.6.0); Español, Deutsch, Français and Português (machine drafts, not yet checked by native speakers); every server Core contacts is listed in [docs/NETWORK.md](docs/NETWORK.md).
 
 ## What 0.3 adds
 
@@ -19,7 +31,7 @@ An installable, **private-use** Android TV / Google TV HOME launcher experiment.
 
 **Updates (0.3.1).** The GitHub beta checks `Latestrelease/launcher-version.json` at most every twelve hours when Home opens (Customise › System › Updates; it can be turned off). Update downloads the APK from the floating release, checks the feed's SHA-256, that it is this package at the version the feed named, and that it is signed by the key that signed this install, then hands it to Android's installer, which asks you to confirm. The private and debug builds are signed locally, so they say updates come with the GitHub beta instead. [Updates.kt](app/src/main/java/tv/corebuilds/launcher/Updates.kt), [CHANGELOG.md](CHANGELOG.md) (its bold leads are the update's what's-new lines).
 
-**What it asks for.** 0.2 declared no permission at all; 0.3.1 declares three. `INTERNET` is used for the Core Builds wallpaper and Motion feeds (raw.githubusercontent.com), Open-Meteo weather and the posters apps publish to Watch Next, all over HTTPS, and nothing about the user is sent. `READ_TV_LISTINGS` reads Watch Next. `REQUEST_INSTALL_PACKAGES` is the updater's: Android still asks before every install. `INTERNET` also carries the update check. **Since 0.3.2 the launcher declares no service.** Google Play Protect blocked the sideloaded 0.3.1 ("App blocked to protect your device") because it declared an accessibility service and a notification listener, so both moved to the optional **Core Keys** add-on (`<launcher package>.keys`, built from the same source by [keys/](keys/build.gradle.kts), same version and key). Its two services are off until the user grants them in Android's settings: `CoreKeysService`, an accessibility service that filters remote keys (the Settings key opens Quick Settings over any app; learned buttons; optionally the Home key opens Core) and never reads window content, and `MediaListener`, a notification listener used only so Android shares media sessions for Now playing. The add-on keeps no settings: it reads and writes the launcher's through `BridgeProvider` ([Bridge.kt](app/src/main/java/tv/corebuilds/launcher/Bridge.kt)), which answers only a caller that holds the launcher's signature permission and is its `.keys` package. Imported font files stay in the launcher, so Quick settings over other apps falls back to the system face for a custom font. Play Protect may still block the add-on; Core works without it.
+**What it asks for.** 0.2 declared no permission; 0.6.0 declares seven. `INTERNET` carries the Core Builds wallpaper and Motion feeds (raw.githubusercontent.com), Open-Meteo weather, the posters apps publish to Watch Next and the update checks, all over HTTPS; nothing about the user is sent, and [docs/NETWORK.md](docs/NETWORK.md) lists every host. `ACCESS_NETWORK_STATE` draws the network icon in the top bar. `READ_TV_LISTINGS` reads Watch Next. `REQUEST_INSTALL_PACKAGES` and `UPDATE_PACKAGES_WITHOUT_USER_ACTION` are the updater's: Android asks you to confirm the first update installed through Core, and on Android 12 and later lets the ones after it install without asking. `RECEIVE_BOOT_COMPLETED` keeps Core Home after a restart. `POST_NOTIFICATIONS` is for the one notice sent when Home stops opening Core. **Since 0.3.2 the launcher declares no service.** Google Play Protect blocked the sideloaded 0.3.1 ("App blocked to protect your device") because it declared an accessibility service and a notification listener, so both moved to the optional **Core Keys** add-on (`<launcher package>.keys`, built from the same source by [keys/](keys/build.gradle.kts), same version and key). Its two services are off until the user grants them in Android's settings: `CoreKeysService`, an accessibility service that filters remote keys (the Settings key opens Quick Settings over any app; learned buttons; optionally the Home key opens Core) and never reads window content, and `MediaListener`, a notification listener used only so Android shares media sessions for Now playing. The add-on keeps no settings: it reads and writes the launcher's through `BridgeProvider` ([Bridge.kt](app/src/main/java/tv/corebuilds/launcher/Bridge.kt)), which answers only a caller that holds the launcher's signature permission and is its `.keys` package. Imported font files stay in the launcher, so Quick settings over other apps falls back to the system face for a custom font. Play Protect may still block the add-on; Core works without it.
 
 ## What 0.2 is
 
@@ -116,10 +128,10 @@ For the PR head, open a successful [Build and lint private launcher Actions run]
 Tagged builds go through [core-launcher-release.yml](../.github/workflows/core-launcher-release.yml). It is **dispatch-only** by design: `tools/check_suite_truth.py` requires every workflow `tags:` glob to match a `tagPrefix` declared in `suite.json`, and the launcher deliberately has no entry there. Publish with:
 
 ```bash
-git tag launcher-v0.3.2 <commit>
-git push origin launcher-v0.3.2
+git tag launcher-v0.6.0 <commit>
+git push origin launcher-v0.6.0
 gh workflow run core-launcher-release.yml \
-  -f tag=launcher-v0.3.2 -f publish=true
+  -f tag=launcher-v0.6.0 -f publish=true
 ```
 
 The workflow runs the unit tests, builds the beta APK from that tag, re-runs the suite-truth, Gradle-envelope and launcher contract gates, writes `BUILD_COMMIT.txt`, and creates a **pre-release** whose assets are the APK copied to `core-builds-launcher-<version>-beta.apk` (a release asset takes its name from the file, not from a `path#label` suffix) plus `BUILD_COMMIT.txt`; the release body also records that APK's SHA-256. Re-running the job repairs an existing release with `gh release upload --clobber` rather than failing on it.
@@ -129,7 +141,7 @@ A client that holds `contents: write` but not `actions: write` can start the sam
 ```bash
 gh api -X POST repos/brevityA/CoreBuildsApps/dispatches \
   -f event_type=launcher-release \
-  -f 'client_payload[tag]=launcher-v0.3.2' \
+  -f 'client_payload[tag]=launcher-v0.6.0' \
   -f 'client_payload[publish]=true'
 ```
 
@@ -137,7 +149,7 @@ Since 0.3.1 the beta is signed with the suite release key (the repository's `KEY
 
 To try it as HOME, open **Customise › Set as Home app**, choose the prototype in Android's Home-app settings, then press the remote's Home button. To revert, use the device's **Settings → Apps → Default apps → Home app** screen (wording varies by vendor) and select the previous launcher.
 
-Some televisions restrict third-party HOME selection. Google TV is one: a Chromecast with Google TV on Android 14 has no Home-app picker ([report, January 2026](https://www.celsoazevedo.com/?p=3564)), so **Set as Home app** cannot make the prototype Home there. On Google TV, open the launcher from the app list, or put it on the remote's assignable button where the remote has one. This prototype does not use ADB, `WRITE_SECURE_SETTINGS` or root to bypass those restrictions. From 0.3, if you turn on its accessibility service yourself, **Customise › System › Home button opens Core** sends the remote's Home key to Core; otherwise keep the app as a manually launched dashboard.
+Some televisions restrict third-party HOME selection. Google TV is one: a Chromecast with Google TV on Android 14 has no Home-app picker ([report, January 2026](https://www.celsoazevedo.com/?p=3564)), so **Set as Home app** cannot make the prototype Home there. On Google TV, open the launcher from the app list, or put it on the remote's assignable button where the remote has one. Core never uses root. With the optional Core Keys add-on on, **Customise › Remote buttons › Core is Home** opens Core whenever Google TV's own Home comes up (since 0.3.2). The adb commands under **Customise › Advanced** (or **Customise › System › Core on this TV**) can also give Core the Home role, and **Make Core the only Home** switches the stock launcher off; that one is opt-in, can be undone, and its row says what others report (it can stop casting). Otherwise keep the app as a manually launched dashboard.
 
 ## Required physical-device validation: merge gate
 
