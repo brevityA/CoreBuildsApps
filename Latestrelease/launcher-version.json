@@ -1,93 +1,31 @@
 {
-  "versionCode": 11,
-  "versionName": "0.5.0",
-  "releaseDate": "2026-12-10",
+  "versionCode": 12,
+  "versionName": "0.5.1",
+  "releaseDate": "2026-12-11",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "8826f26656e42c399cabf8f938cf56081265699e9681c72893f77b30bc6e06ba",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.5.0",
+  "apkSha256": "e415eade9ce23ab182616d715f73de8a5ac35a8893038421d1c231f78f4b58e1",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.5.1",
   "minSdk": 30,
   "addon": {
-    "versionCode": 11,
-    "versionName": "0.5.0",
+    "versionCode": 12,
+    "versionName": "0.5.1",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "c1303d2d80a71826e00160d4e5ac8e363fd7ec2e0bfcbb57046d8e18b8a50e6e"
+    "apkSha256": "a0857d82ea862a4ea6b0aaa9d60d2f3efb732d878c3b65cbf90e96213f3be32c"
   },
   "highlights": [
-    "Rows of your own.",
-    "Status icons in the top bar.",
-    "Share a look.",
-    "App updates.",
-    "Espa\u00f1ol, Deutsch, Fran\u00e7ais, Portugu\u00eas.",
-    "Motion feel.",
-    "Name an input after what is plugged in.",
-    "Stays Home after a restart."
+    "Choose which apps fill Continue watching.",
+    "Default Home app shows On when Core holds the Home role."
   ],
   "new": [
     {
-      "title": "Rows of your own",
-      "detail": "Layout \u203a Rows on Home \u203a New row: name it (up to 24 characters), pick its apps in your order, and it goes in under Favourites."
-    },
-    {
-      "title": "Status icons in the top bar",
-      "detail": "Network (Wi-Fi in 1 to 3 bars, Ethernet, or an amber \"no network\" icon) and Bluetooth while it is on sit before the clock."
-    },
-    {
-      "title": "Share a look",
-      "detail": "Customise \u203a System \u203a Share this look saves the theme, colours, fonts, cards, row styles and spacing (40 settings on the test TV) to\u2026"
-    },
-    {
-      "title": "App updates",
-      "detail": "Customise \u203a Apps \u203a App updates checks SmartTube, Jellyfin for Android TV, Moonlight and Streamyfin against their own GitHub releases, once a day on Home or\u2026"
-    },
-    {
-      "title": "Espa\u00f1ol, Deutsch, Fran\u00e7ais, Portugu\u00eas",
-      "detail": "Core now follows the TV's language in Spanish, German, French and Portuguese (written as Brazilian Portuguese), with all 1,002 English strings translated in\u2026"
-    },
-    {
-      "title": "Motion feel",
-      "detail": "Customise \u203a Look \u203a Motion feel sets how focus moves and how rows rise in when Home opens, apart from how much moves (Animations)."
-    },
-    {
-      "title": "Name an input after what is plugged in",
-      "detail": "Hold OK on an input card \u203a Name this input: the HDMI 1 card can read \"Netflix\", with HDMI 1 kept in the small heading above it."
-    },
-    {
-      "title": "Stays Home after a restart",
-      "detail": "On Google TV the TV's own Home is often up before Core Keys starts; for 3 minutes after boot Core Keys now opens Core over it, unless a Start-up action is set\u2026"
+      "title": "Choose which apps fill Continue watching",
+      "detail": "Hold OK on a show and choose Hide [app] from this row, or switch apps on and off in Customise \u203a Layout \u203a Row settings \u203a Continue watching \u203a Apps in Continue\u2026"
     }
   ],
   "fixed": [
     {
-      "title": "Top bar buttons stay on screen",
-      "detail": "With Android's text size at 1.3\u00d7, or a long date or Now playing title, the status capsule ran past the right half of the bar and pushed the Quick settings and\u2026"
-    },
-    {
-      "title": "Arabic and Hebrew TVs read Core left to right",
-      "detail": "Core ships no right-to-left language, so on such a TV it shows English, but it mirrored the layout and cut the big titles off at the right edge."
-    },
-    {
-      "title": "A bad look or backup file can no longer stop Home",
-      "detail": "A look file or settings backup that gave a setting the wrong type (motion_feel as true, a colour as text) was written as it was, and Home then failed to read\u2026"
-    },
-    {
-      "title": "TalkBack in Customise",
-      "detail": "A settings toggle is now read as a switch with its state (\"Favourites, switch, on\") instead of a plain row with \"On\" in its name, other rows as buttons, and\u2026"
-    },
-    {
-      "title": "A huge picked photo no longer crashes Home",
-      "detail": "A wallpaper file over 40 MB is refused, and running out of memory while decoding one leaves the wallpaper unchanged instead of stopping Core."
-    },
-    {
-      "title": "Core Keys no longer logs every press",
-      "detail": "The key name and remote name went to the system log on each press; they now appear only after adb shell setprop log.tag.CoreKeys DEBUG."
-    },
-    {
-      "title": "Lighter scrolling on Balanced and Light",
-      "detail": "On a Chromecast HD (1.4 GB, Balanced) 98% of scroll frames were janky, and almost all of each frame was drawing, not Core's code."
-    },
-    {
-      "title": "Home never waits on Core",
-      "detail": "After any app launch the next Home press re-read Core's settings across processes inside the key handler, starting Core first if Android had closed it."
+      "title": "Default Home app shows On when Core holds the Home role",
+      "detail": "System \u203a Core on this TV \u203a adb commands read Off on a Google TV where Core held Android's Home role but Google TV's own launcher still answers the Home button."
     }
   ]
 }
