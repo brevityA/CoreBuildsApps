@@ -14,6 +14,8 @@ Core Launcher has no account, no analytics, no crash reporting and no remote con
 
 `127.0.0.1:5555` is the TV itself, not a server: the loopback address never leaves the box. Core connects to it only when you press a row on Status › adb commands, and only if you switched on network debugging. It runs the shell command named on that row, after Android's own "Allow USB debugging?" prompt has let Core's key in. Core's key is made on the TV in the Android Keystore and never leaves it.
 
+Wireless debugging (0.6.0) stays on the TV too. Pair Core with this TV looks for this TV's own pairing and connect ports over mDNS (`_adb-tls-pairing._tcp`, `_adb-tls-connect._tcp`) and ignores any service that is not at one of the TV's own addresses, so a phone pairing on the same network is never used. Core then connects to the TV's own address over TLS 1.3. The pairing code you type, plus a secret drawn from that TLS session, proves both ends (SPAKE2, as adbd does). Core's Wireless debugging key is made on the TV, sealed with an Android Keystore key, and kept in Core's own files. If Core holds the settings permission and finds Wireless debugging off, it switches it on (`adb_wifi_enabled`) for one command and off again after.
+
 ## Hosts chosen by other apps, not by Core
 
 Two features fetch from addresses that other apps on the TV supply. Core does not pick these hosts and sends nothing but a `GET`.

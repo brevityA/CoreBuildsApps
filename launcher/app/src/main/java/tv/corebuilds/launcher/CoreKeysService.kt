@@ -57,6 +57,65 @@ class CoreKeysService : AccessibilityService() {
             else if (android.os.SystemClock.elapsedRealtime() < BOOT_HOME_MS) handler.postDelayed({ bootHome() }, 800)
         }
         registerReceiver(wake, android.content.IntentFilter(Intent.ACTION_SCREEN_ON))
+        pairPrefs = getSharedPreferences(Bridge.PREFS, MODE_PRIVATE).also { it.registerOnSharedPreferenceChangeListener(pairWatch) }
+        pairChanged()
+    }
+
+    // ---------------------------------------------------------------- pairing code box
+
+    private var pairPrefs: android.content.SharedPreferences? = null
+    private var pairHost: PairCodeBox? = null
+    private val pairWatch = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> pairChanged() }
+    private val pairClose = Runnable { removePairBox() }
+
+    /**
+     * The launcher found the TV's pairing screen: the code box goes over it, since leaving that
+     * screen stops the pairing. It follows the launcher's state until done, then leaves.
+     */
+    private fun pairChanged() {
+        val prefs = pairPrefs ?: return
+        val state = prefs.getString(AdbSetup.STATE, AdbSetup.IDLE) ?: AdbSetup.IDLE
+        val detail = prefs.getString(AdbSetup.DETAIL, "") ?: ""
+        val box = pairHost
+        when {
+            box == null && state == AdbSetup.READY -> showPairBox()
+            box != null && (state == AdbSetup.IDLE || state == AdbSetup.WAITING) -> removePairBox()
+            box != null -> {
+                box.show(state, detail)
+                handler.removeCallbacks(pairClose)
+                if (state == AdbSetup.DONE) handler.postDelayed(pairClose, 6000)
+            }
+        }
+    }
+
+    private fun showPairBox() {
+        val wm = getSystemService(WindowManager::class.java) ?: return
+        val box = PairCodeBox(Screen.fit(this), { code -> Bridge.pairCall(this, BridgeProvider.PAIR, code) }) {
+            Bridge.pairCall(this, BridgeProvider.PAIR_CANCEL)
+            removePairBox()
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            PixelFormat.TRANSLUCENT,
+        ).apply { title = getString(R.string.pair_title) }
+        try {
+            wm.addView(box, params)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "pairing box refused", e)
+            return
+        }
+        pairHost = box
+        box.requestFocus()
+    }
+
+    private fun removePairBox() {
+        handler.removeCallbacks(pairClose)
+        val box = pairHost ?: return
+        pairHost = null
+        try { getSystemService(WindowManager::class.java)?.removeViewImmediate(box) } catch (_: RuntimeException) {}
     }
 
     /** The TV woke from standby: run the start-up action if it is set for waking. */
@@ -68,6 +127,8 @@ class CoreKeysService : AccessibilityService() {
 
     override fun onDestroy() {
         try { unregisterReceiver(wake) } catch (_: Exception) {}
+        pairPrefs?.unregisterOnSharedPreferenceChangeListener(pairWatch)
+        removePairBox()
         inputs?.stop()
         inputs = null
         super.onDestroy()

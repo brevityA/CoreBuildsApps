@@ -1033,10 +1033,10 @@
     <string name="glance_update">Core %1$s is ready</string>
 
     <!-- 0.4.1: adb -->
-    <string name="adb_section">From a computer</string>
+    <string name="adb_section">One-time setup</string>
     <string name="adb_title">adb commands</string>
-    <string name="adb_meta">Every one-time command Core can use, and which are done</string>
-    <string name="adb_body">Run these once from a computer on the same network (adb connect &lt;TV IP&gt;:5555 first). OK on a row shows its command.</string>
+    <string name="adb_meta">Every one-time command Core can use, which are done, and pairing so Core runs them itself</string>
+    <string name="adb_body">Pair Core with this TV above and it runs these itself, no computer needed. Or run them once from a computer on the same network (adb connect &lt;TV IP&gt;:5555 first). OK on a row shows its command.</string>
     <string name="adb_section_commands">Commands</string>
     <string name="adb_grant_launcher">Change TV settings</string>
     <string name="adb_keys_service">Core Keys service</string>
@@ -1047,9 +1047,9 @@
     <string name="adb_running">Running on this TV…</string>
     <string name="adb_done">Done</string>
     <string name="adb_failed">Did not work: %1$s</string>
-    <string name="adb_no_port">This TV\'s debug port is closed. Turn on network debugging, or run adb tcpip 5555 once from a computer.</string>
+    <string name="adb_no_port">This TV\'s debug port is closed. Pair Core with this TV in adb commands, or run adb tcpip 5555 once from a computer.</string>
     <string name="adb_not_allowed">The TV did not allow Core\'s debugging key. Try again and choose Allow on the TV.</string>
-    <string name="adb_needs_tls">This port uses Wireless debugging, which Core cannot use. Run adb tcpip 5555 once from a computer.</string>
+    <string name="adb_needs_tls">This port uses Wireless debugging. Pair Core with this TV in adb commands first.</string>
     <string name="only_home_section">Only Home</string>
     <string name="only_home">Make Core the only Home</string>
     <string name="only_home_meta">Sets Core as Home and switches off %1$s, as Launcher Manager does. Others report it can stop casting or make a Google TV Streamer restart. Undo is here.</string>
@@ -1071,4 +1071,26 @@
         <item quantity="one">%d hidden</item>
         <item quantity="other">%d hidden</item>
     </plurals>
+    <string name="adb_section_pair">No computer</string>
+    <string name="adb_pair">Pair Core with this TV</string>
+    <string name="adb_pair_meta">Once, through Wireless debugging: Core then runs the commands below itself</string>
+    <string name="adb_paired">Paired</string>
+    <string name="adb_not_paired">Not paired</string>
+    <string name="adb_pair_devoptions">Turn on Developer options first: in About, press OK on Android TV OS build 7 times. Then choose Pair Core with this TV again.</string>
+    <string name="adb_pair_go_keys">In Developer options, open Wireless debugging and turn it on, then choose Pair device with pairing code. Core Keys shows a box for the code.</string>
+    <string name="adb_pair_go_back">In Developer options, open Wireless debugging and turn it on, then choose Pair device with pairing code. Note the code and come back to Core.</string>
+    <string name="adb_pair_gone">The TV stopped pairing when you left its screen. Turn on Core Keys and pair again: its code box stays over that screen.</string>
+    <string name="adb_wireless_off">Wireless debugging is off. Turn it on in Developer options, then try again.</string>
+    <string name="adb_unpaired">This TV no longer trusts Core\'s key. Pair Core with this TV again in adb commands.</string>
+    <string name="pair_eyebrow">Core · Wireless debugging</string>
+    <string name="pair_title">Pairing code</string>
+    <string name="pair_body">Type the 6-digit code this screen shows.</string>
+    <string name="pair_hint">Up and Down change a digit, Left and Right move, OK pairs, Back cancels.</string>
+    <string name="pair_working">Pairing…</string>
+    <string name="pair_running">Paired. Running Core\'s adb commands…</string>
+    <string name="pair_done">Done: %1$d of %2$d commands in effect. You can leave this screen.</string>
+    <string name="pair_wrong">That code didn\'t match. Check the code on screen and try again.</string>
+    <string name="pair_failed">Pairing didn\'t work: %1$s</string>
+    <string name="setup_adb">adb commands</string>
+    <string name="setup_adb_meta">Pair Core with this TV once, no computer: Core runs its four commands itself</string>
 </resources>

@@ -196,6 +196,7 @@ class LauncherActivity : Activity() {
         android.util.Log.i("CoreStart", "resume at ${since()}ms")
         // Core is in front again: whatever the repair notice was about has been seen.
         RepairNotice.clear(this)
+        pairOnResume()
         if (!receiverRegistered) {
             val filter = IntentFilter().apply {
                 addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -3606,9 +3607,7 @@ class LauncherActivity : Activity() {
      * Whether Android's Home role is Core's: what the adb command sets. Google TV's own launcher
      * can still answer the Home button above the role holder, which [isHomeApp] reports.
      */
-    private fun holdsHomeRole(): Boolean = try {
-        getSystemService(android.app.role.RoleManager::class.java)?.isRoleHeld(android.app.role.RoleManager.ROLE_HOME) == true
-    } catch (_: Exception) { false }
+    private fun holdsHomeRole(): Boolean = AdbCommands.holdsHomeRole(this)
 
     private fun isHomeApp(): Boolean = try {
         packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
@@ -3656,6 +3655,9 @@ class LauncherActivity : Activity() {
                 else try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
             },
         )
+        // adb commands with no computer: pair once, Core runs them itself.
+        val adbDone = AdbCommands.list(this).all { it.done }
+        choices += SetupChoice(getString(R.string.setup_adb), getString(R.string.setup_adb_meta), status(adbDone), adbDone) { pairNext() }
         if (Updates.available(this)) {
             val can = Updates.canInstall(this)
             choices += SetupChoice(getString(R.string.setup_updates), getString(R.string.setup_updates_meta), status(can), can) {
@@ -4160,21 +4162,14 @@ class LauncherActivity : Activity() {
     private fun adbPage(): PanelPage {
         val on = getString(R.string.setup_status_on)
         val off = getString(R.string.setup_status_off)
-        val launcher = Bridge.launcherPackage(this)
-        val addon = Bridge.addonPackage(this)
-        val keysInstalled = Bridge.addonInstalled(this)
-        val commands = buildList {
-            add(Triple(getString(R.string.adb_grant_launcher), "adb shell pm grant $launcher android.permission.WRITE_SECURE_SETTINGS", Bridge.canWriteSecure(this@LauncherActivity)))
-            if (keysInstalled) add(Triple(getString(R.string.adb_keys_service),
-                "adb shell settings put secure enabled_accessibility_services ${Bridge.keysComponent(this@LauncherActivity)}", Bridge.keysOn(this@LauncherActivity)))
-            if (keysInstalled) add(Triple(getString(R.string.adb_media),
-                "adb shell cmd notification allow_listener $addon/${MediaListener::class.java.name}", Bridge.mediaOn(this@LauncherActivity)))
-            add(Triple(getString(R.string.adb_home_role), "adb shell cmd role add-role-holder android.app.role.HOME $launcher", holdsHomeRole()))
-        }
-        val local = selfAdbPort == true
-        val items = commands.mapIndexed { i, (title, cmd, done) ->
+        val commands = AdbCommands.list(this).map { Triple(getString(it.title), "adb shell " + it.shell, it.done) }
+        val paired = AdbWireless.paired(this)
+        val local = selfAdbPort == true || paired
+        val pairItem = PanelItem(getString(R.string.adb_pair), value = getString(if (paired) R.string.adb_paired else R.string.adb_not_paired),
+            meta = getString(R.string.adb_pair_meta), section = getString(R.string.adb_section_pair)) { pairNext() }
+        val items = listOf(pairItem) + commands.mapIndexed { i, (title, cmd, done) ->
             PanelItem(title, value = if (done) on else off, meta = cmd, section = getString(R.string.adb_section_commands).takeIf { i == 0 }) {
-                // With this TV's own debug port open, Core runs the command itself; otherwise it shows it.
+                // With this TV's own debug port open, or Core paired, Core runs the command itself; otherwise it shows it.
                 if (local && !done) runOnTv(cmd.removePrefix("adb shell ")) else toast(cmd)
             }
         } + PanelItem(getString(R.string.adb_why_home), meta = getString(R.string.adb_why_home_meta), section = getString(R.string.adb_section_home)) {
@@ -4195,6 +4190,85 @@ class LauncherActivity : Activity() {
     private var selfAdbPort: Boolean? = null
     private var onlyHomeArmed = false
 
+    // ---------------------------------------------------------------- pairing, no computer
+
+    /**
+     * Pair Core with this TV's Wireless debugging, one step at a time: Developer options, then
+     * the pairing screen. Core Keys puts the code box over that screen; without it, Core asks
+     * when it is back in front, which works only where the TV keeps pairing open meanwhile.
+     */
+    private fun pairNext() {
+        if (!AdbWireless.developerOptions(this)) {
+            longToast(getString(R.string.adb_pair_devoptions))
+            openSettings(Settings.ACTION_DEVICE_INFO_SETTINGS)
+            return
+        }
+        AdbSetup.arm(this)
+        pairWatching = true
+        longToast(getString(if (Bridge.keys(this) == Bridge.Keys.ON) R.string.adb_pair_go_keys else R.string.adb_pair_go_back))
+        openSettings(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+    }
+
+    /** A pairing this activity started: what to say when Core is back in front. */
+    private var pairWatching = false
+
+    private fun pairOnResume() {
+        if (!pairWatching) return
+        when (AdbSetup.state(this)) {
+            AdbSetup.READY -> if (Bridge.keys(this) != Bridge.Keys.ON) askPairCode()
+            AdbSetup.WAITING -> if (Bridge.keys(this) != Bridge.Keys.ON) {
+                // Leaving the pairing screen closed it: only Core Keys' box can stay on top of it.
+                pairWatching = false
+                AdbSetup.cancel(this)
+                longToast(getString(R.string.adb_pair_gone))
+            }
+            AdbSetup.DONE -> {
+                pairWatching = false
+                val (done, of) = AdbSetup.detail(this).split('/').map { it.toIntOrNull() ?: 0 }.let { (it.getOrElse(0) { 0 }) to (it.getOrElse(1) { 0 }) }
+                longToast(getString(R.string.pair_done, done, of))
+                AdbSetup.cancel(this)
+                if (panel.isOpen) panel.refresh()
+                if (::setup.isInitialized && setup.isOpen) setup.refresh()
+            }
+        }
+    }
+
+    private fun askPairCode() {
+        pinDialog(getString(R.string.pair_title), getString(R.string.pair_body)) { code, dialog, field ->
+            if (!AdbSetup.validCode(code)) { field.setText(""); toast(getString(R.string.pair_wrong)); return@pinDialog }
+            dialog.dismiss()
+            toast(getString(R.string.pair_working))
+            AdbSetup.submit(this, code)
+            watchPairResult()
+        }
+    }
+
+    /** Without Core Keys the result comes back here: poll the state until it settles. */
+    private fun watchPairResult() {
+        val check = object : Runnable {
+            override fun run() {
+                if (isDestroyed) return
+                when (AdbSetup.state(this@LauncherActivity)) {
+                    AdbSetup.PAIRING, AdbSetup.RUNNING -> ticker.postDelayed(this, 500)
+                    AdbSetup.WRONG -> { toast(getString(R.string.pair_wrong)); askPairCode() }
+                    AdbSetup.FAILED -> { longToast(getString(R.string.pair_failed, AdbSetup.detail(this@LauncherActivity))); pairWatching = false }
+                    AdbSetup.DONE -> pairOnResume()
+                }
+            }
+        }
+        ticker.postDelayed(check, 500)
+    }
+
+    private fun longToast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+
+    private fun openSettings(action: String) {
+        try {
+            startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: ActivityNotFoundException) {
+            try { startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
+        }
+    }
+
     /** Runs [command] through this TV's adbd and says what happened in words. */
     private fun runOnTv(command: String, then: ((Boolean) -> Unit)? = null) {
         toast(getString(R.string.adb_running))
@@ -4207,6 +4281,8 @@ class LauncherActivity : Activity() {
                     SelfAdb.Result.NoPort -> getString(R.string.adb_no_port)
                     SelfAdb.Result.NotAllowed -> getString(R.string.adb_not_allowed)
                     SelfAdb.Result.NeedsTls -> getString(R.string.adb_needs_tls)
+                    SelfAdb.Result.WirelessOff -> getString(R.string.adb_wireless_off)
+                    SelfAdb.Result.NotPaired -> getString(R.string.adb_unpaired)
                     is SelfAdb.Result.Failed -> getString(R.string.adb_failed, r.why)
                 })
                 then?.invoke(ok)

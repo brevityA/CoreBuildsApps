@@ -989,10 +989,10 @@
     <string name="setting_boot_intro_meta">Das Core-Zeichen baut sich beim Start von Core auf, etwa 1,4 s. Jede Taste überspringt es</string>
     <string name="setting_glance_meta">Eine Zeile unter der Uhr: Live-Spiele, Updates, was du geschaut hast, Wetter</string>
     <string name="glance_update">Core %1$s ist bereit</string>
-    <string name="adb_section">Von einem Computer</string>
+    <string name="adb_section">Einmalige Einrichtung</string>
     <string name="adb_title">adb-Befehle</string>
-    <string name="adb_meta">Jeder einmalige Befehl, den Core nutzen kann, und welche erledigt sind</string>
-    <string name="adb_body">Führe sie einmal von einem Computer im selben Netzwerk aus (zuerst adb connect &lt;TV-IP&gt;:5555). OK auf einer Zeile zeigt ihren Befehl.</string>
+    <string name="adb_meta">Jeder einmalige Befehl, den Core nutzen kann, welche erledigt sind, und das Koppeln, damit Core sie selbst ausführt</string>
+    <string name="adb_body">Kopple Core oben mit diesem TV, dann führt Core sie selbst aus, ganz ohne Computer. Oder führe sie einmal von einem Computer im selben Netzwerk aus (zuerst adb connect &lt;TV-IP&gt;:5555). OK auf einer Zeile zeigt ihren Befehl.</string>
     <string name="adb_section_commands">Befehle</string>
     <string name="adb_grant_launcher">TV-Einstellungen ändern</string>
     <string name="adb_keys_service">Core Keys Dienst</string>
@@ -1003,9 +1003,9 @@
     <string name="adb_running">Wird auf diesem TV ausgeführt…</string>
     <string name="adb_done">Erledigt</string>
     <string name="adb_failed">Hat nicht funktioniert: %1$s</string>
-    <string name="adb_no_port">Der Debug-Port dieses TV ist geschlossen. Schalte Netzwerk-Debugging ein, oder führe einmal adb tcpip 5555 von einem Computer aus.</string>
+    <string name="adb_no_port">Der Debug-Port dieses TV ist geschlossen. Kopple Core unter adb-Befehle mit diesem TV, oder führe einmal adb tcpip 5555 von einem Computer aus.</string>
     <string name="adb_not_allowed">Der TV hat Cores Debug-Schlüssel nicht zugelassen. Versuche es erneut und wähle Zulassen auf dem TV.</string>
-    <string name="adb_needs_tls">Dieser Port nutzt kabelloses Debugging, das Core nicht verwenden kann. Führe einmal adb tcpip 5555 von einem Computer aus.</string>
+    <string name="adb_needs_tls">Dieser Port nutzt kabelloses Debugging. Kopple Core zuerst unter adb-Befehle mit diesem TV.</string>
     <string name="only_home_section">Einziger Start</string>
     <string name="only_home">Core zum einzigen Start machen</string>
     <string name="only_home_meta">Setzt Core als Start und schaltet %1$s aus, wie es Launcher Manager tut. Manche berichten, dass dann Casting nicht mehr geht oder ein Google TV Streamer neu startet. Rückgängig geht hier.</string>
@@ -1027,4 +1027,26 @@
         <item quantity="one">%d ausgeblendet</item>
         <item quantity="other">%d ausgeblendet</item>
     </plurals>
+    <string name="adb_section_pair">Ohne Computer</string>
+    <string name="adb_pair">Core mit diesem TV koppeln</string>
+    <string name="adb_pair_meta">Einmal, über kabelloses Debugging: danach führt Core die Befehle unten selbst aus</string>
+    <string name="adb_paired">Gekoppelt</string>
+    <string name="adb_not_paired">Nicht gekoppelt</string>
+    <string name="adb_pair_devoptions">Schalte zuerst die Entwickleroptionen ein: unter Info 7-mal OK auf Android TV OS-Build drücken. Dann erneut Core mit diesem TV koppeln wählen.</string>
+    <string name="adb_pair_go_keys">Öffne in den Entwickleroptionen Kabelloses Debugging, schalte es ein und wähle Gerät über Kopplungscode koppeln. Core Keys zeigt ein Feld für den Code.</string>
+    <string name="adb_pair_go_back">Öffne in den Entwickleroptionen Kabelloses Debugging, schalte es ein und wähle Gerät über Kopplungscode koppeln. Merke dir den Code und kehre zu Core zurück.</string>
+    <string name="adb_pair_gone">Der TV hat das Koppeln beendet, als du seinen Bildschirm verlassen hast. Schalte Core Keys ein und kopple erneut: sein Codefeld bleibt über diesem Bildschirm.</string>
+    <string name="adb_wireless_off">Kabelloses Debugging ist aus. Schalte es in den Entwickleroptionen ein und versuche es erneut.</string>
+    <string name="adb_unpaired">Dieser TV vertraut Cores Schlüssel nicht mehr. Kopple Core unter adb-Befehle erneut mit diesem TV.</string>
+    <string name="pair_eyebrow">Core · Kabelloses Debugging</string>
+    <string name="pair_title">Kopplungscode</string>
+    <string name="pair_body">Gib den 6-stelligen Code ein, den dieser Bildschirm zeigt.</string>
+    <string name="pair_hint">Hoch und Runter ändern eine Ziffer, Links und Rechts wechseln, OK koppelt, Zurück bricht ab.</string>
+    <string name="pair_working">Wird gekoppelt…</string>
+    <string name="pair_running">Gekoppelt. Cores adb-Befehle laufen…</string>
+    <string name="pair_done">Fertig: %1$d von %2$d Befehlen aktiv. Du kannst diesen Bildschirm verlassen.</string>
+    <string name="pair_wrong">Der Code passt nicht. Prüfe den Code auf dem Bildschirm und versuche es erneut.</string>
+    <string name="pair_failed">Koppeln hat nicht geklappt: %1$s</string>
+    <string name="setup_adb">adb-Befehle</string>
+    <string name="setup_adb_meta">Kopple Core einmal mit diesem TV, ohne Computer: Core führt seine vier Befehle selbst aus</string>
 </resources>

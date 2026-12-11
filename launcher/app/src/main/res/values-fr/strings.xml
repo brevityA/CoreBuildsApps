@@ -1000,10 +1000,10 @@
     <string name="setting_boot_intro_meta">Le logo Core se construit au lancement de Core, environ 1,4 s. N\'importe quelle touche la passe</string>
     <string name="setting_glance_meta">Une ligne sous l\'horloge : matchs en direct, mises à jour, ce que vous regardiez, météo</string>
     <string name="glance_update">Core %1$s est prêt</string>
-    <string name="adb_section">Depuis un ordinateur</string>
+    <string name="adb_section">Réglage unique</string>
     <string name="adb_title">Commandes adb</string>
-    <string name="adb_meta">Chaque commande unique que Core peut utiliser, et celles déjà faites</string>
-    <string name="adb_body">Lancez-les une fois depuis un ordinateur sur le même réseau (d\'abord adb connect &lt;IP du téléviseur&gt;:5555). OK sur une ligne affiche sa commande.</string>
+    <string name="adb_meta">Chaque commande unique que Core peut utiliser, celles déjà faites, et l\'association pour que Core les lance lui-même</string>
+    <string name="adb_body">Associez Core à ce téléviseur ci-dessus et il les lance lui-même, sans ordinateur. Ou lancez-les une fois depuis un ordinateur sur le même réseau (d\'abord adb connect &lt;IP du téléviseur&gt;:5555). OK sur une ligne affiche sa commande.</string>
     <string name="adb_section_commands">Commandes</string>
     <string name="adb_grant_launcher">Modifier les paramètres du téléviseur</string>
     <string name="adb_keys_service">Service Core Keys</string>
@@ -1014,9 +1014,9 @@
     <string name="adb_running">Exécution sur ce téléviseur…</string>
     <string name="adb_done">Terminé</string>
     <string name="adb_failed">N\'a pas fonctionné : %1$s</string>
-    <string name="adb_no_port">Le port de débogage de ce téléviseur est fermé. Activez le débogage réseau, ou lancez une fois adb tcpip 5555 depuis un ordinateur.</string>
+    <string name="adb_no_port">Le port de débogage de ce téléviseur est fermé. Associez Core à ce téléviseur dans Commandes adb, ou lancez une fois adb tcpip 5555 depuis un ordinateur.</string>
     <string name="adb_not_allowed">Le téléviseur n\'a pas autorisé la clé de débogage de Core. Réessayez et choisissez Autoriser sur le téléviseur.</string>
-    <string name="adb_needs_tls">Ce port utilise le débogage sans fil, que Core ne peut pas utiliser. Lancez une fois adb tcpip 5555 depuis un ordinateur.</string>
+    <string name="adb_needs_tls">Ce port utilise le débogage sans fil. Associez d\'abord Core à ce téléviseur dans Commandes adb.</string>
     <string name="only_home_section">Accueil unique</string>
     <string name="only_home">Faire de Core le seul accueil</string>
     <string name="only_home_meta">Définit Core comme accueil et désactive %1$s, comme le fait Launcher Manager. Certains signalent que cela peut bloquer la diffusion (cast) ou faire redémarrer un Google TV Streamer. L\'annulation est ici.</string>
@@ -1038,4 +1038,26 @@
         <item quantity="one">%d masquée</item>
         <item quantity="other">%d masquées</item>
     </plurals>
+    <string name="adb_section_pair">Sans ordinateur</string>
+    <string name="adb_pair">Associer Core à ce téléviseur</string>
+    <string name="adb_pair_meta">Une fois, par le débogage sans fil : Core lance ensuite lui-même les commandes ci-dessous</string>
+    <string name="adb_paired">Associé</string>
+    <string name="adb_not_paired">Non associé</string>
+    <string name="adb_pair_devoptions">Activez d\'abord les Options pour les développeurs : dans À propos, appuyez 7 fois sur OK sur Build d\'Android TV OS. Puis choisissez de nouveau Associer Core à ce téléviseur.</string>
+    <string name="adb_pair_go_keys">Dans les Options pour les développeurs, ouvrez Débogage sans fil et activez-le, puis choisissez Associer l\'appareil avec un code d\'association. Core Keys affiche une case pour le code.</string>
+    <string name="adb_pair_go_back">Dans les Options pour les développeurs, ouvrez Débogage sans fil et activez-le, puis choisissez Associer l\'appareil avec un code d\'association. Notez le code et revenez à Core.</string>
+    <string name="adb_pair_gone">Le téléviseur a arrêté l\'association quand vous avez quitté son écran. Activez Core Keys et associez de nouveau : sa case pour le code reste par-dessus cet écran.</string>
+    <string name="adb_wireless_off">Le débogage sans fil est désactivé. Activez-le dans les Options pour les développeurs, puis réessayez.</string>
+    <string name="adb_unpaired">Ce téléviseur ne fait plus confiance à la clé de Core. Associez de nouveau Core à ce téléviseur dans Commandes adb.</string>
+    <string name="pair_eyebrow">Core · Débogage sans fil</string>
+    <string name="pair_title">Code d\'association</string>
+    <string name="pair_body">Saisissez le code à 6 chiffres affiché sur cet écran.</string>
+    <string name="pair_hint">Haut et Bas changent un chiffre, Gauche et Droite se déplacent, OK associe, Retour annule.</string>
+    <string name="pair_working">Association…</string>
+    <string name="pair_running">Associé. Lancement des commandes adb de Core…</string>
+    <string name="pair_done">Terminé : %1$d commandes sur %2$d en place. Vous pouvez quitter cet écran.</string>
+    <string name="pair_wrong">Ce code ne correspond pas. Vérifiez le code à l\'écran et réessayez.</string>
+    <string name="pair_failed">L\'association n\'a pas fonctionné : %1$s</string>
+    <string name="setup_adb">Commandes adb</string>
+    <string name="setup_adb_meta">Associez Core à ce téléviseur une fois, sans ordinateur : Core lance lui-même ses quatre commandes</string>
 </resources>

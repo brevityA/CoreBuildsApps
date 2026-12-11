@@ -1000,10 +1000,10 @@
     <string name="setting_boot_intro_meta">La marca de Core se construye al iniciar Core, unos 1,4 s. Cualquier botón la salta</string>
     <string name="setting_glance_meta">Una línea bajo el reloj: partidos en directo, actualizaciones, lo que estabas viendo, el tiempo</string>
     <string name="glance_update">Core %1$s está listo</string>
-    <string name="adb_section">Desde un ordenador</string>
+    <string name="adb_section">Configuración única</string>
     <string name="adb_title">Comandos adb</string>
-    <string name="adb_meta">Cada comando único que Core puede usar, y cuáles están hechos</string>
-    <string name="adb_body">Ejecútalos una vez desde un ordenador en la misma red (primero adb connect &lt;IP de la TV&gt;:5555). OK en una fila muestra su comando.</string>
+    <string name="adb_meta">Cada comando único que Core puede usar, cuáles están hechos, y el emparejamiento para que Core los ejecute él mismo</string>
+    <string name="adb_body">Empareja Core con esta TV arriba y los ejecuta él mismo, sin ordenador. O ejecútalos una vez desde un ordenador en la misma red (primero adb connect &lt;IP de la TV&gt;:5555). OK en una fila muestra su comando.</string>
     <string name="adb_section_commands">Comandos</string>
     <string name="adb_grant_launcher">Cambiar ajustes de la TV</string>
     <string name="adb_keys_service">Servicio Core Keys</string>
@@ -1014,9 +1014,9 @@
     <string name="adb_running">Ejecutando en esta TV…</string>
     <string name="adb_done">Hecho</string>
     <string name="adb_failed">No funcionó: %1$s</string>
-    <string name="adb_no_port">El puerto de depuración de esta TV está cerrado. Activa la depuración por red, o ejecuta adb tcpip 5555 una vez desde un ordenador.</string>
+    <string name="adb_no_port">El puerto de depuración de esta TV está cerrado. Empareja Core con esta TV en Comandos adb, o ejecuta adb tcpip 5555 una vez desde un ordenador.</string>
     <string name="adb_not_allowed">La TV no permitió la clave de depuración de Core. Vuelve a intentarlo y elige Permitir en la TV.</string>
-    <string name="adb_needs_tls">Este puerto usa la depuración inalámbrica, que Core no puede usar. Ejecuta adb tcpip 5555 una vez desde un ordenador.</string>
+    <string name="adb_needs_tls">Este puerto usa la depuración inalámbrica. Primero empareja Core con esta TV en Comandos adb.</string>
     <string name="only_home_section">Solo un Inicio</string>
     <string name="only_home">Hacer de Core el único Inicio</string>
     <string name="only_home_meta">Fija Core como Inicio y desactiva %1$s, como hace Launcher Manager. Hay quien dice que puede impedir enviar contenido o hacer que un Google TV Streamer se reinicie. Aquí puedes deshacerlo.</string>
@@ -1038,4 +1038,26 @@
         <item quantity="one">%d oculta</item>
         <item quantity="other">%d ocultas</item>
     </plurals>
+    <string name="adb_section_pair">Sin ordenador</string>
+    <string name="adb_pair">Emparejar Core con esta TV</string>
+    <string name="adb_pair_meta">Una vez, con la depuración inalámbrica: luego Core ejecuta él mismo los comandos de abajo</string>
+    <string name="adb_paired">Emparejado</string>
+    <string name="adb_not_paired">Sin emparejar</string>
+    <string name="adb_pair_devoptions">Primero activa las Opciones para desarrolladores: en Información, pulsa OK 7 veces en Compilación de Android TV OS. Luego elige de nuevo Emparejar Core con esta TV.</string>
+    <string name="adb_pair_go_keys">En Opciones para desarrolladores, abre Depuración inalámbrica y actívala, luego elige Vincular dispositivo con código de vinculación. Core Keys muestra un cuadro para el código.</string>
+    <string name="adb_pair_go_back">En Opciones para desarrolladores, abre Depuración inalámbrica y actívala, luego elige Vincular dispositivo con código de vinculación. Apunta el código y vuelve a Core.</string>
+    <string name="adb_pair_gone">La TV dejó de emparejar al salir de su pantalla. Activa Core Keys y empareja de nuevo: su cuadro para el código queda encima de esa pantalla.</string>
+    <string name="adb_wireless_off">La depuración inalámbrica está desactivada. Actívala en Opciones para desarrolladores y vuelve a intentarlo.</string>
+    <string name="adb_unpaired">Esta TV ya no confía en la clave de Core. Empareja de nuevo Core con esta TV en Comandos adb.</string>
+    <string name="pair_eyebrow">Core · Depuración inalámbrica</string>
+    <string name="pair_title">Código de vinculación</string>
+    <string name="pair_body">Escribe el código de 6 dígitos que muestra esta pantalla.</string>
+    <string name="pair_hint">Arriba y Abajo cambian un dígito, Izquierda y Derecha se mueven, OK empareja, Atrás cancela.</string>
+    <string name="pair_working">Emparejando…</string>
+    <string name="pair_running">Emparejado. Ejecutando los comandos adb de Core…</string>
+    <string name="pair_done">Listo: %1$d de %2$d comandos en efecto. Ya puedes salir de esta pantalla.</string>
+    <string name="pair_wrong">Ese código no coincide. Revisa el código en pantalla y vuelve a intentarlo.</string>
+    <string name="pair_failed">No se pudo emparejar: %1$s</string>
+    <string name="setup_adb">Comandos adb</string>
+    <string name="setup_adb_meta">Empareja Core con esta TV una vez, sin ordenador: Core ejecuta él mismo sus cuatro comandos</string>
 </resources>

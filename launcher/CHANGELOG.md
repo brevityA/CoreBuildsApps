@@ -7,6 +7,13 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-11
+
+### New
+
+- **adb commands with no computer.** System › Core on this TV › adb commands › Pair Core with this TV pairs Core with the TV's own Wireless debugging, once, the way a computer would (TLS 1.3 and the 6-digit code, SPAKE2 as adbd does it). Core then runs the four commands itself: Change TV settings, Core Keys service, Now playing and Default Home app. First-run setup has the same step under adb commands. Developer options must be on; Core says how if they are not. With Core Keys on, a code box sits over the TV's pairing screen, low on the left so the code stays readable, because leaving that screen ends the pairing; Up and Down set each digit, or type it with number keys. Core's key for this is made on the TV and sealed with an Android Keystore key. Where the TV turns Wireless debugging off after a restart, Core switches it on for one command and off again after, once it has the settings permission. Android 11 TVs work only if the system lets Core reach the TLS export it needs; Core says so if not. Not yet tried on a real TV; checked against a stand-in pairing server and published HKDF and curve test values.
+- **Core Keys joins the accessibility list instead of replacing it.** The Core Keys service command now adds Core Keys to the services already on (Button Mapper and the like stay on), both when Core runs it and when the adb commands page shows it.
+
 ## [0.5.1] — 2026-12-11
 
 ### New

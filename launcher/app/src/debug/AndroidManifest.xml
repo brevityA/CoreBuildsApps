@@ -11,6 +11,15 @@
                 <action android:name="tv.corebuilds.launcher.SAMPLE_CHANNELS" />
             </intent-filter>
         </receiver>
+        <!-- Wireless debugging pairing driven from adb, to check the protocol on a real TV (PairProbe.kt). -->
+        <receiver
+            android:name="tv.corebuilds.launcher.PairProbe"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="tv.corebuilds.launcher.PAIR_PROBE" />
+            </intent-filter>
+        </receiver>
         <!-- A stand-in home feed (AppFeeds); empty until switched on with the SAMPLE_CHANNELS broadcast and the boolean extra feed=true. -->
         <provider
             android:name="tv.corebuilds.launcher.SampleFeed"

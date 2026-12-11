@@ -1041,10 +1041,17 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         #   force-stop (Keep Core Keys on), and writes a per-app scene's two
         #   settings for the add-on, which holds no settings permission itself;
         # - TuneBox.kt (0.4.1, Tune this box) changes the five settings its Knob
-        #   enum names, each remembered for Undo.
+        #   enum names, each remembered for Undo;
+        # - AdbWireless.kt (0.6.0) switches Wireless debugging (adb_wifi_enabled)
+        #   on for one command after a restart turned it off, and off again after.
         import re as _re
         writers = sorted(p.name for p in self.SRC.glob("*.kt") if _re.search(r"Settings\.(Secure|Global|System)\.put", p.read_text(encoding="utf-8")))
-        self.assertEqual(writers, ["Bridge.kt", "TuneBox.kt"])
+        self.assertEqual(writers, ["AdbWireless.kt", "Bridge.kt", "TuneBox.kt"])
+        wireless = (self.SRC / "AdbWireless.kt").read_text(encoding="utf-8")
+        self.assertEqual(_re.findall(r"Settings\.Global\.put\w+\(context\.contentResolver, (\w+)", wireless), ["ADB_WIFI"])
+        self.assertIn('private const val ADB_WIFI = "adb_wifi_enabled"', wireless)
+        selfadb = (self.SRC / "SelfAdb.kt").read_text(encoding="utf-8")
+        self.assertIn("if (switched) AdbWireless.setOn(context, false)", selfadb)
         bridge = (self.SRC / "Bridge.kt").read_text(encoding="utf-8")
         self.assertEqual(
             sorted(set(_re.findall(r"Settings\.Secure\.put\w+\(cr, Settings\.Secure\.(\w+)", bridge))),

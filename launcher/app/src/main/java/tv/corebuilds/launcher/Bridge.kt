@@ -203,6 +203,16 @@ internal object Bridge {
      * add-on holds no settings permission of its own; the launcher writes it
      * with the user's adb grant, and only these two keys. False when it could not.
      */
+    /** From Core Keys: the pairing code, or giving up. The launcher does the pairing. */
+    fun pairCall(context: Context, method: String, code: String? = null) {
+        val app = context.applicationContext
+        try {
+            app.contentResolver.call(uri(app, PREFS), method, code, null)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "pairing call refused", e)
+        }
+    }
+
     fun writeSceneSetting(context: Context, key: String, value: String): Boolean = try {
         val app = context.applicationContext
         app.contentResolver.call(uri(app, PREFS), BridgeProvider.SCENE, key, Bundle().apply { putString("value", value) })
@@ -435,6 +445,13 @@ class BridgeProvider : ContentProvider() {
                 val ok = try { Settings.Secure.putString(ctx.contentResolver, key, value) } catch (_: SecurityException) { false }
                 Bundle().apply { putBoolean("ok", ok) }
             }
+            PAIR -> {
+                val code = requireNotNull(arg)
+                require(AdbSetup.validCode(code)) { "not a pairing code" }
+                AdbSetup.submit(ctx, code)
+                null
+            }
+            PAIR_CANCEL -> { AdbSetup.cancel(ctx); null }
             else -> null
         }
     }
@@ -452,6 +469,9 @@ class BridgeProvider : ContentProvider() {
         const val PUT = "put"
         const val LEARNED = "learned"
         const val SCENE = "scene"
+        /** The code typed in Core Keys' box over the TV's pairing screen; the launcher pairs. */
+        const val PAIR = "pair"
+        const val PAIR_CANCEL = "pair_cancel"
         /** The only settings a scene may change through the launcher. */
         val SCENE_KEYS = setOf("sleep_timeout", "match_content_frame_rate")
 

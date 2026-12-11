@@ -23,8 +23,8 @@ import java.security.interfaces.RSAPublicKey
  * Launcher Manager runs its shell commands. It works only where the owner switched on
  * network debugging (a TV's "ADB over network", or `adb tcpip 5555` once from a computer),
  * and the first time the TV shows Android's "Allow debugging?" prompt for Core's key.
- * Nothing leaves the TV: the socket is the loopback address. Plain TCP only; Android's
- * Wireless debugging (TLS on a random port) is not spoken here.
+ * Nothing leaves the TV: the socket is the loopback address. Where only Android's Wireless
+ * debugging is on (TLS on a random port), Core speaks that too once it is paired (AdbPair.kt).
  */
 internal object SelfAdb {
     const val HOST = "127.0.0.1"
@@ -38,6 +38,7 @@ internal object SelfAdb {
     private const val A_CLSE = 0x45534c43
     private const val A_WRTE = 0x45545257
     private const val A_STLS = 0x534c5453
+    private const val STLS_VERSION = 0x01000000
     private const val VERSION = 0x01000001
     private const val MAX_DATA = 256 * 1024
     private const val AUTH_TOKEN = 1
@@ -51,8 +52,12 @@ internal object SelfAdb {
         object NoPort : Result()
         /** The TV showed (or refused) "Allow debugging?" and did not let Core in in time. */
         object NotAllowed : Result()
-        /** The port wants TLS (Wireless debugging), which this client does not speak. */
+        /** The port wants TLS (Wireless debugging) and Core is not paired with this TV yet. */
         object NeedsTls : Result()
+        /** Paired, but Wireless debugging is off and Core cannot switch it on itself. */
+        object WirelessOff : Result()
+        /** Wireless debugging no longer trusts Core's key (unpaired in the TV's settings). */
+        object NotPaired : Result()
         data class Failed(val why: String) : Result()
     }
 
@@ -131,27 +136,67 @@ internal object SelfAdb {
      * the TV owner to press Allow: off the main thread.
      */
     fun shell(context: Context, command: String, allowWaitMs: Int = 30_000): Result {
+        val plain = shellAt(context, HOST, PORT, command, allowWaitMs)
+        if ((plain != Result.NoPort && plain != Result.NeedsTls) || !AdbWireless.paired(context)) return plain
+        return wireless(context, command)
+    }
+
+    /**
+     * Through Wireless debugging. Off after every restart on some TVs: with the settings
+     * permission Core turns it on for the command and off again after.
+     */
+    private fun wireless(context: Context, command: String): Result {
+        var service = AdbWireless.find(context, AdbWireless.CONNECT, 4000)
+        var switched = false
+        if (service == null && !AdbWireless.on(context) && AdbWireless.setOn(context, true)) {
+            switched = true
+            service = AdbWireless.find(context, AdbWireless.CONNECT, 10_000)
+        }
+        try {
+            val found = service ?: return Result.WirelessOff
+            var last: Result = Result.NoPort
+            for (host in AdbWireless.hostsFor(found.hosts)) {
+                last = shellAt(context, host, found.port, command, 10_000)
+                if (last != Result.NoPort) return last
+            }
+            return last
+        } finally {
+            if (switched) AdbWireless.setOn(context, false)
+        }
+    }
+
+    private fun shellAt(context: Context, host: String, port: Int, command: String, allowWaitMs: Int): Result {
         val socket = Socket()
         try {
-            socket.connect(InetSocketAddress(HOST, PORT), 1500)
+            socket.connect(InetSocketAddress(host, port), 1500)
         } catch (_: Exception) {
             return Result.NoPort
         }
+        var tls = false
         return try {
-            socket.use { s ->
+            var s: Socket = socket
+            try {
                 s.soTimeout = allowWaitMs
-                val input = DataInputStream(s.getInputStream().buffered())
-                val out = s.getOutputStream()
+                var input = DataInputStream(s.getInputStream().buffered())
+                var out = s.getOutputStream()
                 send(out, Message(A_CNXN, VERSION, MAX_DATA, "host::\u0000".toByteArray()))
-                val (priv, pub) = keyPair()
                 var offeredKey = false
                 var signed = false
                 while (true) {
                     val m = read(input)
                     when (m.command) {
-                        A_STLS -> return Result.NeedsTls
+                        A_STLS -> {
+                            if (!AdbWireless.paired(context)) return Result.NeedsTls
+                            // Wireless debugging: TLS from here on; Core's certificate is its key.
+                            send(out, Message(A_STLS, STLS_VERSION, 0, ByteArray(0)))
+                            tls = true
+                            s = AdbIdentity.wrap(context, s, host, port)
+                            input = DataInputStream(s.inputStream.buffered())
+                            out = s.outputStream
+                        }
                         A_CNXN -> break
                         A_AUTH -> if (m.arg0 == AUTH_TOKEN) {
+                            val (priv, pub) = keyPair()
                             if (!signed) {
                                 signed = true
                                 send(out, Message(A_AUTH, AUTH_SIGNATURE, 0, sign(priv, m.data)))
@@ -178,9 +223,15 @@ internal object SelfAdb {
                     }
                 }
                 Result.Ok(output.toString(Charsets.UTF_8.name()).trim())
+            } finally {
+                try { s.close() } catch (_: Exception) {}
             }
         } catch (_: java.net.SocketTimeoutException) {
             Result.NotAllowed
+        } catch (e: java.io.IOException) {
+            // adbd drops a TLS client whose key it has not paired.
+            android.util.Log.w("CoreAdb", "adb at $host:$port", e)
+            if (tls) Result.NotPaired else Result.Failed(e.javaClass.simpleName + (e.message?.let { ": $it" } ?: ""))
         } catch (e: Exception) {
             Result.Failed(e.javaClass.simpleName + (e.message?.let { ": $it" } ?: ""))
         }

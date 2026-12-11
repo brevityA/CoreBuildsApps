@@ -1000,10 +1000,10 @@
     <string name="setting_boot_intro_meta">A marca do Core se monta quando o Core inicia, cerca de 1,4 s. Qualquer botão pula</string>
     <string name="setting_glance_meta">Uma linha sob o relógio: jogos ao vivo, atualizações, o que você estava assistindo, clima</string>
     <string name="glance_update">Core %1$s está pronto</string>
-    <string name="adb_section">De um computador</string>
+    <string name="adb_section">Configuração única</string>
     <string name="adb_title">Comandos adb</string>
-    <string name="adb_meta">Cada comando único que o Core pode usar, e quais já foram feitos</string>
-    <string name="adb_body">Execute uma vez de um computador na mesma rede (primeiro adb connect &lt;IP da TV&gt;:5555). OK em uma linha mostra o comando dela.</string>
+    <string name="adb_meta">Cada comando único que o Core pode usar, quais já estão feitos, e o pareamento para o Core executá-los ele mesmo</string>
+    <string name="adb_body">Pareie o Core com esta TV acima e ele mesmo executa estes comandos, sem computador. Ou execute uma vez de um computador na mesma rede (primeiro adb connect &lt;IP da TV&gt;:5555). OK em uma linha mostra o comando dela.</string>
     <string name="adb_section_commands">Comandos</string>
     <string name="adb_grant_launcher">Mudar configurações da TV</string>
     <string name="adb_keys_service">Serviço Core Keys</string>
@@ -1014,9 +1014,9 @@
     <string name="adb_running">Executando nesta TV…</string>
     <string name="adb_done">Pronto</string>
     <string name="adb_failed">Não funcionou: %1$s</string>
-    <string name="adb_no_port">A porta de depuração desta TV está fechada. Ligue a depuração pela rede, ou execute adb tcpip 5555 uma vez de um computador.</string>
+    <string name="adb_no_port">A porta de depuração desta TV está fechada. Pareie o Core com esta TV em Comandos adb, ou execute adb tcpip 5555 uma vez de um computador.</string>
     <string name="adb_not_allowed">A TV não permitiu a chave de depuração do Core. Tente de novo e escolha Permitir na TV.</string>
-    <string name="adb_needs_tls">Esta porta usa a depuração sem fio, que o Core não consegue usar. Execute adb tcpip 5555 uma vez de um computador.</string>
+    <string name="adb_needs_tls">Esta porta usa a depuração sem fio. Primeiro pareie o Core com esta TV em Comandos adb.</string>
     <string name="only_home_section">Início único</string>
     <string name="only_home">Fazer do Core o único Início</string>
     <string name="only_home_meta">Define o Core como Início e desliga %1$s, como faz o Launcher Manager. Há relatos de que isso pode impedir a transmissão (cast) ou fazer um Google TV Streamer reiniciar. Dá para desfazer aqui.</string>
@@ -1038,4 +1038,26 @@
         <item quantity="one">%d oculto</item>
         <item quantity="other">%d ocultos</item>
     </plurals>
+    <string name="adb_section_pair">Sem computador</string>
+    <string name="adb_pair">Parear o Core com esta TV</string>
+    <string name="adb_pair_meta">Uma vez, pela depuração sem fio: depois o Core mesmo executa os comandos abaixo</string>
+    <string name="adb_paired">Pareado</string>
+    <string name="adb_not_paired">Não pareado</string>
+    <string name="adb_pair_devoptions">Primeiro ligue as Opções do desenvolvedor: em Sobre, pressione OK 7 vezes em Versão do Android TV OS. Depois escolha de novo Parear o Core com esta TV.</string>
+    <string name="adb_pair_go_keys">Em Opções do desenvolvedor, abra Depuração sem fio e ligue-a, depois escolha Parear o dispositivo com um código de pareamento. O Core Keys mostra uma caixa para o código.</string>
+    <string name="adb_pair_go_back">Em Opções do desenvolvedor, abra Depuração sem fio e ligue-a, depois escolha Parear o dispositivo com um código de pareamento. Anote o código e volte ao Core.</string>
+    <string name="adb_pair_gone">A TV parou o pareamento quando você saiu da tela dela. Ligue o Core Keys e pareie de novo: a caixa do código fica sobre essa tela.</string>
+    <string name="adb_wireless_off">A depuração sem fio está desligada. Ligue-a em Opções do desenvolvedor e tente de novo.</string>
+    <string name="adb_unpaired">Esta TV não confia mais na chave do Core. Pareie o Core com esta TV de novo em Comandos adb.</string>
+    <string name="pair_eyebrow">Core · Depuração sem fio</string>
+    <string name="pair_title">Código de pareamento</string>
+    <string name="pair_body">Digite o código de 6 dígitos que esta tela mostra.</string>
+    <string name="pair_hint">Cima e Baixo mudam um dígito, Esquerda e Direita movem, OK pareia, Voltar cancela.</string>
+    <string name="pair_working">Pareando…</string>
+    <string name="pair_running">Pareado. Executando os comandos adb do Core…</string>
+    <string name="pair_done">Pronto: %1$d de %2$d comandos em vigor. Você pode sair desta tela.</string>
+    <string name="pair_wrong">Esse código não confere. Confira o código na tela e tente de novo.</string>
+    <string name="pair_failed">O pareamento não funcionou: %1$s</string>
+    <string name="setup_adb">Comandos adb</string>
+    <string name="setup_adb_meta">Pareie o Core com esta TV uma vez, sem computador: o Core mesmo executa os quatro comandos</string>
 </resources>
