@@ -1,0 +1,29 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://anisfm.pp.ua/apple-touch-icon.png",
+  "captured": "2026-12-10",
+  "references": [
+    {
+      "path": "apple-touch-icon-180.png",
+      "sha256": "b9870907c617e5c88ed9565dc1e3a5589c0590e39dbac6566ac01d14f5e78cf2",
+      "size": [
+        180,
+        180
+      ],
+      "note": "the site's 180 px app icon, the largest it publishes: a blue microphone ringed by waves over 'Anis FM'"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the bright blue of the microphone's capsule; the art is a gradient throughout, so the box's most common pixel holds only a few of its pixels",
+      "box": [
+        77,
+        40,
+        83,
+        46
+      ],
+      "path": "apple-touch-icon-180.png",
+      "color": "#0285FD"
+    }
+  ]
+}

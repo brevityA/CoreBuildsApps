@@ -15,11 +15,13 @@
     <item drawable="aiostreams" />
     <item drawable="arrowfilms" />
     <item drawable="arvio" />
+    <item drawable="backwhen_tv" />
     <item drawable="begin" />
     <item drawable="binged" />
     <item drawable="bit_tv" />
     <item drawable="boosteroidtv" />
     <item drawable="chillio" />
+    <item drawable="cinema_hq" />
     <item drawable="cloudstream" />
     <item drawable="watchcorridortv" />
     <item drawable="dodostream" />
@@ -73,6 +75,7 @@
     <item drawable="wuplay_alt" />
     <item drawable="yangoplay" />
     <category title="Square · Media centres" />
+    <item drawable="cinaura" />
     <item drawable="dsvideo" />
     <item drawable="emby" />
     <item drawable="jellyfin" />
@@ -130,6 +133,7 @@
     <item drawable="visionplus" />
     <category title="Square · Live TV" />
     <item drawable="xtreamplayeranddownloader" />
+    <item drawable="alaraby_plus" />
     <item drawable="aquaplay" />
     <item drawable="buzztv6" />
     <item drawable="deltatv_nl" />
@@ -163,6 +167,7 @@
     <item drawable="ott_navigator" />
     <item drawable="ottnavigator" />
     <item drawable="owntv" />
+    <item drawable="rts_planeta" />
     <item drawable="siptv" />
     <item drawable="snrt_live" />
     <item drawable="sparkletv" />
@@ -231,6 +236,7 @@
     <item drawable="tvunplugged" />
     <category title="Square · Music" />
     <item drawable="amazon" />
+    <item drawable="anis_fm" />
     <item drawable="ard_sounds" />
     <item drawable="audiomack" />
     <item drawable="launchsounds" />
@@ -338,6 +344,7 @@
     <item drawable="mvas" />
     <item drawable="steam_link" />
     <item drawable="xbox" />
+    <item drawable="xbplayer" />
     <category title="Square · Debrid" />
     <item drawable="alldebrid" />
     <item drawable="debridstream" />
@@ -420,6 +427,7 @@
     <item drawable="tduk_app_killer" />
     <item drawable="tduk_screensaver_manager" />
     <item drawable="termux" />
+    <item drawable="tinycam_pro" />
     <item drawable="tvcalibration" />
     <item drawable="tv_manager" />
     <item drawable="tvquickactions" />
@@ -876,6 +884,7 @@
     <item drawable="reddish" />
     <item drawable="refreshrate" />
     <item drawable="replaio" />
+    <item drawable="retro_weather" />
     <item drawable="rezka" />
     <item drawable="riks_tv" />
     <item drawable="combo3403" />

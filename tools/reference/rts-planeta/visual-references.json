@@ -1,0 +1,29 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://play.google.com/store/apps/details?id=com.morescreens.atv.rts",
+  "captured": "2026-12-10",
+  "references": [
+    {
+      "path": "play-icon-320.png",
+      "sha256": "7e098dfa0b6f6286710baefade06e4af1c6f68fd94b8a9b3f886cea66dfa34bb",
+      "size": [
+        320,
+        320
+      ],
+      "note": "the TV app's own Google Play listing (RTS Planeta, com.morescreens.atv.rts) icon at 320 px: a leaning red ring"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the bright red top of the ring",
+      "box": [
+        170,
+        44,
+        180,
+        54
+      ],
+      "path": "play-icon-320.png",
+      "color": "#ED2724"
+    }
+  ]
+}
