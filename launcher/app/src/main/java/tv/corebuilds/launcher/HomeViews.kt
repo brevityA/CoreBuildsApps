@@ -230,7 +230,48 @@ internal class AppCard(
     private val plate: IconPlate = IconPlate.SOLID,
 ) : FocusCard(context, kind) {
     override val castsShadow: Boolean get() = plate == IconPlate.SOLID && super.castsShadow
-    override val showsEdge: Boolean get() = app.art.banner != null || plate != IconPlate.NONE
+    override val showsEdge: Boolean get() = app.art.banner != null || (plate != IconPlate.NONE && plate != IconPlate.LOGO)
+
+    /** Logo + glow: the logo floats with no plate, and focus blooms a soft accent light behind it instead of a ring. */
+    private val glows = plate == IconPlate.LOGO && app.art.banner == null
+    /** A banner (its own art, edge to edge) glows from outside instead: an accent halo under the lifted card. */
+    private val halo = plate == IconPlate.LOGO && app.art.banner != null
+    override val showsRing: Boolean get() = !glows && !halo
+    private var glow = 0f
+    private var glowAnim: android.animation.ValueAnimator? = null
+    private val glowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+
+    override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
+        super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+        if (halo) {
+            outlineSpotShadowColor = Accent.primary
+            outlineAmbientShadowColor = Accent.primary
+            animate().translationZ(if (gainFocus) context.dp(HALO_DP).toFloat() else 0f)
+        }
+        if (!glows) return
+        glowAnim?.cancel()
+        glowAnim = android.animation.ValueAnimator.ofFloat(glow, if (gainFocus) 1f else 0f).apply {
+            duration = Motion.ms(if (gainFocus) 260 else 160)
+            interpolator = Motion.EASE
+            addUpdateListener { glow = it.animatedValue as Float; invalidate() }
+            start()
+        }
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        if (glows && glow > 0f && width > 0) {
+            // An ellipse the card's shape that fades to nothing inside its edges, so no box shows.
+            val a = Accent.primary
+            val r = height * 0.5f
+            glowPaint.shader = android.graphics.RadialGradient(width / 2f, height / 2f, r,
+                intArrayOf(Accent.withAlpha(a, (0xA6 * glow).toInt()), Accent.withAlpha(a, (0x30 * glow).toInt()), 0), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+            canvas.save()
+            canvas.scale(width.toFloat() / height * 0.9f, 1f, width / 2f, height / 2f)
+            canvas.drawCircle(width / 2f, height / 2f, r, glowPaint)
+            canvas.restore()
+        }
+        super.dispatchDraw(canvas)
+    }
 
     init {
         tag = app.packageName
@@ -251,6 +292,7 @@ internal class AppCard(
                 // Frosted: the configurator's card colour at half strength, the wallpaper shows through.
                 IconPlate.GLASS -> roundedBackground(Palette.glass(0x8C))
                 // Nothing behind the icon: it floats on the wallpaper; a faint fill appears only on focus.
+                IconPlate.LOGO -> null
                 IconPlate.NONE -> android.graphics.drawable.StateListDrawable().apply {
                     addState(intArrayOf(android.R.attr.state_focused), roundedBackground(0x4D11161B))
                     addState(intArrayOf(), roundedBackground(Color.TRANSPARENT))
@@ -267,7 +309,7 @@ internal class AppCard(
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
             }.also { iconView = it }, LinearLayout.LayoutParams(art.icon?.width ?: 0, art.icon?.height ?: 0))
             // The focused app's name is the headline above the rows, so the card needs none by default.
-            if (showName) column.addView(context.text(app.label, 12f, if (plate == IconPlate.NONE) Palette.text(context) else Palette.onSurface(context), weight = 500).apply {
+            if (showName) column.addView(context.text(app.label, 12f, if (plate == IconPlate.NONE || plate == IconPlate.LOGO) Palette.text(context) else Palette.onSurface(context), weight = 500).apply {
                 gravity = Gravity.CENTER
                 tag = CARD_LABEL
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -309,6 +351,8 @@ internal class AppCard(
     companion object {
         /** Marks the name on an icon card; a long app name may end in an ellipsis there, never elsewhere. */
         const val CARD_LABEL = "card_label"
+        /** How far a Logo + glow banner lifts; its accent shadow is the halo. */
+        const val HALO_DP = 26
     }
 }
 

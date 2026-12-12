@@ -607,11 +607,14 @@
     <string name="feel_snappy">Snappy</string>
     <string name="cards_opacity_meta">See-through at rest, solid when focused. Left and Right adjust</string>
     <string name="cards_plate">Behind icons</string>
-    <string name="cards_plate_meta">Solid plate, frosted glass, or nothing so the wallpaper shows</string>
+    <string name="cards_plate_meta">Solid plate, frosted glass, nothing so the wallpaper shows, or Logo + glow: no plate, and the focused app glows</string>
     <string name="plate_solid">Solid</string>
     <string name="plate_glass">Glass</string>
     <string name="plate_none">Transparent</string>
+    <string name="plate_logo">Logo + glow</string>
     <string name="rows_all_apps_layout">All apps layout</string>
+    <string name="rows_frosted_grid">Frosted panel</string>
+    <string name="rows_frosted_grid_meta">The grid sits on frosted glass</string>
     <string name="rows_layout_grid">Grid</string>
     <string name="rows_layout_row">Single row</string>
     <string name="rows_spacing">Row spacing</string>
@@ -704,6 +707,7 @@
     <string name="watch_layout">Layout</string>
     <string name="watch_layout_pill">Pills</string>
     <string name="watch_layout_card">Wide cards</string>
+    <string name="watch_layout_full">Full art</string>
     <string name="watch_show_episode">Season and episode</string>
     <string name="watch_show_left">Time left</string>
     <string name="watch_show_done">Done by</string>
@@ -732,10 +736,11 @@
     <string name="input_icon_screen">Screen</string>
     <string name="input_icon_sound">Sound</string>
     <string name="rows_place">Rows sit</string>
-    <string name="rows_place_meta">Under the headline, filling the screen, or at the bottom</string>
+    <string name="rows_place_meta">Under the headline, filling the screen, at the bottom, or split: Continue watching up top, the rest at the bottom</string>
     <string name="place_headline">Under headline</string>
     <string name="place_fill">Fill screen</string>
     <string name="place_bottom">Bottom</string>
+    <string name="place_split">Split</string>
     <string name="rows_align">Align</string>
     <string name="scroll_mode">Focus moves</string>
     <string name="scroll_mode_meta">Snap lines the focused row up under the headline. Glide scrolls only as far as it must, so rows above stay in view</string>
@@ -1140,13 +1145,13 @@
     <string name="widget_up_next">Up next</string>
     <string name="widget_hi_lo">High %1$d° · low %2$d°</string>
     <string name="widget_nothing_playing">Nothing playing</string>
-    <string name="widget_needs_media">Turn on Now playing in Core on this TV to see it here</string>
-    <string name="widget_play_hint_idle">Music and shows you play show here</string>
+    <string name="widget_needs_media">Turn on in Core on this TV</string>
+    <string name="widget_play_hint_idle">Play music or a show</string>
     <string name="widget_play_hint">OK to play or pause</string>
     <string name="widget_ram">RAM %1$s (%2$d%%)</string>
     <string name="widget_storage">%1$s storage free</string>
     <string name="widget_up_next_none">Nothing coming up</string>
-    <string name="widget_up_next_none_meta">Games and shows from apps\' Home feeds show here</string>
+    <string name="widget_up_next_none_meta">Live games and shows land here</string>
     <string name="widget_live">LIVE</string>
     <string name="widget_open_hint">OK to open  ·  Hold OK to move or resize</string>
     <!-- Free placement -->
@@ -1179,7 +1184,7 @@
     <!-- Radio widget -->
     <string name="widget_radio">Radio</string>
     <string name="widget_radio_none">Choose a music app</string>
-    <string name="widget_radio_none_meta">OK picks the app this widget follows</string>
+    <string name="widget_radio_none_meta">OK picks one</string>
     <string name="widget_radio_open">OK: open %1$s</string>
     <string name="widget_radio_hint">OK: play or pause · hold OK: skip</string>
     <string name="widget_radio_choose">Music app for Radio</string>
@@ -1192,4 +1197,25 @@
     <string name="widget_style_bare">No box</string>
     <string name="widget_next">Next track</string>
     <string name="widget_previous">Previous track</string>
+    <string name="panel_changed">Changed</string>
+    <string name="key_hold_ok">Hold OK</string>
+    <string name="hint_reset">Reset</string>
+    <string name="looks_title">Saved looks</string>
+    <string name="looks_meta">Keep Home as it is now and wear it again later</string>
+    <string name="looks_body">Each look keeps Home\'s whole set-up: theme, colours, background, rows, widgets and the top bar. Hidden rows, your weather place, the Radio app and the Home button stay as they are on this TV.</string>
+    <string name="looks_slot">Look %1$d</string>
+    <string name="looks_empty">Empty</string>
+    <string name="looks_slot_empty_meta">Save Home as it is now</string>
+    <string name="looks_slot_meta">Wear it, replace it or clear it</string>
+    <string name="looks_wear">Wear this look</string>
+    <string name="looks_wear_meta">Home changes to it now</string>
+    <string name="looks_save">Save Home as it is now</string>
+    <string name="looks_replace">Replace with Home as it is now</string>
+    <string name="looks_save_meta">A custom wallpaper image is not kept in the look</string>
+    <string name="looks_saved">Saved as Look %1$d</string>
+    <string name="looks_clear">Clear this look</string>
+    <plurals name="looks_count">
+        <item quantity="one">%d saved</item>
+        <item quantity="other">%d saved</item>
+    </plurals>
 </resources>

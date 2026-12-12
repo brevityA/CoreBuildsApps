@@ -12,7 +12,7 @@ import java.io.File
 internal enum class RowSize { AUTO, COMPACT, STANDARD, LARGE, FIT }
 
 /** What sits behind icons in one row; Auto follows the global Behind icons setting. */
-internal enum class RowPlate { AUTO, SOLID, GLASS, NONE }
+internal enum class RowPlate { AUTO, SOLID, GLASS, NONE, LOGO }
 
 internal data class RowStyle(
     val size: RowSize = RowSize.AUTO,
@@ -38,8 +38,8 @@ internal data class RowStyle(
 
 // ---------------------------------------------------------------- continue watching
 
-/** Monet's pills (artwork and text side by side), or wide cards with the artwork filling them. */
-internal enum class WatchLayout { PILL, CARD }
+/** Pills (artwork and text side by side), wide cards with the artwork filling them, or Full art: big 16:9 cards, the name over the art. */
+internal enum class WatchLayout { PILL, CARD, FULL }
 
 /** Where a Continue Watching card's colour comes from: the show's artwork (tuned to the theme), the theme, or plain white and glass. */
 internal enum class WatchColour { SHOW, THEME, NEUTRAL }

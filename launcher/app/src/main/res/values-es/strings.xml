@@ -588,11 +588,14 @@
     <string name="feel_snappy">Ágil</string>
     <string name="cards_opacity_meta">Transparentes en reposo, opacas al enfocarlas. Izquierda y Derecha ajustan</string>
     <string name="cards_plate">Detrás de los iconos</string>
-    <string name="cards_plate_meta">Placa sólida, cristal esmerilado o nada, para que se vea el fondo</string>
+    <string name="cards_plate_meta">Placa sólida, cristal esmerilado, nada para que se vea el fondo, o Logo + brillo: sin placa y la app enfocada brilla</string>
     <string name="plate_solid">Sólida</string>
     <string name="plate_glass">Cristal</string>
     <string name="plate_none">Transparente</string>
+    <string name="plate_logo">Logo + brillo</string>
     <string name="rows_all_apps_layout">Diseño de Todas las apps</string>
+    <string name="rows_frosted_grid">Panel esmerilado</string>
+    <string name="rows_frosted_grid_meta">La cuadrícula va sobre cristal esmerilado</string>
     <string name="rows_layout_grid">Cuadrícula</string>
     <string name="rows_layout_row">Una fila</string>
     <string name="rows_spacing">Espacio entre filas</string>
@@ -680,6 +683,7 @@
     <string name="watch_layout">Diseño</string>
     <string name="watch_layout_pill">Píldoras</string>
     <string name="watch_layout_card">Tarjetas anchas</string>
+    <string name="watch_layout_full">Arte completo</string>
     <string name="watch_show_episode">Temporada y episodio</string>
     <string name="watch_show_left">Tiempo restante</string>
     <string name="watch_show_done">Termina a las</string>
@@ -708,10 +712,11 @@
     <string name="input_icon_screen">Pantalla</string>
     <string name="input_icon_sound">Sonido</string>
     <string name="rows_place">Las filas van</string>
-    <string name="rows_place_meta">Bajo el titular, llenando la pantalla o abajo</string>
+    <string name="rows_place_meta">Bajo el titular, llenando la pantalla, abajo o divididas: Seguir viendo arriba y el resto abajo</string>
     <string name="place_headline">Bajo el titular</string>
     <string name="place_fill">Llenar pantalla</string>
     <string name="place_bottom">Abajo</string>
+    <string name="place_split">Divididas</string>
     <string name="rows_align">Alinear</string>
     <string name="scroll_mode">El enfoque se mueve</string>
     <string name="scroll_mode_meta">Encajar coloca la fila enfocada bajo el titular. Deslizar solo desplaza lo necesario, así las filas de arriba siguen a la vista</string>
@@ -1110,13 +1115,13 @@
     <string name="widget_up_next">A continuación</string>
     <string name="widget_hi_lo">Máx. %1$d° · mín. %2$d°</string>
     <string name="widget_nothing_playing">No suena nada</string>
-    <string name="widget_needs_media">Activa Reproduciendo en Core en este televisor para verlo aquí</string>
-    <string name="widget_play_hint_idle">Aquí aparece la música y los programas que pongas</string>
+    <string name="widget_needs_media">Actívalo en Core en esta TV</string>
+    <string name="widget_play_hint_idle">Pon música o una serie</string>
     <string name="widget_play_hint">OK para reproducir o pausar</string>
     <string name="widget_ram">RAM %1$s (%2$d %%)</string>
     <string name="widget_storage">%1$s de almacenamiento libre</string>
     <string name="widget_up_next_none">Nada próximamente</string>
-    <string name="widget_up_next_none_meta">Aquí aparecen partidos y programas de los feeds de inicio de las apps</string>
+    <string name="widget_up_next_none_meta">Aquí aparecen partidos y series en directo</string>
     <string name="widget_live">EN DIRECTO</string>
     <string name="widget_open_hint">OK para abrir  ·  Mantén OK para mover o cambiar el tamaño</string>
     <!-- Free placement -->
@@ -1149,7 +1154,7 @@
     <!-- Radio widget -->
     <string name="widget_radio">Radio</string>
     <string name="widget_radio_none">Elige una app de música</string>
-    <string name="widget_radio_none_meta">OK elige la app que sigue este widget</string>
+    <string name="widget_radio_none_meta">OK elige una</string>
     <string name="widget_radio_open">OK: abrir %1$s</string>
     <string name="widget_radio_hint">OK: reproducir o pausar · mantén OK: saltar</string>
     <string name="widget_radio_choose">App de música para Radio</string>
@@ -1162,4 +1167,26 @@
     <string name="widget_style_bare">Sin caja</string>
     <string name="widget_next">Pista siguiente</string>
     <string name="widget_previous">Pista anterior</string>
+    <string name="panel_changed">Cambiado</string>
+    <string name="key_hold_ok">Mantén OK</string>
+    <string name="hint_reset">Restablecer</string>
+    <string name="looks_title">Estilos guardados</string>
+    <string name="looks_meta">Guarda Inicio tal como está y vuelve a usarlo después</string>
+    <string name="looks_body">Cada estilo guarda toda la configuración de Inicio: tema, colores, fondo, filas, widgets y la barra superior. Las filas ocultas, tu ubicación del tiempo, la app de Radio y el botón Inicio se quedan como están en esta TV.</string>
+    <string name="looks_slot">Estilo %1$d</string>
+    <string name="looks_empty">Vacío</string>
+    <string name="looks_slot_empty_meta">Guarda Inicio tal como está</string>
+    <string name="looks_slot_meta">Úsalo, sustitúyelo o bórralo</string>
+    <string name="looks_wear">Usar este estilo</string>
+    <string name="looks_wear_meta">Inicio cambia ahora</string>
+    <string name="looks_save">Guardar Inicio tal como está</string>
+    <string name="looks_replace">Sustituir por Inicio tal como está</string>
+    <string name="looks_save_meta">Una imagen de fondo propia no se guarda en el estilo</string>
+    <string name="looks_saved">Guardado como Estilo %1$d</string>
+    <string name="looks_clear">Borrar este estilo</string>
+    <plurals name="looks_count">
+        <item quantity="one">%d guardado</item>
+        <item quantity="many">%d guardados</item>
+        <item quantity="other">%d guardados</item>
+    </plurals>
 </resources>

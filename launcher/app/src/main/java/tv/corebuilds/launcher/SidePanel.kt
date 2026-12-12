@@ -45,6 +45,10 @@ internal data class PanelItem(
     val section: String? = null,
     /** On a page with a letter rail: the letter this row files under. */
     val letter: Char? = null,
+    /** Set away from Core's default: a small dot by the name. */
+    val changed: Boolean = false,
+    /** Puts the default back; holding OK on the row runs it. */
+    val reset: (() -> Unit)? = null,
     val onSelect: () -> Unit,
 )
 
@@ -103,10 +107,13 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     var onPop: (() -> Unit)? = null
     val rowCount: Int get() = rows.size
 
+    private val scrim = View(context)
+    private var tuning = false
+
     init {
         visibility = GONE
         isClickable = true // swallow touches meant for the home behind
-        addView(View(context).apply { setBackgroundColor(context.getColor(R.color.cb_scrim)) },
+        addView(scrim.apply { setBackgroundColor(context.getColor(R.color.cb_scrim)) },
             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
         sheet.orientation = LinearLayout.VERTICAL
@@ -233,6 +240,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         focusStack.clear()
         rows.clear()
         list.removeAllViews()
+        tuning = false; scrim.alpha = 1f
         visibility = GONE
         // Let the home take focus again before handing it back.
         onClosed?.invoke()
@@ -374,7 +382,17 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             marginEnd = context.dp(14)
         }) }
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        column.addView(context.text(item.title, 17f, context.getColor(R.color.cb_text), weight = 500, maxLines = 2))
+        val name = context.text(item.title, 17f, context.getColor(R.color.cb_text), weight = 500, maxLines = 2)
+        if (item.changed) {
+            // A dot after the name: this one is set away from Core's default.
+            val line = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+            line.addView(name)
+            line.addView(View(context).apply {
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent) }
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(context.dp(7), context.dp(7)).apply { marginStart = context.dp(8) })
+            column.addView(line)
+        } else column.addView(name)
         item.meta?.let {
             column.addView(context.text(it, 13f, context.getColor(R.color.cb_muted), maxLines = 3), LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -432,6 +450,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             // A toggle's state comes from isChecked below; saying it here too made TalkBack read it twice.
             if (item.kind == ItemKind.TOGGLE) null else item.value,
             if (item.selected) context.getString(R.string.selected_state) else null,
+            if (item.changed) context.getString(R.string.panel_changed) else null,
         ).joinToString(". ")
         // TalkBack: a toggle reads as a switch with its state, a page link as a button.
         accessibilityDelegate = object : View.AccessibilityDelegate() {
@@ -447,6 +466,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             }
         }
         setOnClickListener { item.onSelect() }
+        item.reset?.let { reset -> setOnLongClickListener { reset(); true } }
         // The list keeps the focused row in the middle (Google TV's settings), so its neighbours are
         // always whole or fading, never cut through the text at the edge.
         revealOnFocusHint = false
@@ -455,6 +475,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             if (!focused) return@setOnFocusChangeListener
             centre(row)
             lightRail(item.letter)
+            setTuning(item.kind == ItemKind.CYCLE || item.kind == ItemKind.SLIDER || item.kind == ItemKind.TOGGLE)
             showHints(item)
             item.onFocus?.invoke()
         }
@@ -467,10 +488,13 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             item.kind == ItemKind.TOGGLE -> R.string.hint_toggle
             item.kind == ItemKind.NAV -> R.string.hint_open
             item.kind == ItemKind.SLIDER -> null
+            // A value row with a reset says Left/Right and Hold OK; OK is the same as Right there.
+            item.kind == ItemKind.CYCLE && item.reset != null -> null
             else -> R.string.hint_select
         }
         ok?.let { hint(context.getString(R.string.key_ok), context.getString(it)) }
         if (item.kind == ItemKind.CYCLE || item.kind == ItemKind.SLIDER) hint("\u25C0 \u25B6", context.getString(R.string.hint_change))
+        if (item.reset != null) hint(context.getString(R.string.key_hold_ok), context.getString(R.string.hint_reset))
         else if (railPage) hint("\u25C0 \u25B6", context.getString(R.string.hint_letter))
         hint(context.getString(R.string.key_back), context.getString(if (stack.size > 1) R.string.hint_back else R.string.hint_close))
     }
@@ -504,6 +528,17 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     }
 
     /** The sheet: deep night with a faint accent wash from the top, re-read each time it opens. */
+    /**
+     * On a row that changes Home in place, the scrim lifts and the sheet turns to glass, so the
+     * change shows on Home while you step through it. Page links bring the full sheet back.
+     */
+    private fun setTuning(on: Boolean) {
+        if (on == tuning) return
+        tuning = on
+        scrim.animate().alpha(if (on) 0.2f else 1f).setDuration(Motion.ms(220)).start()
+        sheet.background?.alpha = if (on) 0xF0 else 0xFF
+    }
+
     private fun restyle() {
         sheet.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(
             Palette.mix(NIGHT, Accent.primary, 0.09f), NIGHT, NIGHT,

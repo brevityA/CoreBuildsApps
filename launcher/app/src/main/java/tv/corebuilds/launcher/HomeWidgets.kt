@@ -336,7 +336,8 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     private val levels = LevelBars(context).apply { visibility = if (widget.media) VISIBLE else GONE }
     private val eyebrow: TextView = context.eyebrow("", Accent.primary, sizeSp = 10f, tracking = 0.18f)
     private val headline: TextView = context.text("", HEAD_MAX[widget.ordinal], context.getColor(R.color.cb_text), weight = 600)
-    private val lines = List(3) { context.text("", 13f, context.getColor(R.color.cb_text2), weight = 400) }
+    // The first line may take two lines (an empty widget's note); the others stay one line each.
+    private val lines = List(3) { i -> context.text("", 13f, context.getColor(R.color.cb_text2), weight = 400, maxLines = if (i == 0) 2 else 1) }
     private val meterView = MeterView(context).apply { visibility = GONE }
     // Shapes: what leads the widget, left of its text: the app's art as a tile (media), or the hexagon gauge (stats).
     private val lead = android.widget.FrameLayout(context).apply { visibility = GONE; clipToOutline = true }
@@ -347,6 +348,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     private val tileBars = LevelBars(context).apply { rest = floatArrayOf(0.4f, 0.85f, 0.6f, 1f) }
     private val gauge = HexGauge(context)
     private var shown: WidgetContent? = null
+    private lateinit var body: LinearLayout
     private var styleKey: String? = null
     var style: WidgetStyle = WidgetStyle.default(widget)
         private set
@@ -363,7 +365,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     init {
         addView(artView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(scrim, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        val body = LinearLayout(context).apply {
+        body = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(context.dp(20), context.dp(12), context.dp(20), context.dp(12))
@@ -493,7 +495,15 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         val sp = android.util.TypedValue.COMPLEX_UNIT_SP
         eyebrow.setTextSize(sp, 10f * f)
         val max = HEAD_MAX[widget.ordinal] * (if (shapes && widget == WidgetKind.CLOCK) 1.35f else 1f)
-        headline.setAutoSizeTextTypeUniformWithConfiguration((15 * f).toInt().coerceAtLeast(9), (max * f).toInt().coerceAtLeast(12), 1, sp)
+        // Beside the gauge the stats' headline is one short word: a set size, so it sits snug on the lines under it.
+        if (shapes && widget == WidgetKind.STATS) {
+            headline.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE)
+            headline.setTextSize(sp, 20f * f)
+        } else headline.setAutoSizeTextTypeUniformWithConfiguration((15 * f).toInt().coerceAtLeast(9), (max * f).toInt().coerceAtLeast(12), 1, sp)
+        // Padding shrinks with the widget, so a small free widget keeps room for its lines.
+        val padX = (context.dp(20) * f.coerceAtMost(1f)).toInt()
+        val padY = (context.dp(12) * f.coerceAtMost(1f)).toInt()
+        if (body.paddingLeft != padX || body.paddingTop != padY) body.setPadding(padX, padY, padX, padY)
         lines.forEach { it.setTextSize(sp, 13f * f) }
         meterView.scale = f
         (levels.layoutParams as? LinearLayout.LayoutParams)?.let { it.width = (context.dp(14) * f).toInt(); it.height = (context.dp(11) * f).toInt(); levels.layoutParams = it }

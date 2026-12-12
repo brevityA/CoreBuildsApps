@@ -268,7 +268,8 @@ internal class WatchCard(
     private val pill = info.layout == WatchLayout.PILL
     override val showsRing: Boolean get() = !pill
     private val thumb = RoundArt(context, if (info.progress) item.progress else 0f, round = pill)
-    private val title: TextView = context.text(item.title, if (pill) 16f else 15f, context.getColor(R.color.cb_text), weight = 600)
+    private val full = info.layout == WatchLayout.FULL
+    private val title: TextView = context.text(item.title, if (full) 24f else if (pill) 16f else 15f, context.getColor(R.color.cb_text), weight = 600)
     private val lineText = listOfNotNull(
         item.shortLine().takeIf { info.episode && it.isNotEmpty() },
         appLabel?.takeIf { info.appName },
@@ -294,10 +295,20 @@ internal class WatchCard(
             val column = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.BOTTOM
-                setPadding(context.dp(12), context.dp(10), context.dp(12), context.dp(if (info.progress && item.progress > 0f) 16 else 10))
-                background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0xE6050608.toInt(), 0x00050608))
+                val pad = context.dp(if (full) 20 else 12)
+                setPadding(pad, context.dp(10), pad, context.dp(if (info.progress && item.progress > 0f) 16 else if (full) 16 else 10))
+                background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+                    if (full) intArrayOf(0xF2050608.toInt(), 0x99050608.toInt(), 0x00050608) else intArrayOf(0xE6050608.toInt(), 0x00050608))
             }
             title.setTextColor(0xFFF4F7FA.toInt())
+            if (full) {
+                // Full art: the app as a small accent label, the show's name in the display face over the art.
+                appLabel?.let { column.addView(context.eyebrow(it, Accent.primary, sizeSp = 10f), LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = context.dp(4) }) }
+                title.typeface = Voice.display
+                title.letterSpacing = -0.02f
+                line.textSize = 13f
+            }
             column.addView(title)
             if (lineText.isNotEmpty()) column.addView(line.apply { setTextColor(0xFFC9D1DA.toInt()) },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(2) })

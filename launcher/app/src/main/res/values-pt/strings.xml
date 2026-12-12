@@ -588,11 +588,14 @@
     <string name="feel_snappy">Ágil</string>
     <string name="cards_opacity_meta">Transparentes em repouso, sólidos com foco. Esquerda e Direita ajustam</string>
     <string name="cards_plate">Atrás dos ícones</string>
-    <string name="cards_plate_meta">Placa sólida, vidro fosco, ou nada para o papel de parede aparecer</string>
+    <string name="cards_plate_meta">Placa sólida, vidro fosco, nada para o fundo aparecer, ou Logo + brilho: sem placa, e o app em foco brilha</string>
     <string name="plate_solid">Sólida</string>
     <string name="plate_glass">Vidro</string>
     <string name="plate_none">Transparente</string>
+    <string name="plate_logo">Logo + brilho</string>
     <string name="rows_all_apps_layout">Layout de Todos os apps</string>
+    <string name="rows_frosted_grid">Painel fosco</string>
+    <string name="rows_frosted_grid_meta">A grade fica sobre vidro fosco</string>
     <string name="rows_layout_grid">Grade</string>
     <string name="rows_layout_row">Uma fileira</string>
     <string name="rows_spacing">Espaço entre fileiras</string>
@@ -680,6 +683,7 @@
     <string name="watch_layout">Layout</string>
     <string name="watch_layout_pill">Pílulas</string>
     <string name="watch_layout_card">Cards largos</string>
+    <string name="watch_layout_full">Arte completa</string>
     <string name="watch_show_episode">Temporada e episódio</string>
     <string name="watch_show_left">Tempo restante</string>
     <string name="watch_show_done">Termina às</string>
@@ -708,10 +712,11 @@
     <string name="input_icon_screen">Tela</string>
     <string name="input_icon_sound">Som</string>
     <string name="rows_place">Posição das fileiras</string>
-    <string name="rows_place_meta">Sob o título, preenchendo a tela ou embaixo</string>
+    <string name="rows_place_meta">Sob o título, preenchendo a tela, embaixo ou divididas: Continuar assistindo em cima, o resto embaixo</string>
     <string name="place_headline">Sob o título</string>
     <string name="place_fill">Preencher a tela</string>
     <string name="place_bottom">Embaixo</string>
+    <string name="place_split">Divididas</string>
     <string name="rows_align">Alinhar</string>
     <string name="scroll_mode">O foco se move</string>
     <string name="scroll_mode_meta">Encaixar coloca a fileira em foco sob o título. Deslizar só rola o necessário, para as fileiras de cima continuarem visíveis</string>
@@ -1110,13 +1115,13 @@
     <string name="widget_up_next">A seguir</string>
     <string name="widget_hi_lo">Máx. %1$d° · mín. %2$d°</string>
     <string name="widget_nothing_playing">Nada a tocar</string>
-    <string name="widget_needs_media">Ligue A reproduzir em Core nesta TV para o ver aqui</string>
-    <string name="widget_play_hint_idle">A música e os programas que reproduzir aparecem aqui</string>
+    <string name="widget_needs_media">Ative em Core nesta TV</string>
+    <string name="widget_play_hint_idle">Toque música ou uma série</string>
     <string name="widget_play_hint">OK para reproduzir ou pausar</string>
     <string name="widget_ram">RAM %1$s (%2$d%%)</string>
     <string name="widget_storage">%1$s de armazenamento livre</string>
     <string name="widget_up_next_none">Nada a seguir</string>
-    <string name="widget_up_next_none_meta">Jogos e programas dos feeds iniciais das apps aparecem aqui</string>
+    <string name="widget_up_next_none_meta">Jogos e programas ao vivo aparecem aqui</string>
     <string name="widget_live">AO VIVO</string>
     <string name="widget_open_hint">OK para abrir  ·  Segure OK para mover ou redimensionar</string>
     <!-- Free placement -->
@@ -1149,7 +1154,7 @@
     <!-- Radio widget -->
     <string name="widget_radio">Rádio</string>
     <string name="widget_radio_none">Escolha uma app de música</string>
-    <string name="widget_radio_none_meta">OK escolhe a app que este widget segue</string>
+    <string name="widget_radio_none_meta">OK escolhe uma</string>
     <string name="widget_radio_open">OK: abrir %1$s</string>
     <string name="widget_radio_hint">OK: reproduzir ou pausar · manter OK: saltar</string>
     <string name="widget_radio_choose">App de música para Rádio</string>
@@ -1162,4 +1167,26 @@
     <string name="widget_style_bare">Sem caixa</string>
     <string name="widget_next">Faixa seguinte</string>
     <string name="widget_previous">Faixa anterior</string>
+    <string name="panel_changed">Alterado</string>
+    <string name="key_hold_ok">Mantenha OK</string>
+    <string name="hint_reset">Redefinir</string>
+    <string name="looks_title">Estilos salvos</string>
+    <string name="looks_meta">Salve o Início como está e use de novo depois</string>
+    <string name="looks_body">Cada estilo salva toda a configuração do Início: tema, cores, fundo, fileiras, widgets e a barra superior. Fileiras ocultas, o local do clima, o app de Rádio e o botão Início ficam como estão nesta TV.</string>
+    <string name="looks_slot">Estilo %1$d</string>
+    <string name="looks_empty">Vazio</string>
+    <string name="looks_slot_empty_meta">Salvar o Início como está</string>
+    <string name="looks_slot_meta">Usar, substituir ou limpar</string>
+    <string name="looks_wear">Usar este estilo</string>
+    <string name="looks_wear_meta">O Início muda agora</string>
+    <string name="looks_save">Salvar o Início como está</string>
+    <string name="looks_replace">Substituir pelo Início como está</string>
+    <string name="looks_save_meta">Uma imagem de fundo própria não é salva no estilo</string>
+    <string name="looks_saved">Salvo como Estilo %1$d</string>
+    <string name="looks_clear">Limpar este estilo</string>
+    <plurals name="looks_count">
+        <item quantity="one">%d salvo</item>
+        <item quantity="many">%d salvos</item>
+        <item quantity="other">%d salvos</item>
+    </plurals>
 </resources>

@@ -32,7 +32,8 @@ internal enum class Backdrop { FOCUSED_APP, WALLPAPER, CORE_BUILDS, VOID, MOTION
 internal enum class RowSpacing(val dp: Int) { TIGHT(0), STANDARD(6), ROOMY(20) }
 
 /** Where the rows sit: under the headline (at the Rows start position), from the top bar down, or locked to the bottom edge. */
-internal enum class RowsPlace { HEADLINE, FILL, BOTTOM }
+/** Where the rows sit. Split: the first row (Continue watching when it shows) under the top bar, the rest at the bottom, the wallpaper open between. */
+internal enum class RowsPlace { HEADLINE, FILL, BOTTOM, SPLIT }
 
 /** How a row with room to spare lines up, and the headline with it. */
 internal enum class RowsAlign { LEFT, CENTRE, RIGHT }
@@ -50,7 +51,7 @@ internal enum class EdgeFade(val dp: Int) { OFF(0), SOFT(24), LONG(72) }
 internal enum class Dim(val scrimAlpha: Int) { LIGHT(90), MEDIUM(140), STRONG(196) }
 
 /** What sits behind an icon card's icon: the tinted plate, frosted glass, or nothing (the wallpaper shows). */
-internal enum class IconPlate { SOLID, GLASS, NONE }
+internal enum class IconPlate { SOLID, GLASS, NONE, LOGO }
 
 internal enum class CardSize(val perRow: Int) { COMPACT(6), STANDARD(5), LARGE(4) }
 
@@ -156,6 +157,8 @@ internal data class HomeSettings(
     val rowGaps: Map<RowKind, Int> = emptyMap(),
     /** All apps as a grid (true) or as one scrolling shelf like the others. */
     val allAppsGrid: Boolean = true,
+    /** The all-apps grid on one frosted glass panel, the wallpaper soft behind it. */
+    val frostedGrid: Boolean = false,
     val rowSpacing: RowSpacing = RowSpacing.STANDARD,
     val rowsPlace: RowsPlace = RowsPlace.HEADLINE,
     val rowsAlign: RowsAlign = RowsAlign.LEFT,
@@ -232,6 +235,7 @@ internal object LauncherPreferences {
     private const val KEY_ROW_GAPS = "row_gaps"
     private const val KEY_SHOW_FAVOURITES = "show_favourites"
     private const val KEY_ALL_APPS_GRID = "all_apps_grid"
+    private const val KEY_FROSTED_GRID = "frosted_grid"
     private const val KEY_ROW_SPACING = "row_spacing"
     private const val KEY_ROWS_PLACE = "rows_place"
     private const val KEY_ROWS_ALIGN = "rows_align"
@@ -432,6 +436,7 @@ internal object LauncherPreferences {
             rowGaps = Placement.parseGaps(preferences.getString(KEY_ROW_GAPS, null)),
             showFavourites = preferences.getBoolean(KEY_SHOW_FAVOURITES, defaults.showFavourites),
             allAppsGrid = preferences.getBoolean(KEY_ALL_APPS_GRID, defaults.allAppsGrid),
+            frostedGrid = preferences.getBoolean(KEY_FROSTED_GRID, defaults.frostedGrid),
             rowSpacing = enumValue(preferences.getString(KEY_ROW_SPACING, null), defaults.rowSpacing),
             rowsPlace = enumValue(preferences.getString(KEY_ROWS_PLACE, null), defaults.rowsPlace),
             rowsAlign = enumValue(preferences.getString(KEY_ROWS_ALIGN, null), defaults.rowsAlign),
@@ -447,7 +452,33 @@ internal object LauncherPreferences {
         enumValues<T>().firstOrNull { it.name == name } ?: fallback
 
     fun saveSettings(context: Context, settings: HomeSettings) {
-        prefs(context).edit()
+        write(prefs(context).edit(), settings).apply()
+    }
+
+    /** How many looks Customise › Look › Saved looks keeps. */
+    const val LOOK_SLOTS = 3
+    private const val KEY_LOOK_SAVED_AT = "look_saved_at"
+
+    private fun lookPrefs(context: Context, slot: Int): SharedPreferences =
+        context.getSharedPreferences("core_look_$slot", Context.MODE_PRIVATE)
+
+    /** Keeps Home's whole set-up in [slot] (1-based), each slot in its own file. */
+    fun saveLook(context: Context, slot: Int, settings: HomeSettings) {
+        write(lookPrefs(context, slot).edit().clear(), settings).putLong(KEY_LOOK_SAVED_AT, System.currentTimeMillis()).apply()
+    }
+
+    /** The look in [slot], or null while it is empty. */
+    fun look(context: Context, slot: Int): HomeSettings? =
+        lookPrefs(context, slot).takeIf { it.contains(KEY_LOOK_SAVED_AT) }?.let { settings(it) }
+
+    fun lookSavedAt(context: Context, slot: Int): Long = lookPrefs(context, slot).getLong(KEY_LOOK_SAVED_AT, 0L)
+
+    fun clearLook(context: Context, slot: Int) {
+        lookPrefs(context, slot).edit().clear().apply()
+    }
+
+    private fun write(editor: SharedPreferences.Editor, settings: HomeSettings): SharedPreferences.Editor =
+        editor
             .putString(KEY_ARTWORK, settings.artwork.stored())
             .putString(KEY_BACKDROP, settings.backdrop.name)
             .putString(KEY_DIM, settings.dim.name)
@@ -497,6 +528,7 @@ internal object LauncherPreferences {
             .putString(KEY_ROW_GAPS, Placement.storeGaps(settings.rowGaps))
             .putBoolean(KEY_SHOW_FAVOURITES, settings.showFavourites)
             .putBoolean(KEY_ALL_APPS_GRID, settings.allAppsGrid)
+            .putBoolean(KEY_FROSTED_GRID, settings.frostedGrid)
             .putString(KEY_ROW_SPACING, settings.rowSpacing.name)
             .putString(KEY_ROWS_PLACE, settings.rowsPlace.name)
             .putString(KEY_ROWS_ALIGN, settings.rowsAlign.name)
@@ -505,8 +537,6 @@ internal object LauncherPreferences {
             .putString(KEY_EDGE_FADE, settings.edgeFade.name)
             .putBoolean(KEY_FADE_BOTTOM, settings.fadeBottom)
             .also { settings.style.write(it) }
-            .apply()
-    }
 
     /**
      * Adds [packageName] at the end of the row or removes it. Writes the state

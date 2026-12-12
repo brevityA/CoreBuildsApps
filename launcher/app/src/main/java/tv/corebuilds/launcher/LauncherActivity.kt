@@ -490,6 +490,7 @@ class LauncherActivity : Activity() {
             elevation = dp(6).toFloat()
         }.also { statusCapsule = it }
         clockColumn = LinearLayout(this).apply {
+            tag = CLOCK_TAG
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.BOTTOM
         }
@@ -542,6 +543,8 @@ class LauncherActivity : Activity() {
         statusIcons = StatusIcons(this).also { if (wasListening) it.start() }
         statusIcons.onNetwork = { openSystemPage(Settings.ACTION_WIFI_SETTINGS) }
         statusIcons.onBluetooth = { openSystemPage(Settings.ACTION_BLUETOOTH_SETTINGS) }
+        // Held, either one opens the top bar's own settings, as every Home element does.
+        listOf(statusIcons.networkButton, statusIcons.bluetoothButton).forEach { b -> b.setOnLongClickListener { openCustomise(); panel.push { topBarPage() }; true } }
         statusIcons.onFocus = { title, meta -> showInfoText(title, meta, eyebrow = "") }
         capsule.addView(statusIcons, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             marginEnd = dp(14)
@@ -669,6 +672,7 @@ class LauncherActivity : Activity() {
                 updateChrome()
                 // Locked to the bottom: rows added or taken away move the whole stack.
                 if (state.settings.rowsPlace == RowsPlace.BOTTOM && bottom - top != oldBottom - oldTop) shelves.post { applyLayout(state.settings) }
+                fitSplit()
             }
         }
         root.addView(shelves, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply {
@@ -909,7 +913,7 @@ class LauncherActivity : Activity() {
         append(allAppsShown().joinToString(",") { it.packageName })
         val s = state.settings
         append(s.cardSize).append(s.showRecents).append(s.rowOrder).append(s.showInputs)
-        append(s.showAllApps).append(s.showFavourites).append(s.allAppsGrid).append(s.rowSpacing).append(s.showContinue).append(s.showNames)
+        append(s.showAllApps).append(s.showFavourites).append(s.allAppsGrid).append(s.frostedGrid).append(s.rowSpacing).append(s.showContinue).append(s.showNames)
         append(s.cardOpacity).append(s.iconPlate).append(s.theme).append(s.style)
         append(s.sideMargin).append(s.rowsAlign).append(resources.configuration.screenWidthDp).append('x').append(resources.configuration.screenHeightDp)
         append(s.hiddenWatchApps.sorted())
@@ -962,6 +966,7 @@ class LauncherActivity : Activity() {
         RowPlate.SOLID -> IconPlate.SOLID
         RowPlate.GLASS -> IconPlate.GLASS
         RowPlate.NONE -> IconPlate.NONE
+        RowPlate.LOGO -> IconPlate.LOGO
     }
 
     /** The side margin in dp on this screen: a share of its width, never under 24dp. */
@@ -987,7 +992,7 @@ class LauncherActivity : Activity() {
         val fillTop = SAFE_Y + barTop + 8 - FADE_DP
         val placed = when (settings.rowsPlace) {
             RowsPlace.HEADLINE -> (screenH * settings.rowsTop / 100f).toInt()
-            RowsPlace.FILL -> fillTop
+            RowsPlace.FILL, RowsPlace.SPLIT -> fillTop
             RowsPlace.BOTTOM -> {
                 val content = (shelvesContent.height / resources.displayMetrics.density).toInt()
                 if (content <= 0) (screenH * settings.rowsTop / 100f).toInt() else (screenH - barFoot - content).coerceIn(fillTop, screenH - 80)
@@ -998,9 +1003,10 @@ class LauncherActivity : Activity() {
         // also leave the headline its room.
         val floor = widgetFloorDp(settings)
         val hub = floor > 0 && settings.widgetPlace == WidgetPlace.HUB
-        val infoTop = if (hub) floor + 8 else infoTopBar
+        // Under the hub the headline starts below its hairline (drawn 12 dp under the widgets).
+        val infoTop = if (hub) floor + HUB_LINE_CLEAR_DP else infoTopBar
         val top = when {
-            hub -> maxOf(placed, floor + (if (settings.showHeadline) 16 + MIN_INFO_DP else WIDGET_CLEAR_DP))
+            hub -> maxOf(placed, floor + (if (settings.showHeadline) HUB_LINE_CLEAR_DP + HUB_INFO_DP + 8 else WIDGET_CLEAR_DP + 16))
             floor > 0 -> maxOf(placed, floor + WIDGET_CLEAR_DP)
             else -> placed
         }
@@ -1033,7 +1039,13 @@ class LauncherActivity : Activity() {
         infoMeta.gravity = textGravity
         // Rows pushed too high leave no room for the name: it steps aside rather than overlap.
         // So does a headline squeezed narrow by free widgets beside it.
-        val headlineOn = settings.showHeadline && infoH >= MIN_INFO_DP && infoW >= MIN_INFO_W_DP
+        // Under the hub the headline is compact: no chip, one line; elsewhere it keeps its full room.
+        hubHeadline = hub
+        infoTitle.maxLines = if (hub) 1 else 2
+        infoTitle.ellipsize = if (hub) android.text.TextUtils.TruncateAt.END else null
+        if (hub) infoEyebrow.visibility = View.GONE
+        (infoTitle.layoutParams as LinearLayout.LayoutParams).let { lp -> val m = if (hub) 0 else dp(10); if (lp.topMargin != m) { lp.topMargin = m; infoTitle.layoutParams = lp } }
+        val headlineOn = settings.showHeadline && infoH >= (if (hub) HUB_INFO_DP else MIN_INFO_DP) && infoW >= MIN_INFO_W_DP
         // Under the start-up intro Home is hidden; the intro shows it again when it lifts.
         infoBox.visibility = when {
             !headlineOn -> View.GONE
@@ -1090,7 +1102,7 @@ class LauncherActivity : Activity() {
         val moving = placing as? Placing.Widget
         val spots = s.widgets.map { kind -> if (moving != null && moving.card.widget == kind) moving.spot else spotOf(kind) }
         // Hub widgets keep the full base height, whatever their width.
-        if (s.widgetPlace == WidgetPlace.HUB) return spots.maxOf { it.y * resources.configuration.screenHeightDp / 1000 } + WidgetSpot.BASE_H
+        if (s.widgetPlace == WidgetPlace.HUB) return spots.maxOf { it.y * resources.configuration.screenHeightDp / 1000 } + Placement.HUB_H
         return Placement.floorDp(spots, resources.configuration.screenHeightDp)
     }
 
@@ -1162,7 +1174,7 @@ class LauncherActivity : Activity() {
         backdrop.mode = if (settings.backdrop == Backdrop.MOTION && !motionOn) Backdrop.CORE_BUILDS else settings.backdrop
         backdrop.dim = settings.dim
         if (settings.backdrop == Backdrop.WALLPAPER && backdrop.wallpaper == null) loadWallpaper()
-        clockColumn.visibility = if (settings.showClock) View.VISIBLE else View.GONE
+        clockColumn.visibility = if (settings.showClock && !clockOnHome(settings)) View.VISIBLE else View.GONE
         searchButton.visibility = if (settings.showSearch) View.VISIBLE else View.GONE
         backdrop.blur = Performance.blur(settings.wallBlur)
         // The fading edge draws every row into an offscreen buffer on every scroll frame; the rows
@@ -1174,7 +1186,7 @@ class LauncherActivity : Activity() {
         applyClockStyle(settings.clockStyle)
         placeWeather(settings.weatherPlace)
         weatherShown?.let { showWeather(it) }
-        if (!settings.weather) weatherText.visibility = View.GONE
+        if (!settings.weather || clockOnHome(settings)) weatherText.visibility = View.GONE
         if (!settings.nowPlaying) nowText.visibility = View.GONE
         statusIcons.showNetwork = settings.statusNetwork
         statusIcons.showBluetooth = settings.statusBluetooth
@@ -1277,10 +1289,16 @@ class LauncherActivity : Activity() {
         val sign = if (unit == TempUnit.AUTO) "°" else w.shortUnit(unit)
         weatherText.text = "${w.symbol()} ${w.degrees(unit)}$sign".trim()
         weatherText.contentDescription = getString(if (w.fahrenheit(unit)) R.string.weather_description_f else R.string.weather_description_c, w.degrees(unit), w.label(this))
-        weatherText.visibility = View.VISIBLE
+        weatherText.visibility = if (clockOnHome()) View.GONE else View.VISIBLE
     }
 
     private var weatherPlaced: WeatherPlace? = null
+
+    /** True while the headline sits compact under the widget hub. */
+    private var hubHeadline = false
+
+    /** The Clock widget on Home already shows the time, date and weather: the top bar leaves them out. */
+    private fun clockOnHome(s: HomeSettings = state.settings) = s.showWidgets && WidgetKind.CLOCK in s.widgets
 
     /**
      * Left: after the wordmark. Centre: its own small capsule in the middle of the top bar.
@@ -1415,7 +1433,12 @@ class LauncherActivity : Activity() {
         }
 
         val settings = state.settings
-        for (kind in settings.rowOrder) {
+        val split = settings.rowsPlace == RowsPlace.SPLIT
+        // Split: Continue watching leads, up top; every other row keeps its order at the bottom.
+        val order = if (split && rowShown(RowKind.CONTINUE)) listOf(RowKind.CONTINUE) + (settings.rowOrder - RowKind.CONTINUE) else settings.rowOrder
+        var splitAt = -1
+        for (kind in order) {
+        if (split && splitAt < 0 && navRows.isNotEmpty()) splitAt = shelvesContent.childCount
         // Space the user left above this row (Move up or down the screen): a spacer of its own, so rows are reused as built.
         if (rowShown(kind) && kind != RowKind.WIDGETS) {
             shelvesContent.addView(View(this).apply { tag = GAP_TAG + kind.name },
@@ -1450,6 +1473,11 @@ class LauncherActivity : Activity() {
                 if (info.layout == WatchLayout.CARD) {
                     // Wide cards: the row's card size, artwork filling each one.
                     addShelf(getString(R.string.row_continue), kind, cards, w, h, g)
+                } else if (info.layout == WatchLayout.FULL) {
+                    // Full art: two and a half big 16:9 cards across, so the next show peeks in from the edge.
+                    val usable = resources.configuration.screenWidthDp - sideDp() * 2
+                    val fullW = dp((usable - gapDp(3) * 2) / 2.5f)
+                    addShelf(getString(R.string.row_continue), kind, cards, fullW, fullW * 9 / 16, g)
                 } else {
                     // Monet-style pills: round ends, artwork with progress, show and episode beside it.
                     val fit = settings.style.row(kind).size == RowSize.FIT
@@ -1522,6 +1550,9 @@ class LauncherActivity : Activity() {
             }
         }
         }
+        // Split: the open space after the first row, sized by fitSplit() once the rows are laid out.
+        if (split && splitAt in 1 until shelvesContent.childCount) shelvesContent.addView(View(this).apply { tag = SPLIT_TAG },
+            splitAt, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0))
 
         builtRows = nextBuilt
         renderFreeWidgets()
@@ -1590,9 +1621,29 @@ class LauncherActivity : Activity() {
         }
         val title: View = if (state.settings.style.row(RowKind.ALL_APPS).title) shelfTitle(label) else View(this)
         val columns = allAppsPerRow()
-        shelvesContent.addView(title, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            leftMargin = sidePx() + alignShift(minOf(columns, visible.size), cardW, gap)
-            if (navRows.isNotEmpty()) topMargin = dp(state.settings.rowSpacing.dp)
+        // Frosted: the grid gathers on one glass panel that reaches a little past the cards on each
+        // side, so every card stays lined up with the rows above it.
+        val frost = state.settings.frostedGrid
+        val pad = if (frost) dp(FROST_PAD_DP) else 0
+        val holder: LinearLayout = if (!frost) shelvesContent else LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
+            setPadding(0, dp(18), 0, dp(14))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(28).toFloat()
+                setColor(Palette.glass(0xA6))
+                setStroke(dp(1), getColor(R.color.cb_line))
+            }
+            shelvesContent.addView(this, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                leftMargin = sidePx() - pad; rightMargin = sidePx() - pad
+                if (navRows.isNotEmpty()) topMargin = dp(state.settings.rowSpacing.dp)
+            })
+        }
+        val side = if (frost) pad else sidePx()
+        holder.addView(title, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            leftMargin = side + alignShift(minOf(columns, visible.size), cardW, gap)
+            if (!frost && navRows.isNotEmpty()) topMargin = dp(state.settings.rowSpacing.dp)
         })
         visible.chunked(columns).forEachIndexed { index, chunk ->
             val shift = alignShift(chunk.size, cardW, gap)
@@ -1600,13 +1651,13 @@ class LauncherActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 clipChildren = false
                 clipToPadding = false
-                setPadding(sidePx() + shift, dp(CARD_PAD_DP), sidePx(), dp(CARD_PAD_DP))
+                setPadding(side + shift, dp(CARD_PAD_DP), side, dp(CARD_PAD_DP))
             }
             val cards = chunk.map { appCard(it, RowKind.ALL_APPS) }
             cards.forEachIndexed { i, card ->
                 row.addView(card, LinearLayout.LayoutParams(cardW, cardH).apply { if (i > 0) marginStart = gap })
             }
-            shelvesContent.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            holder.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             navRows += NavRow(RowKind.ALL_APPS, if (index == 0 && title.tag == SHELF_TITLE) title else row, cards.toMutableList(), scroller = null)
         }
     }
@@ -1868,7 +1919,7 @@ class LauncherActivity : Activity() {
         val changed = infoTitle.text.toString() != title
         infoEyebrow.text = eyebrow.uppercase(Locale.getDefault())
         infoEyebrow.visibility = when {
-            !Look.current.mono -> View.GONE
+            !Look.current.mono || hubHeadline -> View.GONE
             eyebrow.isEmpty() -> View.INVISIBLE
             else -> View.VISIBLE
         }
@@ -2079,6 +2130,18 @@ class LauncherActivity : Activity() {
         val location = IntArray(2)
         view.getLocationInWindow(location)
         return location[0] + view.width / 2
+    }
+
+    /**
+     * Split rows: the open space between the first row and the rest grows until the rows exactly
+     * fill the screen, so the rest sit on the bottom edge and nothing scrolls. Rows too tall for
+     * the screen leave no gap and scroll as Fill does.
+     */
+    private fun fitSplit() {
+        val gap = shelvesContent.findViewWithTag<View>(SPLIT_TAG) ?: return
+        val want = (shelves.height - (shelvesContent.height - gap.height)).coerceAtLeast(0)
+        if (kotlin.math.abs(gap.layoutParams.height - want) <= 1) return
+        gap.layoutParams = gap.layoutParams.apply { height = want }
     }
 
     /** Lines the focused card's row up under the info area, and scrolls a shelf so the card shows whole. */
@@ -2837,11 +2900,14 @@ class LauncherActivity : Activity() {
     // ---------------------------------------------------------------- customise: one page per area
 
     /** Left and Right step through [values]; OK steps forward and wraps. */
-    private fun <T> cycle(title: String, values: List<T>, current: T, label: (T) -> String, meta: String? = null, set: (T) -> Unit): PanelItem {
+    private fun <T> cycle(title: String, values: List<T>, current: T, label: (T) -> String, meta: String? = null, default: T? = null, set: (T) -> Unit): PanelItem {
         val i = values.indexOf(current).coerceAtLeast(0)
         return PanelItem(
             title,
             meta = meta,
+            // Changed from Core's default: a dot by the name, and holding OK puts the default back.
+            changed = default != null && current != default,
+            reset = default?.takeIf { it != current && it in values }?.let { d -> { set(d) } },
             value = label(current),
             kind = ItemKind.CYCLE,
             level = i.toFloat(),
@@ -2857,8 +2923,9 @@ class LauncherActivity : Activity() {
         ) { set(values[(i + 1) % values.size]) }
     }
 
-    private fun toggle(title: String, value: Boolean, meta: String? = null, set: (Boolean) -> Unit) =
-        PanelItem(title, meta = meta, kind = ItemKind.TOGGLE, on = value) { set(!value) }
+    private fun toggle(title: String, value: Boolean, meta: String? = null, default: Boolean? = null, set: (Boolean) -> Unit) =
+        PanelItem(title, meta = meta, kind = ItemKind.TOGGLE, on = value,
+            changed = default != null && value != default, reset = default?.takeIf { it != value }?.let { d -> { set(d) } }) { set(!value) }
 
     private fun page(title: String, items: List<PanelItem>, body: String? = null) =
         PanelPage(eyebrow = getString(R.string.customise_eyebrow), title = title, body = body, items = items)
@@ -2889,24 +2956,62 @@ class LauncherActivity : Activity() {
         )
     }
 
+    /** Saved looks: three slots, each Home's whole set-up, worn with one press. */
+    private fun savedLooksPage(): PanelPage = page(getString(R.string.looks_title), (1..LauncherPreferences.LOOK_SLOTS).map { slot ->
+        val at = LauncherPreferences.lookSavedAt(this, slot)
+        PanelItem(getString(R.string.looks_slot, slot),
+            value = if (at == 0L) getString(R.string.looks_empty) else android.text.format.DateFormat.getMediumDateFormat(this).format(java.util.Date(at)),
+            meta = getString(if (at == 0L) R.string.looks_slot_empty_meta else R.string.looks_slot_meta),
+            kind = ItemKind.NAV) { panel.push { lookSlotPage(slot) } }
+    }, body = getString(R.string.looks_body))
+
+    private fun lookSlotPage(slot: Int): PanelPage {
+        val saved = LauncherPreferences.look(this, slot)
+        return page(getString(R.string.looks_slot, slot), buildList {
+            if (saved != null) add(PanelItem(getString(R.string.looks_wear), meta = getString(R.string.looks_wear_meta)) { wearLook(saved) })
+            add(PanelItem(getString(if (saved == null) R.string.looks_save else R.string.looks_replace), meta = getString(R.string.looks_save_meta)) {
+                LauncherPreferences.saveLook(applicationContext, slot, state.settings)
+                toast(getString(R.string.looks_saved, slot))
+                panel.back()
+            })
+            if (saved != null) add(PanelItem(getString(R.string.looks_clear)) {
+                LauncherPreferences.clearLook(applicationContext, slot)
+                panel.back()
+            })
+        })
+    }
+
+    /** Wears a saved look; what belongs to this TV rather than the look (hidden rows, weather place, Radio app, Home button) stays. */
+    private fun wearLook(look: HomeSettings) = updateSettings { now ->
+        look.copy(
+            hiddenChannels = now.hiddenChannels,
+            hiddenWatchApps = now.hiddenWatchApps,
+            weatherLocation = now.weatherLocation,
+            radioApp = now.radioApp,
+            homeButton = now.homeButton,
+        )
+    }
+
     /** Theme, focus colour and how cards look. */
     private fun lookPage(): PanelPage {
         val s = state.settings
         return page(getString(R.string.group_look), listOf(
+            PanelItem(getString(R.string.looks_title), meta = getString(R.string.looks_meta), kind = ItemKind.NAV, icon = R.drawable.set_theme,
+                value = (1..LauncherPreferences.LOOK_SLOTS).count { LauncherPreferences.lookSavedAt(this, it) != 0L }.let { n -> if (n == 0) getString(R.string.looks_empty) else resources.getQuantityString(R.plurals.looks_count, n, n) }) { panel.push { savedLooksPage() } },
             PanelItem(getString(R.string.setting_theme), value = themeLabel(s.theme), meta = getString(R.string.setting_theme_meta), kind = ItemKind.NAV, icon = R.drawable.set_theme) { panel.push { themePage() } },
             PanelItem(getString(R.string.group_colours), value = if (s.accent == AccentMode.CORE) colourThemeLabel(s.style.colourTheme) else accentLabel(s.accent), meta = getString(R.string.group_colours_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour) { panel.push { coloursPage() } },
             PanelItem(getString(R.string.group_text), value = fontLabel(s.style.headlineFont), meta = getString(R.string.group_text_meta), kind = ItemKind.NAV, icon = R.drawable.set_text) { panel.push { textPage() } },
             PanelItem(getString(R.string.setting_card_size), value = cardSizeLabel(s.cardSize), kind = ItemKind.NAV, icon = R.drawable.set_cards) { panel.push { cardSizePage() } },
-            cycle(getString(R.string.cards_plate), IconPlate.entries, s.iconPlate, ::plateLabel, getString(R.string.cards_plate_meta)) { v -> updateSettings { it.copy(iconPlate = v) } },
+            cycle(getString(R.string.cards_plate), IconPlate.entries, s.iconPlate, ::plateLabel, getString(R.string.cards_plate_meta), default = HomeSettings().iconPlate) { v -> updateSettings { it.copy(iconPlate = v) } },
             slider(getString(R.string.cards_opacity), s.cardOpacity, OPACITY_MIN, 100, 10, getString(R.string.cards_opacity_meta)) { v -> updateSettings { it.copy(cardOpacity = v) } },
-            toggle(getString(R.string.rows_card_names), s.showNames) { v -> updateSettings { it.copy(showNames = v) } },
-            cycle(getString(R.string.setting_motion), MotionLevel.entries, s.style.motion, ::motionLabel, getString(R.string.setting_motion_meta)) { v -> updateStyle { it.copy(motion = v) } },
-            cycle(getString(R.string.setting_motion_feel), MotionFeel.entries, s.style.feel, ::feelLabel, getString(R.string.setting_motion_feel_meta)) { v ->
+            toggle(getString(R.string.rows_card_names), s.showNames, default = HomeSettings().showNames) { v -> updateSettings { it.copy(showNames = v) } },
+            cycle(getString(R.string.setting_motion), MotionLevel.entries, s.style.motion, ::motionLabel, getString(R.string.setting_motion_meta), default = StyleSettings().motion) { v -> updateStyle { it.copy(motion = v) } },
+            cycle(getString(R.string.setting_motion_feel), MotionFeel.entries, s.style.feel, ::feelLabel, getString(R.string.setting_motion_feel_meta), default = StyleSettings().feel) { v ->
                 updateStyle { it.copy(feel = v) }
                 // Show it at once: the rows rise again in the new feel behind the panel.
                 shelvesContent.post { riseRows(gentle = false, preview = true) }
             },
-            toggle(getString(R.string.setting_boot_intro), s.bootIntro, getString(R.string.setting_boot_intro_meta)) { v -> updateSettings { it.copy(bootIntro = v) } },
+            toggle(getString(R.string.setting_boot_intro), s.bootIntro, getString(R.string.setting_boot_intro_meta), default = HomeSettings().bootIntro) { v -> updateSettings { it.copy(bootIntro = v) } },
         ))
     }
 
@@ -2972,7 +3077,7 @@ class LauncherActivity : Activity() {
         val items = buildList {
             add(PanelItem(getString(R.string.colour_theme), value = colourThemeLabel(st.colourTheme), meta = getString(R.string.colour_theme_meta),
                 kind = ItemKind.NAV) { panel.push { colourThemePage() } })
-            add(cycle(getString(R.string.setting_accent), AccentMode.entries, s.accent, ::accentLabel, getString(R.string.setting_accent_meta)) { v ->
+            add(cycle(getString(R.string.setting_accent), AccentMode.entries, s.accent, ::accentLabel, getString(R.string.setting_accent_meta), default = HomeSettings().accent) { v ->
                 updateSettings { it.copy(accent = v) }
                 accentSource = null
                 applyAccent()
@@ -2996,15 +3101,15 @@ class LauncherActivity : Activity() {
                 add(slider(getString(R.string.colour_brightness), (hsv[2] * 100).roundToInt(), 30, 100, 10, getString(R.string.colour_brightness_meta)) {
                     setHsv(v = it / 100f)
                 })
-                add(cycle(getString(R.string.colour_gradient), GradientStop.entries, st.gradient, ::gradientLabel, getString(R.string.colour_gradient_meta)) { v ->
+                add(cycle(getString(R.string.colour_gradient), GradientStop.entries, st.gradient, ::gradientLabel, getString(R.string.colour_gradient_meta), default = StyleSettings().gradient) { v ->
                     updateStyle { it.copy(gradient = v) }
                     applyAccent()
                 })
             }
-            add(cycle(getString(R.string.colour_surface), SurfaceTone.entries, st.surface, ::surfaceLabel, getString(R.string.colour_surface_meta)) { v -> updateStyle { it.copy(surface = v) } })
-            add(cycle(getString(R.string.colour_text), TextTone.entries, st.textTone, ::textToneLabel) { v -> updateStyle { it.copy(textTone = v) } })
-            add(toggle(getString(R.string.colour_bold_focus), st.boldFocus, getString(R.string.colour_bold_focus_meta)) { v -> updateStyle { it.copy(boldFocus = v) } })
-            add(toggle(getString(R.string.colour_contrast), st.highContrast, getString(R.string.colour_contrast_meta)) { v -> updateStyle { it.copy(highContrast = v) } })
+            add(cycle(getString(R.string.colour_surface), SurfaceTone.entries, st.surface, ::surfaceLabel, getString(R.string.colour_surface_meta), default = StyleSettings().surface) { v -> updateStyle { it.copy(surface = v) } })
+            add(cycle(getString(R.string.colour_text), TextTone.entries, st.textTone, ::textToneLabel, default = StyleSettings().textTone) { v -> updateStyle { it.copy(textTone = v) } })
+            add(toggle(getString(R.string.colour_bold_focus), st.boldFocus, getString(R.string.colour_bold_focus_meta), default = StyleSettings().boldFocus) { v -> updateStyle { it.copy(boldFocus = v) } })
+            add(toggle(getString(R.string.colour_contrast), st.highContrast, getString(R.string.colour_contrast_meta), default = StyleSettings().highContrast) { v -> updateStyle { it.copy(highContrast = v) } })
             add(PanelItem(getString(R.string.colour_reset), meta = getString(R.string.colour_reset_meta)) { applyColourTheme(ColourTheme.CORE) })
         }
         return page(getString(R.string.group_colours), items, body = getString(R.string.colours_body))
@@ -3081,7 +3186,7 @@ class LauncherActivity : Activity() {
             slider(getString(R.string.text_size), st.textScale, StyleSettings.TEXT_MIN, StyleSettings.TEXT_MAX, 5, getString(R.string.text_size_meta)) { v ->
                 updateStyle { it.copy(textScale = v) }
             },
-            cycle(getString(R.string.font_headline), headChoices, st.headlineFont, ::fontLabel) { v -> updateStyle { it.copy(headlineFont = v) } },
+            cycle(getString(R.string.font_headline), headChoices, st.headlineFont, ::fontLabel, default = StyleSettings().headlineFont) { v -> updateStyle { it.copy(headlineFont = v) } },
             cycle(getString(R.string.font_body), bodyChoices, st.bodyFont.takeIf { it in bodyChoices } ?: FontChoice.OUTFIT, ::fontLabel) { v -> updateStyle { it.copy(bodyFont = v) } },
             PanelItem(getString(R.string.font_import_headline), meta = getString(R.string.font_import_meta)) { pickFont(FontRole.HEADLINE) },
             PanelItem(getString(R.string.font_import_body)) { pickFont(FontRole.BODY) },
@@ -3166,6 +3271,7 @@ class LauncherActivity : Activity() {
         RowPlate.SOLID -> plateLabel(IconPlate.SOLID)
         RowPlate.GLASS -> plateLabel(IconPlate.GLASS)
         RowPlate.NONE -> plateLabel(IconPlate.NONE)
+        RowPlate.LOGO -> plateLabel(IconPlate.LOGO)
     }
 
     private fun rowStylePage(kind: RowKind, channel: AppChannel? = null, watchApp: String? = null): PanelPage {
@@ -3187,7 +3293,7 @@ class LauncherActivity : Activity() {
             add(PanelItem(getString(R.string.row_space), meta = getString(R.string.row_space_meta),
                 value = (state.settings.rowGaps[kind] ?: 0).takeIf { it > 0 }?.let { "+$it dp" }) { startGapPlacing(kind) })
             add(removeRowItem(kind, channel))
-            add(cycle(getString(R.string.row_size), RowSize.entries, st.size, ::rowSizeLabel, getString(R.string.row_size_meta)) { v -> set { it.copy(size = v) } })
+            add(cycle(getString(R.string.row_size), RowSize.entries, st.size, ::rowSizeLabel, getString(R.string.row_size_meta), default = StyleSettings().row(kind).size) { v -> set { it.copy(size = v) } })
             if (kind == RowKind.WIDGETS) {
                 add(PanelItem(getString(R.string.widgets_choose), meta = getString(R.string.widgets_choose_meta), kind = ItemKind.NAV,
                     value = state.settings.widgets.size.toString()) { panel.push { widgetsPage() } })
@@ -3196,15 +3302,15 @@ class LauncherActivity : Activity() {
                 add(PanelItem(getString(R.string.auto_switch), value = autoSwitchLabel(AutoInput.read(this@LauncherActivity).mode),
                     meta = getString(R.string.auto_switch_meta), kind = ItemKind.NAV) { panel.push { inputsPage() } })
             }
-            add(toggle(getString(R.string.row_title), st.title) { v -> set { it.copy(title = v) } })
+            add(toggle(getString(R.string.row_title), st.title, default = StyleSettings().row(kind).title) { v -> set { it.copy(title = v) } })
             val grid = kind == RowKind.ALL_APPS && state.settings.allAppsGrid
             add(toggle(getString(R.string.row_carousel), st.carousel,
-                getString(if (grid) R.string.row_carousel_grid_meta else R.string.row_carousel_meta)) { v -> set { it.copy(carousel = v) } })
+                getString(if (grid) R.string.row_carousel_grid_meta else R.string.row_carousel_meta), default = StyleSettings().row(kind).carousel) { v -> set { it.copy(carousel = v) } })
             if (kind == RowKind.FAVOURITES || kind == RowKind.RECENT || kind == RowKind.ALL_APPS) {
-                add(cycle(getString(R.string.cards_plate), RowPlate.entries, st.plate, ::rowPlateLabel) { v -> set { it.copy(plate = v) } })
+                add(cycle(getString(R.string.cards_plate), RowPlate.entries, st.plate, ::rowPlateLabel, default = StyleSettings().row(kind).plate) { v -> set { it.copy(plate = v) } })
             }
             if (kind == RowKind.FAVOURITES) {
-                add(toggle(getString(R.string.row_add_card), state.settings.style.addCard, getString(R.string.row_add_card_meta)) { v -> updateStyle { it.copy(addCard = v) } })
+                add(toggle(getString(R.string.row_add_card), state.settings.style.addCard, getString(R.string.row_add_card_meta), default = StyleSettings().addCard) { v -> updateStyle { it.copy(addCard = v) } })
             }
             if (kind == RowKind.CONTINUE) {
                 val off = state.settings.hiddenWatchApps.size
@@ -3213,20 +3319,20 @@ class LauncherActivity : Activity() {
                     panel.push { watchAppsPage() }
                 })
                 add(cycle(getString(R.string.watch_layout), WatchLayout.entries, watch.layout,
-                    { getString(if (it == WatchLayout.PILL) R.string.watch_layout_pill else R.string.watch_layout_card) }) { v -> setWatch { it.copy(layout = v) } })
+                    { getString(when (it) { WatchLayout.PILL -> R.string.watch_layout_pill; WatchLayout.CARD -> R.string.watch_layout_card; WatchLayout.FULL -> R.string.watch_layout_full }) }, default = WatchInfo().layout) { v -> setWatch { it.copy(layout = v) } })
                 add(cycle(getString(R.string.watch_colour), WatchColour.entries, watch.colour, { getString(when (it) {
                     WatchColour.SHOW -> R.string.watch_colour_show
                     WatchColour.THEME -> R.string.watch_colour_theme
                     WatchColour.NEUTRAL -> R.string.watch_colour_neutral
-                }) }, getString(R.string.watch_colour_meta)) { v -> setWatch { it.copy(colour = v) } })
-                add(cycle(getString(R.string.watch_age), WatchAge.entries, watch.age, ::watchAgeLabel, getString(R.string.watch_age_meta)) { v -> setWatch { it.copy(age = v) } })
-                add(toggle(getString(R.string.watch_started_only), watch.startedOnly, getString(R.string.watch_started_only_meta)) { v -> setWatch { it.copy(startedOnly = v) } })
-                add(toggle(getString(R.string.watch_hero), watch.hero, getString(R.string.watch_hero_meta)) { v -> setWatch { it.copy(hero = v) } })
-                add(toggle(getString(R.string.watch_show_episode), watch.episode) { v -> setWatch { it.copy(episode = v) } })
-                add(toggle(getString(R.string.watch_show_left), watch.timeLeft) { v -> setWatch { it.copy(timeLeft = v) } })
-                add(toggle(getString(R.string.watch_show_done), watch.doneBy) { v -> setWatch { it.copy(doneBy = v) } })
-                add(toggle(getString(R.string.watch_show_progress), watch.progress) { v -> setWatch { it.copy(progress = v) } })
-                add(toggle(getString(R.string.watch_show_app), watch.appName) { v -> setWatch { it.copy(appName = v) } })
+                }) }, getString(R.string.watch_colour_meta), default = WatchInfo().colour) { v -> setWatch { it.copy(colour = v) } })
+                add(cycle(getString(R.string.watch_age), WatchAge.entries, watch.age, ::watchAgeLabel, getString(R.string.watch_age_meta), default = WatchInfo().age) { v -> setWatch { it.copy(age = v) } })
+                add(toggle(getString(R.string.watch_started_only), watch.startedOnly, getString(R.string.watch_started_only_meta), default = WatchInfo().startedOnly) { v -> setWatch { it.copy(startedOnly = v) } })
+                add(toggle(getString(R.string.watch_hero), watch.hero, getString(R.string.watch_hero_meta), default = WatchInfo().hero) { v -> setWatch { it.copy(hero = v) } })
+                add(toggle(getString(R.string.watch_show_episode), watch.episode, default = WatchInfo().episode) { v -> setWatch { it.copy(episode = v) } })
+                add(toggle(getString(R.string.watch_show_left), watch.timeLeft, default = WatchInfo().timeLeft) { v -> setWatch { it.copy(timeLeft = v) } })
+                add(toggle(getString(R.string.watch_show_done), watch.doneBy, default = WatchInfo().doneBy) { v -> setWatch { it.copy(doneBy = v) } })
+                add(toggle(getString(R.string.watch_show_progress), watch.progress, default = WatchInfo().progress) { v -> setWatch { it.copy(progress = v) } })
+                add(toggle(getString(R.string.watch_show_app), watch.appName, default = WatchInfo().appName) { v -> setWatch { it.copy(appName = v) } })
             }
             add(PanelItem(getString(R.string.row_reset)) {
                 updateStyle { it.withRow(kind, RowStyle()).let { s -> if (kind == RowKind.CONTINUE) s.copy(watch = WatchInfo()) else if (kind == RowKind.FAVOURITES) s.copy(addCard = true) else s } }
@@ -3246,8 +3352,8 @@ class LauncherActivity : Activity() {
             }
             add(PanelItem(getString(R.string.setting_dim), value = dimLabel(s.dim), kind = ItemKind.NAV) { panel.push { dimPage() } })
             if (s.backdrop == Backdrop.WALLPAPER) {
-                add(cycle(getString(R.string.setting_blur), listOf(0, 1, 2, 3), s.wallBlur, ::blurLabel, getString(R.string.setting_blur_meta)) { v -> updateSettings { it.copy(wallBlur = v) } })
-                add(cycle(getString(R.string.setting_slideshow), listOf(0, 5, 15, 30, 60), s.slideshow, ::slideshowLabel, getString(R.string.setting_slideshow_meta)) { v ->
+                add(cycle(getString(R.string.setting_blur), listOf(0, 1, 2, 3), s.wallBlur, ::blurLabel, getString(R.string.setting_blur_meta), default = HomeSettings().wallBlur) { v -> updateSettings { it.copy(wallBlur = v) } })
+                add(cycle(getString(R.string.setting_slideshow), listOf(0, 5, 15, 30, 60), s.slideshow, ::slideshowLabel, getString(R.string.setting_slideshow_meta), default = HomeSettings().slideshow) { v ->
                     updateSettings { it.copy(slideshow = v) }
                     lastSlideAt = System.currentTimeMillis()
                 })
@@ -3265,8 +3371,8 @@ class LauncherActivity : Activity() {
             PanelItem(getString(R.string.setting_favourites), value = resources.getQuantityString(R.plurals.setting_favourites_value, state.favourites.size, state.favourites.size)) {
                 openFavouritesPicker(asRoot = false)
             },
-            cycle(getString(R.string.order_favourites), AppOrder.entries, s.favOrder, ::orderLabel, getString(R.string.order_meta)) { v -> updateSettings { it.copy(favOrder = v) } },
-            cycle(getString(R.string.order_all_apps), AppOrder.entries, s.appsOrder, ::orderLabel) { v -> updateSettings { it.copy(appsOrder = v) } },
+            cycle(getString(R.string.order_favourites), AppOrder.entries, s.favOrder, ::orderLabel, getString(R.string.order_meta), default = HomeSettings().favOrder) { v -> updateSettings { it.copy(favOrder = v) } },
+            cycle(getString(R.string.order_all_apps), AppOrder.entries, s.appsOrder, ::orderLabel, default = HomeSettings().appsOrder) { v -> updateSettings { it.copy(appsOrder = v) } },
             PanelItem(
                 getString(R.string.setting_hidden),
                 value = if (hiddenCount == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.setting_hidden_value, hiddenCount, hiddenCount),
@@ -3274,7 +3380,7 @@ class LauncherActivity : Activity() {
             toggle(
                 getString(R.string.setting_hide_system), s.hideSystem,
                 apps.filter { it.utility }.joinToString(", ") { it.label }.ifEmpty { getString(R.string.setting_hide_system_none) },
-            ) { v -> updateSettings { it.copy(hideSystem = v) } },
+            default = HomeSettings().hideSystem) { v -> updateSettings { it.copy(hideSystem = v) } },
             PanelItem(getString(R.string.lock_title), kind = ItemKind.NAV, meta = getString(R.string.lock_meta),
                 value = if (!AppLock.hasPin(this)) getString(R.string.lock_off) else resources.getQuantityString(R.plurals.lock_count, AppLock.locked(this).size, AppLock.locked(this).size)) {
                 withPin { panel.push { lockPage() } }
@@ -3297,17 +3403,17 @@ class LauncherActivity : Activity() {
         val s = state.settings
         val items = buildList {
             add(PanelItem(getString(R.string.top_bar_move), meta = getString(R.string.top_bar_move_meta), value = topBarPlaceLabel(s.topBarPlace)) { startBarPlacing() })
-            add(toggle(getString(R.string.setting_search), s.showSearch, getString(R.string.search_meta)) { v -> updateSettings { it.copy(showSearch = v) } })
-            add(toggle(getString(R.string.setting_clock), s.showClock) { v -> updateSettings { it.copy(showClock = v) } })
-            add(toggle(getString(R.string.setting_glance), s.glance, getString(R.string.setting_glance_meta)) { v -> updateSettings { it.copy(glance = v) }; updateGlance() })
-            if (s.showClock) add(cycle(getString(R.string.setting_clock_style), ClockStyle.entries, s.clockStyle, ::clockStyleLabel) { v -> updateSettings { it.copy(clockStyle = v) } })
-            add(toggle(getString(R.string.setting_weather), s.weather, getString(R.string.setting_weather_meta)) { v ->
+            add(toggle(getString(R.string.setting_search), s.showSearch, getString(R.string.search_meta), default = HomeSettings().showSearch) { v -> updateSettings { it.copy(showSearch = v) } })
+            add(toggle(getString(R.string.setting_clock), s.showClock, default = HomeSettings().showClock) { v -> updateSettings { it.copy(showClock = v) } })
+            add(toggle(getString(R.string.setting_glance), s.glance, getString(R.string.setting_glance_meta), default = HomeSettings().glance) { v -> updateSettings { it.copy(glance = v) }; updateGlance() })
+            if (s.showClock) add(cycle(getString(R.string.setting_clock_style), ClockStyle.entries, s.clockStyle, ::clockStyleLabel, default = HomeSettings().clockStyle) { v -> updateSettings { it.copy(clockStyle = v) } })
+            add(toggle(getString(R.string.setting_weather), s.weather, getString(R.string.setting_weather_meta), default = HomeSettings().weather) { v ->
                 updateSettings { it.copy(weather = v) }
                 refreshWidgets()
             })
             if (s.weather) {
-                add(cycle(getString(R.string.setting_weather_place), WeatherPlace.entries, s.weatherPlace, ::weatherPlaceLabel) { v -> updateSettings { it.copy(weatherPlace = v) } })
-                add(cycle(getString(R.string.setting_temp_unit), TempUnit.entries, s.tempUnit, ::tempUnitLabel) { v -> updateSettings { it.copy(tempUnit = v) } })
+                add(cycle(getString(R.string.setting_weather_place), WeatherPlace.entries, s.weatherPlace, ::weatherPlaceLabel, default = HomeSettings().weatherPlace) { v -> updateSettings { it.copy(weatherPlace = v) } })
+                add(cycle(getString(R.string.setting_temp_unit), TempUnit.entries, s.tempUnit, ::tempUnitLabel, default = HomeSettings().tempUnit) { v -> updateSettings { it.copy(tempUnit = v) } })
                 add(PanelItem(
                     getString(R.string.setting_weather_location),
                     value = s.weatherLocation.ifBlank { getString(R.string.weather_location_auto) },
@@ -3321,14 +3427,14 @@ class LauncherActivity : Activity() {
             add(toggle(
                 getString(R.string.setting_now_playing), s.nowPlaying,
                 getString(if (NowPlayingReader.allowed(this@LauncherActivity)) R.string.setting_now_playing_meta else R.string.setting_now_playing_access),
-            ) { v ->
+            default = HomeSettings().nowPlaying) { v ->
                 updateSettings { it.copy(nowPlaying = v) }
                 refreshWidgets()
             })
-            add(toggle(getString(R.string.setting_status_network), s.statusNetwork, getString(R.string.setting_status_network_meta)) { v ->
+            add(toggle(getString(R.string.setting_status_network), s.statusNetwork, getString(R.string.setting_status_network_meta), default = HomeSettings().statusNetwork) { v ->
                 updateSettings { it.copy(statusNetwork = v) }
             })
-            add(toggle(getString(R.string.setting_status_bluetooth), s.statusBluetooth, getString(R.string.setting_status_bluetooth_meta)) { v ->
+            add(toggle(getString(R.string.setting_status_bluetooth), s.statusBluetooth, getString(R.string.setting_status_bluetooth_meta), default = HomeSettings().statusBluetooth) { v ->
                 updateSettings { it.copy(statusBluetooth = v) }
             })
         }
@@ -3970,7 +4076,7 @@ class LauncherActivity : Activity() {
                     }
                 })
             }
-            add(toggle(getString(R.string.rows_inputs_row), state.settings.showInputs) { v -> updateSettings { it.copy(showInputs = v) } })
+            add(toggle(getString(R.string.rows_inputs_row), state.settings.showInputs, default = HomeSettings().showInputs) { v -> updateSettings { it.copy(showInputs = v) } })
         }, body = getString(R.string.auto_switch_body))
     }
 
@@ -4043,7 +4149,7 @@ class LauncherActivity : Activity() {
             }
             val other = OnlyHome.otherHome(this@LauncherActivity, packageName)
             val homeMeta = other?.let { getString(R.string.setting_home_button_other, try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(it, 0)).toString() } catch (_: Exception) { appLabel(it) }) } ?: getString(R.string.setting_home_button_meta)
-            add(toggle(getString(R.string.setting_home_button), s.homeButton, homeMeta) { v -> updateSettings { it.copy(homeButton = v) } })
+            add(toggle(getString(R.string.setting_home_button), s.homeButton, homeMeta, default = HomeSettings().homeButton) { v -> updateSettings { it.copy(homeButton = v) } })
             for (code in KeyRemap.keys(this@LauncherActivity)) {
                 val inApps = KeyRemap.apps(this@LauncherActivity, code).size
                 val summary = (listOf(pressSummary(code, null)) +
@@ -4328,7 +4434,8 @@ class LauncherActivity : Activity() {
     /** OK on a widget: play or pause, or open what is up next. Clock and stats have nothing to open. */
     private fun widgetClicked(widget: WidgetKind) {
         when (widget) {
-            WidgetKind.NOW_PLAYING -> performAction(KeyAction.PlayPause)
+            // Without access it can show nothing: OK goes where access is turned on.
+            WidgetKind.NOW_PLAYING -> if (NowPlayingReader.allowed(this)) performAction(KeyAction.PlayPause) else openPanel { statusPage() }
             WidgetKind.UP_NEXT -> Widgets.upcoming(channels, System.currentTimeMillis()).firstOrNull()?.let { resume(it) }
             WidgetKind.CLOCK, WidgetKind.STATS -> Unit
             WidgetKind.RADIO -> {
@@ -4433,7 +4540,7 @@ class LauncherActivity : Activity() {
             val spot = spotOf(card.widget)
             val left = m.widthPixels * spot.x / 1000f
             val top = m.heightPixels * spot.y / 1000f
-            android.graphics.RectF(left, top, left + dp(WidgetSpot.BASE_W * spot.scale / 100), top + dp(WidgetSpot.BASE_H))
+            android.graphics.RectF(left, top, left + dp(WidgetSpot.BASE_W * spot.scale / 100), top + dp(Placement.HUB_H))
         }
         hubBackdrop.show(look, cells, cards.map { it.widget == WidgetKind.CLOCK })
     }
@@ -4450,7 +4557,7 @@ class LauncherActivity : Activity() {
     private fun positionWidget(card: WidgetCard, spot: WidgetSpot) {
         val w = dp(WidgetSpot.BASE_W * spot.scale / 100)
         // Hub widgets are narrowed to fit their line but keep the full height for their lines of text.
-        val h = dp(if (state.settings.widgetPlace == WidgetPlace.HUB) WidgetSpot.BASE_H else WidgetSpot.BASE_H * spot.scale / 100)
+        val h = dp(if (state.settings.widgetPlace == WidgetPlace.HUB) Placement.HUB_H else WidgetSpot.BASE_H * spot.scale / 100)
         val lp = (card.layoutParams as? FrameLayout.LayoutParams) ?: FrameLayout.LayoutParams(w, h)
         lp.width = w; lp.height = h; lp.gravity = Gravity.TOP or Gravity.START
         lp.leftMargin = resources.displayMetrics.widthPixels * spot.x / 1000
@@ -4483,7 +4590,7 @@ class LauncherActivity : Activity() {
                 },
                 PanelItem(getString(R.string.widgets_choose), meta = getString(R.string.widgets_choose_meta), kind = ItemKind.NAV,
                     value = s.widgets.size.toString()) { panel.push { widgetsPage() } },
-                cycle(getString(R.string.widget_place), WidgetPlace.entries, s.widgetPlace, ::widgetPlaceLabel) { v -> updateSettings { it.copy(widgetPlace = v) } },
+                cycle(getString(R.string.widget_place), WidgetPlace.entries, s.widgetPlace, ::widgetPlaceLabel, default = HomeSettings().widgetPlace) { v -> updateSettings { it.copy(widgetPlace = v) } },
             ))
         }
     }
@@ -4495,7 +4602,7 @@ class LauncherActivity : Activity() {
     })
 
     private fun hubLookItem(s: HomeSettings) =
-        cycle(getString(R.string.hub_look), HubLook.entries, s.hubLook, ::hubLookLabel, meta = getString(R.string.hub_look_meta)) { v -> updateSettings { it.copy(hubLook = v) } }
+        cycle(getString(R.string.hub_look), HubLook.entries, s.hubLook, ::hubLookLabel, meta = getString(R.string.hub_look_meta), default = HomeSettings().hubLook) { v -> updateSettings { it.copy(hubLook = v) } }
 
     private fun hubLookLabel(l: HubLook) = getString(when (l) {
         HubLook.SHAPES -> R.string.hub_look_shapes
@@ -5572,36 +5679,38 @@ class LauncherActivity : Activity() {
     private fun rowsPage(): PanelPage {
         val s = state.settings
         val rowsOn = s.rowOrder.count { it != RowKind.WIDGETS && rowShown(it) }
-        return page(getString(R.string.group_layout), listOf(
+        return page(getString(R.string.group_layout), listOfNotNull(
             PanelItem(getString(R.string.rows_shown), value = resources.getQuantityString(R.plurals.rows_count, rowsOn, rowsOn), meta = getString(R.string.rows_shown_meta), kind = ItemKind.NAV) {
                 panel.push { rowsShownPage() }
             },
             PanelItem(getString(R.string.row_settings), meta = getString(R.string.row_settings_meta), kind = ItemKind.NAV) { panel.push { rowSettingsPage() } },
-            cycle(getString(R.string.rows_place), RowsPlace.entries, s.rowsPlace, ::placeLabel, getString(R.string.rows_place_meta)) { v ->
+            cycle(getString(R.string.rows_place), RowsPlace.entries, s.rowsPlace, ::placeLabel, getString(R.string.rows_place_meta), default = HomeSettings().rowsPlace) { v ->
                 updateSettings { it.copy(rowsPlace = v) }; panel.refresh()
             },
-            cycle(getString(R.string.rows_align), RowsAlign.entries, s.rowsAlign, ::alignLabel, getString(R.string.rows_align_meta)) { v -> updateSettings { it.copy(rowsAlign = v) } },
+            cycle(getString(R.string.rows_align), RowsAlign.entries, s.rowsAlign, ::alignLabel, getString(R.string.rows_align_meta), default = HomeSettings().rowsAlign) { v -> updateSettings { it.copy(rowsAlign = v) } },
             cycle(getString(R.string.scroll_mode), ScrollMode.entries, s.scrollMode, { getString(if (it == ScrollMode.SNAP) R.string.scroll_snap else R.string.scroll_glide) },
-                getString(R.string.scroll_mode_meta)) { v -> updateSettings { it.copy(scrollMode = v) } },
+                getString(R.string.scroll_mode_meta), default = HomeSettings().scrollMode) { v -> updateSettings { it.copy(scrollMode = v) } },
             cycle(getString(R.string.rows_above), RowsAbove.entries, s.rowsAbove, { getString(when (it) {
                 RowsAbove.SHOW -> R.string.above_show
                 RowsAbove.DIM -> R.string.above_dim
                 RowsAbove.HIDE -> R.string.above_hide
-            }) }, getString(R.string.rows_above_meta)) { v -> updateSettings { it.copy(rowsAbove = v) }; updateChrome() },
+            }) }, getString(R.string.rows_above_meta), default = HomeSettings().rowsAbove) { v -> updateSettings { it.copy(rowsAbove = v) }; updateChrome() },
             cycle(getString(R.string.edge_fade), EdgeFade.entries, s.edgeFade, { getString(when (it) {
                 EdgeFade.OFF -> R.string.fade_off
                 EdgeFade.SOFT -> R.string.fade_soft
                 EdgeFade.LONG -> R.string.fade_long
-            }) }, getString(R.string.edge_fade_meta)) { v -> updateSettings { it.copy(edgeFade = v) }; updateChrome() },
-            toggle(getString(R.string.fade_bottom), s.fadeBottom, getString(R.string.fade_bottom_meta)) { v -> updateSettings { it.copy(fadeBottom = v) }; shelves.invalidate() },
+            }) }, getString(R.string.edge_fade_meta), default = HomeSettings().edgeFade) { v -> updateSettings { it.copy(edgeFade = v) }; updateChrome() },
+            toggle(getString(R.string.fade_bottom), s.fadeBottom, getString(R.string.fade_bottom_meta), default = HomeSettings().fadeBottom) { v -> updateSettings { it.copy(fadeBottom = v) }; shelves.invalidate() },
             slider(getString(R.string.rows_position), s.rowsTop, ROWS_TOP_MIN, ROWS_TOP_MAX, 2,
                 getString(if (s.rowsPlace == RowsPlace.HEADLINE) R.string.rows_position_meta else R.string.rows_position_unused)) { v -> updateSettings { it.copy(rowsTop = v) } },
             slider(getString(R.string.rows_side), s.sideMargin, SIDE_MIN, SIDE_MAX, 1, getString(R.string.rows_side_meta)) { v -> updateSettings { it.copy(sideMargin = v) } },
-            cycle(getString(R.string.rows_spacing), RowSpacing.entries, s.rowSpacing, ::spacingLabel) { v -> updateSettings { it.copy(rowSpacing = v) } },
+            cycle(getString(R.string.rows_spacing), RowSpacing.entries, s.rowSpacing, ::spacingLabel, default = HomeSettings().rowSpacing) { v -> updateSettings { it.copy(rowSpacing = v) } },
             toggle(getString(R.string.rows_headline), s.showHeadline,
-                if (s.showHeadline && !headlineFits(s)) getString(R.string.rows_headline_no_room) else null) { v -> updateSettings { it.copy(showHeadline = v) } },
+                if (s.showHeadline && !headlineFits(s)) getString(R.string.rows_headline_no_room) else null, default = HomeSettings().showHeadline) { v -> updateSettings { it.copy(showHeadline = v) } },
             cycle(getString(R.string.rows_all_apps_layout), listOf(true, false), s.allAppsGrid,
-                { grid -> getString(if (grid) R.string.rows_layout_grid else R.string.rows_layout_row) }) { v -> updateSettings { it.copy(allAppsGrid = v) } },
+                { grid -> getString(if (grid) R.string.rows_layout_grid else R.string.rows_layout_row) }, default = HomeSettings().allAppsGrid) { v -> updateSettings { it.copy(allAppsGrid = v) } },
+            if (!s.allAppsGrid) null else toggle(getString(R.string.rows_frosted_grid), s.frostedGrid, getString(R.string.rows_frosted_grid_meta),
+                default = HomeSettings().frostedGrid) { v -> updateSettings { it.copy(frostedGrid = v) } },
             PanelItem(getString(R.string.rows_reset_layout)) {
                 updateSettings { it.copy(rowsTop = ROWS_TOP_DEFAULT, sideMargin = SIDE_DEFAULT, showHeadline = true, rowSpacing = RowSpacing.STANDARD,
                     rowsPlace = RowsPlace.HEADLINE, rowsAlign = RowsAlign.LEFT, scrollMode = ScrollMode.SNAP, rowsAbove = RowsAbove.SHOW,
@@ -5614,27 +5723,27 @@ class LauncherActivity : Activity() {
         val s = state.settings
         // Widgets first: they sit above all the rows, not among them.
         return page(getString(R.string.rows_shown), listOf(
-            toggle(getString(R.string.row_widgets), s.showWidgets, getString(R.string.row_widgets_meta)) { v -> updateSettings { it.copy(showWidgets = v) } }
+            toggle(getString(R.string.row_widgets), s.showWidgets, getString(R.string.row_widgets_meta), default = HomeSettings().showWidgets) { v -> updateSettings { it.copy(showWidgets = v) } }
                 .copy(section = getString(R.string.row_widgets)),
             PanelItem(getString(R.string.widgets_choose), meta = getString(R.string.widgets_choose_meta), kind = ItemKind.NAV,
                 value = s.widgets.size.toString()) { panel.push { widgetsPage() } },
-            cycle(getString(R.string.widget_place), WidgetPlace.entries, s.widgetPlace, ::widgetPlaceLabel) { v -> updateSettings { it.copy(widgetPlace = v) } },
+            cycle(getString(R.string.widget_place), WidgetPlace.entries, s.widgetPlace, ::widgetPlaceLabel, default = HomeSettings().widgetPlace) { v -> updateSettings { it.copy(widgetPlace = v) } },
             hubLookItem(s),
             PanelItem(getString(R.string.rows_order), meta = getString(R.string.rows_order_meta), kind = ItemKind.NAV,
                 section = getString(R.string.section_rows)) { panel.push { rowOrderPage() } },
         ) + myRowItems() + listOf(
-            toggle(getString(R.string.row_favourites), s.showFavourites) { v -> updateSettings { it.copy(showFavourites = v) } },
-            toggle(getString(R.string.row_continue), s.showContinue) { v ->
+            toggle(getString(R.string.row_favourites), s.showFavourites, default = HomeSettings().showFavourites) { v -> updateSettings { it.copy(showFavourites = v) } },
+            toggle(getString(R.string.row_continue), s.showContinue, default = HomeSettings().showContinue) { v ->
                 // Turning it back on is the way to be asked for TV listings again (the hint says so).
                 if (v) { askedForListings = false; getSharedPreferences(ASKED_FILE, MODE_PRIVATE).edit().remove(KEY_LISTINGS_ASKED).apply() }
                 updateSettings { it.copy(showContinue = v) }
                 if (v) loadWatchNext()
             },
-            toggle(getString(R.string.row_inputs), s.showInputs) { v -> updateSettings { it.copy(showInputs = v) } },
-            toggle(getString(R.string.row_recent), s.showRecents) { v -> updateSettings { it.copy(showRecents = v) } },
-            toggle(getString(R.string.row_channels), s.showChannels, getString(R.string.row_channels_meta)) { v -> updateSettings { it.copy(showChannels = v) } },
+            toggle(getString(R.string.row_inputs), s.showInputs, default = HomeSettings().showInputs) { v -> updateSettings { it.copy(showInputs = v) } },
+            toggle(getString(R.string.row_recent), s.showRecents, default = HomeSettings().showRecents) { v -> updateSettings { it.copy(showRecents = v) } },
+            toggle(getString(R.string.row_channels), s.showChannels, getString(R.string.row_channels_meta), default = HomeSettings().showChannels) { v -> updateSettings { it.copy(showChannels = v) } },
             PanelItem(getString(R.string.channels_choose), meta = getString(R.string.channels_choose_meta), kind = ItemKind.NAV) { channelList = null; panel.push { channelsPage() } },
-            toggle(getString(R.string.row_all_apps), s.showAllApps) { v -> updateSettings { it.copy(showAllApps = v) } },
+            toggle(getString(R.string.row_all_apps), s.showAllApps, default = HomeSettings().showAllApps) { v -> updateSettings { it.copy(showAllApps = v) } },
             toggle(getString(R.string.setting_row_titles), RowKind.entries.any { s.style.row(it).title }, getString(R.string.setting_row_titles_meta)) { v ->
                 updateStyle { st -> RowKind.entries.fold(st) { acc, k -> acc.withRow(k, acc.row(k).copy(title = v)) } }
             },
@@ -5950,6 +6059,7 @@ class LauncherActivity : Activity() {
         IconPlate.SOLID -> R.string.plate_solid
         IconPlate.GLASS -> R.string.plate_glass
         IconPlate.NONE -> R.string.plate_none
+        IconPlate.LOGO -> R.string.plate_logo
     })
 
     private fun rowShown(kind: RowKind): Boolean = when (kind) {
@@ -5988,6 +6098,7 @@ class LauncherActivity : Activity() {
         RowsPlace.HEADLINE -> R.string.place_headline
         RowsPlace.FILL -> R.string.place_fill
         RowsPlace.BOTTOM -> R.string.place_bottom
+        RowsPlace.SPLIT -> R.string.place_split
     })
 
     private fun alignLabel(align: RowsAlign) = getString(when (align) {
@@ -6492,10 +6603,18 @@ class LauncherActivity : Activity() {
         const val SAFE_Y = 27
         /** Tag prefix of the spacer above each row (Move up or down the screen). */
         const val GAP_TAG = "gap:"
+        const val SPLIT_TAG = "split"
+        const val CLOCK_TAG = "top_clock"
+        /** How far the frosted all-apps panel reaches past the cards on each side. */
+        const val FROST_PAD_DP = 20
         /** Space between the lowest free widget and the rows under it. */
         const val WIDGET_CLEAR_DP = 4
         const val TOP_BAR_DP = 54
         const val MIN_INFO_DP = 96
+        /** The compact headline under the widget hub: the title on one line and its meta line. */
+        const val HUB_INFO_DP = 76
+        /** From the hub's widgets to the headline: past the hairline under them. */
+        const val HUB_LINE_CLEAR_DP = 18
         /** Narrower than this, the headline steps aside for the widgets beside it. */
         const val MIN_INFO_W_DP = 220
         /** The headline's text height before it has been measured. */

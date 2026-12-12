@@ -47,6 +47,9 @@ internal object Placement {
     /** The space between hub widgets, in dp. */
     const val HUB_GAP = 16
 
+    /** A hub widget's height (dp): a little under the base, every line of text still fits at the hub's narrower widths. */
+    const val HUB_H = 124
+
     /**
      * The hub: [count] widgets in one line starting [topDp] down, lined up to [align] inside the
      * side margins ([sideDp]). They share the base size, narrowed until the line fits but no
@@ -69,7 +72,7 @@ internal object Placement {
                 RowsAlign.CENTRE -> (screenW - lineW) / 2
                 RowsAlign.RIGHT -> screenW - sideDp - lineW
             }
-            WidgetSpot((startX + col * (w + HUB_GAP)) * 1000 / screenW, (topDp + line * (WidgetSpot.BASE_H + HUB_GAP)) * 1000 / screenH, scale)
+            WidgetSpot((startX + col * (w + HUB_GAP)) * 1000 / screenW, (topDp + line * (HUB_H + HUB_GAP)) * 1000 / screenH, scale)
         }
     }
 
