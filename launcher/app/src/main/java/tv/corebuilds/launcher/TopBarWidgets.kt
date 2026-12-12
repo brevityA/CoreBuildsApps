@@ -89,6 +89,39 @@ internal object WeatherStore {
 
     fun regionFahrenheit() = Locale.getDefault().country in setOf("US", "LR", "MM", "BS", "BZ", "KY", "PW")
 
+    /** Today's high and low and the coming hours (hour of day, °C), from the last load. */
+    data class Outlook(val highC: Double, val lowC: Double, val hours: List<Pair<Int, Double>>) {
+        fun stored(): String = "$highC;$lowC;" + hours.joinToString(",") { "${it.first}:${it.second}" }
+
+        companion object {
+            fun parse(s: String?): Outlook? = try {
+                val parts = s?.split(';') ?: emptyList()
+                if (parts.size != 3) null else Outlook(parts[0].toDouble(), parts[1].toDouble(),
+                    parts[2].split(',').filter { it.isNotBlank() }.map { it.substringBefore(':').toInt() to it.substringAfter(':').toDouble() })
+            } catch (_: NumberFormatException) {
+                null
+            }
+        }
+    }
+
+    fun outlook(context: Context): Outlook? =
+        Outlook.parse(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("outlook", null))
+
+    /** Open-Meteo's daily and hourly blocks; times are local to the place ("2026-12-12T14:00"). Null if either is missing. */
+    fun outlookOf(json: JSONObject): Outlook? = try {
+        val daily = json.getJSONObject("daily")
+        val hourly = json.getJSONObject("hourly")
+        val times = hourly.getJSONArray("time")
+        val temps = hourly.getJSONArray("temperature_2m")
+        Outlook(
+            daily.getJSONArray("temperature_2m_max").getDouble(0),
+            daily.getJSONArray("temperature_2m_min").getDouble(0),
+            (0 until minOf(times.length(), temps.length())).map { i -> times.getString(i).substring(11, 13).toInt() to temps.getDouble(i) },
+        )
+    } catch (_: Exception) {
+        null
+    }
+
     /** The place the shown weather is for ("Springfield, Ohio, US"), once found. */
     fun spotLabel(context: Context): String? = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("label", null)
 
@@ -96,7 +129,7 @@ internal object WeatherStore {
     fun forget(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .remove("key").remove("zone").remove("lat").remove("lon").remove("label")
-            .remove("tc").remove("c").remove("at").apply()
+            .remove("tc").remove("c").remove("at").remove("outlook").apply()
     }
 
     /** The time zone's city: "America/Los_Angeles" is "Los Angeles". Null for GMT, UTC and Etc/ zones, which name no place. */
@@ -176,10 +209,14 @@ internal object WeatherStore {
             p.edit().putString("key", key).putFloat("lat", lat).putFloat("lon", lon).putString("label", spot.label).apply()
         }
         // Always Celsius: the unit is a display choice, so switching it needs no new request.
-        val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code"
-        val current = JSONObject(get(url)).getJSONObject("current")
+        // The same request also brings today's high and low and the next hours, for the Clock & weather widget.
+        val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code" +
+            "&hourly=temperature_2m&forecast_hours=4&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto"
+        val json = JSONObject(get(url))
+        val current = json.getJSONObject("current")
         val w = Weather(current.getDouble("temperature_2m"), current.getInt("weather_code"))
-        p.edit().remove("t").remove("u").putFloat("tc", w.celsius.toFloat()).putInt("c", w.code).putLong("at", System.currentTimeMillis()).apply()
+        val e = p.edit().remove("t").remove("u").putFloat("tc", w.celsius.toFloat()).putInt("c", w.code).putLong("at", System.currentTimeMillis())
+        e.putString("outlook", outlookOf(json)?.stored()).apply()
         w
     } catch (_: Exception) {
         null

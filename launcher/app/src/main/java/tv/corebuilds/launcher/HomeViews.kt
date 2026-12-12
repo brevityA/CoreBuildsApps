@@ -26,7 +26,7 @@ import android.widget.TextView
 
 /** Which shelf a card sits on; the info area and the options panel read it. */
 /** Home's rows. CHANNELS is one slot that becomes a row per app channel (YouTube's, Plex's...). */
-internal enum class RowKind { FAVOURITES, CONTINUE, INPUTS, RECENT, CHANNELS, ALL_APPS, MY_1, MY_2, MY_3 }
+internal enum class RowKind { FAVOURITES, CONTINUE, INPUTS, RECENT, CHANNELS, ALL_APPS, MY_1, MY_2, MY_3, WIDGETS }
 
 /**
  * Every focusable card: a rounded 16:9 tile that lifts 1.1x on focus (the TV

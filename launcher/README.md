@@ -11,6 +11,7 @@ The current beta is **0.6.0** (versionCode `13`). [CHANGELOG.md](CHANGELOG.md) h
 - **Make Home yours (0.4 to 0.5):** colour themes, your own colours and clear themes for colour-blind viewers; rows of your own (up to 3); move or remove any row from Home; Motion feel; share a look as a file; name an input after what is plugged in; PIN lock, App stacks, a Glance line and Core search.
 - **Continue watching:** hide an app's shows (0.5.1); in 0.6.0, Keep shows for (Always, 7, 30 or 90 days) and Started shows only.
 - **Remote buttons (0.6.0):** Double press beside Press and Hold, and per-app buttons that fall back to the everywhere setting.
+- **Widgets and free movement (0.6.0):** Clock & weather, Now playing, This TV, Up next and a Radio widget that follows your music app; hold OK to move and resize a widget anywhere, give any row open space above it, and put the top bar at the top or bottom, left, centre or right.
 - **Quick settings (0.6.0):** a Bluetooth tile and a Stats tile, which puts a card with RAM, CPU clock, temperature and network speed over any app (needs Core Keys).
 - **adb commands with no computer (0.5 to 0.6):** Core runs its one-time commands itself, over the TV's network debugging port (0.5.0) or, from 0.6.0, after pairing once with the TV's Wireless debugging and the 6-digit code. Not yet tried on a real TV.
 - **Customise › Advanced (0.6.0):** Tune this box, the performance tier, adb commands and the stats card in one group, so the everyday pages hold everyday settings.

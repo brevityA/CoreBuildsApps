@@ -138,6 +138,18 @@ internal data class HomeSettings(
     val favOrder: AppOrder = AppOrder.CUSTOM,
     val appsOrder: AppOrder = AppOrder.NAME,
     val showAllApps: Boolean = true,
+    /** The Widgets row (off until chosen) and which widgets it holds, in order. */
+    val showWidgets: Boolean = false,
+    val widgets: List<WidgetKind> = WidgetKind.DEFAULTS,
+    /** The music app the Radio widget follows; null until one is chosen. */
+    val radioApp: String? = null,
+    /** Row (first): widgets sit in the Widgets row. Free: they float where the user put them ([widgetSpots]); Move lifts them out. */
+    val widgetPlace: WidgetPlace = WidgetPlace.ROW,
+    val widgetSpots: Map<WidgetKind, WidgetSpot> = emptyMap(),
+    /** Where the top bar sits. */
+    val topBarPlace: TopBarPlace = TopBarPlace.TOP_RIGHT,
+    /** Extra space above each row, in dp, from moving a row down the screen. */
+    val rowGaps: Map<RowKind, Int> = emptyMap(),
     /** All apps as a grid (true) or as one scrolling shelf like the others. */
     val allAppsGrid: Boolean = true,
     val rowSpacing: RowSpacing = RowSpacing.STANDARD,
@@ -159,7 +171,7 @@ internal const val SIDE_MIN = 2
 internal const val SIDE_MAX = 15
 internal const val SIDE_DEFAULT = 5
 
-internal val DEFAULT_ROW_ORDER = listOf(RowKind.FAVOURITES, RowKind.CONTINUE, RowKind.INPUTS, RowKind.RECENT, RowKind.CHANNELS, RowKind.ALL_APPS)
+internal val DEFAULT_ROW_ORDER = listOf(RowKind.WIDGETS, RowKind.FAVOURITES, RowKind.CONTINUE, RowKind.INPUTS, RowKind.RECENT, RowKind.CHANNELS, RowKind.ALL_APPS)
 
 /** A saved order with any missing row appended and unknown names dropped, so an update never loses a shelf. */
 internal fun parseRowOrder(stored: String?): List<RowKind> {
@@ -205,6 +217,13 @@ internal object LauncherPreferences {
     private const val KEY_ROW_ORDER = "row_order"
     private const val KEY_SHOW_INPUTS = "show_inputs"
     private const val KEY_SHOW_ALL_APPS = "show_all_apps"
+    private const val KEY_SHOW_WIDGETS = "show_widgets"
+    private const val KEY_WIDGETS = "widgets"
+    private const val KEY_WIDGET_PLACE = "widget_place"
+    private const val KEY_RADIO_APP = "radio_app"
+    private const val KEY_WIDGET_SPOTS = "widget_spots"
+    private const val KEY_TOP_BAR_PLACE = "top_bar_place"
+    private const val KEY_ROW_GAPS = "row_gaps"
     private const val KEY_SHOW_FAVOURITES = "show_favourites"
     private const val KEY_ALL_APPS_GRID = "all_apps_grid"
     private const val KEY_ROW_SPACING = "row_spacing"
@@ -396,6 +415,13 @@ internal object LauncherPreferences {
             favOrder = enumValue(preferences.getString(KEY_FAV_ORDER, null), defaults.favOrder),
             appsOrder = enumValue(preferences.getString(KEY_APPS_ORDER, null), defaults.appsOrder),
             showAllApps = preferences.getBoolean(KEY_SHOW_ALL_APPS, defaults.showAllApps),
+            showWidgets = preferences.getBoolean(KEY_SHOW_WIDGETS, defaults.showWidgets),
+            widgets = preferences.getString(KEY_WIDGETS, null)?.let(WidgetKind::parse) ?: defaults.widgets,
+            radioApp = preferences.getString(KEY_RADIO_APP, null),
+            widgetPlace = enumValue(preferences.getString(KEY_WIDGET_PLACE, null), defaults.widgetPlace),
+            widgetSpots = Placement.parseSpots(preferences.getString(KEY_WIDGET_SPOTS, null)),
+            topBarPlace = enumValue(preferences.getString(KEY_TOP_BAR_PLACE, null), defaults.topBarPlace),
+            rowGaps = Placement.parseGaps(preferences.getString(KEY_ROW_GAPS, null)),
             showFavourites = preferences.getBoolean(KEY_SHOW_FAVOURITES, defaults.showFavourites),
             allAppsGrid = preferences.getBoolean(KEY_ALL_APPS_GRID, defaults.allAppsGrid),
             rowSpacing = enumValue(preferences.getString(KEY_ROW_SPACING, null), defaults.rowSpacing),
@@ -452,6 +478,13 @@ internal object LauncherPreferences {
             .putString(KEY_FAV_ORDER, settings.favOrder.name)
             .putString(KEY_APPS_ORDER, settings.appsOrder.name)
             .putBoolean(KEY_SHOW_ALL_APPS, settings.showAllApps)
+            .putBoolean(KEY_SHOW_WIDGETS, settings.showWidgets)
+            .putString(KEY_WIDGETS, WidgetKind.stored(settings.widgets))
+            .putString(KEY_WIDGET_PLACE, settings.widgetPlace.name)
+            .putString(KEY_RADIO_APP, settings.radioApp)
+            .putString(KEY_WIDGET_SPOTS, Placement.storeSpots(settings.widgetSpots))
+            .putString(KEY_TOP_BAR_PLACE, settings.topBarPlace.name)
+            .putString(KEY_ROW_GAPS, Placement.storeGaps(settings.rowGaps))
             .putBoolean(KEY_SHOW_FAVOURITES, settings.showFavourites)
             .putBoolean(KEY_ALL_APPS_GRID, settings.allAppsGrid)
             .putString(KEY_ROW_SPACING, settings.rowSpacing.name)

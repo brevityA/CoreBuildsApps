@@ -1095,4 +1095,54 @@
         <item quantity="many">Ajustes propios en %d apps</item>
         <item quantity="other">Ajustes propios en %d apps</item>
     </plurals>
+    <!-- Home widgets -->
+    <string name="row_widgets">Widgets</string>
+    <string name="row_widgets_meta">Reloj y tiempo, lo que suena, este televisor, lo próximo</string>
+    <string name="widgets_choose">Elegir widgets</string>
+    <string name="widgets_choose_meta">Qué widgets aparecen en Inicio. Mantén OK en uno para moverlo o cambiar su tamaño</string>
+    <string name="widget_clock">Reloj y tiempo</string>
+    <string name="widget_now_playing">Reproduciendo</string>
+    <string name="widget_stats">Este televisor</string>
+    <string name="widget_up_next">A continuación</string>
+    <string name="widget_hi_lo">Máx. %1$d° · mín. %2$d°</string>
+    <string name="widget_nothing_playing">No suena nada</string>
+    <string name="widget_needs_media">Activa Reproduciendo en Core en este televisor para verlo aquí</string>
+    <string name="widget_play_hint_idle">Aquí aparece la música y los programas que pongas</string>
+    <string name="widget_play_hint">OK para reproducir o pausar</string>
+    <string name="widget_ram">RAM %1$s (%2$d %%)</string>
+    <string name="widget_storage">%1$s de almacenamiento libre</string>
+    <string name="widget_up_next_none">Nada próximamente</string>
+    <string name="widget_up_next_none_meta">Aquí aparecen partidos y programas de los feeds de inicio de las apps</string>
+    <string name="widget_live">EN DIRECTO</string>
+    <string name="widget_open_hint">OK lo abre · mantén OK para moverlo o cambiar su tamaño</string>
+    <!-- Free placement -->
+    <string name="widget_place">Los widgets van</string>
+    <string name="widget_place_free">Donde quieras</string>
+    <string name="widget_place_row">En una fila</string>
+    <string name="widget_move">Mover y cambiar tamaño</string>
+    <string name="widget_move_meta">Las flechas lo mueven, OK pasa al tamaño, OK otra vez lo deja</string>
+    <string name="widget_remove">Quitar este widget</string>
+    <string name="move_hint_widget">Las flechas mueven %1$s · OK: tamaño · Atrás: cancelar</string>
+    <string name="move_hint_widget_size">Arriba/Abajo: tamaño %1$d %% · OK: listo · Atrás: cancelar</string>
+    <string name="top_bar_move">Mover la barra superior</string>
+    <string name="top_bar_move_meta">Las flechas prueban los seis sitios: arriba o abajo, izquierda, centro o derecha</string>
+    <string name="move_hint_top_bar">Barra superior: %1$s · Flechas mueven · OK: listo · Atrás: cancelar</string>
+    <string name="bar_top_right">Arriba a la derecha</string>
+    <string name="bar_top_centre">Arriba en el centro</string>
+    <string name="bar_top_left">Arriba a la izquierda</string>
+    <string name="bar_bottom_left">Abajo a la izquierda</string>
+    <string name="bar_bottom_centre">Abajo en el centro</string>
+    <string name="bar_bottom_right">Abajo a la derecha</string>
+    <string name="row_space">Subir o bajar en la pantalla</string>
+    <string name="row_space_meta">Deja espacio libre sobre esta fila</string>
+    <string name="move_hint_row_space">Arriba/Abajo mueven %1$s · OK: listo · Atrás: cancelar</string>
+    <!-- Radio widget -->
+    <string name="widget_radio">Radio</string>
+    <string name="widget_radio_none">Elige una app de música</string>
+    <string name="widget_radio_none_meta">OK elige la app que sigue este widget</string>
+    <string name="widget_radio_open">OK: abrir %1$s</string>
+    <string name="widget_radio_hint">OK: reproducir o pausar · mantén OK: saltar</string>
+    <string name="widget_radio_choose">App de música para Radio</string>
+    <string name="widget_next">Pista siguiente</string>
+    <string name="widget_previous">Pista anterior</string>
 </resources>

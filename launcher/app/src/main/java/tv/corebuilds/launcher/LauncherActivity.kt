@@ -76,6 +76,20 @@ class LauncherActivity : Activity() {
     private lateinit var weatherText: TextView
     private lateinit var brandRow: LinearLayout
     private lateinit var topCentre: LinearLayout
+    /** The wordmark, the right-hand column and the status capsule: moved about when the top bar changes place. */
+    private lateinit var topBrand: LinearLayout
+    private lateinit var topRight: LinearLayout
+    private lateinit var topCapsule: View
+    /** Free widgets float here, over the rows and under Customise. */
+    private lateinit var widgetLayer: FrameLayout
+
+    /** A placement in progress: a widget, the top bar or a row's height, moved with the arrows; OK keeps it, Back puts it back. */
+    private sealed class Placing {
+        class Widget(val card: WidgetCard, val start: WidgetSpot, var spot: WidgetSpot, var resizing: Boolean = false) : Placing()
+        class Bar(val start: TopBarPlace, var place: TopBarPlace) : Placing()
+        class RowGap(val kind: RowKind, val start: Int, var gap: Int) : Placing()
+    }
+    private var placing: Placing? = null
     private lateinit var statusCapsule: LinearLayout
     private var weatherShown: Weather? = null
     private lateinit var nowText: TextView
@@ -244,6 +258,8 @@ class LauncherActivity : Activity() {
         lastSlideAt = lastSlideAt.takeIf { it > 0 } ?: System.currentTimeMillis()
         ticker.removeCallbacks(tick)
         ticker.post(tick)
+        ticker.removeCallbacks(widgetTick)
+        ticker.post(widgetTick)
         android.util.Log.i("CoreStart", "resumed at ${since()}ms")
     }
 
@@ -270,6 +286,14 @@ class LauncherActivity : Activity() {
         }
     }
 
+    /** Once a second while Home is in front and the Widgets row is shown: the widgets' clock, stats and the rest. */
+    private val widgetTick: Runnable = object : Runnable {
+        override fun run() {
+            if (state.settings.showWidgets) updateHomeWidgets(navRows.firstOrNull { it.kind == RowKind.WIDGETS }?.cards?.filterIsInstance<WidgetCard>().orEmpty())
+            ticker.postDelayed(this, 1000L)
+        }
+    }
+
     /** The add-on published a new Now playing: show it without waiting for the tick. */
     private val nowPlayingChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refreshWidgets() }
 
@@ -290,6 +314,7 @@ class LauncherActivity : Activity() {
         // Leaving mid-move keeps the order as it stands, like pressing OK.
         finishMove()
         ticker.removeCallbacks(tick)
+        ticker.removeCallbacks(widgetTick)
         ticker.removeCallbacks(resumeLoads)
         if (::motion.isInitialized) motion.pause()
         if (::backdrop.isInitialized) backdrop.stopDrift()
@@ -355,6 +380,7 @@ class LauncherActivity : Activity() {
             setup.isOpen -> setup.back()
             quick.isOpen -> quick.close()
             panel.isOpen -> panel.back()
+            placing != null -> finishPlacing(save = false)
             movingRow != null -> finishRowMove()
             moving != null -> finishMove()
             else -> goToTop()
@@ -439,6 +465,7 @@ class LauncherActivity : Activity() {
             letterSpacing = -0.02f
         })
         topBar.addView(brand, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        topBrand = brand
         // Three columns: the wordmark and the status capsule take equal shares, so whatever sits
         // in the middle slot (the weather, when it is set to Centre) is centred on the screen.
         topCentre = LinearLayout(this).apply {
@@ -560,6 +587,8 @@ class LauncherActivity : Activity() {
             clipToPadding = false
         }
         right.addView(capsule, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        topRight = right
+        topCapsule = capsule
         topBar.addView(right, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         root.addView(topBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(TOP_BAR_DP)).apply {
             leftMargin = sidePx(); rightMargin = sidePx(); topMargin = dp(SAFE_Y)
@@ -640,6 +669,8 @@ class LauncherActivity : Activity() {
         root.addView(shelves, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply {
             topMargin = dp(SHELVES_TOP_DP)
         })
+        widgetLayer = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
+        root.addView(widgetLayer, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
         panel = SidePanel(this).apply {
             returnFocus = { cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton }
@@ -875,6 +906,7 @@ class LauncherActivity : Activity() {
         append(s.cardOpacity).append(s.iconPlate).append(s.theme).append(s.style)
         append(s.sideMargin).append(s.rowsAlign).append(resources.configuration.screenWidthDp).append('x').append(resources.configuration.screenHeightDp)
         append(s.hiddenWatchApps.sorted())
+        append(s.showWidgets).append(s.widgets).append(s.widgetPlace).append(s.rowGaps).append(s.radioApp)
         watchingShown.forEach { append(it.id).append(':').append(it.positionMs).append(',') }
         channels.forEach { ch -> append('#').append(ch.id); ch.items.forEach { append(it.hashCode()).append(',') } }
     }
@@ -938,21 +970,25 @@ class LauncherActivity : Activity() {
     private fun applyLayout(settings: HomeSettings) {
         if (!::shelves.isInitialized) return
         val screenH = resources.configuration.screenHeightDp
-        val infoTop = SAFE_Y + TOP_BAR_DP + 8
+        val barBottom = settings.topBarPlace.bottom
+        // The band the top bar takes: above everything, or (moved to the bottom) under the rows.
+        val barTop = if (barBottom) 0 else TOP_BAR_DP
+        val barFoot = if (barBottom) SAFE_Y + TOP_BAR_DP else 0
+        val infoTop = SAFE_Y + barTop + 8
         // Fill: the rows start under the top bar (the fade band tucks under it). Bottom: the rows
         // end at the screen's bottom edge, measured, and climb no higher than Fill would put them.
-        val fillTop = SAFE_Y + TOP_BAR_DP + 8 - FADE_DP
+        val fillTop = SAFE_Y + barTop + 8 - FADE_DP
         val top = when (settings.rowsPlace) {
             RowsPlace.HEADLINE -> (screenH * settings.rowsTop / 100f).toInt()
             RowsPlace.FILL -> fillTop
             RowsPlace.BOTTOM -> {
                 val content = (shelvesContent.height / resources.displayMetrics.density).toInt()
-                if (content <= 0) (screenH * settings.rowsTop / 100f).toInt() else (screenH - content).coerceIn(fillTop, screenH - 80)
+                if (content <= 0) (screenH * settings.rowsTop / 100f).toInt() else (screenH - barFoot - content).coerceIn(fillTop, screenH - 80)
             }
         }
         val infoH = top - infoTop - 8
         (shelves.layoutParams as FrameLayout.LayoutParams).let {
-            if (it.topMargin != dp(top)) { it.topMargin = dp(top); shelves.layoutParams = it }
+            if (it.topMargin != dp(top) || it.bottomMargin != dp(barFoot)) { it.topMargin = dp(top); it.bottomMargin = dp(barFoot); shelves.layoutParams = it }
         }
         (infoBox.layoutParams as FrameLayout.LayoutParams).let {
             it.topMargin = dp(infoTop)
@@ -979,7 +1015,38 @@ class LauncherActivity : Activity() {
         infoBox.visibility = if (settings.showHeadline && infoH >= MIN_INFO_DP) View.VISIBLE else View.GONE
         (topBar.layoutParams as FrameLayout.LayoutParams).let {
             it.leftMargin = dp(sideDp(settings.sideMargin)); it.rightMargin = it.leftMargin
+            it.gravity = if (barBottom) Gravity.BOTTOM else Gravity.TOP
+            it.topMargin = if (barBottom) 0 else dp(SAFE_Y)
+            it.bottomMargin = if (barBottom) dp(SAFE_Y) else 0
             topBar.layoutParams = it
+        }
+        placeCapsule(settings.topBarPlace.align)
+        (glanceText.layoutParams as FrameLayout.LayoutParams).let {
+            it.gravity = (if (barBottom) Gravity.BOTTOM else Gravity.TOP) or Gravity.END
+            it.topMargin = if (barBottom) 0 else dp(SAFE_Y) + dp(TOP_BAR_DP) + dp(2)
+            it.bottomMargin = if (barBottom) dp(SAFE_Y) + dp(TOP_BAR_DP) + dp(2) else 0
+            glanceText.layoutParams = it
+        }
+    }
+
+    /**
+     * The status capsule along the top bar: Right (the wordmark keeps the left), Centre (in the
+     * middle slot, with the weather when that is centred too) or Left (the wordmark moves right).
+     */
+    private fun placeCapsule(align: RowsAlign) {
+        if (!::topCapsule.isInitialized) return
+        val wantParent = if (align == RowsAlign.CENTRE) topCentre else topRight
+        if (topCapsule.parent !== wantParent) {
+            (topCapsule.parent as? ViewGroup)?.removeView(topCapsule)
+            wantParent.addView(topCapsule, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        topRight.gravity = Gravity.CENTER_VERTICAL or if (align == RowsAlign.LEFT) Gravity.START else Gravity.END
+        topBrand.gravity = Gravity.CENTER_VERTICAL or if (align == RowsAlign.LEFT) Gravity.END else Gravity.START
+        // Left: the capsule's column goes first and the wordmark last.
+        val leftFirst = align == RowsAlign.LEFT
+        if ((topBar.indexOfChild(topRight) == 0) != leftFirst) {
+            topBar.removeView(topRight); topBar.removeView(topBrand)
+            if (leftFirst) { topBar.addView(topRight, 0); topBar.addView(topBrand) } else { topBar.addView(topBrand, 0); topBar.addView(topRight) }
         }
     }
 
@@ -1287,7 +1354,13 @@ class LauncherActivity : Activity() {
         }
 
         val settings = state.settings
-        for (kind in settings.rowOrder) when (kind) {
+        for (kind in settings.rowOrder) {
+        // Space the user left above this row (Move up or down the screen): a spacer of its own, so rows are reused as built.
+        if (rowShown(kind) && !(kind == RowKind.WIDGETS && settings.widgetPlace == WidgetPlace.FREE)) {
+            shelvesContent.addView(View(this).apply { tag = GAP_TAG + kind.name },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(settings.rowGaps[kind] ?: 0)))
+        }
+        when (kind) {
             RowKind.FAVOURITES -> if (settings.showFavourites) reuseRow("fav|$look|${favouritesShown().joinToString { keyOf(byPackage[it]) }}|${apps.isEmpty()}", nextBuilt) {
                 val favouriteCards = favouritesShown().mapNotNull { byPackage[it] }.map { appCard(it, RowKind.FAVOURITES) }
                 val addCard = AddCard(this).apply {
@@ -1379,14 +1452,29 @@ class LauncherActivity : Activity() {
                     loadWatchArt(cards)
                 }
             }
+            RowKind.WIDGETS -> if (settings.showWidgets && settings.widgetPlace == WidgetPlace.ROW && settings.widgets.isNotEmpty()) reuseRow("wid|$look|${settings.widgets}", nextBuilt) {
+                // Two cards wide, and tall enough for a headline and three lines whatever the row's size.
+                val (w, h, g) = sizeFor(kind, settings.widgets.size * 2)
+                val cards = settings.widgets.map { widget ->
+                    WidgetCard(this, widget).apply {
+                        setOnClickListener { widgetClicked(widget) }
+                        setOnLongClickListener { openWidgetOptions(this); true }
+                        setOnFocusChangeListener { view, focused -> onCardFocus(view as FocusCard, focused) }
+                    }
+                }
+                addShelf(getString(R.string.row_widgets), kind, cards, w * 2 + g, maxOf(h, dp(150)), g)
+                updateHomeWidgets(cards)
+            }
             RowKind.ALL_APPS -> if (settings.showAllApps) reuseRow("all|$look|${allAppsShown().joinToString { it.renderKey }}", nextBuilt) {
                 val n = allAppsPerRow()
                 val (w, h) = cardSizeDp(n)
                 addAllApps(dp(w), dp(h), dp(gapDp(n)))
             }
         }
+        }
 
         builtRows = nextBuilt
+        renderFreeWidgets()
 
         if (apps.isEmpty()) {
             showInfoText(getString(R.string.info_empty_title), getString(R.string.info_empty_meta), eyebrow = "")
@@ -1396,9 +1484,9 @@ class LauncherActivity : Activity() {
 
         if (panel.isOpen) return
         val target = when {
-            firstRender -> navRows.firstOrNull()?.cards?.firstOrNull()
+            firstRender -> navRows.firstOrNull { it.anchor !== widgetLayer }?.cards?.firstOrNull()
             else -> cardFor(restore)
-        } ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton
+        } ?: navRows.firstOrNull { it.anchor !== widgetLayer }?.cards?.firstOrNull() ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton
         val current = window.currentFocus
         if (firstRender || cardHadFocus || current == null || !current.isAttachedToWindow || current is FocusCard) {
             target.requestFocus()
@@ -1691,11 +1779,16 @@ class LauncherActivity : Activity() {
                     RowKind.CHANNELS -> R.string.info_eyebrow_channel
                     RowKind.ALL_APPS -> R.string.info_eyebrow_all_apps
                     RowKind.MY_1, RowKind.MY_2, RowKind.MY_3 -> R.string.info_eyebrow_my_row
+                    RowKind.WIDGETS -> R.string.row_widgets
                 })
                 val type = getString(if (card.app.tvOptimized) R.string.info_tv_app else R.string.info_app)
                 showInfoText(card.app.label, getString(R.string.info_meta, type, getString(R.string.info_hint)), eyebrow)
                 backdrop.show(card.app.art)
                 if (state.settings.accent == AccentMode.APP) setAccent(card.app.art.tint)
+            }
+            card is WidgetCard -> {
+                showInfoText(Widgets.name(this, card.widget), getString(R.string.widget_open_hint), getString(R.string.row_widgets))
+                backdrop.show(null)
             }
             card is InputCard -> {
                 showInfoText(card.input.label, getString(R.string.info_input_meta, card.input.device ?: getString(R.string.qs_input_meta)), getString(R.string.info_eyebrow_input))
@@ -1820,6 +1913,16 @@ class LauncherActivity : Activity() {
             }
             return super.dispatchKeyEvent(event)
         }
+        placing?.let {
+            if (direction != null) {
+                if (event.action == KeyEvent.ACTION_DOWN) placeStep(direction, fast = event.repeatCount > 2)
+                return true
+            }
+            if (isSelectKey(event.keyCode)) {
+                if (event.action == KeyEvent.ACTION_UP) placeOk()
+                return true
+            }
+        }
         movingRow?.let {
             if (direction != null) {
                 if (event.action == KeyEvent.ACTION_DOWN && (direction == View.FOCUS_UP || direction == View.FOCUS_DOWN)) moveRow(direction)
@@ -1874,8 +1977,11 @@ class LauncherActivity : Activity() {
         val bar = listOf(searchButton, quickButton, customiseButton).filter { it.visibility == View.VISIBLE }
         val at = bar.indexOfFirst { it === focused }
         if (at >= 0) {
+            val back = (cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull())
             when (direction) {
-                View.FOCUS_DOWN -> (cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull())?.requestFocus()
+                // With the top bar at the bottom, the cards are above it.
+                View.FOCUS_DOWN -> if (!state.settings.topBarPlace.bottom) back?.requestFocus()
+                View.FOCUS_UP -> if (state.settings.topBarPlace.bottom) back?.requestFocus()
                 View.FOCUS_LEFT -> bar.getOrNull(at - 1)?.requestFocus()
                 View.FOCUS_RIGHT -> bar.getOrNull(at + 1)?.requestFocus()
             }
@@ -1892,8 +1998,9 @@ class LauncherActivity : Activity() {
         when (direction) {
             View.FOCUS_LEFT -> (row.cards.getOrNull(col - 1) ?: row.cards.lastOrNull()?.takeIf { carousel(row) })?.requestFocus()
             View.FOCUS_RIGHT -> (row.cards.getOrNull(col + 1) ?: row.cards.firstOrNull()?.takeIf { carousel(row) })?.requestFocus()
-            View.FOCUS_UP -> if (rowIndex == 0) customiseButton.requestFocus() else nearest(navRows[rowIndex - 1], card)?.requestFocus()
+            View.FOCUS_UP -> if (rowIndex == 0) { if (!state.settings.topBarPlace.bottom) customiseButton.requestFocus() } else nearest(navRows[rowIndex - 1], card)?.requestFocus()
             View.FOCUS_DOWN -> navRows.getOrNull(rowIndex + 1)?.let { nearest(it, card)?.requestFocus() }
+                ?: if (state.settings.topBarPlace.bottom) customiseButton.requestFocus() else Unit
         }
     }
 
@@ -1911,6 +2018,8 @@ class LauncherActivity : Activity() {
     /** Lines the focused card's row up under the info area, and scrolls a shelf so the card shows whole. */
     private fun revealCard(card: FocusCard) {
         val row = navRows.firstOrNull { r -> r.cards.any { it === card } } ?: return
+        // Free widgets float where they were put: nothing scrolls to them.
+        if (row.anchor === widgetLayer) return
         val rect = Rect()
         row.anchor.getDrawingRect(rect)
         shelvesContent.offsetDescendantRectToMyCoords(row.anchor, rect)
@@ -2341,6 +2450,17 @@ class LauncherActivity : Activity() {
         (hint.background as? android.graphics.drawable.GradientDrawable)?.setStroke(dp(2), Accent.primary)
         hint.text = text
         hint.contentDescription = text
+        // With the top bar at the bottom (or being tried there), the pill moves up so it never covers it.
+        val barLow = (placing as? Placing.Bar)?.place?.bottom ?: state.settings.topBarPlace.bottom
+        (hint.layoutParams as? FrameLayout.LayoutParams)?.let {
+            val want = (if (barLow) Gravity.TOP else Gravity.BOTTOM) or Gravity.CENTER_HORIZONTAL
+            if (it.gravity != want) {
+                it.gravity = want
+                it.topMargin = if (barLow) dp(36) else 0
+                it.bottomMargin = if (barLow) 0 else dp(36)
+                hint.layoutParams = it
+            }
+        }
         hint.announceForAccessibility(text)
         hint.visibility = View.VISIBLE
     }
@@ -2544,6 +2664,7 @@ class LauncherActivity : Activity() {
                 kind == RowKind.INPUTS -> it.copy(showInputs = false)
                 kind == RowKind.RECENT -> it.copy(showRecents = false)
                 kind == RowKind.CHANNELS -> it.copy(showChannels = false)
+                kind == RowKind.WIDGETS -> it.copy(showWidgets = false)
                 // A row of the user's own has no switch: removing it deletes it (its apps stay installed).
                 MyRows.isMine(kind) -> { MyRows.delete(applicationContext, kind); it.copy(rowOrder = it.rowOrder - kind) }
                 else -> it.copy(showAllApps = false)
@@ -2997,8 +3118,14 @@ class LauncherActivity : Activity() {
                 })
             }
             add(PanelItem(getString(R.string.option_move_row), meta = getString(R.string.option_move_row_meta)) { startRowMove(kind) })
+            add(PanelItem(getString(R.string.row_space), meta = getString(R.string.row_space_meta),
+                value = (state.settings.rowGaps[kind] ?: 0).takeIf { it > 0 }?.let { "+$it dp" }) { startGapPlacing(kind) })
             add(removeRowItem(kind, channel))
             add(cycle(getString(R.string.row_size), RowSize.entries, st.size, ::rowSizeLabel, getString(R.string.row_size_meta)) { v -> set { it.copy(size = v) } })
+            if (kind == RowKind.WIDGETS) {
+                add(PanelItem(getString(R.string.widgets_choose), meta = getString(R.string.widgets_choose_meta), kind = ItemKind.NAV,
+                    value = state.settings.widgets.size.toString()) { panel.push { widgetsPage() } })
+            }
             if (kind == RowKind.INPUTS) {
                 add(PanelItem(getString(R.string.auto_switch), value = autoSwitchLabel(AutoInput.read(this@LauncherActivity).mode),
                     meta = getString(R.string.auto_switch_meta), kind = ItemKind.NAV) { panel.push { inputsPage() } })
@@ -3103,6 +3230,7 @@ class LauncherActivity : Activity() {
     private fun topBarPage(): PanelPage {
         val s = state.settings
         val items = buildList {
+            add(PanelItem(getString(R.string.top_bar_move), meta = getString(R.string.top_bar_move_meta), value = topBarPlaceLabel(s.topBarPlace)) { startBarPlacing() })
             add(toggle(getString(R.string.setting_search), s.showSearch, getString(R.string.search_meta)) { v -> updateSettings { it.copy(showSearch = v) } })
             add(toggle(getString(R.string.setting_clock), s.showClock) { v -> updateSettings { it.copy(showClock = v) } })
             add(toggle(getString(R.string.setting_glance), s.glance, getString(R.string.setting_glance_meta)) { v -> updateSettings { it.copy(glance = v) }; updateGlance() })
@@ -4075,6 +4203,250 @@ class LauncherActivity : Activity() {
         else registerReceiver(pluginUpdated, f)
     }
 
+    /** New content for each widget card on Home. Stats are read only when the stats widget is shown. */
+    private fun updateHomeWidgets(cards: List<WidgetCard>) {
+        if (cards.isEmpty()) return
+        val now = System.currentTimeMillis()
+        for (card in cards) card.show(when (card.widget) {
+            WidgetKind.CLOCK -> Widgets.clock(this, if (state.settings.weather) WeatherStore.cached(this) else null,
+                if (state.settings.weather) WeatherStore.outlook(this) else null, state.settings.tempUnit, now)
+            WidgetKind.NOW_PLAYING -> Widgets.nowPlaying(this, NowPlayingReader.current(this), NowPlayingReader.allowed(this)) { pkg -> apps.firstOrNull { it.packageName == pkg }?.label }
+            WidgetKind.STATS -> Widgets.stats(this, DeviceStats.read(this))
+            WidgetKind.UP_NEXT -> Widgets.upNext(this, Widgets.upcoming(channels, now), now)
+            WidgetKind.RADIO -> state.settings.radioApp.let { pkg ->
+                Widgets.radio(this, pkg, apps.firstOrNull { it.packageName == pkg }?.label, NowPlayingReader.current(this), NowPlayingReader.allowed(this))
+            }
+        })
+    }
+
+    /** OK on a widget: play or pause, or open what is up next. Clock and stats have nothing to open. */
+    private fun widgetClicked(widget: WidgetKind) {
+        when (widget) {
+            WidgetKind.NOW_PLAYING -> performAction(KeyAction.PlayPause)
+            WidgetKind.UP_NEXT -> Widgets.upcoming(channels, System.currentTimeMillis()).firstOrNull()?.let { resume(it) }
+            WidgetKind.CLOCK, WidgetKind.STATS -> Unit
+            WidgetKind.RADIO -> {
+                val pkg = state.settings.radioApp
+                val app = apps.firstOrNull { it.packageName == pkg }
+                when {
+                    app == null -> openPanel { radioAppPage() }
+                    NowPlayingReader.current(this)?.packageName == pkg -> performAction(KeyAction.PlayPause)
+                    else -> tapCard(app)
+                }
+            }
+        }
+    }
+
+    /** Next or previous track in whatever is playing: the same media key a remote's skip button sends. */
+    private fun mediaKey(code: Int) {
+        val audio = getSystemService(android.media.AudioManager::class.java) ?: return
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+    }
+
+    /** The music app Radio follows: every app, the chosen one first. */
+    private fun radioAppPage(): PanelPage {
+        val chosen = state.settings.radioApp
+        val items = apps.sortedWith(compareBy<LaunchableApp> { it.packageName != chosen }.thenBy { it.label.lowercase(Locale.getDefault()) }).map { a ->
+            PanelItem(a.label, art = a.art, selected = a.packageName == chosen) {
+                updateSettings { it.copy(radioApp = a.packageName, widgets = if (WidgetKind.RADIO in it.widgets) it.widgets else it.widgets + WidgetKind.RADIO) }
+                panel.close()
+            }
+        }
+        return PanelPage(eyebrow = Widgets.name(this, WidgetKind.RADIO).uppercase(Locale.getDefault()), title = getString(R.string.widget_radio_choose), items = items)
+    }
+
+    // ---------------------------------------------------------------- free placement
+
+    private fun screenWDp() = resources.configuration.screenWidthDp
+    private fun screenHDp() = resources.configuration.screenHeightDp
+
+    private fun spotOf(kind: WidgetKind): WidgetSpot = state.settings.widgetSpots[kind]
+        ?: Placement.defaultSpot(state.settings.widgets.indexOf(kind).coerceAtLeast(0), screenWDp(), screenHDp())
+
+    /** Free widgets: kept across renders (they update themselves), added and removed as the choice changes, placed from their spots. */
+    private fun renderFreeWidgets() {
+        if (!::widgetLayer.isInitialized) return
+        val s = state.settings
+        val want = if (s.showWidgets && s.widgetPlace == WidgetPlace.FREE) s.widgets else emptyList()
+        val existing = (0 until widgetLayer.childCount).map { widgetLayer.getChildAt(it) }.filterIsInstance<WidgetCard>().associateBy { it.widget }
+        existing.values.filter { it.widget !in want }.forEach { widgetLayer.removeView(it) }
+        val cards = want.map { kind ->
+            existing[kind] ?: WidgetCard(this, kind).apply {
+                setOnClickListener { widgetClicked(kind) }
+                setOnLongClickListener { openWidgetOptions(this); true }
+                setOnFocusChangeListener { view, focused -> onCardFocus(view as FocusCard, focused) }
+                widgetLayer.addView(this)
+            }
+        }
+        // A widget added to ones already placed takes open space, and keeps it.
+        val missing = want.filter { it !in s.widgetSpots }
+        if (missing.isNotEmpty() && s.widgetSpots.isNotEmpty()) {
+            val spots = s.widgetSpots.toMutableMap()
+            missing.forEach { kind -> spots[kind] = Placement.openSpot(spots.filterKeys { it in want }.values.toList(), want.indexOf(kind), screenWDp(), screenHDp()) }
+            state = state.copy(settings = s.copy(widgetSpots = spots))
+            LauncherPreferences.saveSettings(applicationContext, state.settings)
+        }
+        val moving = (placing as? Placing.Widget)?.card
+        cards.forEach { if (it !== moving) positionWidget(it, spotOf(it.widget)) }
+        if (cards.isEmpty()) return
+        // For the remote they are one row above the first: left to right as they sit, then top to bottom.
+        val order = cards.sortedWith(compareBy<WidgetCard> { spotOf(it.widget).x }.thenBy { spotOf(it.widget).y })
+        navRows.add(0, NavRow(RowKind.WIDGETS, widgetLayer, order.toMutableList<FocusCard>(), null))
+        updateHomeWidgets(cards)
+    }
+
+    /** Where [card] is on screen now, as a free widget's spot: its corner, and its width against the base size. */
+    private fun spotAt(card: WidgetCard): WidgetSpot {
+        val at = IntArray(2)
+        card.getLocationInWindow(at)
+        val scale = (card.width * 100 / dp(WidgetSpot.BASE_W).coerceAtLeast(1)).coerceIn(WidgetSpot.MIN_SCALE, WidgetSpot.MAX_SCALE)
+        val m = resources.displayMetrics
+        return Placement.clamp(WidgetSpot(at[0] * 1000 / m.widthPixels, at[1] * 1000 / m.heightPixels, scale), screenWDp(), screenHDp())
+    }
+
+    private fun positionWidget(card: WidgetCard, spot: WidgetSpot) {
+        val w = dp(WidgetSpot.BASE_W * spot.scale / 100)
+        val h = dp(WidgetSpot.BASE_H * spot.scale / 100)
+        val lp = (card.layoutParams as? FrameLayout.LayoutParams) ?: FrameLayout.LayoutParams(w, h)
+        lp.width = w; lp.height = h; lp.gravity = Gravity.TOP or Gravity.START
+        lp.leftMargin = resources.displayMetrics.widthPixels * spot.x / 1000
+        lp.topMargin = resources.displayMetrics.heightPixels * spot.y / 1000
+        card.layoutParams = lp
+        card.textScale(spot.scale / 100f)
+    }
+
+    /** Hold OK on a free widget: move it, take it off, choose the others, or put them back in a row. */
+    private fun openWidgetOptions(card: WidgetCard) {
+        lastCard = card.kind to cardKey(card)
+        openPanel {
+            val s = state.settings
+            page(Widgets.name(this, card.widget), listOf(
+                *(if (card.widget == WidgetKind.RADIO) arrayOf(
+                    PanelItem(getString(R.string.widget_next)) { mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) },
+                    PanelItem(getString(R.string.widget_previous)) { mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) },
+                    PanelItem(getString(R.string.widget_radio_choose), kind = ItemKind.NAV,
+                        value = s.radioApp?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.label }) { panel.push { radioAppPage() } },
+                ) else emptyArray()),
+                PanelItem(getString(R.string.widget_move), meta = getString(R.string.widget_move_meta)) { startWidgetPlacing(card) },
+                PanelItem(getString(R.string.widget_remove)) {
+                    panel.close()
+                    updateSettings { it.copy(widgets = it.widgets - card.widget) }
+                },
+                PanelItem(getString(R.string.widgets_choose), meta = getString(R.string.widgets_choose_meta), kind = ItemKind.NAV,
+                    value = s.widgets.size.toString()) { panel.push { widgetsPage() } },
+                cycle(getString(R.string.widget_place), WidgetPlace.entries, s.widgetPlace, ::widgetPlaceLabel) { v -> updateSettings { it.copy(widgetPlace = v) } },
+            ))
+        }
+    }
+
+    private fun widgetPlaceLabel(p: WidgetPlace) = getString(if (p == WidgetPlace.FREE) R.string.widget_place_free else R.string.widget_place_row)
+
+    internal fun topBarPlaceLabel(p: TopBarPlace) = getString(when (p) {
+        TopBarPlace.TOP_RIGHT -> R.string.bar_top_right
+        TopBarPlace.TOP_CENTRE -> R.string.bar_top_centre
+        TopBarPlace.TOP_LEFT -> R.string.bar_top_left
+        TopBarPlace.BOTTOM_LEFT -> R.string.bar_bottom_left
+        TopBarPlace.BOTTOM_CENTRE -> R.string.bar_bottom_centre
+        TopBarPlace.BOTTOM_RIGHT -> R.string.bar_bottom_right
+    })
+
+    private fun startWidgetPlacing(start: WidgetCard) {
+        panel.close()
+        var card = start
+        if (state.settings.widgetPlace == WidgetPlace.ROW) {
+            // Moving one widget out of the row lifts them all off it, each where it sits now, then carries the chosen one.
+            val row = navRows.firstOrNull { it.kind == RowKind.WIDGETS } ?: return
+            val spots = row.cards.filterIsInstance<WidgetCard>().associate { it.widget to spotAt(it) }
+            // The space the row took stays open above the next row, so nothing slides up under the widgets.
+            val order = state.settings.rowOrder
+            val below = order.drop(order.indexOf(RowKind.WIDGETS) + 1).firstOrNull { it != RowKind.WIDGETS && rowShown(it) }
+            val taken = (row.anchor.height / resources.displayMetrics.density).toInt() + state.settings.rowSpacing.dp
+            updateSettings { s ->
+                val gaps = if (below == null) s.rowGaps else s.rowGaps + (below to ((s.rowGaps[below] ?: 0) + taken).coerceAtMost(Placement.GAP_MAX))
+                s.copy(widgetPlace = WidgetPlace.FREE, widgetSpots = s.widgetSpots + spots, rowGaps = gaps)
+            }
+            renderedKey = renderKey()
+            renderShelves()
+            card = (0 until widgetLayer.childCount).map { widgetLayer.getChildAt(it) }.filterIsInstance<WidgetCard>()
+                .firstOrNull { it.widget == start.widget } ?: return
+        }
+        val spot = spotOf(card.widget)
+        placing = Placing.Widget(card, spot, spot)
+        card.requestFocus()
+        showMoveHint(getString(R.string.move_hint_widget, Widgets.name(this, card.widget)))
+    }
+
+    private fun startBarPlacing() {
+        panel.close()
+        val now = state.settings.topBarPlace
+        placing = Placing.Bar(now, now)
+        customiseButton.requestFocus()
+        showMoveHint(getString(R.string.move_hint_top_bar, topBarPlaceLabel(now)))
+    }
+
+    private fun startGapPlacing(kind: RowKind) {
+        panel.close()
+        val gap = state.settings.rowGaps[kind] ?: 0
+        placing = Placing.RowGap(kind, gap, gap)
+        showMoveHint(getString(R.string.move_hint_row_space, rowName(kind)))
+    }
+
+    private fun placeStep(direction: Int, fast: Boolean) {
+        val dx = when (direction) { View.FOCUS_LEFT -> -1; View.FOCUS_RIGHT -> 1; else -> 0 }
+        val dy = when (direction) { View.FOCUS_UP -> -1; View.FOCUS_DOWN -> 1; else -> 0 }
+        when (val p = placing) {
+            is Placing.Widget -> {
+                if (p.resizing) {
+                    if (dy == 0) return
+                    p.spot = Placement.resize(p.spot, -dy, screenWDp(), screenHDp())
+                    showMoveHint(getString(R.string.move_hint_widget_size, p.spot.scale))
+                } else p.spot = Placement.nudge(p.spot, dx, dy, screenWDp(), screenHDp(), fast)
+                positionWidget(p.card, p.spot)
+            }
+            is Placing.Bar -> {
+                p.place = p.place.step(dx, dy)
+                applyLayout(state.settings.copy(topBarPlace = p.place))
+                showMoveHint(getString(R.string.move_hint_top_bar, topBarPlaceLabel(p.place)))
+            }
+            is Placing.RowGap -> {
+                if (dy == 0) return
+                p.gap = (p.gap + dy * Placement.GAP_STEP).coerceIn(0, Placement.GAP_MAX)
+                setRowGapLive(p.kind, p.gap)
+            }
+            null -> Unit
+        }
+    }
+
+    /** OK while placing a widget: first to its size, then done. Anything else: done. */
+    private fun placeOk() {
+        val p = placing
+        if (p is Placing.Widget && !p.resizing) {
+            p.resizing = true
+            showMoveHint(getString(R.string.move_hint_widget_size, p.spot.scale))
+            return
+        }
+        finishPlacing(save = true)
+    }
+
+    private fun finishPlacing(save: Boolean) {
+        val p = placing ?: return
+        placing = null
+        showMoveHint(null)
+        when (p) {
+            is Placing.Widget -> if (save) updateSettings { it.copy(widgetSpots = it.widgetSpots + (p.card.widget to p.spot)) } else positionWidget(p.card, p.start)
+            is Placing.Bar -> if (save) updateSettings { it.copy(topBarPlace = p.place) } else applyLayout(state.settings)
+            is Placing.RowGap -> if (save) updateSettings { it.copy(rowGaps = it.rowGaps + (p.kind to p.gap)) } else setRowGapLive(p.kind, p.start)
+        }
+    }
+
+    /** The spacer above [kind]'s row takes [gapDp] at once; the row and those under it move with it. */
+    private fun setRowGapLive(kind: RowKind, gapDp: Int) {
+        val spacer = shelvesContent.findViewWithTag<View>(GAP_TAG + kind.name) ?: return
+        spacer.layoutParams = spacer.layoutParams.apply { height = dp(gapDp) }
+        if (state.settings.rowsPlace == RowsPlace.BOTTOM) shelves.post { applyLayout(state.settings) }
+    }
+
     /** A remote action run from Core itself (the key service runs the same ones over other apps). */
     private fun performAction(action: KeyAction) {
         try {
@@ -5036,6 +5408,7 @@ class LauncherActivity : Activity() {
         RowKind.CHANNELS -> R.string.row_channels
         RowKind.ALL_APPS -> R.string.row_all_apps
         RowKind.MY_1, RowKind.MY_2, RowKind.MY_3 -> R.string.my_row_default
+        RowKind.WIDGETS -> R.string.row_widgets
     })
 
     /** Where the rows sit and how they are spaced. Which rows, and their order, is one level down. */
@@ -5085,6 +5458,9 @@ class LauncherActivity : Activity() {
         return page(getString(R.string.rows_shown), listOf(
             PanelItem(getString(R.string.rows_order), meta = getString(R.string.rows_order_meta), kind = ItemKind.NAV) { panel.push { rowOrderPage() } },
         ) + myRowItems() + listOf(
+            toggle(getString(R.string.row_widgets), s.showWidgets, getString(R.string.row_widgets_meta)) { v -> updateSettings { it.copy(showWidgets = v) } },
+            PanelItem(getString(R.string.widgets_choose), meta = getString(R.string.widgets_choose_meta), kind = ItemKind.NAV,
+                value = s.widgets.size.toString()) { panel.push { widgetsPage() } },
             toggle(getString(R.string.row_favourites), s.showFavourites) { v -> updateSettings { it.copy(showFavourites = v) } },
             toggle(getString(R.string.row_continue), s.showContinue) { v ->
                 // Turning it back on is the way to be asked for TV listings again (the hint says so).
@@ -5101,6 +5477,17 @@ class LauncherActivity : Activity() {
                 updateStyle { st -> RowKind.entries.fold(st) { acc, k -> acc.withRow(k, acc.row(k).copy(title = v)) } }
             },
         ))
+    }
+
+    /** Which widgets the Widgets row holds: one switch each, in the row's order. */
+    private fun widgetsPage(): PanelPage {
+        val chosen = state.settings.widgets
+        val order = chosen + WidgetKind.entries.filter { it !in chosen }
+        return page(getString(R.string.widgets_choose), order.map { kind ->
+            toggle(Widgets.name(this, kind), kind in chosen) { v ->
+                updateSettings { s -> s.copy(widgets = if (v) (s.widgets + kind).distinct() else s.widgets - kind) }
+            }
+        }, body = getString(R.string.widgets_choose_meta))
     }
 
     /** Rows on Home: each of the user's own rows, then New row while there is a free slot. */
@@ -5410,6 +5797,7 @@ class LauncherActivity : Activity() {
         RowKind.CHANNELS -> state.settings.showChannels
         RowKind.ALL_APPS -> state.settings.showAllApps
         RowKind.MY_1, RowKind.MY_2, RowKind.MY_3 -> MyRows.get(this, kind)?.apps?.isNotEmpty() == true
+        RowKind.WIDGETS -> state.settings.showWidgets && state.settings.widgets.isNotEmpty()
     }
 
     /** A Left/Right slider row: the value steps by [step] between [min] and [max], live. */
@@ -5939,6 +6327,8 @@ class LauncherActivity : Activity() {
         const val EXTRA_SETUP_STEP = "tv.corebuilds.launcher.SETUP_STEP"
         const val SAFE_X = 48
         const val SAFE_Y = 27
+        /** Tag prefix of the spacer above each row (Move up or down the screen). */
+        const val GAP_TAG = "gap:"
         const val TOP_BAR_DP = 54
         const val MIN_INFO_DP = 96
         /** The hero needs this much height between the top bar and the row, or it stays away. */

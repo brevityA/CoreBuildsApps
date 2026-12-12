@@ -1125,4 +1125,54 @@
         <item quantity="one">Own setting in %d app</item>
         <item quantity="other">Own settings in %d apps</item>
     </plurals>
+    <!-- Home widgets -->
+    <string name="row_widgets">Widgets</string>
+    <string name="row_widgets_meta">Clock and weather, what is playing, this TV, what is coming up, radio</string>
+    <string name="widgets_choose">Choose widgets</string>
+    <string name="widgets_choose_meta">Which widgets show on Home. Hold OK on one to move or resize it</string>
+    <string name="widget_clock">Clock &amp; weather</string>
+    <string name="widget_now_playing">Now playing</string>
+    <string name="widget_stats">This TV</string>
+    <string name="widget_up_next">Up next</string>
+    <string name="widget_hi_lo">High %1$d° · low %2$d°</string>
+    <string name="widget_nothing_playing">Nothing playing</string>
+    <string name="widget_needs_media">Turn on Now playing in Core on this TV to see it here</string>
+    <string name="widget_play_hint_idle">Music and shows you play show here</string>
+    <string name="widget_play_hint">OK to play or pause</string>
+    <string name="widget_ram">RAM %1$s (%2$d%%)</string>
+    <string name="widget_storage">%1$s storage free</string>
+    <string name="widget_up_next_none">Nothing coming up</string>
+    <string name="widget_up_next_none_meta">Games and shows from apps\' Home feeds show here</string>
+    <string name="widget_live">LIVE</string>
+    <string name="widget_open_hint">OK opens it · hold OK to move or resize it</string>
+    <!-- Free placement -->
+    <string name="widget_place">Widgets sit</string>
+    <string name="widget_place_free">Anywhere</string>
+    <string name="widget_place_row">In a row</string>
+    <string name="widget_move">Move and resize</string>
+    <string name="widget_move_meta">Arrows move it, OK switches to size, OK again puts it down</string>
+    <string name="widget_remove">Remove this widget</string>
+    <string name="move_hint_widget">Arrows move %1$s · OK: size · Back: cancel</string>
+    <string name="move_hint_widget_size">Up and Down: size %1$d%% · OK: done · Back: cancel</string>
+    <string name="top_bar_move">Move the top bar</string>
+    <string name="top_bar_move_meta">Arrows try the six places: top or bottom, left, centre or right</string>
+    <string name="move_hint_top_bar">Top bar: %1$s · Arrows move · OK: done · Back: cancel</string>
+    <string name="bar_top_right">Top right</string>
+    <string name="bar_top_centre">Top centre</string>
+    <string name="bar_top_left">Top left</string>
+    <string name="bar_bottom_left">Bottom left</string>
+    <string name="bar_bottom_centre">Bottom centre</string>
+    <string name="bar_bottom_right">Bottom right</string>
+    <string name="row_space">Move up or down the screen</string>
+    <string name="row_space_meta">Leaves open space above this row</string>
+    <string name="move_hint_row_space">Up and Down move %1$s · OK: done · Back: cancel</string>
+    <!-- Radio widget -->
+    <string name="widget_radio">Radio</string>
+    <string name="widget_radio_none">Choose a music app</string>
+    <string name="widget_radio_none_meta">OK picks the app this widget follows</string>
+    <string name="widget_radio_open">OK: open %1$s</string>
+    <string name="widget_radio_hint">OK: play or pause · hold OK: skip</string>
+    <string name="widget_radio_choose">Music app for Radio</string>
+    <string name="widget_next">Next track</string>
+    <string name="widget_previous">Previous track</string>
 </resources>

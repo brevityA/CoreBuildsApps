@@ -47,7 +47,7 @@ class MyRowsTest {
     @Test
     fun savedOrderKeepsAMyRowAndAddsNone() {
         val order = parseRowOrder("FAVOURITES,MY_1,CONTINUE")
-        assertEquals(RowKind.MY_1, order[1])
+        assertEquals(order.indexOf(RowKind.FAVOURITES) + 1, order.indexOf(RowKind.MY_1))
         assertEquals(false, RowKind.MY_2 in order)
     }
 }
