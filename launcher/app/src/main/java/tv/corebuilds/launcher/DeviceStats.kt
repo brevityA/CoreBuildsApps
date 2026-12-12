@@ -65,7 +65,13 @@ internal object DeviceStats {
     private val cpuFiles by lazy { (0 until 16).map { "/sys/devices/system/cpu/cpu$it/cpufreq/scaling_cur_freq" }.filter { File(it).exists() } }
     private val thermalFiles by lazy { (0 until 12).map { "/sys/class/thermal/thermal_zone$it/temp" }.filter { File(it).exists() } }
 
-    private fun cpuMhz(): Int? = cpuFiles.mapNotNull { readLong(it) }.filter { it > 0 }.maxOrNull()?.let { (it / 1000).toInt() }
+    private fun cpuMhz(): Int? = fastestMhz(cpuFiles.mapNotNull { readLong(it) })
+
+    /**
+     * The fastest core in MHz from cpufreq readings in kHz. A reading under 100 MHz is not a
+     * real clock (the Android TV emulator reports 1 kHz), so the CPU line is left out.
+     */
+    fun fastestMhz(khz: List<Long>): Int? = khz.filter { it >= 100_000 }.maxOrNull()?.let { (it / 1000).toInt() }
 
     /** The hottest thermal zone that reads like a temperature (millidegrees on most kernels). */
     private fun tempC(): Float? = thermalFiles.mapNotNull { readLong(it) }.map { celsius(it) }.filter { it in 10f..125f }.maxOrNull()
