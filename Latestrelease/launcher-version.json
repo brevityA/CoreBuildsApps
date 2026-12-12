@@ -1,31 +1,81 @@
 {
-  "versionCode": 12,
-  "versionName": "0.5.1",
-  "releaseDate": "2026-12-11",
+  "versionCode": 13,
+  "versionName": "0.6.0",
+  "releaseDate": "2026-12-12",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "e415eade9ce23ab182616d715f73de8a5ac35a8893038421d1c231f78f4b58e1",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.5.1",
+  "apkSha256": "5d64e22d960e003c91faf1e2cb820d8adc943960a4086975ceb8a7f2dda59458",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.6.0",
   "minSdk": 30,
   "addon": {
-    "versionCode": 12,
-    "versionName": "0.5.1",
+    "versionCode": 13,
+    "versionName": "0.6.0",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "a0857d82ea862a4ea6b0aaa9d60d2f3efb732d878c3b65cbf90e96213f3be32c"
+    "apkSha256": "7ecb05345c165421940f2aa51d3dffc5f2ba220787093a782e64ff0ddd788282"
   },
   "highlights": [
-    "Choose which apps fill Continue watching.",
-    "Default Home app shows On when Core holds the Home role."
+    "adb commands with no computer.",
+    "Core Keys joins the accessibility list instead of replacing it.",
+    "Double press and per-app remote buttons.",
+    "Stats card over any app.",
+    "Bluetooth tile.",
+    "Keep Continue watching tidy.",
+    "Customise \u203a Advanced.",
+    "Home widgets."
   ],
   "new": [
     {
-      "title": "Choose which apps fill Continue watching",
-      "detail": "Hold OK on a show and choose Hide [app] from this row, or switch apps on and off in Customise \u203a Layout \u203a Row settings \u203a Continue watching \u203a Apps in Continue\u2026"
+      "title": "adb commands with no computer",
+      "detail": "Customise \u203a Advanced \u203a adb commands \u203a Pair Core with this TV (also under System \u203a Core on this TV) pairs Core with the TV's own Wireless debugging, once, the\u2026"
+    },
+    {
+      "title": "Core Keys joins the accessibility list instead of replacing it",
+      "detail": "The Core Keys service command now adds Core Keys to the services already on (Button Mapper and the like stay on), both when Core runs it and when the adb\u2026"
+    },
+    {
+      "title": "Double press and per-app remote buttons",
+      "detail": "Customise \u203a Remote buttons \u203a a button now has Double press (two presses within 0.3 s) beside Press and Hold."
+    },
+    {
+      "title": "Stats card over any app",
+      "detail": "Quick settings \u203a Stats, or Customise \u203a Advanced \u203a Stats, puts a small card in the top-left corner over every app: RAM used, the fastest core's clock,\u2026"
+    },
+    {
+      "title": "Bluetooth tile",
+      "detail": "Quick settings has a Bluetooth tile that opens the TV's Bluetooth devices and pairing."
+    },
+    {
+      "title": "Keep Continue watching tidy",
+      "detail": "Continue watching \u203a Keep shows for (Always, 7, 30 or 90 days) drops a show not watched for longer, and Started shows only keeps watchlist and next-episode\u2026"
+    },
+    {
+      "title": "Customise \u203a Advanced",
+      "detail": "Tune this box, the performance tier, the adb commands with pairing, and the stats card move into one Advanced group at the end of Customise, so the everyday\u2026"
+    },
+    {
+      "title": "Home widgets",
+      "detail": "Customise \u203a Layout \u203a Rows on Home \u203a Widgets puts Core-drawn widgets on Home, in a hub above all the rows: Clock & weather (time, date, today's high and low\u2026"
     }
   ],
   "fixed": [
     {
-      "title": "Default Home app shows On when Core holds the Home role",
-      "detail": "System \u203a Core on this TV \u203a adb commands read Off on a Google TV where Core held Android's Home role but Google TV's own launcher still answers the Home button."
+      "title": "Widgets fit their text",
+      "detail": "An empty widget's note was cut off mid-sentence; the notes are shorter in all five languages and the first line may take two lines."
+    },
+    {
+      "title": "One clock, more rows",
+      "detail": "With the Clock widget on Home, the top bar leaves out its own time, date and weather."
+    },
+    {
+      "title": "Wi-Fi icon shows a dropped connection",
+      "detail": "The network icon read Wi-Fi as connected as long as the TV was joined to a network, so a router with no internet behind it still showed full bars, and a drop\u2026"
+    },
+    {
+      "title": "Core is Home leaves your launcher alone",
+      "detail": "With Core Keys on, Core is Home (on by default) sent Home to Core even when another launcher, such as Monet or Projectivy, was the TV's chosen Home app."
+    },
+    {
+      "title": "Smoother Continue watching",
+      "detail": "The cards and the large preview built their poster shader and fades again on every frame they drew, and the sweep built a new gradient each frame; each is now\u2026"
     }
   ]
 }
