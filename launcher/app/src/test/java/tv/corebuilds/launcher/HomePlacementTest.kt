@@ -25,7 +25,10 @@ class HomePlacementTest {
         val edge = Placement.nudge(WidgetSpot(720, 0), 1, -1, 960, 540)
         assertEquals(729, edge.x)
         assertEquals(0, edge.y)
-        assertEquals(WidgetSpot(520, 520, 100), Placement.nudge(WidgetSpot(500, 500), 1, 1, 960, 540))
+        assertEquals(WidgetSpot(520, 420, 100), Placement.nudge(WidgetSpot(500, 400), 1, 1, 960, 540))
+        // The widget zone: no widget's foot below ZONE_BOTTOM, so the rows always have the screen under it.
+        val low = Placement.nudge(WidgetSpot(500, 700), 0, 1, 960, 540)
+        assertEquals(WidgetSpot.ZONE_BOTTOM - (140 * 1000 + 539) / 540, low.y)
         assertEquals(560, Placement.nudge(WidgetSpot(500, 500), 1, 0, 960, 540, fast = true).x)
         assertEquals(WidgetSpot.MAX_SCALE, Placement.resize(WidgetSpot(0, 0, 175), 1, 960, 540).scale)
         assertEquals(WidgetSpot.MIN_SCALE, Placement.resize(WidgetSpot(0, 0, 70), -1, 960, 540).scale)
@@ -54,6 +57,59 @@ class HomePlacementTest {
         // A full screen falls back to the plain default.
         val full = (0..4).flatMap { r -> (0..3).map { c -> WidgetSpot(c * 250, r * 200) } }
         assertEquals(Placement.defaultSpot(1, 960, 540), Placement.openSpot(full, 1, 960, 540))
+    }
+
+    @Test
+    fun savedSpotsSettleIntoTheZoneWithoutOverlap() {
+        val w = (260 * 1000 + 959) / 960
+        val h = (140 * 1000 + 539) / 540
+        // Saved before the zone (too low), and one sitting on another.
+        val saved = mapOf(
+            WidgetKind.CLOCK to WidgetSpot(100, 200),
+            WidgetKind.STATS to WidgetSpot(150, 250),
+            WidgetKind.UP_NEXT to WidgetSpot(600, 900),
+        )
+        val settled = Placement.settle(listOf(WidgetKind.CLOCK, WidgetKind.STATS, WidgetKind.UP_NEXT), saved, 960, 540)
+        assertEquals(saved[WidgetKind.CLOCK], settled[WidgetKind.CLOCK])
+        settled.values.forEach { assertTrue(it.y + (140 * it.scale / 100 * 1000 + 539) / 540 <= WidgetSpot.ZONE_BOTTOM) }
+        val list = settled.values.toList()
+        for (i in list.indices) for (j in i + 1 until list.size) {
+            val a = list[i]; val b = list[j]
+            val aw = w * a.scale / 100; val bw = w * b.scale / 100; val ah = h * a.scale / 100; val bh = h * b.scale / 100
+            assertTrue("$a overlaps $b", a.x >= b.x + bw || b.x >= a.x + aw || a.y >= b.y + bh || b.y >= a.y + ah)
+        }
+        // Already whole: nothing moves.
+        assertEquals(settled, Placement.settle(listOf(WidgetKind.CLOCK, WidgetKind.STATS, WidgetKind.UP_NEXT), settled, 960, 540))
+    }
+
+    @Test
+    fun rowsStartUnderTheLowestWidget() {
+        assertEquals(0, Placement.floorDp(emptyList(), 540))
+        // 400 thousandths of 540 dp is 216 dp down; 140 dp tall at 100 %.
+        assertEquals(216 + 140, Placement.floorDp(listOf(WidgetSpot(0, 100), WidgetSpot(500, 400)), 540))
+        assertEquals(54 + 210, Placement.floorDp(listOf(WidgetSpot(0, 100, 150)), 540))
+    }
+
+    @Test
+    fun widgetStylesRoundTripWithDefaults() {
+        assertEquals(WidgetStyle.BARE, WidgetStyle.default(WidgetKind.CLOCK))
+        assertEquals(WidgetStyle.GLASS, WidgetStyle.default(WidgetKind.STATS))
+        assertEquals(WidgetStyle.CARD, WidgetStyle.default(WidgetKind.RADIO))
+        val styles = mapOf(WidgetKind.RADIO to WidgetStyle.BARE, WidgetKind.CLOCK to WidgetStyle.CARD)
+        assertEquals(styles, WidgetStyle.parse(WidgetStyle.stored(styles)))
+        assertEquals(mapOf(WidgetKind.STATS to WidgetStyle.GLASS), WidgetStyle.parse("STATS:GLASS,GONE:CARD,CLOCK:FOG,"))
+        val ctx = RuntimeEnvironment.getApplication()
+        LauncherPreferences.saveSettings(ctx, LauncherPreferences.readSettings(ctx).copy(widgetStyles = styles))
+        assertEquals(styles, LauncherPreferences.readSettings(ctx).widgetStyles)
+    }
+
+    @Test
+    fun mediaWidgetsSayWhenTheyPlay() {
+        val ctx = RuntimeEnvironment.getApplication()
+        assertTrue(Widgets.radio(ctx, "a.music", "Music", NowPlaying("Song", null, "a.music", true), true).playing)
+        assertTrue(!Widgets.radio(ctx, "a.music", "Music", NowPlaying("Song", null, "a.music", false), true).playing)
+        assertTrue(Widgets.nowPlaying(ctx, NowPlaying("Song", null, "b", true), true) { null }.playing)
+        assertTrue(WidgetKind.RADIO.media && WidgetKind.NOW_PLAYING.media && !WidgetKind.CLOCK.media)
     }
 
     @Test
@@ -96,5 +152,38 @@ class HomePlacementTest {
         val mine = Widgets.radio(ctx, "a.music", "Music", NowPlaying("Song", "Artist", "a.music", true), true)
         assertEquals("Song", mine.headline)
         assertEquals("Artist", mine.lines.first())
+    }
+
+    @Test
+    fun hubIsTheDefaultAndFitsFourWidgetsInOneLine() {
+        assertEquals(WidgetPlace.HUB, HomeSettings().widgetPlace)
+        // A 960x540 dp screen (1080p at 320 dpi) with 48 dp sides: four widgets shrink to one line.
+        val spots = Placement.hubSpots(4, 960, 540, 89, 48, RowsAlign.LEFT)
+        assertEquals(4, spots.size)
+        assertTrue(spots.all { it.y == spots[0].y })
+        assertTrue(spots.all { it.scale == spots[0].scale && it.scale in WidgetSpot.MIN_SCALE..100 })
+        assertEquals(48 * 1000 / 960, spots[0].x)
+        // Left to right, none overlapping, the last inside the right margin.
+        val w = WidgetSpot.BASE_W * spots[0].scale / 100
+        spots.zipWithNext().forEach { (a, b) -> assertTrue(b.x * 960 / 1000 >= a.x * 960 / 1000 + w) }
+        assertTrue(spots.last().x * 960 / 1000 + w <= 960 - 48)
+    }
+
+    @Test
+    fun hubFollowsTheRowsAlignmentAndWrapsOnlyPastTheSmallestSize() {
+        val one = Placement.hubSpots(1, 960, 540, 89, 48, RowsAlign.LEFT).single()
+        assertEquals(100, one.scale)
+        val right = Placement.hubSpots(2, 960, 540, 89, 48, RowsAlign.RIGHT)
+        val w = WidgetSpot.BASE_W * right[0].scale / 100
+        assertTrue(960 - 48 - (right[1].x * 960 / 1000 + w) in 0..2)
+        val centre = Placement.hubSpots(2, 960, 540, 89, 48, RowsAlign.CENTRE)
+        val left = centre[0].x * 960 / 1000
+        val rightGap = 960 - (centre[1].x * 960 / 1000 + w)
+        assertTrue(kotlin.math.abs(left - rightGap) <= 2)
+        // Five can't fit one line at the smallest size: they wrap, every one still readable.
+        val five = Placement.hubSpots(5, 960, 540, 89, 48, RowsAlign.LEFT)
+        assertEquals(WidgetSpot.MIN_SCALE, five[0].scale)
+        assertTrue(five.map { it.y }.distinct().size == 2)
+        assertTrue(Placement.hubSpots(0, 960, 540, 89, 48, RowsAlign.LEFT).isEmpty())
     }
 }

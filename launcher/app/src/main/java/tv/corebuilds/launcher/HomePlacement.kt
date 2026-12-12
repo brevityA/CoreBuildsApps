@@ -1,7 +1,10 @@
 package tv.corebuilds.launcher
 
-/** Widgets float anywhere over the wallpaper, or sit together as one row among the others. */
-internal enum class WidgetPlace { FREE, ROW }
+/**
+ * Widgets sit together as a hub above all the rows (laid out for you, in one line under the
+ * top bar), or float anywhere over the wallpaper where you put them.
+ */
+internal enum class WidgetPlace { HUB, FREE }
 
 /** Where the top bar (wordmark, clock, status and buttons) sits: top or bottom, and where its capsule goes along it. */
 internal enum class TopBarPlace(val bottom: Boolean, val align: RowsAlign) {
@@ -32,10 +35,44 @@ internal data class WidgetSpot(val x: Int, val y: Int, val scale: Int = 100) {
         /** The base size of a widget at 100%, in dp. */
         const val BASE_W = 260
         const val BASE_H = 140
+        /**
+         * Free widgets live above the rows: no widget's foot goes lower than this (thousandths
+         * of the screen), and the rows start under the lowest widget, so neither covers the other.
+         */
+        const val ZONE_BOTTOM = 740
     }
 }
 
 internal object Placement {
+    /** The space between hub widgets, in dp. */
+    const val HUB_GAP = 16
+
+    /**
+     * The hub: [count] widgets in one line starting [topDp] down, lined up to [align] inside the
+     * side margins ([sideDp]). They share the base size, narrowed until the line fits but no
+     * smaller than [WidgetSpot.MIN_SCALE]; past that the line wraps. Hub widgets keep the full
+     * base height ([WidgetSpot.BASE_H]) so their smaller text still has room for every line.
+     */
+    fun hubSpots(count: Int, screenW: Int, screenH: Int, topDp: Int, sideDp: Int, align: RowsAlign): List<WidgetSpot> {
+        if (count <= 0 || screenW <= 0 || screenH <= 0) return emptyList()
+        val avail = (screenW - 2 * sideDp).coerceAtLeast(WidgetSpot.BASE_W * WidgetSpot.MIN_SCALE / 100)
+        val scale = ((avail - HUB_GAP * (count - 1)) * 100 / (count * WidgetSpot.BASE_W)).coerceIn(WidgetSpot.MIN_SCALE, 100)
+        val w = WidgetSpot.BASE_W * scale / 100
+        val perLine = ((avail + HUB_GAP) / (w + HUB_GAP)).coerceAtLeast(1)
+        return (0 until count).map { i ->
+            val line = i / perLine
+            val col = i % perLine
+            val inLine = minOf(perLine, count - line * perLine)
+            val lineW = inLine * w + (inLine - 1) * HUB_GAP
+            val startX = when (align) {
+                RowsAlign.LEFT -> sideDp
+                RowsAlign.CENTRE -> (screenW - lineW) / 2
+                RowsAlign.RIGHT -> screenW - sideDp - lineW
+            }
+            WidgetSpot((startX + col * (w + HUB_GAP)) * 1000 / screenW, (topDp + line * (WidgetSpot.BASE_H + HUB_GAP)) * 1000 / screenH, scale)
+        }
+    }
+
     /** The spot moved by one press ([dx], [dy] in -1..1) and kept whole on a screen of [screenW]×[screenH] dp. */
     fun nudge(spot: WidgetSpot, dx: Int, dy: Int, screenW: Int, screenH: Int, fast: Boolean = false): WidgetSpot {
         val step = if (fast) WidgetSpot.STEP * 3 else WidgetSpot.STEP
@@ -45,13 +82,13 @@ internal object Placement {
     fun resize(spot: WidgetSpot, delta: Int, screenW: Int, screenH: Int): WidgetSpot =
         clamp(spot.copy(scale = (spot.scale + delta * WidgetSpot.SCALE_STEP).coerceIn(WidgetSpot.MIN_SCALE, WidgetSpot.MAX_SCALE)), screenW, screenH)
 
-    /** Keeps the whole widget on screen: its far edges may not pass the screen's. */
+    /** Keeps the whole widget on screen and inside the widget zone: its far edges may not pass either. */
     fun clamp(spot: WidgetSpot, screenW: Int, screenH: Int): WidgetSpot {
         val scale = spot.scale.coerceIn(WidgetSpot.MIN_SCALE, WidgetSpot.MAX_SCALE)
         // Rounded up, so a widget at the far edge never pokes a pixel off screen.
         val wThousandths = if (screenW <= 0) 0 else (WidgetSpot.BASE_W * scale / 100 * 1000 + screenW - 1) / screenW
         val hThousandths = if (screenH <= 0) 0 else (WidgetSpot.BASE_H * scale / 100 * 1000 + screenH - 1) / screenH
-        return WidgetSpot(spot.x.coerceIn(0, (1000 - wThousandths).coerceAtLeast(0)), spot.y.coerceIn(0, (1000 - hThousandths).coerceAtLeast(0)), scale)
+        return WidgetSpot(spot.x.coerceIn(0, (1000 - wThousandths).coerceAtLeast(0)), spot.y.coerceIn(0, (WidgetSpot.ZONE_BOTTOM - hThousandths).coerceAtLeast(0)), scale)
     }
 
     /**
@@ -73,26 +110,55 @@ internal object Placement {
      * A spot for a widget added to free widgets that are already placed: the first open place,
      * reading from the top right, that overlaps none of [taken]; the plain default when none is open.
      */
-    fun openSpot(taken: List<WidgetSpot>, index: Int, screenW: Int, screenH: Int): WidgetSpot {
-        if (screenW <= 0 || screenH <= 0) return WidgetSpot(0, 0)
+    fun openSpot(taken: List<WidgetSpot>, index: Int, screenW: Int, screenH: Int): WidgetSpot =
+        findOpen(taken, screenW, screenH, 100) ?: defaultSpot(index, screenW, screenH)
+
+    /** The first open place for a widget at [scale], reading from the top right; null when there is none. */
+    private fun findOpen(taken: List<WidgetSpot>, screenW: Int, screenH: Int, scale: Int): WidgetSpot? {
+        if (screenW <= 0 || screenH <= 0) return null
         fun w(s: WidgetSpot) = (WidgetSpot.BASE_W * s.scale / 100 * 1000 + screenW - 1) / screenW
         fun h(s: WidgetSpot) = (WidgetSpot.BASE_H * s.scale / 100 * 1000 + screenH - 1) / screenH
-        val probe = WidgetSpot(0, 0)
+        val probe = WidgetSpot(0, 0, scale)
         val margin = 12
         // Below the top bar (its foot is about 15% down a 16:9 screen).
         var y = 165
-        while (y + h(probe) <= 1000) {
+        while (y + h(probe) <= WidgetSpot.ZONE_BOTTOM) {
             var x = 1000 - w(probe) - 25
             while (x >= 0) {
                 val clear = taken.none { t ->
                     x < t.x + w(t) + margin && t.x < x + w(probe) + margin && y < t.y + h(t) + margin && t.y < y + h(probe) + margin
                 }
-                if (clear) return WidgetSpot(x, y)
+                if (clear) return WidgetSpot(x, y, scale)
                 x -= 25
             }
             y += 25
         }
-        return defaultSpot(index, screenW, screenH)
+        return null
+    }
+
+    /** How far down the screen (dp) the lowest of [spots] reaches: the rows start below it. */
+    fun floorDp(spots: Collection<WidgetSpot>, screenH: Int): Int =
+        spots.maxOfOrNull { s -> s.y * screenH / 1000 + WidgetSpot.BASE_H * s.scale / 100 } ?: 0
+
+    /**
+     * Saved spots made whole: each kept inside the widget zone, and one that would sit on an
+     * earlier widget moved to the first open place instead. Earlier in [order] keeps its place.
+     */
+    fun settle(order: List<WidgetKind>, spots: Map<WidgetKind, WidgetSpot>, screenW: Int, screenH: Int): Map<WidgetKind, WidgetSpot> {
+        if (screenW <= 0 || screenH <= 0) return spots
+        fun w(s: WidgetSpot) = (WidgetSpot.BASE_W * s.scale / 100 * 1000 + screenW - 1) / screenW
+        fun h(s: WidgetSpot) = (WidgetSpot.BASE_H * s.scale / 100 * 1000 + screenH - 1) / screenH
+        val out = LinkedHashMap<WidgetKind, WidgetSpot>()
+        for (kind in order) {
+            val spot = clamp(spots[kind] ?: continue, screenW, screenH)
+            val hit = out.values.any { t -> spot.x < t.x + w(t) && t.x < spot.x + w(spot) && spot.y < t.y + h(t) && t.y < spot.y + h(spot) }
+            // No room at its size: it tries the base size, then shrinks to the smallest before it would overlap.
+            out[kind] = if (!hit) spot else listOf(spot.scale, 100, WidgetSpot.MIN_SCALE).distinct().firstNotNullOfOrNull { sc ->
+                findOpen(out.values.toList(), screenW, screenH, sc)
+            } ?: clamp(spot, screenW, screenH)
+        }
+        spots.forEach { (k, v) -> if (k !in out) out[k] = v }
+        return out
     }
 
     fun storeSpots(spots: Map<WidgetKind, WidgetSpot>): String =

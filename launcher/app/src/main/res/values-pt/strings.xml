@@ -73,7 +73,7 @@
     <string name="artwork_pack_meta">Pacote de ícones</string>
     <string name="artwork_missing">%1$s não está mais instalado; mostrando as imagens dos apps</string>
     <string name="background_title">Fundo</string>
-    <string name="background_focused">Segue o app em foco</string>
+    <string name="background_focused">Arte do app</string>
     <string name="background_focused_meta">A imagem do app, suavizada atrás da tela inicial</string>
     <string name="background_core">Core Builds</string>
     <string name="background_core_meta">Vazio com um brilho ciano e violeta</string>
@@ -287,11 +287,11 @@
     <string name="group_background">Fundo</string>
     <string name="group_look">Visual</string>
     <string name="group_look_meta">Tema, cor de foco e cards</string>
-    <string name="group_background_meta">Papel de parede, Core Motion, escurecimento e desfoque</string>
+    <string name="group_background_meta">Fundo, escurecer e desfoque</string>
     <string name="group_layout">Layout</string>
     <string name="group_layout_meta">Quais fileiras, onde ficam, espaçamento</string>
     <string name="group_remote">Botões do controle</string>
-    <string name="group_remote_meta">Botão Início e mapeamento de botões</string>
+    <string name="group_remote_meta">Botão Início e ações dos botões</string>
     <string name="rows_shown">Fileiras no Início</string>
     <string name="rows_shown_meta">Escolha as fileiras e a ordem</string>
     <plurals name="my_row_apps">
@@ -416,7 +416,7 @@
     <string name="group_apps">Apps</string>
     <string name="group_apps_meta">Favoritos e apps ocultos</string>
     <string name="group_system">Sistema</string>
-    <string name="group_system_meta">Botão Início, backup, redefinir</string>
+    <string name="group_system_meta">Atualizações, backup, configurar, redefinir</string>
     <string name="setting_home_button">Core é o Início</string>
     <string name="setting_home_button_meta">Início, Voltar ao Início e acordar a TV abrem o Core, não o launcher da própria TV. Precisa do Core Keys</string>
     <string name="setting_home_button_other">Desligado enquanto %1$s for a app inicial da TV. Escolha o Core como app inicial para usar</string>
@@ -495,7 +495,7 @@
     <string name="qs_try">Abrir Configurações rápidas</string>
     <string name="qs_try_meta">Veja suas mudanças</string>
     <string name="group_inputs">Entradas</string>
-    <string name="group_inputs_meta">Mudar para um console quando ele liga</string>
+    <string name="group_inputs_meta">Cartões HDMI e troca automática</string>
     <string name="auto_switch">Mudar automaticamente</string>
     <string name="auto_switch_meta">Quando um aparelho HDMI liga, ir para ele</string>
     <string name="auto_switch_consoles">Consoles</string>
@@ -509,7 +509,7 @@
     <string name="auto_switch_body">Usa HDMI-CEC: o aparelho precisa se anunciar, então o CEC também precisa estar ligado nas configurações dele (Xbox: Configurações, Geral, Opções de TV e exibição, Controle de dispositivo).</string>
     <string name="rows_inputs_row">Fileira de entradas no Início</string>
     <string name="group_startup">Ao ligar</string>
-    <string name="group_startup_meta">Abrir um app ou uma entrada quando a TV liga</string>
+    <string name="group_startup_meta">Abrir um app ou entrada ao ligar</string>
     <string name="startup_when">Executar</string>
     <string name="startup_when_meta">Ligar é uma inicialização completa; acordar é sair do modo de espera</string>
     <string name="startup_boot">Ao ligar</string>
@@ -640,7 +640,7 @@
     <string name="swatch_green">Verde</string>
     <string name="swatch_white">Branco</string>
     <string name="group_text">Texto e fontes</string>
-    <string name="group_text_meta">Tamanho do texto, fontes de título e de corpo</string>
+    <string name="group_text_meta">Tamanho do texto e fontes</string>
     <string name="text_size">Tamanho do texto</string>
     <string name="text_size_meta">Esquerda e Direita ajustam; o Início é redesenhado no novo tamanho</string>
     <string name="font_headline">Fonte dos títulos</string>
@@ -704,7 +704,7 @@
     <string name="input_icon_screen">Tela</string>
     <string name="input_icon_sound">Som</string>
     <string name="rows_place">Posição das fileiras</string>
-    <string name="rows_place_meta">Sob o título, preenchendo a tela a partir da barra superior, ou presas à borda inferior</string>
+    <string name="rows_place_meta">Sob o título, preenchendo a tela ou embaixo</string>
     <string name="place_headline">Sob o título</string>
     <string name="place_fill">Preencher a tela</string>
     <string name="place_bottom">Embaixo</string>
@@ -725,7 +725,7 @@
     <string name="fade_long">Longo</string>
     <string name="fade_bottom">Esmaecer embaixo</string>
     <string name="fade_bottom_meta">As fileiras abaixo da tela surgem esmaecidas em vez de terminar com um corte</string>
-    <string name="rows_align_meta">As fileiras com espaço sobrando, e o título, se alinham deste lado</string>
+    <string name="rows_align_meta">O lado em que fileiras e título se alinham</string>
     <string name="align_left">Esquerda</string>
     <string name="align_centre">Centro</string>
     <string name="align_right">Direita</string>
@@ -831,7 +831,7 @@
     <string name="setup_launcher">Launcher · beta</string>
     <string name="setup_step">Passo %1$d de %2$d</string>
     <string name="setup_welcome_eyebrow">Boas-vindas</string>
-    <string name="setup_welcome_title">Sua TV, do jeito Core Builds</string>
+    <string name="setup_welcome_title">Sua TV, do jeito Core Builds</string>
     <string name="setup_welcome_body">Uma tela inicial feita para o controle: seus apps como cards grandes, o que você estava assistindo, fileiras ao vivo dos seus apps e configurações rápidas sobre qualquer coisa. A configuração leva cerca de um minuto, e tudo pode ser mudado depois em Personalizar.</string>
     <string name="setup_start">Configurar o Core</string>
     <string name="setup_start_meta">Escolha um visual, conecte os extras, veja o que o Core faz</string>
@@ -840,7 +840,7 @@
     <string name="setup_next">Próximo</string>
     <string name="setup_look_eyebrow">Visual</string>
     <string name="setup_look_title">Escolha um visual</string>
-    <string name="setup_look_body">Cada visual define o estilo de foco, os cantos, a fonte e o movimento, e é aplicado quando você escolhe. Cores, cards e fontes podem ser ajustados depois em Personalizar › Visual.</string>
+    <string name="setup_look_body">Cada visual vale ao escolher. Cores, cards e fontes depois em Personalizar › Visual.</string>
     <string name="setup_connect_eyebrow">Opcional</string>
     <string name="setup_connect_title">Conecte os extras</string>
     <string name="setup_connect_body">Cada um abre a configuração do Android e volta aqui. Todos são opcionais: o Core funciona sem eles, e nada sai da sua TV.</string>
@@ -883,7 +883,7 @@
     <string name="setup_keys">Configurações rápidas e botões do controle</string>
     <string name="setup_keys_meta">Em Acessibilidade, ligue o Core Keys: o botão Configurações abre as Configurações rápidas sobre qualquer app</string>
     <string name="setup_media">Tocando agora</string>
-    <string name="setup_media_meta">Em Acesso a notificações, ligue o Core Keys para mostrar o que está tocando na barra superior</string>
+    <string name="setup_media_meta">Em Acesso a notificações, ligue o Core Keys para mostrar o que está tocando na barra superior e na Tela inicial</string>
     <string name="setup_updates">Instalar atualizações</string>
     <string name="setup_updates_meta">Permite que o Core instale as próprias atualizações; o Android ainda pergunta toda vez</string>
     <string name="setup_tour_eyebrow">Tour</string>
@@ -906,20 +906,20 @@
     <string name="feat_rows_where">Canais de apps e feeds ao vivo com selos AO VIVO</string>
     <string name="feat_hold">Segurar OK</string>
     <string name="feat_hold_where">Favorito, mover, ocultar, imagem, estilo da fileira</string>
-    <string name="feat_scroll">Rolagem</string>
-    <string name="feat_scroll_where">Encaixar ou Deslizar, escurecer ou ocultar fileiras de cima, esmaecer bordas</string>
     <string name="feat_qs">Configurações rápidas</string>
     <string name="feat_qs_where">O botão Configurações sobre qualquer app: imagem, som, entradas</string>
     <string name="feat_remote">Botões do controle</string>
-    <string name="feat_remote_where">Dê a qualquer botão uma ação para toque curto e longo</string>
+    <string name="feat_remote_where">Toque, duplo ou segurar, também por app</string>
     <string name="feat_inputs">Entradas da TV</string>
     <string name="feat_inputs_where">Cards HDMI com seus próprios ícones, e troca automática</string>
     <string name="feat_top">Barra superior</string>
     <string name="feat_top_where">Estilos de relógio, clima, Tocando agora e pesquisa</string>
     <string name="feat_backup">Backup</string>
     <string name="feat_backup_where">Salve todo o seu layout em Downloads e restaure</string>
-    <string name="feat_updates">Atualizações</string>
-    <string name="feat_updates_where">Novos betas são instalados em Personalizar › Sistema</string>
+    <string name="feat_widgets">Widgets</string>
+    <string name="feat_widgets_where">Relógio, Tocando agora, Rádio, Esta TV, A seguir</string>
+    <string name="feat_move">Mover qualquer coisa</string>
+    <string name="feat_move_where">Widgets, fileiras e a barra superior vão aonde você quiser</string>
     <string name="search_sheet_eyebrow">PESQUISAR</string>
     <string name="search_sheet_hint">Apps, configurações, entradas, contas, códigos</string>
     <string name="search_sheet_recent">RECENTES</string>
@@ -1060,8 +1060,8 @@
     <string name="pair_done">Pronto: %1$d de %2$d comandos em vigor. Você pode sair desta tela.</string>
     <string name="pair_wrong">Esse código não confere. Confira o código na tela e tente de novo.</string>
     <string name="pair_failed">O pareamento não funcionou: %1$s</string>
-    <string name="setup_adb">Comandos adb</string>
-    <string name="setup_adb_meta">Pareie o Core com esta TV uma vez, sem computador: o Core mesmo executa os quatro comandos</string>
+    <string name="setup_adb">Configurar tudo para mim</string>
+    <string name="setup_adb_meta">Pareie o Core com esta TV uma vez, sem computador: o Core liga sozinho o Core Keys, o Tocando agora e a Tela inicial</string>
     <string name="watch_age">Manter séries por</string>
     <string name="watch_age_meta">Uma série não assistida há mais tempo sai da fileira. Os jogos de um feed ficam</string>
     <string name="watch_age_any">Sempre</string>
@@ -1082,7 +1082,7 @@
     <string name="qs_stats">Estatísticas</string>
     <string name="qs_stats_needs_keys">Precisa do Core Keys</string>
     <string name="group_advanced">Avançado</string>
-    <string name="group_advanced_meta">Ajustar este aparelho, desempenho, comandos adb, cartão de estatísticas</string>
+    <string name="group_advanced_meta">Ajustar aparelho, desempenho, pareamento, estatísticas</string>
     <string name="advanced_stats_meta">Um cartão pequeno no canto superior esquerdo sobre qualquer app: RAM, clock da CPU, temperatura e rede, a cada segundo</string>
     <string name="advanced_body">Ajustes que a maioria nunca precisa. Nada aqui muda a aparência da tela inicial.</string>
     <plurals name="watch_age_days">
@@ -1097,7 +1097,7 @@
     </plurals>
     <!-- Home widgets -->
     <string name="row_widgets">Widgets</string>
-    <string name="row_widgets_meta">Relógio e tempo, o que está a tocar, esta TV, o que vem a seguir</string>
+    <string name="row_widgets_meta">Relógio, Tocando agora, Rádio, Esta TV, A seguir</string>
     <string name="widgets_choose">Escolher widgets</string>
     <string name="widgets_choose_meta">Que widgets aparecem no início. Mantenha OK num deles para o mover ou redimensionar</string>
     <string name="widget_clock">Relógio e tempo</string>
@@ -1114,11 +1114,12 @@
     <string name="widget_up_next_none">Nada a seguir</string>
     <string name="widget_up_next_none_meta">Jogos e programas dos feeds iniciais das apps aparecem aqui</string>
     <string name="widget_live">AO VIVO</string>
-    <string name="widget_open_hint">OK abre · mantenha OK para mover ou redimensionar</string>
+    <string name="widget_open_hint">OK para abrir  ·  Segure OK para mover ou redimensionar</string>
     <!-- Free placement -->
     <string name="widget_place">Os widgets ficam</string>
     <string name="widget_place_free">Onde quiser</string>
-    <string name="widget_place_row">Numa fila</string>
+    <string name="widget_place_hub">Acima das fileiras</string>
+    <string name="section_rows">Fileiras</string>
     <string name="widget_move">Mover e redimensionar</string>
     <string name="widget_move_meta">As setas movem, OK passa ao tamanho, OK de novo pousa</string>
     <string name="widget_remove">Remover este widget</string>
@@ -1143,6 +1144,13 @@
     <string name="widget_radio_open">OK: abrir %1$s</string>
     <string name="widget_radio_hint">OK: reproduzir ou pausar · manter OK: saltar</string>
     <string name="widget_radio_choose">App de música para Rádio</string>
+    <string name="widget_meter_memory">Memória</string>
+    <string name="widget_meter_heat">Calor</string>
+    <string name="widget_style">Aspeto</string>
+    <string name="widget_style_meta">Cartão, vidro ou diretamente no fundo</string>
+    <string name="widget_style_card">Cartão</string>
+    <string name="widget_style_glass">Vidro</string>
+    <string name="widget_style_bare">Sem caixa</string>
     <string name="widget_next">Faixa seguinte</string>
     <string name="widget_previous">Faixa anterior</string>
 </resources>

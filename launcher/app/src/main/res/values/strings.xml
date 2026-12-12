@@ -89,7 +89,7 @@
     <string name="artwork_missing">%1$s is no longer installed; showing app artwork</string>
 
     <string name="background_title">Background</string>
-    <string name="background_focused">Follows the focused app</string>
+    <string name="background_focused">App artwork</string>
     <string name="background_focused_meta">The app\'s artwork, softened behind the home screen</string>
     <string name="background_core">Core Builds</string>
     <string name="background_core_meta">Void with a cyan and violet glow</string>
@@ -309,11 +309,11 @@
     <string name="group_background">Background</string>
     <string name="group_look">Look</string>
     <string name="group_look_meta">Theme, focus colour and cards</string>
-    <string name="group_background_meta">Wallpaper, Core Motion, dim and blur</string>
+    <string name="group_background_meta">Wallpaper, dim and blur</string>
     <string name="group_layout">Layout</string>
     <string name="group_layout_meta">Which rows, where they sit, spacing</string>
     <string name="group_remote">Remote buttons</string>
-    <string name="group_remote_meta">Home button and button mapping</string>
+    <string name="group_remote_meta">Home button and button actions</string>
     <string name="rows_shown">Rows on Home</string>
     <string name="rows_shown_meta">Choose rows and their order</string>
     <plurals name="my_row_apps">
@@ -435,7 +435,7 @@
     <string name="group_apps">Apps</string>
     <string name="group_apps_meta">Favourites and hidden apps</string>
     <string name="group_system">System</string>
-    <string name="group_system_meta">Home button, backup, reset</string>
+    <string name="group_system_meta">Updates, backup, setup again, reset</string>
     <string name="setting_home_button">Core is Home</string>
     <string name="setting_home_button_meta">Home, Back to Home and waking the TV open Core, not the TV’s own launcher. Needs Core Keys</string>
     <string name="setting_home_button_other">Off while %1$s is the TV’s Home app. Choose Core as the Home app to use it</string>
@@ -514,7 +514,7 @@
     <string name="qs_try">Open Quick settings</string>
     <string name="qs_try_meta">See your changes</string>
     <string name="group_inputs">Inputs</string>
-    <string name="group_inputs_meta">Switch to a console when it turns on</string>
+    <string name="group_inputs_meta">HDMI cards and auto-switch</string>
     <string name="auto_switch">Switch automatically</string>
     <string name="auto_switch_meta">When a device on HDMI turns on, go to it</string>
     <string name="auto_switch_consoles">Consoles</string>
@@ -528,7 +528,7 @@
     <string name="auto_switch_body">Uses HDMI-CEC: the device has to announce itself, so CEC must be on in its own settings too (Xbox: Settings, General, TV and display options, Device control).</string>
     <string name="rows_inputs_row">Inputs row on Home</string>
     <string name="group_startup">Start-up</string>
-    <string name="group_startup_meta">Open an app or input when the TV comes on</string>
+    <string name="group_startup_meta">Open an app or input at power-on</string>
     <string name="startup_when">Run</string>
     <string name="startup_when_meta">Turning on is a full start; waking is coming out of standby</string>
     <string name="startup_boot">When turning on</string>
@@ -662,7 +662,7 @@
 
     <!-- Text and fonts -->
     <string name="group_text">Text and fonts</string>
-    <string name="group_text_meta">Text size, headline and body fonts</string>
+    <string name="group_text_meta">Text size and fonts</string>
     <string name="text_size">Text size</string>
     <string name="text_size_meta">Left and Right adjust; Home redraws at the new size</string>
     <string name="font_headline">Headline font</string>
@@ -728,7 +728,7 @@
     <string name="input_icon_screen">Screen</string>
     <string name="input_icon_sound">Sound</string>
     <string name="rows_place">Rows sit</string>
-    <string name="rows_place_meta">Under the headline, filling the screen from the top bar, or locked to the bottom edge</string>
+    <string name="rows_place_meta">Under the headline, filling the screen, or at the bottom</string>
     <string name="place_headline">Under headline</string>
     <string name="place_fill">Fill screen</string>
     <string name="place_bottom">Bottom</string>
@@ -749,7 +749,7 @@
     <string name="fade_long">Long</string>
     <string name="fade_bottom">Fade at the bottom</string>
     <string name="fade_bottom_meta">Rows below the screen fade in instead of ending in a cut</string>
-    <string name="rows_align_meta">Rows with room to spare, and the headline, line up to this side</string>
+    <string name="rows_align_meta">The side rows and headline line up to</string>
     <string name="align_left">Left</string>
     <string name="align_centre">Centre</string>
     <string name="align_right">Right</string>
@@ -859,7 +859,7 @@
     <string name="setup_launcher">Launcher · beta</string>
     <string name="setup_step">Step %1$d of %2$d</string>
     <string name="setup_welcome_eyebrow">Welcome</string>
-    <string name="setup_welcome_title">Your TV, the Core Builds way</string>
+    <string name="setup_welcome_title">Your TV, the Core Builds way</string>
     <string name="setup_welcome_body">A home screen made for the remote: your apps as big cards, what you were watching, live rows from your apps and quick settings over anything. Setup takes about a minute, and everything in it can be changed later in Customise.</string>
     <string name="setup_start">Set up Core</string>
     <string name="setup_start_meta">Pick a look, connect the extras, see what Core can do</string>
@@ -868,7 +868,7 @@
     <string name="setup_next">Next</string>
     <string name="setup_look_eyebrow">Look</string>
     <string name="setup_look_title">Pick a look</string>
-    <string name="setup_look_body">Each look sets the focus style, corners, type and motion, and applies as you choose it. Colours, cards and fonts can be fine-tuned later in Customise › Look.</string>
+    <string name="setup_look_body">Each look applies as you pick it. Fine-tune colours, cards and fonts later in Customise › Look.</string>
     <string name="setup_connect_eyebrow">Optional</string>
     <string name="setup_connect_title">Connect the extras</string>
     <string name="setup_connect_body">Each one opens Android’s own setting and comes back here. All of them are optional: Core works without them, and nothing leaves your TV.</string>
@@ -910,7 +910,7 @@
     <string name="setup_keys">Quick settings and remote buttons</string>
     <string name="setup_keys_meta">In Accessibility, turn on Core Keys: the Settings key opens Quick settings over any app</string>
     <string name="setup_media">Now playing</string>
-    <string name="setup_media_meta">In Notification access, turn on Core Keys to show what’s playing in the top bar</string>
+    <string name="setup_media_meta">In Notification access, turn on Core Keys to show what’s playing in the top bar and on Home</string>
     <string name="setup_updates">Install updates</string>
     <string name="setup_updates_meta">Lets Core install its own updates; Android still asks every time</string>
     <string name="setup_tour_eyebrow">Tour</string>
@@ -933,20 +933,20 @@
     <string name="feat_rows_where">App channels and live feeds with LIVE badges</string>
     <string name="feat_hold">Hold OK</string>
     <string name="feat_hold_where">Favourite, move, hide, artwork, row style</string>
-    <string name="feat_scroll">Scrolling</string>
-    <string name="feat_scroll_where">Snap or Glide, dim or hide rows above, edge fades</string>
     <string name="feat_qs">Quick settings</string>
     <string name="feat_qs_where">The Settings key over any app: picture, sound, inputs</string>
     <string name="feat_remote">Remote buttons</string>
-    <string name="feat_remote_where">Give any button an action for a short and a long press</string>
+    <string name="feat_remote_where">Press, double press or hold, per app too</string>
     <string name="feat_inputs">TV inputs</string>
     <string name="feat_inputs_where">HDMI cards with your own icons, and auto-switch</string>
     <string name="feat_top">Top bar</string>
     <string name="feat_top_where">Clock styles, weather, Now playing and search</string>
     <string name="feat_backup">Backup</string>
     <string name="feat_backup_where">Save your whole layout to Downloads and restore it</string>
-    <string name="feat_updates">Updates</string>
-    <string name="feat_updates_where">New betas install from Customise › System</string>
+    <string name="feat_widgets">Widgets</string>
+    <string name="feat_widgets_where">Clock, Now playing, Radio, This TV, Up next</string>
+    <string name="feat_move">Move anything</string>
+    <string name="feat_move_where">Widgets, rows and the top bar go where you want</string>
     <!-- 0.4.1: search -->
     <string name="search_sheet_eyebrow">SEARCH</string>
     <string name="search_sheet_hint">Apps, settings, inputs, sums, codes</string>
@@ -1092,8 +1092,8 @@
     <string name="pair_done">Done: %1$d of %2$d commands in effect. You can leave this screen.</string>
     <string name="pair_wrong">That code didn\'t match. Check the code on screen and try again.</string>
     <string name="pair_failed">Pairing didn\'t work: %1$s</string>
-    <string name="setup_adb">adb commands</string>
-    <string name="setup_adb_meta">Pair Core with this TV once, no computer: Core runs its four commands itself</string>
+    <string name="setup_adb">Set these up for me</string>
+    <string name="setup_adb_meta">Pair Core with this TV once, no computer needed: Core then switches on Core Keys, Now playing and Home itself</string>
     <string name="watch_age">Keep shows for</string>
     <string name="watch_age_meta">A show not watched for longer leaves the row. A feed\'s games stay</string>
     <string name="watch_age_any">Always</string>
@@ -1114,7 +1114,7 @@
     <string name="qs_stats">Stats</string>
     <string name="qs_stats_needs_keys">Needs Core Keys</string>
     <string name="group_advanced">Advanced</string>
-    <string name="group_advanced_meta">Tune this box, performance, adb commands, stats card</string>
+    <string name="group_advanced_meta">Tune this box, performance, pairing, stats</string>
     <string name="advanced_stats_meta">A small card in the top-left corner over every app: RAM, CPU clock, temperature and network, once a second</string>
     <string name="advanced_body">Settings most people never need. Nothing here changes how Home looks.</string>
     <plurals name="watch_age_days">
@@ -1127,7 +1127,7 @@
     </plurals>
     <!-- Home widgets -->
     <string name="row_widgets">Widgets</string>
-    <string name="row_widgets_meta">Clock and weather, what is playing, this TV, what is coming up, radio</string>
+    <string name="row_widgets_meta">Clock, Now playing, Radio, This TV, Up next</string>
     <string name="widgets_choose">Choose widgets</string>
     <string name="widgets_choose_meta">Which widgets show on Home. Hold OK on one to move or resize it</string>
     <string name="widget_clock">Clock &amp; weather</string>
@@ -1144,11 +1144,12 @@
     <string name="widget_up_next_none">Nothing coming up</string>
     <string name="widget_up_next_none_meta">Games and shows from apps\' Home feeds show here</string>
     <string name="widget_live">LIVE</string>
-    <string name="widget_open_hint">OK opens it · hold OK to move or resize it</string>
+    <string name="widget_open_hint">OK to open  ·  Hold OK to move or resize</string>
     <!-- Free placement -->
     <string name="widget_place">Widgets sit</string>
     <string name="widget_place_free">Anywhere</string>
-    <string name="widget_place_row">In a row</string>
+    <string name="widget_place_hub">Above the rows</string>
+    <string name="section_rows">Rows</string>
     <string name="widget_move">Move and resize</string>
     <string name="widget_move_meta">Arrows move it, OK switches to size, OK again puts it down</string>
     <string name="widget_remove">Remove this widget</string>
@@ -1173,6 +1174,13 @@
     <string name="widget_radio_open">OK: open %1$s</string>
     <string name="widget_radio_hint">OK: play or pause · hold OK: skip</string>
     <string name="widget_radio_choose">Music app for Radio</string>
+    <string name="widget_meter_memory">Memory</string>
+    <string name="widget_meter_heat">Heat</string>
+    <string name="widget_style">Look</string>
+    <string name="widget_style_meta">Card, glass, or straight on the wallpaper</string>
+    <string name="widget_style_card">Card</string>
+    <string name="widget_style_glass">Glass</string>
+    <string name="widget_style_bare">No box</string>
     <string name="widget_next">Next track</string>
     <string name="widget_previous">Previous track</string>
 </resources>

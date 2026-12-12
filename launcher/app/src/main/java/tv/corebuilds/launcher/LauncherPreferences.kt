@@ -144,8 +144,10 @@ internal data class HomeSettings(
     /** The music app the Radio widget follows; null until one is chosen. */
     val radioApp: String? = null,
     /** Row (first): widgets sit in the Widgets row. Free: they float where the user put them ([widgetSpots]); Move lifts them out. */
-    val widgetPlace: WidgetPlace = WidgetPlace.ROW,
+    val widgetPlace: WidgetPlace = WidgetPlace.HUB,
     val widgetSpots: Map<WidgetKind, WidgetSpot> = emptyMap(),
+    /** Card, glass or no box, per widget; a widget not in here uses [WidgetStyle.default]. */
+    val widgetStyles: Map<WidgetKind, WidgetStyle> = emptyMap(),
     /** Where the top bar sits. */
     val topBarPlace: TopBarPlace = TopBarPlace.TOP_RIGHT,
     /** Extra space above each row, in dp, from moving a row down the screen. */
@@ -222,6 +224,7 @@ internal object LauncherPreferences {
     private const val KEY_WIDGET_PLACE = "widget_place"
     private const val KEY_RADIO_APP = "radio_app"
     private const val KEY_WIDGET_SPOTS = "widget_spots"
+    private const val KEY_WIDGET_STYLES = "widget_styles"
     private const val KEY_TOP_BAR_PLACE = "top_bar_place"
     private const val KEY_ROW_GAPS = "row_gaps"
     private const val KEY_SHOW_FAVOURITES = "show_favourites"
@@ -420,6 +423,7 @@ internal object LauncherPreferences {
             radioApp = preferences.getString(KEY_RADIO_APP, null),
             widgetPlace = enumValue(preferences.getString(KEY_WIDGET_PLACE, null), defaults.widgetPlace),
             widgetSpots = Placement.parseSpots(preferences.getString(KEY_WIDGET_SPOTS, null)),
+            widgetStyles = WidgetStyle.parse(preferences.getString(KEY_WIDGET_STYLES, null)),
             topBarPlace = enumValue(preferences.getString(KEY_TOP_BAR_PLACE, null), defaults.topBarPlace),
             rowGaps = Placement.parseGaps(preferences.getString(KEY_ROW_GAPS, null)),
             showFavourites = preferences.getBoolean(KEY_SHOW_FAVOURITES, defaults.showFavourites),
@@ -483,6 +487,7 @@ internal object LauncherPreferences {
             .putString(KEY_WIDGET_PLACE, settings.widgetPlace.name)
             .putString(KEY_RADIO_APP, settings.radioApp)
             .putString(KEY_WIDGET_SPOTS, Placement.storeSpots(settings.widgetSpots))
+            .putString(KEY_WIDGET_STYLES, WidgetStyle.stored(settings.widgetStyles))
             .putString(KEY_TOP_BAR_PLACE, settings.topBarPlace.name)
             .putString(KEY_ROW_GAPS, Placement.storeGaps(settings.rowGaps))
             .putBoolean(KEY_SHOW_FAVOURITES, settings.showFavourites)

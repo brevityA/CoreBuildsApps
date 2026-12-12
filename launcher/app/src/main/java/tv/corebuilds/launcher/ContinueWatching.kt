@@ -425,9 +425,11 @@ internal class WatchCard(
             canvas.drawRoundRect(rect, r, r, paint)
             if (art != null) {
                 // Real artwork fills; an app banner or icon standing in is fitted whole, a little inset.
-                val scale = if (isFallback) minOf(w / art.width, h / art.height) * 0.78f else maxOf(w / art.width, h / art.height)
+                // On a card the title sits over the lower third, so a stand-in fits in the space above it.
+                val roomH = if (isFallback && !round) h * 0.64f else h
+                val scale = if (isFallback) minOf(w * 0.78f / art.width, roomH * 0.8f / art.height) else maxOf(w / art.width, h / art.height)
                 matrix.setScale(scale, scale)
-                matrix.postTranslate((w - art.width * scale) / 2f, (h - art.height * scale) / 2f)
+                matrix.postTranslate((w - art.width * scale) / 2f, (roomH - art.height * scale) / 2f)
                 if (isFallback) {
                     canvas.save()
                     canvas.concat(matrix)

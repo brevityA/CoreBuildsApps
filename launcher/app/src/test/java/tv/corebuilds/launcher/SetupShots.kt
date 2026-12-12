@@ -26,7 +26,9 @@ class SetupShots {
     }
 
     private fun texts(activity: LauncherActivity) =
-        HomeHarness.descendants(activity.window.decorView).filterIsInstance<TextView>().filter { it.isShown }.map { it.text.toString() }
+        HomeHarness.descendants(activity.window.decorView).filterIsInstance<TextView>().filter { it.isShown }
+            // No-break spaces only steer line breaks (the welcome headline keeps "Core Builds way" together).
+            .map { it.text.toString().replace('\u00A0', ' ') }
 
     @Test
     fun setupWalksFromWelcomeToTheTour() {

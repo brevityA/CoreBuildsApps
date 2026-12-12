@@ -73,7 +73,7 @@
     <string name="artwork_pack_meta">Pack d\'icônes</string>
     <string name="artwork_missing">%1$s n\'est plus installé ; les images des applis sont affichées</string>
     <string name="background_title">Fond</string>
-    <string name="background_focused">Suit l\'appli sélectionnée</string>
+    <string name="background_focused">Image de l\'appli</string>
     <string name="background_focused_meta">L\'image de l\'appli, adoucie derrière l\'écran d\'accueil</string>
     <string name="background_core">Core Builds</string>
     <string name="background_core_meta">Vide avec une lueur cyan et violette</string>
@@ -287,11 +287,11 @@
     <string name="group_background">Fond</string>
     <string name="group_look">Apparence</string>
     <string name="group_look_meta">Thème, couleur de sélection et cartes</string>
-    <string name="group_background_meta">Fond d\'écran, Core Motion, assombrissement et flou</string>
+    <string name="group_background_meta">Fond, assombrir et flou</string>
     <string name="group_layout">Disposition</string>
     <string name="group_layout_meta">Quelles rangées, où elles se placent, espacement</string>
     <string name="group_remote">Touches de la télécommande</string>
-    <string name="group_remote_meta">Touche Accueil et attribution des touches</string>
+    <string name="group_remote_meta">Touche Accueil et actions des touches</string>
     <string name="rows_shown">Rangées sur l\'accueil</string>
     <string name="rows_shown_meta">Choisir les rangées et leur ordre</string>
     <plurals name="my_row_apps">
@@ -416,7 +416,7 @@
     <string name="group_apps">Applis</string>
     <string name="group_apps_meta">Favoris et applis masquées</string>
     <string name="group_system">Système</string>
-    <string name="group_system_meta">Touche Accueil, sauvegarde, réinitialisation</string>
+    <string name="group_system_meta">Mises à jour, sauvegarde, configuration, réinitialiser</string>
     <string name="setting_home_button">Core est l\'accueil</string>
     <string name="setting_home_button_meta">Accueil, Retour à l\'accueil et le réveil du téléviseur ouvrent Core, pas le launcher du téléviseur. Nécessite Core Keys</string>
     <string name="setting_home_button_other">Inactif tant que %1$s est l’appli d’accueil du téléviseur. Choisissez Core comme appli d’accueil pour l’utiliser</string>
@@ -495,7 +495,7 @@
     <string name="qs_try">Ouvrir les réglages rapides</string>
     <string name="qs_try_meta">Voir vos modifications</string>
     <string name="group_inputs">Entrées</string>
-    <string name="group_inputs_meta">Passer à une console quand elle s\'allume</string>
+    <string name="group_inputs_meta">Cartes HDMI et bascule auto</string>
     <string name="auto_switch">Basculer automatiquement</string>
     <string name="auto_switch_meta">Quand un appareil HDMI s\'allume, y aller</string>
     <string name="auto_switch_consoles">Consoles</string>
@@ -509,7 +509,7 @@
     <string name="auto_switch_body">Utilise HDMI-CEC : l\'appareil doit s\'annoncer, donc CEC doit aussi être activé dans ses propres paramètres (Xbox : Paramètres, Général, Options TV et affichage, Contrôle des appareils).</string>
     <string name="rows_inputs_row">Rangée Entrées sur l\'accueil</string>
     <string name="group_startup">Au démarrage</string>
-    <string name="group_startup_meta">Ouvrir une appli ou une entrée quand le téléviseur s\'allume</string>
+    <string name="group_startup_meta">Ouvrir une appli ou entrée à l\'allumage</string>
     <string name="startup_when">Lancer</string>
     <string name="startup_when_meta">Allumer est un démarrage complet ; réveiller, c\'est sortir de veille</string>
     <string name="startup_boot">À l\'allumage</string>
@@ -640,7 +640,7 @@
     <string name="swatch_green">Vert</string>
     <string name="swatch_white">Blanc</string>
     <string name="group_text">Texte et polices</string>
-    <string name="group_text_meta">Taille du texte, polices des titres et du corps</string>
+    <string name="group_text_meta">Taille du texte et polices</string>
     <string name="text_size">Taille du texte</string>
     <string name="text_size_meta">Gauche et Droite ajustent ; l\'accueil se redessine à la nouvelle taille</string>
     <string name="font_headline">Police des titres</string>
@@ -704,7 +704,7 @@
     <string name="input_icon_screen">Écran</string>
     <string name="input_icon_sound">Son</string>
     <string name="rows_place">Position des rangées</string>
-    <string name="rows_place_meta">Sous le titre, remplissant l\'écran depuis la barre du haut, ou collées au bord inférieur</string>
+    <string name="rows_place_meta">Sous le titre, plein écran ou en bas</string>
     <string name="place_headline">Sous le titre</string>
     <string name="place_fill">Plein écran</string>
     <string name="place_bottom">En bas</string>
@@ -725,7 +725,7 @@
     <string name="fade_long">Long</string>
     <string name="fade_bottom">Fondu en bas</string>
     <string name="fade_bottom_meta">Les rangées sous l\'écran apparaissent en fondu au lieu d\'être coupées net</string>
-    <string name="rows_align_meta">Les rangées qui ont de la place, et le titre, s\'alignent de ce côté</string>
+    <string name="rows_align_meta">Le côté où s\'alignent rangées et titre</string>
     <string name="align_left">Gauche</string>
     <string name="align_centre">Centre</string>
     <string name="align_right">Droite</string>
@@ -831,7 +831,7 @@
     <string name="setup_launcher">Launcher · bêta</string>
     <string name="setup_step">Étape %1$d sur %2$d</string>
     <string name="setup_welcome_eyebrow">Bienvenue</string>
-    <string name="setup_welcome_title">Votre téléviseur, façon Core Builds</string>
+    <string name="setup_welcome_title">Votre téléviseur, façon Core Builds</string>
     <string name="setup_welcome_body">Un écran d\'accueil pensé pour la télécommande : vos applis en grandes cartes, ce que vous regardiez, des rangées en direct de vos applis et des réglages rapides par-dessus tout. La configuration prend environ une minute, et tout peut être modifié plus tard dans Personnaliser.</string>
     <string name="setup_start">Configurer Core</string>
     <string name="setup_start_meta">Choisir une apparence, connecter les extras, voir ce que Core sait faire</string>
@@ -840,7 +840,7 @@
     <string name="setup_next">Suivant</string>
     <string name="setup_look_eyebrow">Apparence</string>
     <string name="setup_look_title">Choisir une apparence</string>
-    <string name="setup_look_body">Chaque apparence règle le style de sélection, les coins, la police et le mouvement, et s\'applique dès que vous la choisissez. Couleurs, cartes et polices s\'affinent plus tard dans Personnaliser › Apparence.</string>
+    <string name="setup_look_body">Chaque apparence s\'applique dès le choix. Couleurs, cartes et polices dans Personnaliser › Apparence.</string>
     <string name="setup_connect_eyebrow">Facultatif</string>
     <string name="setup_connect_title">Connecter les extras</string>
     <string name="setup_connect_body">Chacun ouvre le paramètre Android et revient ici. Tous sont facultatifs : Core fonctionne sans eux, et rien ne quitte votre téléviseur.</string>
@@ -883,7 +883,7 @@
     <string name="setup_keys">Réglages rapides et touches de la télécommande</string>
     <string name="setup_keys_meta">Dans Accessibilité, activez Core Keys : la touche Paramètres ouvre les réglages rapides par-dessus toute appli</string>
     <string name="setup_media">En cours de lecture</string>
-    <string name="setup_media_meta">Dans Accès aux notifications, activez Core Keys pour afficher ce qui est lu dans la barre du haut</string>
+    <string name="setup_media_meta">Dans Accès aux notifications, activez Core Keys pour afficher ce qui est lu dans la barre du haut et sur l\'accueil</string>
     <string name="setup_updates">Installer les mises à jour</string>
     <string name="setup_updates_meta">Permet à Core d\'installer ses propres mises à jour ; Android demande toujours à chaque fois</string>
     <string name="setup_tour_eyebrow">Visite</string>
@@ -906,20 +906,20 @@
     <string name="feat_rows_where">Chaînes d\'applis et flux en direct avec badges EN DIRECT</string>
     <string name="feat_hold">Maintenir OK</string>
     <string name="feat_hold_where">Favori, déplacer, masquer, image, style de rangée</string>
-    <string name="feat_scroll">Défilement</string>
-    <string name="feat_scroll_where">Caler ou Glisser, assombrir ou masquer les rangées du dessus, fondus des bords</string>
     <string name="feat_qs">Réglages rapides</string>
     <string name="feat_qs_where">La touche Paramètres par-dessus toute appli : image, son, entrées</string>
     <string name="feat_remote">Touches de la télécommande</string>
-    <string name="feat_remote_where">Donner à chaque touche une action pour un appui court et un appui long</string>
+    <string name="feat_remote_where">Appui, double appui ou long, aussi par appli</string>
     <string name="feat_inputs">Entrées TV</string>
     <string name="feat_inputs_where">Cartes HDMI avec vos propres icônes, et bascule automatique</string>
     <string name="feat_top">Barre du haut</string>
     <string name="feat_top_where">Styles d\'horloge, météo, En cours de lecture et recherche</string>
     <string name="feat_backup">Sauvegarde</string>
     <string name="feat_backup_where">Enregistrer toute votre disposition dans Téléchargements et la restaurer</string>
-    <string name="feat_updates">Mises à jour</string>
-    <string name="feat_updates_where">Les nouvelles bêtas s\'installent depuis Personnaliser › Système</string>
+    <string name="feat_widgets">Widgets</string>
+    <string name="feat_widgets_where">Horloge, En lecture, Radio, Ce téléviseur, À suivre</string>
+    <string name="feat_move">Tout déplacer</string>
+    <string name="feat_move_where">Widgets, rangées et barre du haut vont où vous voulez</string>
     <string name="search_sheet_eyebrow">RECHERCHE</string>
     <string name="search_sheet_hint">Applis, paramètres, entrées, calculs, codes</string>
     <string name="search_sheet_recent">RÉCENT</string>
@@ -1060,8 +1060,8 @@
     <string name="pair_done">Terminé : %1$d commandes sur %2$d en place. Vous pouvez quitter cet écran.</string>
     <string name="pair_wrong">Ce code ne correspond pas. Vérifiez le code à l\'écran et réessayez.</string>
     <string name="pair_failed">L\'association n\'a pas fonctionné : %1$s</string>
-    <string name="setup_adb">Commandes adb</string>
-    <string name="setup_adb_meta">Associez Core à ce téléviseur une fois, sans ordinateur : Core lance lui-même ses quatre commandes</string>
+    <string name="setup_adb">Tout configurer pour moi</string>
+    <string name="setup_adb_meta">Associez Core à ce téléviseur une fois, sans ordinateur : Core active ensuite lui-même Core Keys, En cours de lecture et l\'écran d\'accueil</string>
     <string name="watch_age">Garder les séries</string>
     <string name="watch_age_meta">Une série non regardée depuis plus longtemps quitte la rangée. Les matchs d\'un flux restent</string>
     <string name="watch_age_any">Toujours</string>
@@ -1082,7 +1082,7 @@
     <string name="qs_stats">Stats</string>
     <string name="qs_stats_needs_keys">Nécessite Core Keys</string>
     <string name="group_advanced">Avancé</string>
-    <string name="group_advanced_meta">Optimiser ce boîtier, performances, commandes adb, carte de stats</string>
+    <string name="group_advanced_meta">Optimiser, performances, association, stats</string>
     <string name="advanced_stats_meta">Une petite carte en haut à gauche sur toute appli : RAM, fréquence CPU, température et réseau, chaque seconde</string>
     <string name="advanced_body">Des réglages dont la plupart n\'ont jamais besoin. Rien ici ne change l\'aspect de l\'accueil.</string>
     <plurals name="watch_age_days">
@@ -1097,7 +1097,7 @@
     </plurals>
     <!-- Home widgets -->
     <string name="row_widgets">Widgets</string>
-    <string name="row_widgets_meta">Horloge et météo, lecture en cours, ce téléviseur, à venir</string>
+    <string name="row_widgets_meta">Horloge, En lecture, Radio, Ce téléviseur, À suivre</string>
     <string name="widgets_choose">Choisir les widgets</string>
     <string name="widgets_choose_meta">Les widgets affichés sur l\'accueil. Maintenez OK sur l\'un pour le déplacer ou le redimensionner</string>
     <string name="widget_clock">Horloge et météo</string>
@@ -1114,11 +1114,12 @@
     <string name="widget_up_next_none">Rien à venir</string>
     <string name="widget_up_next_none_meta">Les matchs et émissions des flux d\'accueil des applis s\'affichent ici</string>
     <string name="widget_live">EN DIRECT</string>
-    <string name="widget_open_hint">OK l\'ouvre · maintenez OK pour le déplacer ou le redimensionner</string>
+    <string name="widget_open_hint">OK pour ouvrir  ·  Maintenez OK pour déplacer ou redimensionner</string>
     <!-- Free placement -->
     <string name="widget_place">Les widgets sont</string>
     <string name="widget_place_free">Où vous voulez</string>
-    <string name="widget_place_row">Dans une rangée</string>
+    <string name="widget_place_hub">Au-dessus des rangées</string>
+    <string name="section_rows">Rangées</string>
     <string name="widget_move">Déplacer et redimensionner</string>
     <string name="widget_move_meta">Les flèches le déplacent, OK passe à la taille, OK encore le pose</string>
     <string name="widget_remove">Retirer ce widget</string>
@@ -1143,6 +1144,13 @@
     <string name="widget_radio_open">OK : ouvrir %1$s</string>
     <string name="widget_radio_hint">OK : lecture ou pause · maintenir OK : passer</string>
     <string name="widget_radio_choose">App de musique pour Radio</string>
+    <string name="widget_meter_memory">Mémoire</string>
+    <string name="widget_meter_heat">Chaleur</string>
+    <string name="widget_style">Apparence</string>
+    <string name="widget_style_meta">Carte, verre ou posé sur le fond d’écran</string>
+    <string name="widget_style_card">Carte</string>
+    <string name="widget_style_glass">Verre</string>
+    <string name="widget_style_bare">Sans cadre</string>
     <string name="widget_next">Piste suivante</string>
     <string name="widget_previous">Piste précédente</string>
 </resources>
