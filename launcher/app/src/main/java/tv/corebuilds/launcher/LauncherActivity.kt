@@ -82,6 +82,7 @@ class LauncherActivity : Activity() {
     private lateinit var topCapsule: View
     /** Free widgets float here, over the rows and under Customise. */
     private lateinit var widgetLayer: FrameLayout
+    private lateinit var hubBackdrop: HubBackdrop
 
     /** A placement in progress: a widget, the top bar or a row's height, moved with the arrows; OK keeps it, Back puts it back. */
     private sealed class Placing {
@@ -539,6 +540,9 @@ class LauncherActivity : Activity() {
         val wasListening = ::statusIcons.isInitialized && statusIcons.listening
         if (::statusIcons.isInitialized) statusIcons.stop()
         statusIcons = StatusIcons(this).also { if (wasListening) it.start() }
+        statusIcons.onNetwork = { openSystemPage(Settings.ACTION_WIFI_SETTINGS) }
+        statusIcons.onBluetooth = { openSystemPage(Settings.ACTION_BLUETOOTH_SETTINGS) }
+        statusIcons.onFocus = { title, meta -> showInfoText(title, meta, eyebrow = "") }
         capsule.addView(statusIcons, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             marginEnd = dp(14)
         })
@@ -671,6 +675,8 @@ class LauncherActivity : Activity() {
             topMargin = dp(SHELVES_TOP_DP)
         })
         widgetLayer = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
+        hubBackdrop = HubBackdrop(this)
+        widgetLayer.addView(hubBackdrop, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         root.addView(widgetLayer, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
         panel = SidePanel(this).apply {
@@ -907,7 +913,7 @@ class LauncherActivity : Activity() {
         append(s.cardOpacity).append(s.iconPlate).append(s.theme).append(s.style)
         append(s.sideMargin).append(s.rowsAlign).append(resources.configuration.screenWidthDp).append('x').append(resources.configuration.screenHeightDp)
         append(s.hiddenWatchApps.sorted())
-        append(s.showWidgets).append(s.widgets).append(s.widgetPlace).append(s.rowGaps).append(s.radioApp).append(s.widgetStyles)
+        append(s.showWidgets).append(s.widgets).append(s.widgetPlace).append(s.rowGaps).append(s.radioApp).append(s.widgetStyles).append(s.hubLook)
         watchingShown.forEach { append(it.id).append(':').append(it.positionMs).append(',') }
         channels.forEach { ch -> append('#').append(ch.id); ch.items.forEach { append(it.hashCode()).append(',') } }
     }
@@ -2011,6 +2017,17 @@ class LauncherActivity : Activity() {
         else -> null
     }
 
+    /**
+     * One of Android's settings pages (Wi-Fi, Bluetooth). A TV without that page (some have
+     * no Bluetooth page of their own) gets Android's main Settings, else a short note.
+     */
+    private fun openSystemPage(action: String) {
+        for (candidate in listOf(action, Settings.ACTION_SETTINGS)) {
+            try { startActivity(Intent(candidate)); return } catch (_: ActivityNotFoundException) { } catch (_: SecurityException) { }
+        }
+        toast(getString(R.string.qs_unavailable))
+    }
+
     private fun isSelectKey(keyCode: Int): Boolean =
         keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
 
@@ -2022,7 +2039,8 @@ class LauncherActivity : Activity() {
      */
     internal fun navigate(focused: View?, direction: Int) {
         // The status capsule's buttons, left to right; hidden ones are skipped.
-        val bar = listOf(searchButton, quickButton, customiseButton).filter { it.visibility == View.VISIBLE }
+        val bar = listOf(statusIcons.networkButton, statusIcons.bluetoothButton, searchButton, quickButton, customiseButton)
+            .filter { it.visibility == View.VISIBLE && (it.parent as? View)?.visibility != View.GONE }
         val at = bar.indexOfFirst { it === focused }
         if (at >= 0) {
             val back = (cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull())
@@ -4397,12 +4415,27 @@ class LauncherActivity : Activity() {
         }
         applyLayout(state.settings)
         val moving = (placing as? Placing.Widget)?.card
-        cards.forEach { if (it !== moving) positionWidget(it, spotOf(it.widget)); it.applyStyle(widgetStyleOf(it.widget)) }
+        val hubLook = if (free) null else s.hubLook
+        cards.forEach { if (it !== moving) positionWidget(it, spotOf(it.widget)); it.applyStyle(widgetStyleOf(it.widget), hubLook) }
+        showHubBackdrop(cards, hubLook)
         if (cards.isEmpty()) return
         // For the remote they are one row above the first: left to right as they sit, then top to bottom.
         val order = cards.sortedWith(compareBy<WidgetCard> { spotOf(it.widget).x }.thenBy { spotOf(it.widget).y })
         navRows.add(0, NavRow(RowKind.WIDGETS, widgetLayer, order.toMutableList<FocusCard>(), null))
         updateHomeWidgets(cards)
+    }
+
+    /** The strip's panel, the masthead's rules or the hairline under Shapes, where the hub's widgets sit. */
+    private fun showHubBackdrop(cards: List<WidgetCard>, look: HubLook?) {
+        if (look == null || cards.isEmpty()) { hubBackdrop.show(null, emptyList(), emptyList()); return }
+        val m = resources.displayMetrics
+        val cells = cards.map { card ->
+            val spot = spotOf(card.widget)
+            val left = m.widthPixels * spot.x / 1000f
+            val top = m.heightPixels * spot.y / 1000f
+            android.graphics.RectF(left, top, left + dp(WidgetSpot.BASE_W * spot.scale / 100), top + dp(WidgetSpot.BASE_H))
+        }
+        hubBackdrop.show(look, cells, cards.map { it.widget == WidgetKind.CLOCK })
     }
 
     /** Where [card] is on screen now, as a free widget's spot: its corner, and its width against the base size. */
@@ -4439,7 +4472,9 @@ class LauncherActivity : Activity() {
                         value = s.radioApp?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.label }) { panel.push { radioAppPage() } },
                 ) else emptyArray()),
                 PanelItem(getString(R.string.widget_move), meta = getString(R.string.widget_move_meta)) { startWidgetPlacing(card) },
-                cycle(getString(R.string.widget_style), WidgetStyle.entries, widgetStyleOf(card.widget), ::widgetStyleLabel, meta = getString(R.string.widget_style_meta)) { v ->
+                // In the hub one look covers them all; a free widget has a look of its own.
+                if (s.widgetPlace == WidgetPlace.HUB) hubLookItem(s)
+                else cycle(getString(R.string.widget_style), WidgetStyle.entries, widgetStyleOf(card.widget), ::widgetStyleLabel, meta = getString(R.string.widget_style_meta)) { v ->
                     updateSettings { it.copy(widgetStyles = it.widgetStyles + (card.widget to v)) }
                 },
                 PanelItem(getString(R.string.widget_remove)) {
@@ -4457,6 +4492,15 @@ class LauncherActivity : Activity() {
         WidgetStyle.CARD -> R.string.widget_style_card
         WidgetStyle.GLASS -> R.string.widget_style_glass
         WidgetStyle.BARE -> R.string.widget_style_bare
+    })
+
+    private fun hubLookItem(s: HomeSettings) =
+        cycle(getString(R.string.hub_look), HubLook.entries, s.hubLook, ::hubLookLabel, meta = getString(R.string.hub_look_meta)) { v -> updateSettings { it.copy(hubLook = v) } }
+
+    private fun hubLookLabel(l: HubLook) = getString(when (l) {
+        HubLook.SHAPES -> R.string.hub_look_shapes
+        HubLook.STRIP -> R.string.hub_look_strip
+        HubLook.MASTHEAD -> R.string.hub_look_masthead
     })
 
     private fun widgetPlaceLabel(p: WidgetPlace) = getString(if (p == WidgetPlace.FREE) R.string.widget_place_free else R.string.widget_place_hub)
@@ -5575,6 +5619,7 @@ class LauncherActivity : Activity() {
             PanelItem(getString(R.string.widgets_choose), meta = getString(R.string.widgets_choose_meta), kind = ItemKind.NAV,
                 value = s.widgets.size.toString()) { panel.push { widgetsPage() } },
             cycle(getString(R.string.widget_place), WidgetPlace.entries, s.widgetPlace, ::widgetPlaceLabel) { v -> updateSettings { it.copy(widgetPlace = v) } },
+            hubLookItem(s),
             PanelItem(getString(R.string.rows_order), meta = getString(R.string.rows_order_meta), kind = ItemKind.NAV,
                 section = getString(R.string.section_rows)) { panel.push { rowOrderPage() } },
         ) + myRowItems() + listOf(

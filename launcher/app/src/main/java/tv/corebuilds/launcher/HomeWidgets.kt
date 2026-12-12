@@ -66,6 +66,9 @@ internal data class WidgetContent(
     val live: Boolean = false,
     val meters: List<Meter> = emptyList(),
     val playing: Boolean = false,
+    /** Next to a gauge (Shapes) the stats say less: the gauge carries the percentage. */
+    val gaugeHeadline: String? = null,
+    val gaugeLine: String? = null,
 )
 
 /** Thin bars, label over bar, for the stats widget. Draws only; no layout of its own. */
@@ -123,6 +126,8 @@ internal class LevelBars(context: Context) : android.view.View(context) {
     private val rect = android.graphics.RectF()
     private var anim: android.animation.ValueAnimator? = null
     private var t = 0f
+    /** Bar heights (0 to 1) while paused; the default rests them low. */
+    var rest: FloatArray = floatArrayOf(0.25f, 0.25f, 0.25f, 0.25f)
     var playing = false
         set(value) {
             if (field == value) return
@@ -158,7 +163,7 @@ internal class LevelBars(context: Context) : android.view.View(context) {
         paint.color = Accent.primary
         for (i in 0 until n) {
             // Each bar on its own phase: a still frame when paused, a gentle bounce when playing.
-            val level = if (!playing) 0.25f else if (anim == null) 0.6f
+            val level = if (!playing) rest[i % rest.size] else if (anim == null) 0.6f
                 else 0.3f + 0.7f * kotlin.math.abs(kotlin.math.sin((t * 2 + i * 0.37f) * Math.PI.toFloat() * (1 + i % 2)))
             val h = height * level
             rect.set(i * (w + gap), height - h, i * (w + gap) + w, height.toFloat())
@@ -168,11 +173,157 @@ internal class LevelBars(context: Context) : android.view.View(context) {
 }
 
 /**
+ * How the hub (widgets above the rows) draws them. Shapes, the default: each widget in a shape
+ * of its own (the clock bare, Now playing and Radio with an art tile, This TV around a hexagon
+ * gauge, Up next on its poster), one accent hairline under them. Strip: one shared panel with an
+ * accent top edge and dividers. Masthead: no boxes, each widget a column after a thin rule.
+ * Free widgets keep their own [WidgetStyle].
+ */
+internal enum class HubLook { SHAPES, STRIP, MASTHEAD }
+
+/** A hexagon (Core's mark) whose outline fills with [fraction], the value in the middle. */
+@SuppressLint("ViewConstructor")
+internal class HexGauge(context: Context) : android.view.View(context) {
+    var fraction = 0f
+        set(value) { if (field != value) { field = value; invalidate() } }
+    var warn = false
+        set(value) { if (field != value) { field = value; invalidate() } }
+    var textColor = 0
+        set(value) { if (field != value) { field = value; invalidate() } }
+    private val stroke = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE; strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
+    }
+    private val label = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textAlign = android.graphics.Paint.Align.CENTER }
+    private val path = android.graphics.Path()
+    private val part = android.graphics.Path()
+    private val measure = android.graphics.PathMeasure()
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        val w = stroke.apply { strokeWidth = minOf(width, height) * 0.09f }.strokeWidth
+        val r = minOf(width, height) / 2f - w
+        val cx = width / 2f
+        val cy = height / 2f
+        path.reset()
+        for (i in 0..6) {
+            val a = Math.toRadians(-90.0 + 60.0 * (i % 6))
+            val x = cx + r * kotlin.math.cos(a).toFloat()
+            val y = cy + r * kotlin.math.sin(a).toFloat()
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        stroke.color = Accent.withAlpha(textColor, 0x33)
+        canvas.drawPath(path, stroke)
+        measure.setPath(path, false)
+        part.reset()
+        measure.getSegment(0f, measure.length * fraction.coerceIn(0f, 1f), part, true)
+        stroke.color = if (warn) 0xFFFF5A5F.toInt() else Accent.primary
+        canvas.drawPath(part, stroke)
+        label.color = textColor
+        label.textSize = r * 0.52f
+        label.typeface = Type.outfit(context, 600)
+        canvas.drawText("${(fraction * 100).toInt()}%", cx, cy - (label.descent() + label.ascent()) / 2, label)
+    }
+}
+
+/**
+ * What the hub draws behind and between its widgets, from where they sit ([cells], in pixels):
+ * the strip's shared panel and dividers, the masthead's rules, or the hairline under Shapes.
+ * Draws only; not focusable.
+ */
+@SuppressLint("ViewConstructor")
+internal class HubBackdrop(context: Context) : android.view.View(context) {
+    private var look: HubLook? = null
+    private var cells: List<android.graphics.RectF> = emptyList()
+    private var bare: List<Boolean> = emptyList()
+    private var key = ""
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val rect = android.graphics.RectF()
+    private val hex = android.graphics.Path()
+
+    init {
+        isFocusable = false
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    /** [bareCells]: cells drawn with no rule before them in the masthead (the clock leads it). */
+    fun show(next: HubLook?, nextCells: List<android.graphics.RectF>, bareCells: List<Boolean>) {
+        val k = "$next|$nextCells|$bareCells|${Accent.generation}|${Palette.generation}|${Look.current.radiusDp}"
+        if (k == key) return
+        key = k; look = next; cells = nextCells; bare = bareCells
+        invalidate()
+    }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        if (cells.isEmpty()) return
+        val dp = context.resources.displayMetrics.density
+        val line = Accent.withAlpha(Palette.text(context), 0x2E)
+        paint.shader = null
+        when (look ?: return) {
+            HubLook.STRIP -> cells.groupBy { it.top }.values.forEach { row ->
+                val r = context.dp(Look.current.radiusDp).toFloat()
+                rect.set(row.minOf { it.left }, row.minOf { it.top }, row.maxOf { it.right }, row.maxOf { it.bottom })
+                paint.style = android.graphics.Paint.Style.FILL
+                paint.color = Palette.glass(0xD9)
+                canvas.drawRoundRect(rect, r, r, paint)
+                paint.style = android.graphics.Paint.Style.STROKE
+                paint.strokeWidth = dp
+                paint.color = line
+                canvas.drawRoundRect(rect, r, r, paint)
+                // The accent edge along the top, clear of the corners.
+                paint.strokeWidth = 2.5f * dp
+                paint.color = Accent.primary
+                canvas.drawLine(rect.left + r, rect.top + paint.strokeWidth / 2, rect.right - r, rect.top + paint.strokeWidth / 2, paint)
+                paint.strokeWidth = dp
+                paint.color = line
+                row.sortedBy { it.left }.zipWithNext { a, b ->
+                    val x = (a.right + b.left) / 2
+                    canvas.drawLine(x, rect.top + 18 * dp, x, rect.bottom - 18 * dp, paint)
+                }
+            }
+            HubLook.MASTHEAD -> {
+                paint.style = android.graphics.Paint.Style.STROKE
+                var first = true
+                cells.forEachIndexed { i, c ->
+                    if (bare.getOrElse(i) { false }) return@forEachIndexed
+                    paint.strokeWidth = (if (first) 2.5f else 1.5f) * dp
+                    paint.color = if (first) Accent.primary else line
+                    canvas.drawLine(c.left, c.top + 16 * dp, c.left, c.bottom - 16 * dp, paint)
+                    first = false
+                }
+            }
+            HubLook.SHAPES -> {
+                // One hairline under the hub, ending in two small hexagons: the widgets read as one set.
+                val y = cells.maxOf { it.bottom } + 12 * dp
+                val left = cells.minOf { it.left }
+                val right = cells.maxOf { it.right }
+                paint.style = android.graphics.Paint.Style.STROKE
+                paint.strokeWidth = dp
+                paint.color = Accent.withAlpha(Accent.primary, 0x8C)
+                canvas.drawLine(left, y, right, y, paint)
+                paint.style = android.graphics.Paint.Style.FILL
+                paint.color = Accent.primary
+                listOf(left, right).forEach { x ->
+                    hex.reset()
+                    for (i in 0..5) {
+                        val a = Math.toRadians(-90.0 + 60.0 * i)
+                        val px = x + 4 * dp * kotlin.math.cos(a).toFloat()
+                        val py = y + 4 * dp * kotlin.math.sin(a).toFloat()
+                        if (i == 0) hex.moveTo(px, py) else hex.lineTo(px, py)
+                    }
+                    hex.close()
+                    canvas.drawPath(hex, paint)
+                }
+            }
+        }
+    }
+}
+
+/**
  * A widget on Home, drawn for what it shows: the clock as large type, Now playing and Radio
- * over their app's art with level bars, Up next over its poster, the stats as bars. Each
- * sits as a card, as glass or bare on the wallpaper ([WidgetStyle]), in the current look's
- * corners and colours. It keeps no timer of its own; the activity hands it new
- * [WidgetContent] once a second while Home is in front, and only what changed is set.
+ * over their app's art with level bars, Up next over its poster, the stats as bars. Free, each
+ * sits as a card, as glass or bare on the wallpaper ([WidgetStyle]); in the hub the [HubLook]
+ * decides. Always in the current look's corners and colours. It keeps no timer of its own; the
+ * activity hands it new [WidgetContent] once a second while Home is in front, and only what
+ * changed is set.
  */
 @SuppressLint("ViewConstructor")
 internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(context, RowKind.WIDGETS) {
@@ -187,10 +338,24 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     private val headline: TextView = context.text("", HEAD_MAX[widget.ordinal], context.getColor(R.color.cb_text), weight = 600)
     private val lines = List(3) { context.text("", 13f, context.getColor(R.color.cb_text2), weight = 400) }
     private val meterView = MeterView(context).apply { visibility = GONE }
+    // Shapes: what leads the widget, left of its text: the app's art as a tile (media), or the hexagon gauge (stats).
+    private val lead = android.widget.FrameLayout(context).apply { visibility = GONE; clipToOutline = true }
+    private val tileArt = android.widget.ImageView(context).apply {
+        scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+    private val tileBars = LevelBars(context).apply { rest = floatArrayOf(0.4f, 0.85f, 0.6f, 1f) }
+    private val gauge = HexGauge(context)
     private var shown: WidgetContent? = null
     private var styleKey: String? = null
     var style: WidgetStyle = WidgetStyle.default(widget)
         private set
+    /** The hub's look while the widget is in the hub; null when it is free. */
+    var hub: HubLook? = null
+        private set
+    // What the widget actually draws as, after the hub's look: its box, and whether a strip panel is under it.
+    private var box: WidgetStyle = style
+    private var onPanel = false
     // Declared before init: applyStyle reads them there.
     private var artShown: android.graphics.Bitmap? = null
     private var textScale = 1f
@@ -198,10 +363,18 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     init {
         addView(artView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(scrim, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        val body = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(context.dp(20), context.dp(12), context.dp(20), context.dp(12))
+        }
+        lead.addView(tileArt, android.widget.FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        lead.addView(tileBars, android.widget.FrameLayout.LayoutParams(context.dp(26), context.dp(24), Gravity.CENTER))
+        lead.addView(gauge, android.widget.FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        body.addView(lead, LinearLayout.LayoutParams(context.dp(56), context.dp(56)).apply { marginEnd = context.dp(14) })
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(context.dp(20), context.dp(12), context.dp(20), context.dp(12))
         }
         val top = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(levels, LinearLayout.LayoutParams(context.dp(14), context.dp(11)).apply { marginEnd = context.dp(8) })
@@ -210,67 +383,107 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         column.addView(headline, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(2) })
         lines.forEach { column.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(1) }) }
         column.addView(meterView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(6) })
-        addView(column, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        body.addView(column, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        addView(body, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         applyStyle(style, force = true)
     }
 
-    override val showsEdge: Boolean get() = style != WidgetStyle.BARE
-    override val castsShadow: Boolean get() = style == WidgetStyle.CARD && super.castsShadow
+    override val showsEdge: Boolean get() = box != WidgetStyle.BARE
+    override val castsShadow: Boolean get() = box == WidgetStyle.CARD && super.castsShadow
+
+    /** Shapes gives media widgets an art tile and the stats a gauge; Up next keeps its full poster. */
+    private val shapes get() = hub == HubLook.SHAPES
 
     /**
      * The widget's box, or none, in the current look: its corners, the colour theme's plate or
-     * glass, and text that reads on it. Called on every render; does nothing when nothing changed.
+     * glass, and text that reads on it. In the hub, [nextHub] overrides [next]. Called on every
+     * render; does nothing when nothing changed.
      */
-    fun applyStyle(next: WidgetStyle, force: Boolean = false) {
+    fun applyStyle(next: WidgetStyle, nextHub: HubLook? = null, force: Boolean = false) {
         val look = Look.current
-        val key = listOf(next, look.radiusDp, look.serif, Accent.generation, Palette.generation).joinToString()
+        val key = listOf(next, nextHub, look.radiusDp, look.serif, Accent.generation, Palette.generation).joinToString()
         if (!force && key == styleKey) return
         styleKey = key
         style = next
+        hub = nextHub
+        box = when (nextHub) {
+            null -> next
+            HubLook.STRIP, HubLook.MASTHEAD -> WidgetStyle.BARE
+            HubLook.SHAPES -> if (widget == WidgetKind.CLOCK) WidgetStyle.BARE else WidgetStyle.CARD
+        }
+        onPanel = nextHub == HubLook.STRIP
         radius = context.dp(look.radiusDp).toFloat()
         val tint = Accent.primary
-        background = when (next) {
+        background = when (box) {
             WidgetStyle.CARD -> GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Palette.plateTop(CardArtFactory.mix(tint, 0xFF11161B.toInt(), 0.7f)), Palette.plateBottom(tint)))
                 .apply { cornerRadius = radius }
             WidgetStyle.GLASS -> GradientDrawable().apply { cornerRadius = radius; setColor(Palette.glass(0x8C)) }
-            // Nothing behind it: the wallpaper is the widget's ground; a faint fill shows only while it has focus.
+            // Nothing behind it: the wallpaper (or the strip's panel) is the widget's ground; a faint fill shows only while it has focus.
             WidgetStyle.BARE -> android.graphics.drawable.StateListDrawable().apply {
                 addState(intArrayOf(android.R.attr.state_focused), GradientDrawable().apply { cornerRadius = radius; setColor(0x4D11161B) })
                 addState(intArrayOf(), GradientDrawable().apply { cornerRadius = radius; setColor(android.graphics.Color.TRANSPARENT) })
             }
         }
-        val bare = next == WidgetStyle.BARE
-        val main = if (bare) Palette.text(context) else Palette.onSurface(context)
-        val soft = if (bare) Palette.text2(context) else Palette.onSurface2(context)
+        val onWallpaper = box == WidgetStyle.BARE && !onPanel
+        val main = if (onWallpaper) Palette.text(context) else Palette.onSurface(context)
+        val soft = if (onWallpaper) Palette.text2(context) else Palette.onSurface2(context)
         headline.setTextColor(main)
         lines.forEach { it.setTextColor(soft) }
         meterView.textColor = soft
-        // Bare text sits on any wallpaper: a soft shadow keeps it readable on a bright one.
-        (listOf(headline, eyebrow) + lines).forEach { if (bare) it.setShadowLayer(context.dp(6).toFloat(), 0f, context.dp(1).toFloat(), 0xCC000000.toInt()) else it.setShadowLayer(0f, 0f, 0f, 0) }
+        gauge.textColor = main
+        // Text straight on the wallpaper sits on any wallpaper: a soft shadow keeps it readable on a bright one.
+        (listOf(headline, eyebrow) + lines).forEach { if (onWallpaper) it.setShadowLayer(context.dp(6).toFloat(), 0f, context.dp(1).toFloat(), 0xCC000000.toInt()) else it.setShadowLayer(0f, 0f, 0f, 0) }
         // The clock's time in the look's headline face (Core's serif), like the headline over the rows.
         headline.typeface = if (widget == WidgetKind.CLOCK && look.serif) Voice.display else Type.outfit(context, if (widget == WidgetKind.CLOCK) 300 else 600)
         headline.letterSpacing = if (widget == WidgetKind.CLOCK) -0.03f else 0f
+        lead.background = GradientDrawable().apply { cornerRadius = context.dp(maxOf(6, look.radiusDp - 6)).toFloat(); setColor(CardArtFactory.mix(tint, 0xFF0A0D10.toInt(), 0.62f)) }
         showArt(artShown)
+        fill()
         textScale(textScale, force = true)
         invalidate()
     }
 
+    /** What leads the text in Shapes, and the meters the gauge replaces. */
+    private fun refreshLead() {
+        val tile = shapes && widget.media
+        val gaugeOn = shapes && widget == WidgetKind.STATS
+        lead.visibility = if (tile || gaugeOn) VISIBLE else GONE
+        lead.background = if (tile) lead.background else null
+        tileArt.visibility = if (tile && artShown != null) VISIBLE else GONE
+        tileBars.visibility = if (tile && artShown == null) VISIBLE else GONE
+        gauge.visibility = if (gaugeOn) VISIBLE else GONE
+        levels.visibility = if (widget.media && !tile) VISIBLE else GONE
+        val meters = shown?.meters.orEmpty()
+        meterView.visibility = if (meters.isEmpty() || gaugeOn) GONE else VISIBLE
+        meters.firstOrNull()?.let { gauge.fraction = it.fraction; gauge.warn = it.warn }
+    }
+
     /**
      * The art behind Now playing, Radio and Up next: the app's banner or the show's poster,
-     * under a scrim so the text reads. Bare widgets draw none, or the art would be a box again.
+     * under a scrim so the text reads. Bare widgets draw none, or the art would be a box again;
+     * in Shapes, Now playing and Radio show theirs as a tile instead.
      */
     fun showArt(bitmap: android.graphics.Bitmap?) {
         artShown = bitmap
-        val on = bitmap != null && style != WidgetStyle.BARE
+        val tile = shapes && widget.media
+        val on = bitmap != null && box != WidgetStyle.BARE && !tile
+        if (tile) {
+            if ((tileArt.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap !== bitmap) tileArt.setImageBitmap(bitmap)
+        } else tileArt.setImageDrawable(null)
         if (on) {
             if (artView.drawable == null || (artView.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap !== bitmap) artView.setImageBitmap(bitmap)
-            artView.alpha = if (style == WidgetStyle.GLASS) 0.45f else 0.7f
+            val poster = shapes && widget == WidgetKind.UP_NEXT
+            artView.alpha = if (poster) 0.95f else if (box == WidgetStyle.GLASS) 0.45f else 0.7f
             val ground = if (Palette.surface == SurfaceTone.LIGHT) 0xFFEEF3F7.toInt() else 0xFF0A0D10.toInt()
-            scrim.background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+            // A poster keeps its picture up top and darkens under the title; other art fades from the text side.
+            scrim.background = if (poster) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Accent.withAlpha(ground, 0x10), Accent.withAlpha(ground, 0x90), Accent.withAlpha(ground, 0xF0)))
+            else GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(Accent.withAlpha(ground, 0xF0), Accent.withAlpha(ground, 0xB0), Accent.withAlpha(ground, 0x40)))
         } else artView.setImageDrawable(null)
         artView.visibility = if (on) VISIBLE else GONE
         scrim.visibility = if (on) VISIBLE else GONE
+        refreshLead()
     }
 
     /** A resized widget's text grows and shrinks with it ([f] = its size against the base). */
@@ -279,27 +492,38 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         textScale = f
         val sp = android.util.TypedValue.COMPLEX_UNIT_SP
         eyebrow.setTextSize(sp, 10f * f)
-        val max = HEAD_MAX[widget.ordinal]
+        val max = HEAD_MAX[widget.ordinal] * (if (shapes && widget == WidgetKind.CLOCK) 1.35f else 1f)
         headline.setAutoSizeTextTypeUniformWithConfiguration((15 * f).toInt().coerceAtLeast(9), (max * f).toInt().coerceAtLeast(12), 1, sp)
         lines.forEach { it.setTextSize(sp, 13f * f) }
         meterView.scale = f
         (levels.layoutParams as? LinearLayout.LayoutParams)?.let { it.width = (context.dp(14) * f).toInt(); it.height = (context.dp(11) * f).toInt(); levels.layoutParams = it }
+        val side = (context.dp(if (widget == WidgetKind.STATS) 64 else 56) * f).toInt()
+        (lead.layoutParams as? LinearLayout.LayoutParams)?.let { if (it.width != side) { it.width = side; it.height = side; lead.layoutParams = it } }
     }
 
     fun show(content: WidgetContent) {
         if (content == shown) return
         shown = content
+        fill()
+    }
+
+    /** Puts [shown] on the widget, as the current look lays it out. */
+    private fun fill() {
+        val content = shown ?: return refreshLead()
+        val gauged = shapes && content.gaugeHeadline != null
         eyebrow.text = content.eyebrow.uppercase(Locale.getDefault())
         eyebrow.setTextColor(if (content.live) 0xFFFF5A5F.toInt() else Accent.primary)
-        headline.text = content.headline
+        headline.text = if (gauged) content.gaugeHeadline else content.headline
+        val shownLines = if (gauged) listOfNotNull(content.gaugeLine) + content.lines else content.lines
         lines.forEachIndexed { i, v ->
-            val line = content.lines.getOrNull(i)
+            val line = shownLines.getOrNull(i)
             v.text = line.orEmpty()
             v.visibility = if (line == null) GONE else VISIBLE
         }
         meterView.meters = content.meters
-        meterView.visibility = if (content.meters.isEmpty()) GONE else VISIBLE
         levels.playing = content.playing
+        tileBars.playing = content.playing
+        refreshLead()
         contentDescription = listOf(content.eyebrow, content.headline).plus(content.lines).plus(content.meters.map { "${it.label} ${(it.fraction * 100).toInt()}%" }).joinToString(". ")
     }
 
@@ -397,6 +621,8 @@ internal object Widgets {
             s.tempC?.let { Meter(String.format(Locale.ROOT, "%s %.0f °C", context.getString(R.string.widget_meter_heat), it), (it / 90f), warn = it >= 75f) },
             storageUsed(context)?.let { (used, free) -> Meter(context.getString(R.string.widget_storage, free), used) },
         ),
+        gaugeHeadline = context.getString(R.string.widget_meter_memory),
+        gaugeLine = DeviceStats.ramLine(s),
     )
 
     /** Storage used (0 to 1) and free, as text; null when the data partition can't be read. */

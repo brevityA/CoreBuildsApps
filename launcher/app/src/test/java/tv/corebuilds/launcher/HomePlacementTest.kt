@@ -157,6 +157,8 @@ class HomePlacementTest {
     @Test
     fun hubIsTheDefaultAndFitsFourWidgetsInOneLine() {
         assertEquals(WidgetPlace.HUB, HomeSettings().widgetPlace)
+        // Shapes is the hub's look until the user picks Strip or Masthead.
+        assertEquals(HubLook.SHAPES, HomeSettings().hubLook)
         // A 960x540 dp screen (1080p at 320 dpi) with 48 dp sides: four widgets shrink to one line.
         val spots = Placement.hubSpots(4, 960, 540, 89, 48, RowsAlign.LEFT)
         assertEquals(4, spots.size)
