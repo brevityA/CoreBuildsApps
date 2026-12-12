@@ -35,7 +35,7 @@ class Features060Test {
     @Test
     fun savedLooksKeepTheWholeSetUpPerSlot() {
         val look = HomeSettings().copy(
-            theme = LauncherTheme.APPLE_TV, rowsPlace = RowsPlace.SPLIT, frostedGrid = true, iconPlate = IconPlate.LOGO,
+            theme = LauncherTheme.APPLE_TV, rowsPlace = RowsPlace.SPLIT, gridPanel = GridPanel.GLASS, iconPlate = IconPlate.LOGO,
             showWidgets = true, hubLook = HubLook.MASTHEAD,
             style = StyleSettings().copy(watch = WatchInfo(layout = WatchLayout.FULL)),
         )
@@ -46,6 +46,8 @@ class Features060Test {
         // Slots are separate, and the look never touches Home's own settings.
         assertNull(LauncherPreferences.look(context, 1))
         assertEquals(HomeSettings().rowsPlace, LauncherPreferences.readSettings(context).rowsPlace)
+        // A shared look carries the newer look settings too.
+        listOf("grid_panel", "hub_look", "widget_styles", "top_bar_place").forEach { k -> assertTrue(k, LookShare.isLookKey(k)) }
         LauncherPreferences.clearLook(context, 2)
         assertNull(LauncherPreferences.look(context, 2))
         assertEquals(0L, LauncherPreferences.lookSavedAt(context, 2))
@@ -75,7 +77,7 @@ class Features060Test {
         WatchNext.artCache.put("test://2", poster(0xFF7C3AED.toInt(), 0xFF111827.toInt()))
         WatchNext.artCache.put("test://3", poster(0xFFC2410C.toInt(), 0xFF1C1917.toInt()))
         settings {
-            it.copy(rowsPlace = RowsPlace.SPLIT, frostedGrid = true, iconPlate = IconPlate.LOGO, showWidgets = false,
+            it.copy(rowsPlace = RowsPlace.SPLIT, gridPanel = GridPanel.GLASS, iconPlate = IconPlate.LOGO, showWidgets = false,
                 rowOrder = listOf(RowKind.FAVOURITES, RowKind.CONTINUE, RowKind.ALL_APPS),
                 style = it.style.copy(watch = WatchInfo(layout = WatchLayout.FULL)))
         }

@@ -587,8 +587,11 @@
     <string name="plate_none">Transparent</string>
     <string name="plate_logo">Logo + Leuchten</string>
     <string name="rows_all_apps_layout">Layout von Alle Apps</string>
-    <string name="rows_frosted_grid">Mattglas-Fläche</string>
-    <string name="rows_frosted_grid_meta">Das Raster liegt auf Mattglas</string>
+    <string name="rows_frosted_grid">Hinter dem Raster</string>
+    <string name="rows_frosted_grid_meta">Nichts, Mattglas oder klares Glas, durch das der Hintergrund scheint</string>
+    <string name="grid_panel_none">Nichts</string>
+    <string name="grid_panel_glass">Glas</string>
+    <string name="grid_panel_clear">Klar</string>
     <string name="rows_layout_grid">Raster</string>
     <string name="rows_layout_row">Eine Reihe</string>
     <string name="rows_spacing">Reihenabstand</string>

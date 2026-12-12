@@ -913,7 +913,7 @@ class LauncherActivity : Activity() {
         append(allAppsShown().joinToString(",") { it.packageName })
         val s = state.settings
         append(s.cardSize).append(s.showRecents).append(s.rowOrder).append(s.showInputs)
-        append(s.showAllApps).append(s.showFavourites).append(s.allAppsGrid).append(s.frostedGrid).append(s.rowSpacing).append(s.showContinue).append(s.showNames)
+        append(s.showAllApps).append(s.showFavourites).append(s.allAppsGrid).append(s.gridPanel).append(s.rowSpacing).append(s.showContinue).append(s.showNames)
         append(s.cardOpacity).append(s.iconPlate).append(s.theme).append(s.style)
         append(s.sideMargin).append(s.rowsAlign).append(resources.configuration.screenWidthDp).append('x').append(resources.configuration.screenHeightDp)
         append(s.hiddenWatchApps.sorted())
@@ -1623,18 +1623,16 @@ class LauncherActivity : Activity() {
         val columns = allAppsPerRow()
         // Frosted: the grid gathers on one glass panel that reaches a little past the cards on each
         // side, so every card stays lined up with the rows above it.
-        val frost = state.settings.frostedGrid
+        val panel = state.settings.gridPanel
+        val frost = panel != GridPanel.NONE
         val pad = if (frost) dp(FROST_PAD_DP) else 0
         val holder: LinearLayout = if (!frost) shelvesContent else LinearLayout(this).apply {
+            tag = GRID_PANEL_TAG
             orientation = LinearLayout.VERTICAL
             clipChildren = false
             clipToPadding = false
             setPadding(0, dp(18), 0, dp(14))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = dp(28).toFloat()
-                setColor(Palette.glass(0xA6))
-                setStroke(dp(1), getColor(R.color.cb_line))
-            }
+            background = gridPanelBackground(panel)
             shelvesContent.addView(this, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 leftMargin = sidePx() - pad; rightMargin = sidePx() - pad
                 if (navRows.isNotEmpty()) topMargin = dp(state.settings.rowSpacing.dp)
@@ -1658,7 +1656,8 @@ class LauncherActivity : Activity() {
                 row.addView(card, LinearLayout.LayoutParams(cardW, cardH).apply { if (i > 0) marginStart = gap })
             }
             holder.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-            navRows += NavRow(RowKind.ALL_APPS, if (index == 0 && title.tag == SHELF_TITLE) title else row, cards.toMutableList(), scroller = null)
+            // On a panel the first line scrolls to the panel's top, so its edge and title are never cut.
+            navRows += NavRow(RowKind.ALL_APPS, if (index == 0 && frost) holder else if (index == 0 && title.tag == SHELF_TITLE) title else row, cards.toMutableList(), scroller = null)
         }
     }
 
@@ -2133,6 +2132,28 @@ class LauncherActivity : Activity() {
     }
 
     /**
+     * Glass: the look's card colour at two thirds, a soft light from the top edge and a bright
+     * rim, like a pane of frosted glass. Clear: only a faint dark tint and a hairline edge, so
+     * the wallpaper shows through almost untouched.
+     */
+    private fun gridPanelBackground(panel: GridPanel): android.graphics.drawable.Drawable {
+        val r = dp(28).toFloat()
+        fun pane(fill: IntArray, rim: Int) = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, fill).apply {
+            cornerRadius = r
+            setStroke(dp(1), rim)
+        }
+        return when (panel) {
+            GridPanel.CLEAR -> pane(intArrayOf(0x2605080B, 0x2605080B), 0x33FFFFFF)
+            else -> android.graphics.drawable.LayerDrawable(arrayOf(
+                pane(intArrayOf(Palette.glass(0x80), Palette.glass(0x99)), 0x4DFFFFFF),
+                // Frost: a faint white haze over it, brightest at the top edge and gone by a third of the way down.
+                android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(0x2EFFFFFF, 0x0FFFFFFF, 0x0AFFFFFF)).apply { cornerRadius = r },
+            ))
+        }
+    }
+
+    /**
      * Split rows: the open space between the first row and the rest grows until the rows exactly
      * fill the screen, so the rest sit on the bottom edge and nothing scrolls. Rows too tall for
      * the screen leave no gap and scroll as Fill does.
@@ -2149,9 +2170,13 @@ class LauncherActivity : Activity() {
         val row = navRows.firstOrNull { r -> r.cards.any { it === card } } ?: return
         // Free widgets float where they were put: nothing scrolls to them.
         if (row.anchor === widgetLayer) return
+        // A grid on a panel: every line scrolls to the panel's top while the whole panel fits,
+        // so its edge and title are never cut. A panel taller than the screen goes line by line.
+        val anchor = if (row.kind != RowKind.ALL_APPS) row.anchor
+            else shelvesContent.findViewWithTag<View>(GRID_PANEL_TAG)?.takeIf { it.height <= shelves.height } ?: row.anchor
         val rect = Rect()
-        row.anchor.getDrawingRect(rect)
-        shelvesContent.offsetDescendantRectToMyCoords(row.anchor, rect)
+        anchor.getDrawingRect(rect)
+        shelvesContent.offsetDescendantRectToMyCoords(anchor, rect)
         val maxScroll = (shelvesContent.height - shelves.height).coerceAtLeast(0)
         // The row's top lands just under the fade band, where the first row sits unscrolled.
         // With the hero, or Glide, the rows above stay where they are: scroll only as far as the row needs.
@@ -2162,6 +2187,9 @@ class LauncherActivity : Activity() {
                 rect.bottom > current + shelves.height -> rect.bottom - shelves.height
                 else -> current
             }.coerceIn(0, maxScroll)
+        } else if (anchor !== row.anchor) {
+            // The panel: its top under the fade band if it all fits there, else its bottom on the screen's edge.
+            maxOf(rect.top - dp(FADE_DP), rect.bottom - shelves.height).coerceIn(0, maxScroll)
         } else (rect.top - dp(FADE_DP)).coerceIn(0, maxScroll)
         shelvesTarget = targetY
         animateScroll(shelves, "scrollY", targetY)
@@ -5709,8 +5737,11 @@ class LauncherActivity : Activity() {
                 if (s.showHeadline && !headlineFits(s)) getString(R.string.rows_headline_no_room) else null, default = HomeSettings().showHeadline) { v -> updateSettings { it.copy(showHeadline = v) } },
             cycle(getString(R.string.rows_all_apps_layout), listOf(true, false), s.allAppsGrid,
                 { grid -> getString(if (grid) R.string.rows_layout_grid else R.string.rows_layout_row) }, default = HomeSettings().allAppsGrid) { v -> updateSettings { it.copy(allAppsGrid = v) } },
-            if (!s.allAppsGrid) null else toggle(getString(R.string.rows_frosted_grid), s.frostedGrid, getString(R.string.rows_frosted_grid_meta),
-                default = HomeSettings().frostedGrid) { v -> updateSettings { it.copy(frostedGrid = v) } },
+            if (!s.allAppsGrid) null else cycle(getString(R.string.rows_frosted_grid), GridPanel.entries, s.gridPanel, { getString(when (it) {
+                GridPanel.NONE -> R.string.grid_panel_none
+                GridPanel.GLASS -> R.string.grid_panel_glass
+                GridPanel.CLEAR -> R.string.grid_panel_clear
+            }) }, getString(R.string.rows_frosted_grid_meta), default = HomeSettings().gridPanel) { v -> updateSettings { it.copy(gridPanel = v) } },
             PanelItem(getString(R.string.rows_reset_layout)) {
                 updateSettings { it.copy(rowsTop = ROWS_TOP_DEFAULT, sideMargin = SIDE_DEFAULT, showHeadline = true, rowSpacing = RowSpacing.STANDARD,
                     rowsPlace = RowsPlace.HEADLINE, rowsAlign = RowsAlign.LEFT, scrollMode = ScrollMode.SNAP, rowsAbove = RowsAbove.SHOW,
@@ -6604,6 +6635,7 @@ class LauncherActivity : Activity() {
         /** Tag prefix of the spacer above each row (Move up or down the screen). */
         const val GAP_TAG = "gap:"
         const val SPLIT_TAG = "split"
+        const val GRID_PANEL_TAG = "grid_panel"
         const val CLOCK_TAG = "top_clock"
         /** How far the frosted all-apps panel reaches past the cards on each side. */
         const val FROST_PAD_DP = 20

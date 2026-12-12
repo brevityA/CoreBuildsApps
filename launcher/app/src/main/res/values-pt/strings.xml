@@ -594,8 +594,11 @@
     <string name="plate_none">Transparente</string>
     <string name="plate_logo">Logo + brilho</string>
     <string name="rows_all_apps_layout">Layout de Todos os apps</string>
-    <string name="rows_frosted_grid">Painel fosco</string>
-    <string name="rows_frosted_grid_meta">A grade fica sobre vidro fosco</string>
+    <string name="rows_frosted_grid">Atrás da grade</string>
+    <string name="rows_frosted_grid_meta">Nada, vidro fosco ou vidro claro que deixa o fundo aparecer</string>
+    <string name="grid_panel_none">Nada</string>
+    <string name="grid_panel_glass">Vidro</string>
+    <string name="grid_panel_clear">Claro</string>
     <string name="rows_layout_grid">Grade</string>
     <string name="rows_layout_row">Uma fileira</string>
     <string name="rows_spacing">Espaço entre fileiras</string>

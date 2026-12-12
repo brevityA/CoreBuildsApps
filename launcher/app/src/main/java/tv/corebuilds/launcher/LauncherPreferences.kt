@@ -35,6 +35,9 @@ internal enum class RowSpacing(val dp: Int) { TIGHT(0), STANDARD(6), ROOMY(20) }
 /** Where the rows sit. Split: the first row (Continue watching when it shows) under the top bar, the rest at the bottom, the wallpaper open between. */
 internal enum class RowsPlace { HEADLINE, FILL, BOTTOM, SPLIT }
 
+/** Behind the all-apps grid: nothing, frosted glass, or a clear pane with only a faint tint and an edge. */
+internal enum class GridPanel { NONE, GLASS, CLEAR }
+
 /** How a row with room to spare lines up, and the headline with it. */
 internal enum class RowsAlign { LEFT, CENTRE, RIGHT }
 
@@ -157,8 +160,8 @@ internal data class HomeSettings(
     val rowGaps: Map<RowKind, Int> = emptyMap(),
     /** All apps as a grid (true) or as one scrolling shelf like the others. */
     val allAppsGrid: Boolean = true,
-    /** The all-apps grid on one frosted glass panel, the wallpaper soft behind it. */
-    val frostedGrid: Boolean = false,
+    /** What the all-apps grid sits on: nothing, a glass panel, or a clear one that lets the wallpaper through. */
+    val gridPanel: GridPanel = GridPanel.NONE,
     val rowSpacing: RowSpacing = RowSpacing.STANDARD,
     val rowsPlace: RowsPlace = RowsPlace.HEADLINE,
     val rowsAlign: RowsAlign = RowsAlign.LEFT,
@@ -235,7 +238,7 @@ internal object LauncherPreferences {
     private const val KEY_ROW_GAPS = "row_gaps"
     private const val KEY_SHOW_FAVOURITES = "show_favourites"
     private const val KEY_ALL_APPS_GRID = "all_apps_grid"
-    private const val KEY_FROSTED_GRID = "frosted_grid"
+    private const val KEY_GRID_PANEL = "grid_panel"
     private const val KEY_ROW_SPACING = "row_spacing"
     private const val KEY_ROWS_PLACE = "rows_place"
     private const val KEY_ROWS_ALIGN = "rows_align"
@@ -436,7 +439,7 @@ internal object LauncherPreferences {
             rowGaps = Placement.parseGaps(preferences.getString(KEY_ROW_GAPS, null)),
             showFavourites = preferences.getBoolean(KEY_SHOW_FAVOURITES, defaults.showFavourites),
             allAppsGrid = preferences.getBoolean(KEY_ALL_APPS_GRID, defaults.allAppsGrid),
-            frostedGrid = preferences.getBoolean(KEY_FROSTED_GRID, defaults.frostedGrid),
+            gridPanel = enumValue(preferences.getString(KEY_GRID_PANEL, null), defaults.gridPanel),
             rowSpacing = enumValue(preferences.getString(KEY_ROW_SPACING, null), defaults.rowSpacing),
             rowsPlace = enumValue(preferences.getString(KEY_ROWS_PLACE, null), defaults.rowsPlace),
             rowsAlign = enumValue(preferences.getString(KEY_ROWS_ALIGN, null), defaults.rowsAlign),
@@ -528,7 +531,7 @@ internal object LauncherPreferences {
             .putString(KEY_ROW_GAPS, Placement.storeGaps(settings.rowGaps))
             .putBoolean(KEY_SHOW_FAVOURITES, settings.showFavourites)
             .putBoolean(KEY_ALL_APPS_GRID, settings.allAppsGrid)
-            .putBoolean(KEY_FROSTED_GRID, settings.frostedGrid)
+            .putString(KEY_GRID_PANEL, settings.gridPanel.name)
             .putString(KEY_ROW_SPACING, settings.rowSpacing.name)
             .putString(KEY_ROWS_PLACE, settings.rowsPlace.name)
             .putString(KEY_ROWS_ALIGN, settings.rowsAlign.name)

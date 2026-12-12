@@ -594,8 +594,11 @@
     <string name="plate_none">Transparente</string>
     <string name="plate_logo">Logo + brillo</string>
     <string name="rows_all_apps_layout">Diseño de Todas las apps</string>
-    <string name="rows_frosted_grid">Panel esmerilado</string>
-    <string name="rows_frosted_grid_meta">La cuadrícula va sobre cristal esmerilado</string>
+    <string name="rows_frosted_grid">Detrás de la cuadrícula</string>
+    <string name="rows_frosted_grid_meta">Nada, cristal esmerilado o cristal claro que deja ver el fondo</string>
+    <string name="grid_panel_none">Nada</string>
+    <string name="grid_panel_glass">Cristal</string>
+    <string name="grid_panel_clear">Claro</string>
     <string name="rows_layout_grid">Cuadrícula</string>
     <string name="rows_layout_row">Una fila</string>
     <string name="rows_spacing">Espacio entre filas</string>

@@ -613,8 +613,11 @@
     <string name="plate_none">Transparent</string>
     <string name="plate_logo">Logo + glow</string>
     <string name="rows_all_apps_layout">All apps layout</string>
-    <string name="rows_frosted_grid">Frosted panel</string>
-    <string name="rows_frosted_grid_meta">The grid sits on frosted glass</string>
+    <string name="rows_frosted_grid">Behind the grid</string>
+    <string name="rows_frosted_grid_meta">Nothing, frosted glass, or clear glass the wallpaper shows through</string>
+    <string name="grid_panel_none">Nothing</string>
+    <string name="grid_panel_glass">Glass</string>
+    <string name="grid_panel_clear">Clear</string>
     <string name="rows_layout_grid">Grid</string>
     <string name="rows_layout_row">Single row</string>
     <string name="rows_spacing">Row spacing</string>

@@ -594,8 +594,11 @@
     <string name="plate_none">Transparente</string>
     <string name="plate_logo">Logo + halo</string>
     <string name="rows_all_apps_layout">Disposition de Toutes les applis</string>
-    <string name="rows_frosted_grid">Panneau givré</string>
-    <string name="rows_frosted_grid_meta">La grille repose sur du verre dépoli</string>
+    <string name="rows_frosted_grid">Derrière la grille</string>
+    <string name="rows_frosted_grid_meta">Rien, verre dépoli ou verre clair qui laisse voir le fond</string>
+    <string name="grid_panel_none">Rien</string>
+    <string name="grid_panel_glass">Verre</string>
+    <string name="grid_panel_clear">Clair</string>
     <string name="rows_layout_grid">Grille</string>
     <string name="rows_layout_row">Une rangée</string>
     <string name="rows_spacing">Espacement des rangées</string>
