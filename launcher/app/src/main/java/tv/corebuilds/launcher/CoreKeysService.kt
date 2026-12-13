@@ -383,6 +383,8 @@ class CoreKeysService : AccessibilityService() {
                 KeyAction.QuickSettings -> toggle()
                 KeyAction.Customise -> startActivity(Bridge.launcherIntent(this)
                     .putExtra(LauncherActivity.EXTRA_OPEN_CUSTOMISE, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                KeyAction.AppSwitcher -> startActivity(Bridge.launcherIntent(this)
+                    .putExtra(LauncherActivity.EXTRA_OPEN_SWITCHER, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 KeyAction.Back -> performGlobalAction(GLOBAL_ACTION_BACK)
                 KeyAction.RecentApps -> performGlobalAction(GLOBAL_ACTION_RECENTS)
                 KeyAction.Notifications -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)

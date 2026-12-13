@@ -161,6 +161,13 @@ class LauncherActivity : Activity() {
         val home = buildHome()
         android.util.Log.i("CoreStart", "built at ${since()}ms")
         setContentView(home)
+        fadeFrom?.let { shot ->
+            fadeFrom = null
+            val cover = android.widget.ImageView(this).apply { setImageBitmap(shot); scaleType = android.widget.ImageView.ScaleType.FIT_XY }
+            (home as FrameLayout).addView(cover, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            cover.animate().alpha(0f).setStartDelay(Motion.ms(120)).setDuration(Motion.ms(420)).setInterpolator(Motion.EASE)
+                .withEndAction { home.removeView(cover); shot.recycle() }.start()
+        }
         maybePlayIntro(home as FrameLayout, savedInstanceState, intent?.getIntExtra(EXTRA_SETUP_STEP, -1) ?: -1)
         enterImmersiveMode()
         registerHomeBackHandler()
@@ -180,7 +187,8 @@ class LauncherActivity : Activity() {
                 window.decorView.post { if (observer.isAlive) observer.removeOnDrawListener(this) }
             }
         })
-        if (intent?.getBooleanExtra(EXTRA_OPEN_CUSTOMISE, false) == true) customiseButton.post { openCustomise() }
+        if (intent?.getBooleanExtra(EXTRA_OPEN_CUSTOMISE, false) == true) customiseButton.post { openCustomiseAt(intent) }
+        if (intent?.getBooleanExtra(EXTRA_OPEN_SWITCHER, false) == true) { intent.removeExtra(EXTRA_OPEN_SWITCHER); customiseButton.post { openSwitcher() } }
         if (intent?.getBooleanExtra(RepairNotice.EXTRA_OPEN_STATUS, false) == true) customiseButton.post { openPanel { statusPage() } }
     }
 
@@ -351,7 +359,8 @@ class LauncherActivity : Activity() {
     public override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) goToTop()
-        if (intent.getBooleanExtra(EXTRA_OPEN_CUSTOMISE, false)) openCustomise()
+        if (intent.getBooleanExtra(EXTRA_OPEN_CUSTOMISE, false)) openCustomiseAt(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_SWITCHER, false)) { intent.removeExtra(EXTRA_OPEN_SWITCHER); openSwitcher() }
         if (intent.getBooleanExtra(RepairNotice.EXTRA_OPEN_STATUS, false)) openPanel { statusPage() }
     }
 
@@ -603,6 +612,7 @@ class LauncherActivity : Activity() {
         })
         // The glance line: one quiet mono line under the status capsule.
         glanceText = text("", 12f, getColor(R.color.cb_text2), weight = 500, maxLines = 1).apply {
+            tag = GLANCE_TAG
             typeface = Voice.mono
             letterSpacing = 0.04f
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -686,8 +696,12 @@ class LauncherActivity : Activity() {
         panel = SidePanel(this).apply {
             returnFocus = { cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton }
             onPop = { endPreview(); stopLearning() }
-            onOpened = { recede(true); hideHero() }
+            onPage = { page -> spotlight(spotFor(page)) }
+            onItemFocus = { item -> if (staged) showCaption(item.title) }
+            onOpened = { if (::perfWatch.isInitialized) perfWatch.paused = true; if (state.settings.livePreview) stage(true) else recede(true); hideHero() }
             onClosed = {
+                if (::perfWatch.isInitialized) perfWatch.paused = false
+                stage(false)
                 recede(false)
                 endPreview()
                 stopLearning()
@@ -715,6 +729,7 @@ class LauncherActivity : Activity() {
                 topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             }
             onCustomise = { openCustomise() }
+            onSwitcher = { openSwitcher() }
         }
         root.addView(quick, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setup = SetupScreen(this) { setupFinished() }
@@ -980,6 +995,7 @@ class LauncherActivity : Activity() {
      * screen, so a bigger or smaller output keeps the same proportions.
      */
     private fun applyLayout(settings: HomeSettings) {
+        updateGlance(settings)
         if (!::shelves.isInitialized) return
         val screenH = resources.configuration.screenHeightDp
         val barBottom = settings.topBarPlace.bottom
@@ -1152,8 +1168,13 @@ class LauncherActivity : Activity() {
             builtStyle = styleKey(settings.style)
             val reopen = ::panel.isInitialized && panel.isOpen
             val setupAt = if (::setup.isInitialized && setup.isOpen) setup.index else -1
+            // Where Customise was, so it comes back on the same page instead of its first one.
+            val route = if (reopen) panel.route() else null
             window.decorView.post {
                 if (reopen) intent.putExtra(EXTRA_OPEN_CUSTOMISE, true)
+                // The old look, held for a moment over the new one so the change fades in.
+                if (!Motion.off) fadeFrom = snapshot()
+                route?.let { (path, names) -> intent.putExtra(EXTRA_PANEL_PATH, path); intent.putExtra(EXTRA_PANEL_TITLES, names) }
                 // Setup carries on at the same step (a new look rebuilds Home under it).
                 intent.putExtra(EXTRA_SETUP_STEP, setupAt)
                 recreate()
@@ -1299,6 +1320,7 @@ class LauncherActivity : Activity() {
 
     /** The Clock widget on Home already shows the time, date and weather: the top bar leaves them out. */
     private fun clockOnHome(s: HomeSettings = state.settings) = s.showWidgets && WidgetKind.CLOCK in s.widgets
+    private fun widgetsOnHome(s: HomeSettings = state.settings) = s.showWidgets && s.widgets.isNotEmpty()
 
     /**
      * Left: after the wordmark. Centre: its own small capsule in the middle of the top bar.
@@ -1864,6 +1886,8 @@ class LauncherActivity : Activity() {
     // ---------------------------------------------------------------- info + backdrop
 
     private fun updateInfo(card: FocusCard) {
+        // Hints off: the meta line says what the card is, not which buttons to press.
+        val hints = state.settings.showHints
         val current = moving
         when {
             current != null -> {
@@ -1882,21 +1906,23 @@ class LauncherActivity : Activity() {
                     RowKind.WIDGETS -> R.string.row_widgets
                 })
                 val type = getString(if (card.app.tvOptimized) R.string.info_tv_app else R.string.info_app)
-                showInfoText(card.app.label, getString(R.string.info_meta, type, getString(R.string.info_hint)), rowChip(card.kind, eyebrow))
+                showInfoText(card.app.label, if (hints) getString(R.string.info_meta, type, getString(R.string.info_hint)) else type, rowChip(card.kind, eyebrow))
                 backdrop.show(card.app.art)
                 if (state.settings.accent == AccentMode.APP) setAccent(card.app.art.tint)
             }
             card is WidgetCard -> {
-                showInfoText(Widgets.name(this, card.widget), getString(R.string.widget_open_hint), rowChip(RowKind.WIDGETS, getString(R.string.row_widgets)))
+                val hint = getString(if (card.widget == WidgetKind.STATS) R.string.widget_stats_hint else R.string.widget_open_hint)
+                showInfoText(Widgets.name(this, card.widget), if (hints) hint else "", rowChip(RowKind.WIDGETS, getString(R.string.row_widgets)))
                 backdrop.show(null)
             }
             card is InputCard -> {
-                showInfoText(card.input.label, getString(R.string.info_input_meta, card.input.device ?: getString(R.string.qs_input_meta)), rowChip(RowKind.INPUTS, getString(R.string.info_eyebrow_input)))
+                val device = card.input.device ?: getString(R.string.qs_input_meta)
+                showInfoText(card.input.label, if (hints) getString(R.string.info_input_meta, device) else device, rowChip(RowKind.INPUTS, getString(R.string.info_eyebrow_input)))
                 backdrop.show(null)
             }
             card is WatchCard && card.kind == RowKind.CHANNELS -> {
                 val app = card.item.packageName?.let { pkg -> apps.firstOrNull { it.packageName == pkg } }
-                showInfoText(card.item.title, listOfNotNull(card.item.episodeTitle, app?.label, getString(R.string.info_channel_hint)).joinToString(" \u00B7 "),
+                showInfoText(card.item.title, listOfNotNull(card.item.episodeTitle, app?.label, if (hints) getString(R.string.info_channel_hint) else null).joinToString(" \u00B7 "),
                     channelName(card))
                 backdrop.show((card.showArt ?: WatchNext.cachedArt(card.item))?.let { AppChannels.backdrop(it) } ?: app?.art)
             }
@@ -2011,6 +2037,16 @@ class LauncherActivity : Activity() {
             return handled
         }
         if (panel.isOpen) {
+            // Peeking: any key brings the menu back (and does nothing else).
+            if (panel.peeking) {
+                if (event.action == KeyEvent.ACTION_DOWN) peek(false)
+                return true
+            }
+            val peekKey = event.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || event.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY
+            if (staged && (peekKey || (direction == View.FOCUS_LEFT && panel.leftIsFree()))) {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) peek(true)
+                return true
+            }
             if (direction != null) {
                 if (event.action == KeyEvent.ACTION_DOWN) panel.move(direction)
                 return true
@@ -2596,6 +2632,7 @@ class LauncherActivity : Activity() {
         applySettings(next)
         panel.refresh()
         refreshApps()
+        if (staged) panel.post { showPreviewChange() }
     }
 
     // ---------------------------------------------------------------- move mode
@@ -2925,6 +2962,167 @@ class LauncherActivity : Activity() {
         openPanel { customisePage() }
     }
 
+    // ---------------------------------------------------------------- app switcher
+
+    /** Apps open on this TV, newest first; null while Core is still asking. */
+    private var switcherOpen: List<String>? = null
+    /** The last ADB answer when it was not a list: why the switcher fell back. */
+    private var switcherProblem: SelfAdb.Result? = null
+
+    private fun openSwitcher() {
+        if (quick.isOpen) quick.close()
+        switcherOpen = null
+        switcherProblem = null
+        openPanel { switcherPage() }
+        loadSwitcher()
+    }
+
+    private fun loadSwitcher() {
+        runNet {
+            val r = SelfAdb.shell(applicationContext, AppSwitcher.RECENTS)
+            runOnUiThread {
+                if (r is SelfAdb.Result.Ok) { switcherOpen = AppSwitcher.parseRecents(r.output); switcherProblem = null }
+                else { switcherOpen = emptyList(); switcherProblem = r }
+                if (panel.isOpen) panel.refresh()
+            }
+        }
+    }
+
+    /** The open apps to switch between, with Stop all and Clear cache above them. */
+    private fun switcherPage(): PanelPage {
+        val byPackage = apps.associateBy { it.packageName }
+        val open = switcherOpen
+        val adb = switcherProblem == null
+        // Without ADB, the apps Core itself opened lately stand in for the TV's own list.
+        val shown = (if (adb) open.orEmpty() else state.recents).mapNotNull { byPackage[it] }
+        val keep = AppSwitcher.keep(this)
+        val stoppable = AppSwitcher.stoppable(shown.map { it.packageName }, keep)
+        val items = buildList {
+            if (adb && open != null) {
+                if (stoppable.isNotEmpty()) add(PanelItem(getString(R.string.switcher_stop_all), icon = R.drawable.qs_switcher,
+                    meta = resources.getQuantityString(R.plurals.switcher_stop_all_meta, stoppable.size, stoppable.size)) { stopAll(stoppable) })
+                add(PanelItem(getString(R.string.switcher_clear_cache), meta = getString(R.string.switcher_clear_cache_meta)) { clearCaches() })
+            }
+            if (!adb) add(PanelItem(getString(R.string.switcher_needs_adb), meta = adbProblem(switcherProblem), kind = ItemKind.NAV) { panel.push { adbPage() } })
+            shown.forEachIndexed { i, app ->
+                val kept = app.packageName in keep || app.packageName !in stoppable
+                add(PanelItem(app.label, art = app.art,
+                    meta = getString(if (!adb) R.string.switcher_app_meta_open else if (kept) R.string.switcher_app_meta_kept else R.string.switcher_app_meta),
+                    section = getString(if (adb) R.string.switcher_section_open else R.string.switcher_section_recent).takeIf { i == 0 },
+                    onDirection = { d ->
+                        if (d == View.FOCUS_RIGHT && adb && !kept) { stopOne(app); true } else false
+                    }) { panel.close(); launchApp(app) })
+            }
+        }
+        val body = when {
+            open == null -> getString(R.string.switcher_loading)
+            adb && shown.isEmpty() -> getString(R.string.switcher_none_open)
+            else -> null
+        }
+        return PanelPage(eyebrow = getString(R.string.qs_title).uppercase(Locale.getDefault()), title = getString(R.string.switcher_title), body = body, items = items)
+    }
+
+    private fun adbProblem(r: SelfAdb.Result?): String = getString(when (r) {
+        SelfAdb.Result.NotAllowed -> R.string.adb_not_allowed
+        SelfAdb.Result.NeedsTls -> R.string.adb_needs_tls
+        SelfAdb.Result.WirelessOff -> R.string.adb_wireless_off
+        SelfAdb.Result.NotPaired -> R.string.adb_unpaired
+        else -> R.string.adb_no_port
+    })
+
+    private fun stopOne(app: LaunchableApp) {
+        runNet {
+            val r = SelfAdb.shell(applicationContext, AppSwitcher.stopCommand(app.packageName))
+            runOnUiThread {
+                if (r is SelfAdb.Result.Ok) {
+                    toast(getString(R.string.switcher_stopped_one, app.label))
+                    switcherOpen = switcherOpen?.minus(app.packageName)
+                } else toast(adbProblem(r))
+                if (panel.isOpen) panel.refresh()
+            }
+        }
+    }
+
+    /** Stops [packages], clears every cache, and says how much memory and storage came back. */
+    private fun stopAll(packages: List<String>) {
+        toast(getString(R.string.adb_running))
+        runNet {
+            val disk = AppSwitcher.freeBytes()
+            val memory = AppSwitcher.freeMemory(applicationContext)
+            val r = SelfAdb.shell(applicationContext, AppSwitcher.stopAllCommand(packages), allowWaitMs = 60_000)
+            Thread.sleep(800)
+            val freedDisk = (AppSwitcher.freeBytes() - disk).coerceAtLeast(0)
+            val freedMemory = (AppSwitcher.freeMemory(applicationContext) - memory).coerceAtLeast(0)
+            runOnUiThread {
+                if (r is SelfAdb.Result.Ok) {
+                    toast(resources.getQuantityString(R.plurals.switcher_stopped_all, packages.size, packages.size,
+                        android.text.format.Formatter.formatShortFileSize(this, freedMemory),
+                        android.text.format.Formatter.formatShortFileSize(this, freedDisk)))
+                    switcherOpen = switcherOpen?.filterNot { it in packages }
+                } else toast(adbProblem(r))
+                if (panel.isOpen) panel.refresh()
+            }
+        }
+    }
+
+    private var freeing = false
+
+    /**
+     * OK on the This TV widget: stops the apps left running in the background and says how much
+     * memory came back. It goes through Core's adb access and stops what the TV's recents list
+     * shows, with the same keep-list as Open apps (voice search, Core EQ, the keyboard and
+     * accessibility services stay). Without that access it says what is missing, as Open apps
+     * does: Core holds no process-killing permission of its own.
+     */
+    private fun freeUpMemory() {
+        if (freeing) return
+        freeing = true
+        toast(getString(R.string.memory_freeing))
+        runNet {
+            val before = DeviceStats.read(applicationContext).ramPercent
+            val freeBefore = AppSwitcher.freeMemory(applicationContext)
+            val listed = SelfAdb.shell(applicationContext, AppSwitcher.RECENTS)
+            if (listed !is SelfAdb.Result.Ok) {
+                runOnUiThread { freeing = false; toast(adbProblem(listed)) }
+                return@runNet
+            }
+            val targets = AppSwitcher.stoppable(AppSwitcher.parseRecents(listed.output), AppSwitcher.keep(applicationContext))
+            SelfAdb.shell(applicationContext, AppSwitcher.memoryCommand(targets), allowWaitMs = 30_000)
+            Thread.sleep(900)
+            val freed = (AppSwitcher.freeMemory(applicationContext) - freeBefore).coerceAtLeast(0)
+            val after = DeviceStats.read(applicationContext).ramPercent
+            runOnUiThread {
+                freeing = false
+                // Under a megabyte back is noise (the reading moves on its own): say nothing needed freeing.
+                toast(if (freed < 1L shl 20) getString(R.string.memory_nothing, after)
+                    else resources.getQuantityString(R.plurals.memory_freed, targets.size,
+                        android.text.format.Formatter.formatShortFileSize(this, freed), before, after, targets.size))
+                updateHomeWidgets((0 until widgetLayer.childCount).map(widgetLayer::getChildAt).filterIsInstance<WidgetCard>())
+            }
+        }
+    }
+
+    private fun clearCaches() {
+        runNet {
+            val disk = AppSwitcher.freeBytes()
+            val r = SelfAdb.shell(applicationContext, AppSwitcher.clearCacheCommand(), allowWaitMs = 60_000)
+            val freed = (AppSwitcher.freeBytes() - disk).coerceAtLeast(0)
+            runOnUiThread {
+                toast(if (r is SelfAdb.Result.Ok) getString(R.string.switcher_cleared, android.text.format.Formatter.formatShortFileSize(this, freed)) else adbProblem(r))
+            }
+        }
+    }
+
+    /** Customise, back on the page a rebuild of Home left it on, when the intent says where. */
+    private fun openCustomiseAt(intent: Intent) {
+        val path = intent.getIntArrayExtra(EXTRA_PANEL_PATH)
+        val names = intent.getStringArrayExtra(EXTRA_PANEL_TITLES)
+        intent.removeExtra(EXTRA_PANEL_PATH)
+        intent.removeExtra(EXTRA_PANEL_TITLES)
+        openCustomise()
+        if (path != null && names != null) panel.follow(path, names)
+    }
+
     // ---------------------------------------------------------------- customise: one page per area
 
     /** Left and Right step through [values]; OK steps forward and wraps. */
@@ -2955,8 +3153,25 @@ class LauncherActivity : Activity() {
         PanelItem(title, meta = meta, kind = ItemKind.TOGGLE, on = value,
             changed = default != null && value != default, reset = default?.takeIf { it != value }?.let { d -> { set(d) } }) { set(!value) }
 
-    private fun page(title: String, items: List<PanelItem>, body: String? = null) =
-        PanelPage(eyebrow = getString(R.string.customise_eyebrow), title = title, body = body, items = items)
+    private fun page(title: String, items: List<PanelItem>, body: String? = null): PanelPage {
+        // The area pages say in a line what they are for, and the ones with a group of settings can put it back.
+        val (group, about) = when (title) {
+            getString(R.string.group_look) -> SettingsGroup.LOOK to R.string.page_body_look
+            getString(R.string.group_background) -> SettingsGroup.BACKGROUND to R.string.page_body_background
+            getString(R.string.group_layout) -> null to R.string.page_body_layout
+            getString(R.string.group_top) -> SettingsGroup.TOP_BAR to R.string.page_body_top
+            getString(R.string.group_apps) -> null to R.string.page_body_apps
+            else -> null to null
+        }
+        val reset = group?.takeIf { it.changed(state.settings) }?.let { g ->
+            PanelItem(getString(R.string.page_reset), meta = getString(R.string.page_reset_meta, title)) {
+                updateSettings { g.reset(it) }
+                toast(getString(R.string.page_reset_done, title))
+            }
+        }
+        return PanelPage(eyebrow = getString(R.string.customise_eyebrow), title = title, body = body ?: about?.let(::getString),
+            items = if (reset != null) items + reset else items)
+    }
 
     /** Every area with what it is set to now, so the first page already tells the story. */
     private fun customisePage(): PanelPage {
@@ -2967,11 +3182,11 @@ class LauncherActivity : Activity() {
             eyebrow = getString(R.string.customise_eyebrow),
             title = getString(R.string.customise_title),
             items = listOf(
-                PanelItem(getString(R.string.group_look), value = themeLabel(s.theme), meta = getString(R.string.group_look_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour, section = getString(R.string.section_appearance)) { panel.push { lookPage() } },
-                PanelItem(getString(R.string.group_background), value = backgroundLabel(s.backdrop), meta = getString(R.string.group_background_meta), kind = ItemKind.NAV, icon = R.drawable.qs_picture) { panel.push { backgroundGroupPage() } },
-                PanelItem(getString(R.string.group_layout), value = resources.getQuantityString(R.plurals.rows_count, rowsOn, rowsOn), meta = getString(R.string.group_layout_meta), kind = ItemKind.NAV, icon = R.drawable.set_layout) { panel.push { rowsPage() } },
+                PanelItem(getString(R.string.group_look), value = themeLabel(s.theme), meta = getString(R.string.group_look_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour, changed = SettingsGroup.LOOK.changed(s), section = getString(R.string.section_appearance)) { panel.push { lookPage() } },
+                PanelItem(getString(R.string.group_background), value = backgroundLabel(s.backdrop), meta = getString(R.string.group_background_meta), kind = ItemKind.NAV, icon = R.drawable.qs_picture, changed = SettingsGroup.BACKGROUND.changed(s)) { panel.push { backgroundGroupPage() } },
+                PanelItem(getString(R.string.group_layout), value = resources.getQuantityString(R.plurals.rows_count, rowsOn, rowsOn), meta = getString(R.string.group_layout_meta), kind = ItemKind.NAV, icon = R.drawable.set_layout, changed = SettingsGroup.LAYOUT.changed(s)) { panel.push { rowsPage() } },
                 PanelItem(getString(R.string.group_apps), value = resources.getQuantityString(R.plurals.setting_favourites_value, state.favourites.size, state.favourites.size), meta = getString(R.string.group_apps_meta), kind = ItemKind.NAV, icon = R.drawable.set_apps, section = getString(R.string.section_content)) { panel.push { appsPage() } },
-                PanelItem(getString(R.string.group_top), value = if (s.showClock) clockStyleLabel(s.clockStyle) else getString(R.string.value_off), meta = getString(R.string.group_top_meta), kind = ItemKind.NAV, icon = R.drawable.set_topbar) { panel.push { topBarPage() } },
+                PanelItem(getString(R.string.group_top), value = if (s.showClock) clockStyleLabel(s.clockStyle) else getString(R.string.value_off), meta = getString(R.string.group_top_meta), kind = ItemKind.NAV, icon = R.drawable.set_topbar, changed = SettingsGroup.TOP_BAR.changed(s)) { panel.push { topBarPage() } },
                 PanelItem(getString(R.string.group_inputs), value = autoSwitchLabel(AutoInput.read(this).mode), meta = getString(R.string.group_inputs_meta),
                     kind = ItemKind.NAV, icon = R.drawable.set_input, section = getString(R.string.section_controls)) { panel.push { inputsPage() } },
                 PanelItem(getString(R.string.group_startup), value = startupSummary(), meta = getString(R.string.group_startup_meta),
@@ -3060,6 +3275,245 @@ class LauncherActivity : Activity() {
      * Depth behind Customise: Home steps back a little and dims while the
      * panel is open, and comes forward again when it closes.
      */
+    /** The screen as it was before a rebuild, null when it could not be drawn. */
+    private fun snapshot(): android.graphics.Bitmap? = try {
+        val v = window.decorView
+        if (v.width <= 0 || v.height <= 0) null
+        else android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888).also { v.draw(android.graphics.Canvas(it)) }
+    } catch (_: Throwable) { null }
+
+    /** Whether Home is shrunk into the live preview beside Customise. */
+    private var staged = false
+
+    /**
+     * Live preview: every layer of Home (not the panel) scales down together into the space left of
+     * the sheet, so the whole launcher shows as a small screen and each change lands on it at once.
+     * The scale's pivot sits where the small screen's left edge and middle line come out right.
+     */
+    private fun stage(on: Boolean) {
+        if (!::panel.isInitialized) return
+        val root = panel.parent as? ViewGroup ?: return
+        panel.beside = on
+        if (on == staged) return
+        val w = root.width.toFloat()
+        val h = root.height.toFloat()
+        if (on && (w <= 0f || h <= 0f)) { root.post { if (panel.isOpen && state.settings.livePreview) stage(true) }; return }
+        staged = on
+        val margin = dp(PREVIEW_MARGIN_DP).toFloat()
+        val scale = ((w - dp(panel.sheetWidthDp() + 16) - margin * 2) / w).coerceIn(0.3f, 0.9f)
+        val pivotX = margin / (1f - scale)
+        val target = if (on) scale else 1f
+        previewScale = scale; previewPivotX = pivotX; previewH = h
+        placePreviewFrame(root, on, margin, scale, w, h)
+        spotlight(if (on) currentSpot else null)
+        pinPivots(root)
+        if (on) root.viewTreeObserver.addOnGlobalLayoutListener(pivotKeeper)
+        else root.viewTreeObserver.removeOnGlobalLayoutListener(pivotKeeper)
+        for (i in 0 until root.childCount) {
+            val child = root.getChildAt(i)
+            if (child === panel || child.tag == PREVIEW_TAG) continue
+            if (Motion.off || !root.isLaidOut) { child.scaleX = target; child.scaleY = target }
+            else child.animate().scaleX(target).scaleY(target).setDuration(Motion.ms(Motion.SHEET_MS + 80)).setInterpolator(Motion.EASE).start()
+        }
+    }
+
+    /**
+     * Every layer shrinks about the same screen point. A pivot is in the layer's own coordinates,
+     * so it moves with the layer's top: a layer still settling when Customise opens (Home started
+     * straight into it) would shrink about the wrong point and the rows land on the headline.
+     * Pinned again on each layout while the preview shows.
+     */
+    private fun pinPivots(root: ViewGroup) {
+        for (i in 0 until root.childCount) {
+            val child = root.getChildAt(i)
+            if (child === panel || child.tag == PREVIEW_TAG) continue
+            child.pivotX = previewPivotX - child.left
+            child.pivotY = previewH / 2f - child.top
+        }
+    }
+    private val pivotKeeper = android.view.ViewTreeObserver.OnGlobalLayoutListener {
+        (panel.parent as? ViewGroup)?.let { if (staged) pinPivots(it) }
+    }
+
+    private var previewFrame: View? = null
+    private var previewCaption: TextView? = null
+
+    /**
+     * A thin frame around the small screen, so it reads as one screen and not shrunk pieces, and
+     * the caption that names each change on it. Both sit over Home, under the panel, unscaled.
+     */
+    private fun placePreviewFrame(root: ViewGroup, on: Boolean, margin: Float, scale: Float, w: Float, h: Float) {
+        val left = margin.toInt()
+        val top = ((h - h * scale) / 2f).toInt()
+        val width = (w * scale).toInt()
+        val height = (h * scale).toInt()
+        val frame = previewFrame ?: View(this).apply {
+            tag = PREVIEW_TAG
+            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setStroke(dp(2), 0x40FFFFFF) }
+            root.addView(this, root.indexOfChild(panel))
+            previewFrame = this
+        }
+        val caption = previewCaption ?: TextView(this).apply {
+            tag = PREVIEW_TAG
+            typeface = Type.outfit(this@LauncherActivity, 600)
+            textSize = 15f
+            setTextColor(0xFFFFFFFF.toInt())
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(0xE60B1116.toInt()) }
+            alpha = 0f
+            root.addView(this, root.indexOfChild(panel))
+            previewCaption = this
+        }
+        frame.layoutParams = FrameLayout.LayoutParams(width, height).apply { leftMargin = left; topMargin = top }
+        caption.layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
+            leftMargin = left + dp(14); topMargin = top + height + dp(14)
+        }
+        frame.animate().cancel()
+        if (on) {
+            frame.visibility = View.VISIBLE
+            frame.alpha = 0f
+            frame.animate().alpha(1f).setStartDelay(Motion.ms(Motion.SHEET_MS)).setDuration(Motion.ms(200)).start()
+        } else {
+            frame.visibility = View.GONE
+            caption.animate().cancel(); caption.alpha = 0f
+        }
+    }
+
+    /**
+     * After a change on a Customise row while the preview is up: the frame glows in the accent
+     * and a caption under the small screen says what changed to what ("Background · App artwork").
+     */
+    private fun showPreviewChange() {
+        if (!staged) return
+        val item = panel.focusedItem ?: return
+        val value = when (item.kind) {
+            ItemKind.TOGGLE -> getString(if (item.on) R.string.value_on else R.string.value_off)
+            else -> item.value
+        }
+        showCaption(listOfNotNull(item.title, value?.takeIf { it.isNotBlank() }).joinToString("  \u00B7  "))
+        (previewFrame?.background as? android.graphics.drawable.GradientDrawable)?.let { ring ->
+            android.animation.ValueAnimator.ofArgb(Accent.primary, 0x40FFFFFF).apply {
+                duration = Motion.ms(900)
+                addUpdateListener { ring.setStroke(dp(2), it.animatedValue as Int) }
+                start()
+            }
+        }
+    }
+
+    /** The caption under the small screen: says what changed or what the focused option is. */
+    private fun showCaption(text: String) {
+        if (!staged) return
+        previewCaption?.let { caption ->
+            caption.text = text
+            caption.setTextColor(Accent.primary)
+            caption.animate().cancel()
+            caption.translationY = dp(6).toFloat()
+            caption.animate().alpha(1f).translationY(0f).setStartDelay(0).setDuration(Motion.ms(180)).withEndAction {
+                caption.animate().alpha(0f).setStartDelay(1600).setDuration(Motion.ms(400)).start()
+            }.start()
+        }
+    }
+
+    private var previewScale = 1f
+    private var previewPivotX = 0f
+    private var previewH = 0f
+    private var previewSpot: PreviewSpot? = null
+    private var currentSpot: Spot? = null
+    private var spotFaded = false
+
+    /** Which part of Home a page is about, by its title (the page builders stay as they are). */
+    private fun spotFor(page: PanelPage): Spot? {
+        fun t(id: Int) = getString(id)
+        return when (page.title) {
+            t(R.string.group_top) -> Spot.TOP_BAR
+            t(R.string.group_background), t(R.string.background_title), t(R.string.wallpaper_title), t(R.string.motion_title),
+            t(R.string.artwork_title), t(R.string.wallpaper_core), t(R.string.dim_title) -> Spot.BACKGROUND
+            t(R.string.row_settings), t(R.string.rows_shown), t(R.string.rows_order), t(R.string.rows_spacing), t(R.string.card_size_title),
+            t(R.string.group_apps), t(R.string.hidden_title) -> Spot.ROWS
+            t(R.string.widgets_choose) -> Spot.WIDGETS
+            else -> if (RowKind.entries.any { runCatching { rowName(it) }.getOrNull() == page.title }) Spot.ROWS else null
+        }
+    }
+
+    /** Where [v] sits in the small screen: its place on full-size Home, scaled about the preview's pivot. */
+    private fun previewRectOf(v: View, root: ViewGroup): android.graphics.RectF? {
+        var x = 0f; var y = 0f
+        var c: View = v
+        while (c !== root) {
+            x += c.left; y += c.top
+            val p = c.parent as? View ?: return null
+            x -= p.scrollX; y -= p.scrollY
+            c = p
+        }
+        if (v.width == 0 || v.height == 0) return null
+        val s = previewScale
+        fun mx(px: Float) = previewPivotX + (px - previewPivotX) * s
+        fun my(py: Float) = previewH / 2f + (py - previewH / 2f) * s
+        return android.graphics.RectF(mx(x), my(y), mx(x + v.width), my(y + v.height))
+    }
+
+    /**
+     * Lights the part of the small screen a page is about: the rest dims around an accent outline.
+     * A background page instead fades what sits over the wallpaper, so the picture itself shows.
+     */
+    private fun spotlight(spot: Spot?) {
+        val root = if (::panel.isInitialized) panel.parent as? ViewGroup else null
+        val target = if (staged && !panel.peeking) spot else null
+        // Only undo a fade this did: without the preview, the panel's own dimming of Home stays as it is.
+        if (target == Spot.BACKGROUND || spotFaded) {
+            spotFaded = target == Spot.BACKGROUND
+            val fade = if (spotFaded) 0.2f else 1f
+            listOf<View>(topBar, shelves, widgetLayer, infoBox).forEach { it.animate().alpha(fade).setDuration(Motion.ms(220)).start() }
+        }
+        if (!panel.peeking) currentSpot = spot
+        val hole = when (target) {
+            Spot.TOP_BAR -> root?.let { previewRectOf(topBar, it) }
+            Spot.ROWS -> root?.let { previewRectOf(shelves, it) }
+            Spot.WIDGETS -> root?.let { r ->
+                (0 until widgetLayer.childCount).map(widgetLayer::getChildAt).filter { it !== hubBackdrop && it.visibility == View.VISIBLE }
+                    .mapNotNull { previewRectOf(it, r) }.reduceOrNull { a, b -> a.apply { union(b) } }
+            }
+            else -> null
+        }
+        val view = previewSpot ?: root?.let { r ->
+            PreviewSpot(this).apply { tag = PREVIEW_TAG; alpha = 0f; r.addView(this, r.indexOfChild(panel), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)) }
+                .also { previewSpot = it }
+        } ?: return
+        view.frame = (previewFrame?.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+            android.graphics.RectF(lp.leftMargin.toFloat(), lp.topMargin.toFloat(), (lp.leftMargin + lp.width).toFloat(), (lp.topMargin + lp.height).toFloat())
+        }
+        hole?.inset(-dp(4).toFloat(), -dp(4).toFloat())
+        view.hole = hole
+        view.animate().cancel()
+        view.animate().alpha(if (hole != null) 1f else 0f).setStartDelay(if (hole != null) Motion.ms(Motion.SHEET_MS) else 0).setDuration(Motion.ms(240)).start()
+    }
+
+    /** Peek: Home grows back to full size and the menu steps aside until the next key. */
+    private fun peek(on: Boolean) {
+        if (!staged && !panel.peeking) return
+        if (on) {
+            panel.peek(true)
+            spotlight(null)
+            previewCaption?.alpha = 0f
+            applyStageScale(1f)
+            previewFrame?.visibility = View.GONE
+        } else {
+            panel.peek(false)
+            applyStageScale(previewScale)
+            previewFrame?.visibility = View.VISIBLE
+            panel.post { spotlight(currentSpot) }
+        }
+    }
+
+    private fun applyStageScale(target: Float) {
+        val root = panel.parent as? ViewGroup ?: return
+        for (i in 0 until root.childCount) {
+            val child = root.getChildAt(i)
+            if (child === panel || child.tag == PREVIEW_TAG) continue
+            child.animate().scaleX(target).scaleY(target).setDuration(Motion.ms(Motion.SHEET_MS + 80)).setInterpolator(Motion.EASE).start()
+        }
+    }
+
     private fun recede(back: Boolean) {
         // Home's cards keep their places (nothing on them moves); the picture behind pushes in a little
         // and the rows dim, so the panel reads as a layer above.
@@ -3433,7 +3887,7 @@ class LauncherActivity : Activity() {
             add(PanelItem(getString(R.string.top_bar_move), meta = getString(R.string.top_bar_move_meta), value = topBarPlaceLabel(s.topBarPlace)) { startBarPlacing() })
             add(toggle(getString(R.string.setting_search), s.showSearch, getString(R.string.search_meta), default = HomeSettings().showSearch) { v -> updateSettings { it.copy(showSearch = v) } })
             add(toggle(getString(R.string.setting_clock), s.showClock, default = HomeSettings().showClock) { v -> updateSettings { it.copy(showClock = v) } })
-            add(toggle(getString(R.string.setting_glance), s.glance, getString(R.string.setting_glance_meta), default = HomeSettings().glance) { v -> updateSettings { it.copy(glance = v) }; updateGlance() })
+            add(toggle(getString(R.string.setting_glance), s.glance, getString(if (widgetsOnHome(s)) R.string.setting_glance_widgets else R.string.setting_glance_meta), default = HomeSettings().glance) { v -> updateSettings { it.copy(glance = v) }; updateGlance() })
             if (s.showClock) add(cycle(getString(R.string.setting_clock_style), ClockStyle.entries, s.clockStyle, ::clockStyleLabel, default = HomeSettings().clockStyle) { v -> updateSettings { it.copy(clockStyle = v) } })
             add(toggle(getString(R.string.setting_weather), s.weather, getString(R.string.setting_weather_meta), default = HomeSettings().weather) { v ->
                 updateSettings { it.copy(weather = v) }
@@ -4310,6 +4764,7 @@ class LauncherActivity : Activity() {
         KeyAction.CoreHome -> getString(R.string.remote_action_home)
         KeyAction.QuickSettings -> getString(R.string.qs_title)
         KeyAction.Customise -> getString(R.string.customise_title)
+        KeyAction.AppSwitcher -> getString(R.string.switcher_title)
         KeyAction.Back -> getString(R.string.remote_action_back)
         KeyAction.RecentApps -> getString(R.string.remote_action_recents)
         KeyAction.Notifications -> getString(R.string.remote_action_notifications)
@@ -4459,13 +4914,14 @@ class LauncherActivity : Activity() {
         }
     }
 
-    /** OK on a widget: play or pause, or open what is up next. Clock and stats have nothing to open. */
+    /** OK on a widget: play or pause, open what is up next, or (This TV) free memory. The clock has nothing to open. */
     private fun widgetClicked(widget: WidgetKind) {
         when (widget) {
             // Without access it can show nothing: OK goes where access is turned on.
             WidgetKind.NOW_PLAYING -> if (NowPlayingReader.allowed(this)) performAction(KeyAction.PlayPause) else openPanel { statusPage() }
             WidgetKind.UP_NEXT -> Widgets.upcoming(channels, System.currentTimeMillis()).firstOrNull()?.let { resume(it) }
-            WidgetKind.CLOCK, WidgetKind.STATS -> Unit
+            WidgetKind.STATS -> freeUpMemory()
+            WidgetKind.CLOCK -> Unit
             WidgetKind.RADIO -> {
                 val pkg = state.settings.radioApp
                 val app = apps.firstOrNull { it.packageName == pkg }
@@ -4746,6 +5202,7 @@ class LauncherActivity : Activity() {
                 KeyAction.Nothing, KeyAction.CoreHome, KeyAction.Back -> Unit
                 KeyAction.QuickSettings -> openQuickSettings()
                 KeyAction.Customise -> openCustomise()
+                KeyAction.AppSwitcher -> openSwitcher()
                 KeyAction.RecentApps -> startActivity(Intent("com.android.systemui.recents.TOGGLE_RECENTS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 KeyAction.Notifications -> startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 KeyAction.PlayPause -> getSystemService(android.media.AudioManager::class.java)?.let { audio ->
@@ -4773,7 +5230,7 @@ class LauncherActivity : Activity() {
         }
         val items = buildList {
             add(PanelItem(getString(R.string.value_off), selected = current == null) { choose(null) })
-            listOf(KeyAction.QuickSettings, KeyAction.Customise, KeyAction.PlayPause, KeyAction.Mute).forEach { action ->
+            listOf(KeyAction.QuickSettings, KeyAction.Customise, KeyAction.AppSwitcher, KeyAction.PlayPause, KeyAction.Mute).forEach { action ->
                 add(PanelItem(actionLabel(action), selected = current == action) { choose(action) })
             }
             TvInputs.hdmi(this@LauncherActivity).forEachIndexed { i, input ->
@@ -5078,9 +5535,10 @@ class LauncherActivity : Activity() {
     }
 
     /** The glance line: live games first, then an update, the show you were watching, the weather. */
-    private fun updateGlance() {
+    private fun updateGlance(settings: HomeSettings = state.settings) {
         if (!::glanceText.isInitialized) return
-        if (!state.settings.glance) { glanceText.visibility = View.GONE; return }
+        // Widgets on Home already show the weather, what's playing and what's up next: the glance line steps aside.
+        if (!settings.glance || widgetsOnHome(settings)) { glanceText.visibility = View.GONE; return }
         val unit = state.settings.tempUnit
         val inputs = Glance.Inputs(
             live = channels.flatMap { c -> c.items.filter { it.live }.map { it.title } }.distinct(),
@@ -5735,6 +6193,12 @@ class LauncherActivity : Activity() {
             cycle(getString(R.string.rows_spacing), RowSpacing.entries, s.rowSpacing, ::spacingLabel, default = HomeSettings().rowSpacing) { v -> updateSettings { it.copy(rowSpacing = v) } },
             toggle(getString(R.string.rows_headline), s.showHeadline,
                 if (s.showHeadline && !headlineFits(s)) getString(R.string.rows_headline_no_room) else null, default = HomeSettings().showHeadline) { v -> updateSettings { it.copy(showHeadline = v) } },
+            toggle(getString(R.string.live_preview), s.livePreview, getString(R.string.live_preview_meta), default = HomeSettings().livePreview) { v ->
+                updateSettings { it.copy(livePreview = v) }
+                if (v) { recede(false); stage(true) } else { stage(false); recede(true) }
+            },
+            if (!s.showHeadline) null else toggle(getString(R.string.rows_hints), s.showHints, getString(R.string.rows_hints_meta),
+                default = HomeSettings().showHints) { v -> updateSettings { it.copy(showHints = v) } },
             cycle(getString(R.string.rows_all_apps_layout), listOf(true, false), s.allAppsGrid,
                 { grid -> getString(if (grid) R.string.rows_layout_grid else R.string.rows_layout_row) }, default = HomeSettings().allAppsGrid) { v -> updateSettings { it.copy(allAppsGrid = v) } },
             if (!s.allAppsGrid) null else cycle(getString(R.string.rows_frosted_grid), GridPanel.entries, s.gridPanel, { getString(when (it) {
@@ -5977,6 +6441,7 @@ class LauncherActivity : Activity() {
         QsTile.ALL_SETTINGS -> R.string.qs_all_settings
         QsTile.CUSTOMISE -> R.string.customise
         QsTile.THEME -> R.string.qs_theme
+        QsTile.SWITCHER -> R.string.switcher_tile
     })
 
     private fun qsPage(): PanelPage {
@@ -6629,6 +7094,13 @@ class LauncherActivity : Activity() {
         private const val PILL_H_DP = 64
         /** The TV overscan-safe margins: 48dp at the sides, 27dp top and bottom. */
         const val EXTRA_OPEN_CUSTOMISE = "tv.corebuilds.launcher.OPEN_CUSTOMISE"
+        const val PREVIEW_MARGIN_DP = 24
+        const val PREVIEW_TAG = "live_preview"
+        /** The last look, carried across a rebuild of Home to fade out over the new one. */
+        private var fadeFrom: android.graphics.Bitmap? = null
+        const val EXTRA_OPEN_SWITCHER = "tv.corebuilds.launcher.OPEN_SWITCHER"
+        const val EXTRA_PANEL_PATH = "tv.corebuilds.launcher.PANEL_PATH"
+        const val EXTRA_PANEL_TITLES = "tv.corebuilds.launcher.PANEL_TITLES"
         const val EXTRA_SETUP_STEP = "tv.corebuilds.launcher.SETUP_STEP"
         const val SAFE_X = 48
         const val SAFE_Y = 27
@@ -6636,6 +7108,7 @@ class LauncherActivity : Activity() {
         const val GAP_TAG = "gap:"
         const val SPLIT_TAG = "split"
         const val GRID_PANEL_TAG = "grid_panel"
+        const val GLANCE_TAG = "glance"
         const val CLOCK_TAG = "top_clock"
         /** How far the frosted all-apps panel reaches past the cards on each side. */
         const val FROST_PAD_DP = 20

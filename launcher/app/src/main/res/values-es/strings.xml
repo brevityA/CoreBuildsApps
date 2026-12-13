@@ -280,6 +280,10 @@
     <string name="rows_side">Márgenes laterales</string>
     <string name="rows_side_meta">Izquierda y Derecha ensanchan o estrechan los bordes</string>
     <string name="rows_headline">Nombre de la app sobre las filas</string>
+    <string name="live_preview">Vista previa en vivo</string>
+    <string name="live_preview_meta">Al personalizar, Home se reduce junto al menú para ver cada cambio en todo el launcher. Desactivado pone el menú encima de Home</string>
+    <string name="rows_hints">Indicaciones de botones</string>
+    <string name="rows_hints_meta">«OK para abrir · Mantén OK para opciones» bajo el nombre de la app. Desactivado deja el nombre y el tipo</string>
     <string name="rows_headline_no_room">No cabe en esta posición de filas</string>
     <string name="rows_reset_layout">Restablecer posición y márgenes</string>
     <string name="cards_opacity">Opacidad de tarjetas</string>
@@ -1012,6 +1016,7 @@
     <string name="setting_boot_intro">Animación de inicio</string>
     <string name="setting_boot_intro_meta">La marca de Core se construye al iniciar Core, unos 1,4 s. Cualquier botón la salta</string>
     <string name="setting_glance_meta">Una línea bajo el reloj: partidos en directo, actualizaciones, lo que estabas viendo, el tiempo</string>
+    <string name="setting_glance_widgets">Desactivada mientras haya widgets en Inicio: muestran lo mismo</string>
     <string name="glance_update">Core %1$s está listo</string>
     <string name="adb_section">Configuración única</string>
     <string name="adb_title">Comandos adb</string>
@@ -1192,4 +1197,50 @@
         <item quantity="many">%d guardados</item>
         <item quantity="other">%d guardados</item>
     </plurals>
+
+    <string name="switcher_title">Selector de apps</string>
+    <string name="switcher_tile">Apps abiertas</string>
+    <string name="switcher_tile_meta">Apps abiertas, cerrar todo, borrar caché</string>
+    <string name="switcher_stop_all">Cerrar todo y borrar caché</string>
+    <plurals name="switcher_stop_all_meta">
+        <item quantity="one">Cierra %d app abierta y borra la caché de todas las apps. Core, el teclado, la accesibilidad y la búsqueda por voz siguen activos</item>
+        <item quantity="many">Cierra %d apps abiertas y borra la caché de todas las apps. Core, el teclado, la accesibilidad y la búsqueda por voz siguen activos</item>
+        <item quantity="other">Cierra %d apps abiertas y borra la caché de todas las apps. Core, el teclado, la accesibilidad y la búsqueda por voz siguen activos</item>
+    </plurals>
+    <string name="switcher_clear_cache">Solo borrar caché</string>
+    <string name="switcher_clear_cache_meta">Libera la caché de todas las apps y las deja abiertas</string>
+    <string name="switcher_needs_adb">Necesita el enlace ADB de Core</string>
+    <string name="switcher_app_meta">OK cambiar · Derecha cerrar</string>
+    <string name="switcher_app_meta_kept">OK cambiar · sigue activa</string>
+    <string name="switcher_app_meta_open">OK para abrir</string>
+    <string name="switcher_section_open">Abiertas ahora</string>
+    <string name="switcher_section_recent">Abiertas desde Core</string>
+    <string name="switcher_loading">Preguntando a la TV qué apps están abiertas…</string>
+    <string name="switcher_none_open">No hay apps abiertas aparte de Core.</string>
+    <string name="switcher_stopped_one">%s cerrada</string>
+    <plurals name="switcher_stopped_all">
+        <item quantity="one">%1$d app cerrada. Liberados %2$s de memoria y %3$s de almacenamiento</item>
+        <item quantity="many">%1$d apps cerradas. Liberados %2$s de memoria y %3$s de almacenamiento</item>
+        <item quantity="other">%1$d apps cerradas. Liberados %2$s de memoria y %3$s de almacenamiento</item>
+    </plurals>
+    <string name="switcher_cleared">Caché borrada: %s liberados</string>
+
+    <string name="page_body_look">Tema, colores, texto y aspecto de las tarjetas</string>
+    <string name="page_body_background">Lo que hay detrás de Home: fondo, arte de apps o movimiento, y cuánto se atenúa</string>
+    <string name="page_body_layout">Qué filas aparecen, dónde se colocan y cómo se mueven</string>
+    <string name="page_body_top">La barra superior: reloj, tiempo, búsqueda y estado</string>
+    <string name="page_body_apps">Tus favoritas, el orden de las apps y lo que queda oculto</string>
+    <string name="page_reset">Restablecer esta página</string>
+    <string name="page_reset_meta">Devuelve %s a como viene Core. Favoritas, widgets y tu lugar del tiempo se quedan</string>
+    <string name="page_reset_done">%s vuelve a como viene Core</string>
+    <string name="hint_peek">Ver</string>
+
+    <string name="widget_stats_hint">OK libera memoria  ·  Mantén OK para mover</string>
+    <string name="memory_freeing">Liberando memoria…</string>
+    <plurals name="memory_freed">
+        <item quantity="one">%4$d app en segundo plano cerrada. %1$s liberados · memoria %2$d%% → %3$d%%</item>
+        <item quantity="many">%4$d apps en segundo plano cerradas. %1$s liberados · memoria %2$d%% → %3$d%%</item>
+        <item quantity="other">%4$d apps en segundo plano cerradas. %1$s liberados · memoria %2$d%% → %3$d%%</item>
+    </plurals>
+    <string name="memory_nothing">Nada que liberar. Memoria al %1$d%%</string>
 </resources>

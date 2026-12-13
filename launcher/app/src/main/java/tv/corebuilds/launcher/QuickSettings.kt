@@ -91,7 +91,7 @@ internal data class MonetScheme(
  * change line to the tile in the same column.
  */
 /** Everything Quick Settings can hold, in the user's order. */
-internal enum class QsTile { VOLUME, INPUTS, PICTURE, SOUND, CORE_EQ, KEYSTONE, NETWORK, BLUETOOTH, STATS, ACCESSIBILITY, DATE_TIME, ALL_SETTINGS, CUSTOMISE, THEME }
+internal enum class QsTile { VOLUME, INPUTS, PICTURE, SOUND, CORE_EQ, KEYSTONE, NETWORK, BLUETOOTH, STATS, ACCESSIBILITY, DATE_TIME, ALL_SETTINGS, CUSTOMISE, THEME, SWITCHER }
 
 /** Sheet width, tile height and whether tiles carry a second line. */
 internal enum class QsSize(val widthDp: Int, val tileDp: Int, val meta: Boolean, val clockSp: Float) {
@@ -161,6 +161,7 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
     var onClosed: (() -> Unit)? = null
     /** Opens the launcher's own Customise sheet. */
     var onCustomise: (() -> Unit)? = null
+    var onSwitcher: (() -> Unit)? = null
     /** Runs once the close animation has finished and the sheet is gone. */
     var onHidden: (() -> Unit)? = null
 
@@ -351,7 +352,7 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
                 QsTile.INPUTS -> 1
                 QsTile.PICTURE, QsTile.SOUND, QsTile.CORE_EQ, QsTile.KEYSTONE -> 2
                 QsTile.NETWORK, QsTile.BLUETOOTH, QsTile.STATS, QsTile.ACCESSIBILITY, QsTile.DATE_TIME, QsTile.ALL_SETTINGS -> 3
-                QsTile.CUSTOMISE, QsTile.THEME -> 4
+                QsTile.CUSTOMISE, QsTile.THEME, QsTile.SWITCHER -> 4
             }
             if (group != lastGroup && group != 0) {
                 header(when (group) { 1 -> R.string.qs_inputs; 2 -> R.string.qs_display_sound; 3 -> R.string.qs_device; else -> R.string.qs_launcher })
@@ -406,6 +407,9 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
                 })
                 QsTile.ALL_SETTINGS -> add(tile(R.drawable.qs_settings, context.getString(R.string.qs_all_settings), null) {
                     launch(Intent(Settings.ACTION_SETTINGS))
+                })
+                QsTile.SWITCHER -> add(tile(R.drawable.qs_switcher, context.getString(R.string.switcher_tile), context.getString(R.string.switcher_tile_meta)) {
+                    close(); onSwitcher?.invoke()
                 })
                 QsTile.CUSTOMISE -> add(tile(R.drawable.ic_customise, context.getString(R.string.customise), context.getString(R.string.qs_customise_meta)) {
                     close(); onCustomise?.invoke()

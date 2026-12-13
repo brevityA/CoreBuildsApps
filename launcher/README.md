@@ -6,9 +6,11 @@ An installable, **private-use** Android TV / Google TV HOME launcher experiment.
 
 ## What 0.4 to 0.6 add
 
-The current beta is **0.6.0** (versionCode `13`). [CHANGELOG.md](CHANGELOG.md) has every change; the main ones since 0.3:
+The current beta is **0.6.1** (versionCode `14`). [CHANGELOG.md](CHANGELOG.md) has every change; the main ones since 0.3:
 
 - **Make Home yours (0.4 to 0.5):** colour themes, your own colours and clear themes for colour-blind viewers; rows of your own (up to 3); move or remove any row from Home; Motion feel; share a look as a file; name an input after what is plugged in; PIN lock, App stacks, a Glance line and Core search.
+- **Customise (0.6.1):** a live preview shrinks Home into a small screen beside the menu, lights the part each page changes and names each change; Left or Play/Pause peeks at Home full size; Reset this page on Look, Background and Top bar.
+- **Open apps (0.6.1):** a Quick settings tile and remote action that lists running apps, stops one or all, and clears app caches, then says how much memory and storage it freed (needs Core's adb access). OK on the This TV widget frees memory the same way.
 - **Continue watching:** hide an app's shows (0.5.1); in 0.6.0, Keep shows for (Always, 7, 30 or 90 days) and Started shows only.
 - **Remote buttons (0.6.0):** Double press beside Press and Hold, and per-app buttons that fall back to the everywhere setting.
 - **Widgets and free movement (0.6.0):** Clock & weather, Now playing, This TV, Up next and a Radio widget that follows your music app; hold OK to move and resize a widget anywhere, give any row open space above it, and put the top bar at the top or bottom, left, centre or right.

@@ -139,7 +139,14 @@ internal object Performance {
         private var since = 0L
         private var frames = 0
         private var slow = 0
+        /**
+         * Set while Customise is open: its live preview scales and redraws all of Home on every
+         * change, heavier than browsing Home ever is, and those frames would step a TV down that
+         * browses Home smoothly.
+         */
+        @Volatile var paused = false
         private val listener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
+            if (paused) { frames = 0; slow = 0; since = SystemClock.elapsedRealtime() - IGNORE_MS + SETTLE_MS; return@OnFrameMetricsAvailableListener }
             if (SystemClock.elapsedRealtime() - since < IGNORE_MS) return@OnFrameMetricsAvailableListener
             if (metrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME) == 1L) return@OnFrameMetricsAvailableListener
             frames++
@@ -178,6 +185,8 @@ internal object Performance {
 
         private companion object {
             const val IGNORE_MS = 20_000L
+            /** After Customise closes, the menu sliding away and Home growing back are not counted either. */
+            const val SETTLE_MS = 2_000L
             const val WINDOW = 240
             /** Two 60 Hz frames: a frame this long is a visible hitch. */
             const val SLOW_NS = 33_000_000L

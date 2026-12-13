@@ -109,6 +109,49 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
 
     private val scrim = View(context)
     private var tuning = false
+    /** Home sits beside the sheet as a live preview: nothing over it to lift or dim. */
+    var beside = false
+        set(value) {
+            if (field != value) {
+                field = value
+                // Beside a live preview the sheet is narrower, so the preview can be bigger.
+                sheet.layoutParams = sheet.layoutParams.apply { width = context.dp(sheetWidthDp()) }
+            }
+            if (isOpen) scrim.alpha = scrimFor(tuning)
+        }
+
+    fun sheetWidthDp() = if (beside) BESIDE_WIDTH_DP else SHEET_WIDTH_DP
+
+    /** The row with focus, as it reads now (after a refresh, with its new value). */
+    val focusedItem: PanelItem? get() = currentItems.getOrNull(focusedIndex)
+
+    private fun scrimFor(tune: Boolean) = when { beside || peeking -> 0f; tune -> 0.2f; else -> 1f }
+
+    /** Each page as it shows: the live preview lights the part of Home the page is about. */
+    var onPage: ((PanelPage) -> Unit)? = null
+    /** A row that previews on focus took focus (a wallpaper, a theme): the preview names it. */
+    var onItemFocus: ((PanelItem) -> Unit)? = null
+
+    /** Peek: the sheet steps aside and Home shows full size until the next key. */
+    var peeking = false
+        private set
+
+    fun peek(on: Boolean) {
+        if (peeking == on || !isOpen) return
+        peeking = on
+        scrim.alpha = scrimFor(tuning)
+        val away = context.dp(sheetWidthDp() + 32).toFloat()
+        sheet.animate().cancel()
+        if (Motion.off) { sheet.translationX = if (on) away else 0f; sheet.alpha = if (on) 0f else 1f; return }
+        sheet.animate().translationX(if (on) away else 0f).alpha(if (on) 0f else 1f)
+            .setDuration(Motion.ms(Motion.SHEET_MS)).setInterpolator(Motion.EASE).start()
+    }
+
+    /** Left is free on this row (it changes nothing here), so beside a preview it peeks. */
+    fun leftIsFree(): Boolean {
+        val item = focusedItem ?: return false
+        return beside && !railPage && item.onDirection == null && item.kind != ItemKind.CYCLE && item.kind != ItemKind.SLIDER
+    }
 
     init {
         visibility = GONE
@@ -185,7 +228,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         focusStack.clear()
         stack += page
         val wasOpen = isOpen
-        if (!wasOpen) restyle()
+        if (!wasOpen) { restyle(); scrim.alpha = scrimFor(false) }
         visibility = VISIBLE
         show(focus = 0)
         if (!wasOpen) {
@@ -210,6 +253,34 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         content.translationX = context.dp(if (forward) 28 else -28).toFloat()
         content.alpha = 0f
         content.animate().translationX(0f).alpha(1f).setDuration(220).setInterpolator(Motion.EASE).start()
+    }
+
+    /**
+     * Where the panel is: the row picked on each page down to this one, then the focused row, and
+     * each page's title. Kept across a rebuild of Home so Customise can come back to the same page.
+     */
+    fun route(): Pair<IntArray, Array<String>> =
+        (focusStack + focusedIndex.coerceAtLeast(0)).toIntArray() to titles.toTypedArray()
+
+    /**
+     * Walks a [route] back down from the first page, opening each page the way OK did, then focuses
+     * the row that had focus. Stops where a page's title no longer matches, so a changed menu leaves
+     * you on the last page that does rather than somewhere else.
+     */
+    fun follow(path: IntArray, names: Array<String>) {
+        if (!isOpen || path.isEmpty() || names.size != path.size) return
+        for (depth in 0 until path.size - 1) {
+            if (titles.getOrNull(depth) != names[depth]) return
+            val item = currentItems.getOrNull(path[depth]) ?: return
+            rows.getOrNull(path[depth])?.requestFocus()
+            val before = stack.size
+            item.onSelect()
+            if (stack.size != before + 1) return
+        }
+        content.animate().cancel()
+        content.translationX = 0f
+        content.alpha = 1f
+        if (titles.lastOrNull() == names.last()) show(focus = path.last())
     }
 
     /** Re-reads the current page, keeping focus on the same row (or the last one, if it shrank). */
@@ -240,7 +311,8 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         focusStack.clear()
         rows.clear()
         list.removeAllViews()
-        tuning = false; scrim.alpha = 1f
+        peeking = false; sheet.translationX = 0f; sheet.alpha = 1f
+        tuning = false; scrim.alpha = scrimFor(false)
         visibility = GONE
         // Let the home take focus again before handing it back.
         onClosed?.invoke()
@@ -288,6 +360,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         body.visibility = if (page.body.isNullOrEmpty()) GONE else VISIBLE
         footer.text = page.footer.orEmpty()
         footer.visibility = if (page.footer.isNullOrEmpty()) GONE else VISIBLE
+        onPage?.invoke(page)
         rows.clear()
         list.removeAllViews()
         currentItems = page.items
@@ -478,6 +551,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             setTuning(item.kind == ItemKind.CYCLE || item.kind == ItemKind.SLIDER || item.kind == ItemKind.TOGGLE)
             showHints(item)
             item.onFocus?.invoke()
+            if (item.onFocus != null) onItemFocus?.invoke(item)
         }
     }
 
@@ -494,6 +568,9 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         }
         ok?.let { hint(context.getString(R.string.key_ok), context.getString(it)) }
         if (item.kind == ItemKind.CYCLE || item.kind == ItemKind.SLIDER) hint("\u25C0 \u25B6", context.getString(R.string.hint_change))
+        // Only where it fits: beside a Hold OK hint, Peek would push Back off the line (Left still peeks).
+        if (item.reset == null && beside && !railPage && item.onDirection == null && item.kind != ItemKind.CYCLE && item.kind != ItemKind.SLIDER)
+            hint("\u25C0", context.getString(R.string.hint_peek))
         if (item.reset != null) hint(context.getString(R.string.key_hold_ok), context.getString(R.string.hint_reset))
         else if (railPage) hint("\u25C0 \u25B6", context.getString(R.string.hint_letter))
         hint(context.getString(R.string.key_back), context.getString(if (stack.size > 1) R.string.hint_back else R.string.hint_close))
@@ -535,7 +612,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     private fun setTuning(on: Boolean) {
         if (on == tuning) return
         tuning = on
-        scrim.animate().alpha(if (on) 0.2f else 1f).setDuration(Motion.ms(220)).start()
+        scrim.animate().alpha(scrimFor(on)).setDuration(Motion.ms(220)).start()
         sheet.background?.alpha = if (on) 0xF0 else 0xFF
     }
 
@@ -612,6 +689,8 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
 
     companion object {
         const val SHEET_WIDTH_DP = 420
+        /** The sheet beside the live preview: narrower, so Home shows larger. */
+        const val BESIDE_WIDTH_DP = 372
         private const val NIGHT = 0xFF0D1217.toInt()
     }
 }

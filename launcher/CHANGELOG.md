@@ -7,6 +7,28 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.6.1] — 2026-12-14
+
+### New
+
+- **Button hints switch.** Customise › Layout › Button hints (shown while App name above the rows is on) turns off the "OK to open · Hold OK for options" line under an app's name, keeping the name and what it is ("TV app", an input's device). On by default. Share this look and Saved looks carry it.
+
+- **App switcher.** A new Quick Settings tile, and a remote-button action, list the apps open on the TV, newest first: OK switches to one, Right stops it. **Stop all and clear cache** force-stops every open app and clears every app's cache in one press, then says how much memory and storage came back. Core, the keyboard, accessibility services, Home apps, voice search, Core EQ and system apps always keep running. It works through Core's ADB link to the TV (Customise › Status › ADB); without it, the tile lists the apps Core opened and links to that setup.
+- **Live preview while customising.** Customise › Layout › Live preview, on by default: opening Customise shrinks the whole of Home, top bar and widgets included, into a framed small screen beside a narrower menu, so every change shows on the full launcher as you make it. Each change flashes the frame in your accent colour and names itself under the screen, e.g. "Edge fade · Long". Off brings back the menu laid over a dimmed Home.
+- **This TV widget frees memory.** Select the widget and press OK: Core stops the apps left running in the background (voice search, Core EQ, the keyboard and accessibility services stay) and says what came back, e.g. "Stopped 2 background apps. Freed 77 MB · memory 64% → 51%". It uses Core's adb access, like Open apps; without it, OK says what to turn on. Under 1 MB back reads "Nothing to free".
+- **The preview points at what a page changes.** Top bar, Background, rows and Widgets pages light their part of the small screen and dim the rest; Background pages fade the rows and top bar so the picture shows. Browsing a list of themes or wallpapers names the focused option under the screen.
+- **Peek.** In Customise, Left (on a row where Left changes nothing) or Play/Pause grows Home back to full size and moves the menu aside. Any key brings the menu back.
+- **Theme and font changes fade in.** Changes that rebuild Home crossfade from the old look instead of cutting. Off when Animations is Off.
+- **Customise pages say what they are for.** Look, Background, Layout, Top bar and Apps open with a line about what they cover. The Home screen page puts a dot on each area you have changed. Look, Background and Top bar end with **Reset this page**, which puts that page back to how Core comes and leaves favourites, widgets and your weather place alone.
+
+### Fixed
+
+- **Widget lines no longer cut off.** On a real 1080p projector the clock's weather line ended at "low …" and This TV's network figure at "kb/…". The clock now shows the sky's symbol, the temperature and the day's high and low, and keeps the sky's name for when there is no high and low; This TV puts the CPU clock and the network on lines of their own. Any widget line too long for its widget now shrinks, down to 10 sp, before it is cut.
+- **Customise stays where you were.** Changing a font, the text size, text or surface tone, high contrast or the colour theme rebuilds Home, and Customise came back on its first page. It now comes back on the same page with the same row focused, and stops one page short if that page has changed.
+- **Rows sat on the headline in the preview** when Home started straight into Customise (after a theme change, for one). The small screen now shrinks every layer about the same point once the rows have settled.
+- **Customise no longer turned effects down on slower TVs.** The live preview redraws all of Home on every change, and Core's frame watcher counted those frames as Home being slow: on the XGIMI it switched Home to lighter effects mid-Customise. The watcher now pauses while Customise is open and for 2 s after it closes.
+- **Glance line steps aside for widgets.** With widgets on Home the glance line under the top bar no longer shows; the widgets carry the weather, what's playing and what's up next. Customise › Top bar › Glance line says so while it is off for that reason.
+
 ## [0.6.0] — 2026-12-13
 
 ### New

@@ -116,6 +116,10 @@ internal data class HomeSettings(
     val sideMargin: Int = SIDE_DEFAULT,
     /** The big name and meta line above the rows. */
     val showHeadline: Boolean = true,
+    /** The remote hints in the headline's meta line ("OK to open · Hold OK for options"); off leaves only what the card is. */
+    val showHints: Boolean = true,
+    /** Customise shrinks Home into a live preview beside the menu, instead of laying the menu over it. */
+    val livePreview: Boolean = true,
     /** How opaque cards are while not focused, in percent. Focus always brings a card to full. */
     val cardOpacity: Int = 100,
     val iconPlate: IconPlate = IconPlate.SOLID,
@@ -258,6 +262,8 @@ internal object LauncherPreferences {
     private const val KEY_ROWS_TOP = "rows_top_v2"
     private const val KEY_SIDE_MARGIN = "side_margin"
     private const val KEY_SHOW_HEADLINE = "show_headline"
+    private const val KEY_SHOW_HINTS = "show_hints"
+    private const val KEY_LIVE_PREVIEW = "live_preview"
     private const val KEY_CARD_OPACITY = "card_opacity"
     private const val KEY_ICON_PLATE = "icon_plate"
     private const val KEY_THEME = "theme"
@@ -410,6 +416,8 @@ internal object LauncherPreferences {
             rowsTop = preferences.getInt(KEY_ROWS_TOP, defaults.rowsTop).coerceIn(ROWS_TOP_MIN, ROWS_TOP_MAX),
             sideMargin = preferences.getInt(KEY_SIDE_MARGIN, defaults.sideMargin).coerceIn(SIDE_MIN, SIDE_MAX),
             showHeadline = preferences.getBoolean(KEY_SHOW_HEADLINE, defaults.showHeadline),
+            showHints = preferences.getBoolean(KEY_SHOW_HINTS, defaults.showHints),
+            livePreview = preferences.getBoolean(KEY_LIVE_PREVIEW, defaults.livePreview),
             cardOpacity = preferences.getInt(KEY_CARD_OPACITY, defaults.cardOpacity).coerceIn(OPACITY_MIN, 100),
             iconPlate = enumValue(preferences.getString(KEY_ICON_PLATE, null), defaults.iconPlate),
             theme = enumValue(preferences.getString(KEY_THEME, null), defaults.theme),
@@ -502,6 +510,8 @@ internal object LauncherPreferences {
             .putInt(KEY_ROWS_TOP, settings.rowsTop)
             .putInt(KEY_SIDE_MARGIN, settings.sideMargin)
             .putBoolean(KEY_SHOW_HEADLINE, settings.showHeadline)
+            .putBoolean(KEY_SHOW_HINTS, settings.showHints)
+            .putBoolean(KEY_LIVE_PREVIEW, settings.livePreview)
             .putInt(KEY_CARD_OPACITY, settings.cardOpacity)
             .putString(KEY_ICON_PLATE, settings.iconPlate.name)
             .putString(KEY_THEME, settings.theme.name)

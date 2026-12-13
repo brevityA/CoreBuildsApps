@@ -302,6 +302,10 @@
     <string name="rows_side">Side margins</string>
     <string name="rows_side_meta">Left and Right widen or narrow the edges</string>
     <string name="rows_headline">App name above the rows</string>
+    <string name="live_preview">Live preview</string>
+    <string name="live_preview_meta">Customise shrinks Home beside the menu, so you see the whole launcher change as you go. Off lays the menu over Home</string>
+    <string name="rows_hints">Button hints</string>
+    <string name="rows_hints_meta">“OK to open · Hold OK for options” under the app\'s name. Off keeps the name and what it is</string>
     <string name="rows_headline_no_room">No room at this row position</string>
     <string name="rows_reset_layout">Reset position and margins</string>
     <string name="cards_opacity">Card opacity</string>
@@ -1043,6 +1047,7 @@
     <string name="setting_boot_intro">Start-up animation</string>
     <string name="setting_boot_intro_meta">The Core mark builds itself when Core starts, about 1.4 s. Any button skips it</string>
     <string name="setting_glance_meta">One line under the clock: live games, updates, what you were watching, weather</string>
+    <string name="setting_glance_widgets">Off while widgets are on Home: they show the same things</string>
     <string name="glance_update">Core %1$s is ready</string>
 
     <!-- 0.4.1: adb -->
@@ -1221,4 +1226,47 @@
         <item quantity="one">%d saved</item>
         <item quantity="other">%d saved</item>
     </plurals>
+
+    <string name="switcher_title">App switcher</string>
+    <string name="switcher_tile">Open apps</string>
+    <string name="switcher_tile_meta">Open apps, stop all, clear cache</string>
+    <string name="switcher_stop_all">Stop all and clear cache</string>
+    <plurals name="switcher_stop_all_meta">
+        <item quantity="one">Stops %d open app and clears every app\'s cache. Core, the keyboard, accessibility services and voice search keep running</item>
+        <item quantity="other">Stops %d open apps and clears every app\'s cache. Core, the keyboard, accessibility services and voice search keep running</item>
+    </plurals>
+    <string name="switcher_clear_cache">Clear cache only</string>
+    <string name="switcher_clear_cache_meta">Frees every app\'s cache and leaves the apps open</string>
+    <string name="switcher_needs_adb">Needs Core\'s ADB link</string>
+    <string name="switcher_app_meta">OK to switch · Right to stop</string>
+    <string name="switcher_app_meta_kept">OK to switch · kept running</string>
+    <string name="switcher_app_meta_open">OK to open</string>
+    <string name="switcher_section_open">Open now</string>
+    <string name="switcher_section_recent">Opened from Core</string>
+    <string name="switcher_loading">Asking the TV which apps are open…</string>
+    <string name="switcher_none_open">No apps open besides Core.</string>
+    <string name="switcher_stopped_one">Stopped %s</string>
+    <plurals name="switcher_stopped_all">
+        <item quantity="one">Stopped %1$d app. Freed %2$s memory and %3$s storage</item>
+        <item quantity="other">Stopped %1$d apps. Freed %2$s memory and %3$s storage</item>
+    </plurals>
+    <string name="switcher_cleared">Cache cleared: %s freed</string>
+
+    <string name="page_body_look">Theme, colours, text and how cards look</string>
+    <string name="page_body_background">What sits behind Home: wallpaper, app artwork or motion, and how dim</string>
+    <string name="page_body_layout">Which rows show, where they sit and how they move</string>
+    <string name="page_body_top">The bar along the top: clock, weather, search and status</string>
+    <string name="page_body_apps">Your favourites, the order of apps and what stays hidden</string>
+    <string name="page_reset">Reset this page</string>
+    <string name="page_reset_meta">Puts %s back to how Core comes. Favourites, widgets and your weather place stay</string>
+    <string name="page_reset_done">%s is back to how Core comes</string>
+    <string name="hint_peek">Peek</string>
+
+    <string name="widget_stats_hint">OK frees memory  ·  Hold OK to move or resize</string>
+    <string name="memory_freeing">Freeing memory…</string>
+    <plurals name="memory_freed">
+        <item quantity="one">Stopped %4$d background app. Freed %1$s · memory %2$d%% → %3$d%%</item>
+        <item quantity="other">Stopped %4$d background apps. Freed %1$s · memory %2$d%% → %3$d%%</item>
+    </plurals>
+    <string name="memory_nothing">Nothing to free. Memory is at %1$d%%</string>
 </resources>

@@ -276,6 +276,10 @@
     <string name="rows_side">Seitenränder</string>
     <string name="rows_side_meta">Links und Rechts verbreitern oder verengen die Ränder</string>
     <string name="rows_headline">App-Name über den Reihen</string>
+    <string name="live_preview">Live-Vorschau</string>
+    <string name="live_preview_meta">Beim Anpassen wird Home neben dem Menü verkleinert, damit du jede Änderung am ganzen Launcher siehst. Aus legt das Menü über Home</string>
+    <string name="rows_hints">Tastenhinweise</string>
+    <string name="rows_hints_meta">„OK zum Öffnen · OK halten für Optionen“ unter dem App-Namen. Aus lässt Name und Art stehen</string>
     <string name="rows_headline_no_room">An dieser Reihenposition ist kein Platz</string>
     <string name="rows_reset_layout">Position und Ränder zurücksetzen</string>
     <string name="cards_opacity">Kartendeckkraft</string>
@@ -1001,6 +1005,7 @@
     <string name="setting_boot_intro">Startanimation</string>
     <string name="setting_boot_intro_meta">Das Core-Zeichen baut sich beim Start von Core auf, etwa 1,4 s. Jede Taste überspringt es</string>
     <string name="setting_glance_meta">Eine Zeile unter der Uhr: Live-Spiele, Updates, was du geschaut hast, Wetter</string>
+    <string name="setting_glance_widgets">Aus, solange Widgets auf dem Startbildschirm sind: Sie zeigen dasselbe</string>
     <string name="glance_update">Core %1$s ist bereit</string>
     <string name="adb_section">Einmalige Einrichtung</string>
     <string name="adb_title">adb-Befehle</string>
@@ -1177,4 +1182,47 @@
         <item quantity="one">%d gespeichert</item>
         <item quantity="other">%d gespeichert</item>
     </plurals>
+
+    <string name="switcher_title">App-Umschalter</string>
+    <string name="switcher_tile">Offene Apps</string>
+    <string name="switcher_tile_meta">Offene Apps, alle beenden, Cache leeren</string>
+    <string name="switcher_stop_all">Alle beenden und Cache leeren</string>
+    <plurals name="switcher_stop_all_meta">
+        <item quantity="one">Beendet %d offene App und leert den Cache aller Apps. Core, Tastatur, Bedienungshilfen und Sprachsuche laufen weiter</item>
+        <item quantity="other">Beendet %d offene Apps und leert den Cache aller Apps. Core, Tastatur, Bedienungshilfen und Sprachsuche laufen weiter</item>
+    </plurals>
+    <string name="switcher_clear_cache">Nur Cache leeren</string>
+    <string name="switcher_clear_cache_meta">Leert den Cache aller Apps, die Apps bleiben offen</string>
+    <string name="switcher_needs_adb">Braucht Cores ADB-Verbindung</string>
+    <string name="switcher_app_meta">OK wechseln · Rechts beenden</string>
+    <string name="switcher_app_meta_kept">OK wechseln · läuft weiter</string>
+    <string name="switcher_app_meta_open">OK zum Öffnen</string>
+    <string name="switcher_section_open">Jetzt offen</string>
+    <string name="switcher_section_recent">Aus Core geöffnet</string>
+    <string name="switcher_loading">Frage den Fernseher nach offenen Apps…</string>
+    <string name="switcher_none_open">Außer Core ist keine App offen.</string>
+    <string name="switcher_stopped_one">%s beendet</string>
+    <plurals name="switcher_stopped_all">
+        <item quantity="one">%1$d App beendet. %2$s Speicher und %3$s Platz frei</item>
+        <item quantity="other">%1$d Apps beendet. %2$s Speicher und %3$s Platz frei</item>
+    </plurals>
+    <string name="switcher_cleared">Cache geleert: %s frei</string>
+
+    <string name="page_body_look">Design, Farben, Text und das Aussehen der Karten</string>
+    <string name="page_body_background">Was hinter Home liegt: Hintergrund, App-Bilder oder Bewegung, und wie gedimmt</string>
+    <string name="page_body_layout">Welche Reihen erscheinen, wo sie sitzen und wie sie scrollen</string>
+    <string name="page_body_top">Die Leiste oben: Uhr, Wetter, Suche und Status</string>
+    <string name="page_body_apps">Deine Favoriten, die Reihenfolge der Apps und was ausgeblendet bleibt</string>
+    <string name="page_reset">Diese Seite zurücksetzen</string>
+    <string name="page_reset_meta">Setzt %s auf Cores Standard zurück. Favoriten, Widgets und dein Wetterort bleiben</string>
+    <string name="page_reset_done">%s ist wieder wie bei Core</string>
+    <string name="hint_peek">Vorschau</string>
+
+    <string name="widget_stats_hint">OK gibt Speicher frei  ·  OK halten zum Verschieben</string>
+    <string name="memory_freeing">Speicher wird freigegeben…</string>
+    <plurals name="memory_freed">
+        <item quantity="one">%4$d Hintergrund-App beendet. %1$s frei · Speicher %2$d%% → %3$d%%</item>
+        <item quantity="other">%4$d Hintergrund-Apps beendet. %1$s frei · Speicher %2$d%% → %3$d%%</item>
+    </plurals>
+    <string name="memory_nothing">Nichts freizugeben. Speicher bei %1$d%%</string>
 </resources>

@@ -13,6 +13,7 @@ internal sealed class KeyAction(val stored: String) {
     object CoreHome : KeyAction("home")
     object QuickSettings : KeyAction("qs")
     object Customise : KeyAction("customise")
+    object AppSwitcher : KeyAction("switcher")
     object Back : KeyAction("back")
     object RecentApps : KeyAction("recents")
     object Notifications : KeyAction("notifications")
@@ -25,7 +26,7 @@ internal sealed class KeyAction(val stored: String) {
     override fun hashCode() = stored.hashCode()
 
     companion object {
-        val SIMPLE = listOf(CoreHome, QuickSettings, Customise, Back, RecentApps, Notifications, PlayPause, Mute, Nothing)
+        val SIMPLE = listOf(CoreHome, QuickSettings, Customise, AppSwitcher, Back, RecentApps, Notifications, PlayPause, Mute, Nothing)
 
         fun parse(value: String): KeyAction? = when {
             value.startsWith("app:") -> OpenApp(value.removePrefix("app:"))

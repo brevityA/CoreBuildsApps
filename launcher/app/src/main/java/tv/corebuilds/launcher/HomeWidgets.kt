@@ -504,7 +504,8 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         val padX = (context.dp(20) * f.coerceAtMost(1f)).toInt()
         val padY = (context.dp(12) * f.coerceAtMost(1f)).toInt()
         if (body.paddingLeft != padX || body.paddingTop != padY) body.setPadding(padX, padY, padX, padY)
-        lines.forEach { it.setTextSize(sp, 13f * f) }
+        // A line too long for the widget shrinks, down to 10 sp at full size, before it is cut short.
+        lines.forEach { it.setAutoSizeTextTypeUniformWithConfiguration((10 * f).toInt().coerceAtLeast(8), (13 * f).toInt().coerceAtLeast(9), 1, sp) }
         meterView.scale = f
         (levels.layoutParams as? LinearLayout.LayoutParams)?.let { it.width = (context.dp(14) * f).toInt(); it.height = (context.dp(11) * f).toInt(); levels.layoutParams = it }
         val side = (context.dp(if (widget == WidgetKind.STATS) 64 else 56) * f).toInt()
@@ -572,9 +573,11 @@ internal object Widgets {
         val lines = ArrayList<String>()
         lines += day
         if (weather != null) {
-            val now1 = "${weather.symbol()} ${weather.degrees(unit)}°  ${weather.label(context)}".trim()
             val hiLo = outlook?.let { o -> context.getString(R.string.widget_hi_lo, Weather(o.highC, 0).degrees(unit), Weather(o.lowC, 0).degrees(unit)) }
-            lines += listOfNotNull(now1, hiLo).joinToString("  ·  ")
+            // With the high and low beside it, the sky's symbol stands for its name: the words
+            // and both figures together ran past a 1080p clock column and were cut at "low …".
+            lines += if (hiLo != null) "${weather.symbol()} ${weather.degrees(unit)}°  ·  $hiLo".trim()
+                else "${weather.symbol()} ${weather.degrees(unit)}°  ${weather.label(context)}".trim()
             val hours = nextHours(outlook?.hours.orEmpty(), Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY))
             if (hours.isNotEmpty()) lines += hours.joinToString("   ") { (h, c) -> "${hourLabel(context, h)} ${Weather(c, 0).degrees(unit)}°" }
         }
@@ -620,11 +623,10 @@ internal object Widgets {
     fun stats(context: Context, s: DeviceStats.Snapshot): WidgetContent = WidgetContent(
         name(context, WidgetKind.STATS),
         context.getString(R.string.widget_ram, DeviceStats.ramLine(s), s.ramPercent),
+        // The clock and the network each on a line of their own: together they ran past the widget's edge.
         listOfNotNull(
-            listOfNotNull(
-                s.cpuMhz?.let { String.format(Locale.ROOT, "CPU %.2f GHz", it / 1000f) },
-                if (s.downKbps != null && s.upKbps != null) "↓ ${DeviceStats.rate(s.downKbps)}  ↑ ${DeviceStats.rate(s.upKbps)}" else null,
-            ).joinToString("  ·  ").takeIf { it.isNotEmpty() },
+            s.cpuMhz?.let { String.format(Locale.ROOT, "CPU %.2f GHz", it / 1000f) },
+            if (s.downKbps != null && s.upKbps != null) "↓ ${DeviceStats.rate(s.downKbps)}  ↑ ${DeviceStats.rate(s.upKbps)}" else null,
         ),
         meters = listOfNotNull(
             Meter(context.getString(R.string.widget_meter_memory), s.ramPercent / 100f, warn = s.ramPercent >= 90),
