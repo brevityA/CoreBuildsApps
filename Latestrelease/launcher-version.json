@@ -1,81 +1,81 @@
 {
-  "versionCode": 14,
-  "versionName": "0.7.0",
+  "versionCode": 15,
+  "versionName": "0.8.0",
   "releaseDate": "2026-12-14",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "fe9ff8ee464bafe15624bf08b3289603491867ecd56ec5c28662a99fc5539cc3",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.7.0",
+  "apkSha256": "87e0d452578942c00d7e6e579d463f213ae1c9d8564f02582c8e7628aa0d90d0",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.8.0",
   "minSdk": 30,
   "addon": {
-    "versionCode": 14,
-    "versionName": "0.7.0",
+    "versionCode": 15,
+    "versionName": "0.8.0",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "a6c9151901fc2744422ed4eb8aad0bd679403a9b9eafa143dd2656976d16dd16"
+    "apkSha256": "838d1271f0e23639f7402b5f878c135925a76bb689c09b904336daf0bbd1dbbe"
   },
   "highlights": [
-    "Five looks, each with its own cards.",
-    "Card shape.",
-    "Widgets on Home for new installs.",
-    "Button hints switch.",
-    "App switcher.",
-    "Live preview while customising.",
-    "This TV widget frees memory.",
-    "The preview points at what a page changes."
+    "Three Home layouts of Core's own.",
+    "Control Room for new installs.",
+    "What you opened fills the empty side.",
+    "A logo on the Program screen.",
+    "Cuts and a rising headline.",
+    "Pick a layout in setup.",
+    "The Core Builds colour theme.",
+    "Diamonds setting."
   ],
   "new": [
     {
-      "title": "Five looks, each with its own cards",
-      "detail": "Customise \u203a Look \u203a Theme now offers Core Signal, Studio, Depth, Line and Core Classic, and each changes the card shape, how focus shows and the layout, not\u2026"
+      "title": "Three Home layouts of Core's own",
+      "detail": "Customise \u203a Layout \u203a Home layout now offers Control Room, Now Line and Hive beside Rows."
     },
     {
-      "title": "Card shape",
-      "detail": "Customise \u203a Look \u203a Card shape puts one shape on every look: Look's own (the default), Hex-cut, Rounded, Sharp, Glass or None."
+      "title": "Control Room for new installs",
+      "detail": "A new install opens on Control Room."
     },
     {
-      "title": "Widgets on Home for new installs",
-      "detail": "A new install opens on the widget dashboard (Clock & weather, Now playing, This TV, Up next) above the rows."
+      "title": "What you opened fills the empty side",
+      "detail": "When no app offers Continue watching or Up next, Now Line's left and Control Room's Preview column show the apps last opened from Home in the past day, newest\u2026"
     },
     {
-      "title": "Button hints switch",
-      "detail": "Customise \u203a Layout \u203a Button hints (shown while App name above the rows is on) turns off the \"OK to open \u00b7 Hold OK for options\" line under an app's name,\u2026"
+      "title": "A logo on the Program screen",
+      "detail": "An app with no picture of its own shows its logo on a glow of its colour, in place of a blurred copy of its banner."
     },
     {
-      "title": "App switcher",
-      "detail": "A new Quick Settings tile, and a remote-button action, list the apps open on the TV, newest first: OK switches to one, Right stops it."
+      "title": "Cuts and a rising headline",
+      "detail": "Control Room wipes to the new source as you move along the row; Now Line's headline rises into place."
     },
     {
-      "title": "Live preview while customising",
-      "detail": "Customise \u203a Layout \u203a Live preview, on by default: opening Customise shrinks the whole of Home, top bar and widgets included, into a framed small screen beside\u2026"
+      "title": "Pick a layout in setup",
+      "detail": "First-run setup has a Home layout step after the look."
     },
     {
-      "title": "This TV widget frees memory",
-      "detail": "Select the widget and press OK: Core stops the apps left running in the background (voice search, Core EQ, the keyboard and accessibility services stay) and\u2026"
+      "title": "The Core Builds colour theme",
+      "detail": "The mark's own colours: Core blue to violet, with Ember diamonds, and the Core Signal focus line drawn in the mark's gradient."
     },
     {
-      "title": "The preview points at what a page changes",
-      "detail": "Top bar, Background, rows and Widgets pages light their part of the small screen and dim the rest; Background pages fade the rows and top bar so the picture\u2026"
+      "title": "Diamonds setting",
+      "detail": "Customise \u203a Look \u203a Diamonds: the mark's diamond in Ember, in the focus colour, or off."
     }
   ],
   "fixed": [
     {
-      "title": "Widget lines no longer cut off",
-      "detail": "On a real 1080p projector the clock's weather line ended at \"low \u2026\" and This TV's network figure at \"kb/\u2026\"."
+      "title": "Recent apps on a remote button now opens the App switcher",
+      "detail": "Google TV has no recents screen of its own, so a button mapped to Recent apps did nothing."
     },
     {
-      "title": "Customise stays where you were",
-      "detail": "Changing a font, the text size, text or surface tone, high contrast or the colour theme rebuilds Home, and Customise came back on its first page."
+      "title": "The App switcher shows apps straight away",
+      "detail": "Without Core's ADB link it waited up to 30 seconds for the TV's \"Allow debugging?\" answer with an empty list; the apps Core opened now show while it asks."
     },
     {
-      "title": "Rows sat on the headline in the preview",
-      "detail": "when Home started straight into Customise (after a theme change, for one)."
+      "title": "The layouts' clock moves on",
+      "detail": "The Hive clock cell and Now Line's NOW time stayed at the minute Home was built; they now follow the clock without rebuilding the screen, so focus stays put."
     },
     {
-      "title": "Customise no longer turned effects down on slower TVs",
-      "detail": "The live preview redraws all of Home on every change, and Core's frame watcher counted those frames as Home being slow: on the XGIMI it switched Home to\u2026"
+      "title": "Hive rows stay even",
+      "detail": "14 cells were 4, 5, 4 and one cell hanging underneath; rows now come out even (14 is 5, 4, 5) and always interlock."
     },
     {
-      "title": "Glance line steps aside for widgets",
-      "detail": "With widgets on Home the glance line under the top bar no longer shows; the widgets carry the weather, what's playing and what's up next."
+      "title": "Layouts follow the speed setting",
+      "detail": "On Light the layouts' focus lift is set at once and the Program screen's glow is flat; on every tier the lift is drawn on a hardware layer while it moves."
     }
   ]
 }
