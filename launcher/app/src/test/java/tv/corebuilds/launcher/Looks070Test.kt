@@ -72,6 +72,18 @@ class Looks070Test {
         assertFalse(LauncherPreferences.readSettings(context).showWidgets)
     }
 
+    /** Found on the emulator: Core Classic kept Line's icons, because new art never redrew the cards. */
+    @Test
+    fun newArtFromALookChangeRedrawsTheCard() {
+        val art = CardArt(null, null, android.graphics.Color.DKGRAY, null, ArtSource.APP)
+        fun app(spec: ArtSpec) = LaunchableApp("com.example.tv", "com.example.tv.Main", "Example", true, 7L, art,
+            artCacheKey = "com.example.tv/Main:7:true:$spec:null:null")
+        val banners = app(ArtSpec(320, 180, 72, "app", 16f))
+        val icons = app(ArtSpec(320, 180, 72, "app", 16f, iconsOnly = true))
+        assertFalse(banners.renderKey == icons.renderKey)
+        assertEquals(banners.renderKey, app(ArtSpec(320, 180, 72, "app", 16f)).renderKey)
+    }
+
     @Test
     fun lineDrawsIconsWhereOtherLooksDrawBanners() {
         val banner = BitmapDrawable(context.resources, Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888))

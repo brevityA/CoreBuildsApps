@@ -21,7 +21,8 @@ internal data class LaunchableApp(
     val artCacheKey: String = "",
 ) {
     /** Changes whenever what the card shows could change: a new label, entry point, update or art. */
-    val renderKey: String get() = "$packageName/$activityName:$label:$tvOptimized:$lastUpdateTime:${art.source}:$artKey"
+    // The art cache key carries the art spec (card size, corners, icons only), so new art redraws the card.
+    val renderKey: String get() = "$packageName/$activityName:$label:$tvOptimized:$lastUpdateTime:${art.source}:$artKey:${artCacheKey.hashCode()}"
 }
 
 /**
