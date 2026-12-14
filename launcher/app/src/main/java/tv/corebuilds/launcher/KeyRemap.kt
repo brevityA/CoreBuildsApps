@@ -57,6 +57,13 @@ internal object KeyRemap {
     /** While the Customise panel is learning a button, the next press goes here instead of acting. */
     @Volatile var learner: ((KeyEvent) -> Unit)? = null
 
+    /**
+     * Has the system a recents screen to show? Not on a TV (Google TV, Android TV): Android's own
+     * Recents action does nothing there, so Core's App switcher stands in.
+     */
+    fun systemRecents(context: Context): Boolean =
+        !context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+
     /** Buttons that stay as they are: navigation must always work. */
     fun learnable(keyCode: Int) = keyCode !in setOf(
         KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,

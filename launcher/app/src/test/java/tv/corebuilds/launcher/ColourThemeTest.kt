@@ -21,8 +21,10 @@ class ColourThemeTest {
         assertEquals(ColourTheme.CLEAR_RED_GREEN, back.colourTheme)
         assertEquals(GradientStop.COMPLEMENT, back.gradient)
         assertTrue(back.boldFocus)
-        // Nothing saved yet reads as the Core theme, as before 0.4.0.
-        assertEquals(ColourTheme.CORE, StyleSettings.read(p.also { it.edit().clear().commit() }).colourTheme)
+        // Nothing saved yet is a new install: the Core Builds theme (0.8.0).
+        assertEquals(ColourTheme.BRAND, StyleSettings.read(p.also { it.edit().clear().commit() }).colourTheme)
+        // An install from before 0.8.0 stored the widget switch but not an unchanged theme: it keeps Core.
+        assertEquals(ColourTheme.CORE, StyleSettings.read(p.also { it.edit().clear().putBoolean("show_widgets", true).commit() }).colourTheme)
     }
 
     @Test

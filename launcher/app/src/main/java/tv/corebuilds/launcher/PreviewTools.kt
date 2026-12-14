@@ -2,8 +2,10 @@ package tv.corebuilds.launcher
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.view.View
 
@@ -232,4 +234,56 @@ internal class HexPlate(
     override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) = Unit
     @Deprecated("Deprecated in Java")
     override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+}
+
+/**
+ * A panel background in the mark's hex cut: a fill (one colour, or [colours] top to bottom),
+ * an optional hairline, corners cut [cutPx] along each edge on the hexagon's slope. Used for
+ * Customise, Quick settings and dialogs while the look's cards are hex-cut.
+ */
+internal class HexCutDrawable(
+    private val colours: IntArray,
+    private val strokeColor: Int = 0,
+    private val strokePx: Float = 0f,
+    private val cutPx: Float,
+) : android.graphics.drawable.Drawable() {
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val path = Path()
+    private var shaderFor = Rect()
+    private var alpha = 255
+
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        if (b.isEmpty) return
+        val inset = strokePx / 2f
+        cutPath(path, b.left + inset, b.top + inset, b.right - inset, b.bottom - inset, cutPx)
+        if (colours.size > 1) {
+            if (shaderFor != b) {
+                shaderFor = Rect(b)
+                fill.shader = android.graphics.LinearGradient(0f, b.top.toFloat(), 0f, b.bottom.toFloat(), colours, null, android.graphics.Shader.TileMode.CLAMP)
+            }
+        } else fill.color = colours.firstOrNull() ?: 0
+        fill.alpha = alpha * Color.alpha(colours.first()) / 255
+        canvas.drawPath(path, fill)
+        if (strokePx > 0f && Color.alpha(strokeColor) > 0) {
+            line.color = strokeColor
+            line.strokeWidth = strokePx
+            line.alpha = alpha * Color.alpha(strokeColor) / 255
+            canvas.drawPath(path, line)
+        }
+    }
+
+    override fun getOutline(outline: android.graphics.Outline) {
+        val b = bounds
+        cutPath(path, b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(), cutPx)
+        outline.setPath(path)
+        outline.alpha = alpha / 255f
+    }
+
+    override fun setAlpha(alpha: Int) { this.alpha = alpha; invalidateSelf() }
+    override fun getAlpha(): Int = alpha
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { fill.colorFilter = colorFilter; invalidateSelf() }
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
 }

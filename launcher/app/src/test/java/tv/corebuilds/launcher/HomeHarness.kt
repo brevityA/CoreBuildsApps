@@ -86,7 +86,12 @@ object HomeHarness {
         Setup.markDone(app)
         // New installs start with the widget dashboard (0.7.0). These tests are about the app rows,
         // so they run as an install from before that, which stored the dashboard off.
-        LauncherPreferences.saveSettings(app, HomeSettings(showWidgets = false))
+        // Likewise Rows, the layout before 0.8.0 (new installs start on Control Room), and the
+        // Core colour theme (new installs start on the Core Builds theme).
+        Diamonds.style = DiamondStyle.EMBER
+        BrandFocus.on = false
+        LauncherPreferences.saveSettings(app, HomeSettings(showWidgets = false, homeLayout = HomeLayout.ROWS,
+            style = StyleSettings(colourTheme = ColourTheme.CORE)))
     }
 
     private var nextResource = 0x7f990001

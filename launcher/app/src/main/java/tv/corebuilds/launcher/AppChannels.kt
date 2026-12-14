@@ -10,6 +10,10 @@ internal data class AppChannel(
     val packageName: String,
     val name: String,
     val items: List<WatchItem>,
+    /** A home feed row's own id, also for the rows split from it by league. */
+    val feedBase: Long = id,
+    /** Every category (league) the feed row's cards carry, when it has two or more: what Leagues offers. */
+    val categories: List<String> = emptyList(),
 )
 
 /**

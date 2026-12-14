@@ -6,9 +6,10 @@ An installable, **private-use** Android TV / Google TV HOME launcher experiment.
 
 ## What 0.4 to 0.6 add
 
-The current beta is **0.7.0** (versionCode `14`). [CHANGELOG.md](CHANGELOG.md) has every change; the main ones since 0.3:
+The current beta is **0.8.0** (versionCode `15`). [CHANGELOG.md](CHANGELOG.md) has every change; the main ones since 0.3:
 
 - **Make Home yours (0.4 to 0.5):** colour themes, your own colours and clear themes for colour-blind viewers; rows of your own (up to 3); move or remove any row from Home; Motion feel; share a look as a file; name an input after what is plugged in; PIN lock, App stacks, a Glance line and Core search.
+- **Home layouts (0.8.0):** Control Room (a Program screen over a numbered row of sources, Up next beside it; the default for new installs), Now Line (a timeline of what you watched and what is coming up) and Hive (apps and widgets on a honeycomb), beside the Rows layout. Customise › Layout › Home layout.
 - **Looks (0.7.0):** five looks, each with its own card shape, focus mark and layout: Core Signal (hex-cut cards, a signal rail, Ember diamonds; the default), Studio, Depth, Line and Core Classic (the 0.6 look). Customise › Look › Card shape puts one shape on every look. New installs open on the widget dashboard.
 - **Customise (0.6.1):** a live preview shrinks Home into a small screen beside the menu, lights the part each page changes and names each change; Left or Play/Pause peeks at Home full size; Reset this page on Look, Background and Top bar.
 - **Open apps (0.6.1):** a Quick settings tile and remote action that lists running apps, stops one or all, and clears app caches, then says how much memory and storage it freed (needs Core's adb access). OK on the This TV widget frees memory the same way.

@@ -53,7 +53,7 @@ class StyleShots {
     }
 
     private fun shot(name: String, settings: HomeSettings, before: (LauncherActivity) -> Unit = {}): LauncherActivity? {
-        LauncherPreferences.saveSettings(context, settings)
+        LauncherPreferences.saveSettings(context, settings.copy(homeLayout = HomeLayout.ROWS))
         var seen: LauncherActivity? = null
         ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->

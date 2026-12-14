@@ -19,7 +19,8 @@ class LayoutShots {
     fun tv() = HomeHarness.prepareTv()
 
     private fun shot(name: String, settings: HomeSettings, check: (LauncherActivity) -> Unit = {}) {
-        LauncherPreferences.saveSettings(ApplicationProvider.getApplicationContext(), settings)
+        // These shots are of the rows: run them on Rows (new installs start on Control Room).
+        LauncherPreferences.saveSettings(ApplicationProvider.getApplicationContext(), settings.copy(homeLayout = HomeLayout.ROWS))
         ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 HomeHarness.waitForApps(activity)

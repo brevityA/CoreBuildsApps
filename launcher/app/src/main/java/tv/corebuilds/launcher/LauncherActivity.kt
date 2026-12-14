@@ -150,6 +150,7 @@ class LauncherActivity : Activity() {
         // Fonts, text colours and surfaces are read as views are made, so they are set first.
         LauncherPreferences.readSettings(this).let { saved ->
             applyStyle(saved.style); builtStyle = styleKey(saved.style)
+            BrandFocus.on = saved.style.colourTheme == ColourTheme.BRAND && saved.accent == AccentMode.CORE
             // Views take the accent as they are made: set it before Home is built, not after.
             when (saved.accent) {
                 AccentMode.CORE -> Accent.reset()
@@ -285,6 +286,7 @@ class LauncherActivity : Activity() {
             refreshWidgets()
             glanceTick++
             updateGlance()
+            if (homeStage != null && loaded) renderStage()
             val s = state.settings
             if (s.slideshow > 0 && s.backdrop == Backdrop.WALLPAPER && System.currentTimeMillis() - lastSlideAt >= s.slideshow * 60_000L) {
                 lastSlideAt = System.currentTimeMillis()
@@ -401,6 +403,8 @@ class LauncherActivity : Activity() {
         if (quick.isOpen) quick.close()
         if (panel.isOpen) panel.close()
         finishMove()
+        // Home (or Back) on a layout of Core's own: back to its sources.
+        homeStage?.let { st -> st.entry()?.requestFocus(); return }
         val first = navRows.firstOrNull()?.cards?.firstOrNull()
         animateScroll(shelves, "scrollY", 0)
         navRows.firstOrNull()?.scroller?.let { animateScroll(it, "scrollX", 0) }
@@ -656,8 +660,9 @@ class LauncherActivity : Activity() {
             visibility = View.GONE
         }
         railBox.addView(ImageView(this).apply {
-            setImageResource(R.drawable.core_diamond)
+            setImageDrawable(Diamonds.drawable(this@LauncherActivity))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            railDiamond = this
         }, LinearLayout.LayoutParams(dp(11), dp(11)).apply { marginEnd = dp(12) })
         railName = text("", 15f, getColor(R.color.cb_text), weight = 700, tracking = 0.1f).apply {
             typeface = android.graphics.Typeface.create(Voice.mono, android.graphics.Typeface.BOLD)
@@ -718,7 +723,7 @@ class LauncherActivity : Activity() {
         root.addView(widgetLayer, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
         panel = SidePanel(this).apply {
-            returnFocus = { cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton }
+            returnFocus = { homeStage?.entry() ?: cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton }
             onPop = { endPreview(); stopLearning() }
             onPage = { page -> spotlight(spotFor(page)) }
             onItemFocus = { item -> if (staged) showCaption(item.title) }
@@ -1107,7 +1112,8 @@ class LauncherActivity : Activity() {
         val headlineOn = settings.showHeadline && infoH >= (if (hub) HUB_INFO_DP else MIN_INFO_DP) && infoW >= MIN_INFO_W_DP
         // Under the start-up intro Home is hidden; the intro shows it again when it lifts.
         infoBox.visibility = when {
-            !headlineOn -> View.GONE
+            // Control Room, Now Line and Hive carry their own headline.
+            !headlineOn || homeStage != null -> View.GONE
             intro != null && infoBox.visibility == View.INVISIBLE -> View.INVISIBLE
             else -> View.VISIBLE
         }
@@ -1205,12 +1211,14 @@ class LauncherActivity : Activity() {
         val boldBefore = Palette.boldFocus
         Palette.use(s.surface, s.textTone, s.highContrast, s.boldFocus)
         Accent.useTheme(s.colourTheme.primary, s.colourTheme.secondary)
+        Diamonds.style = s.diamonds
         if (before != s.highContrast) Accent.refresh()
         if (boldBefore != s.boldFocus && ::shelvesContent.isInitialized) { window.currentFocus?.invalidate(); shelvesContent.invalidate() }
     }
 
     private fun applySettings(settings: HomeSettings) {
         applyStyle(settings.style)
+        BrandFocus.on = settings.style.colourTheme == ColourTheme.BRAND && settings.accent == AccentMode.CORE
         if (builtStyle != null && builtStyle != styleKey(settings.style)) {
             // Type and text colours are in every view already made: rebuild, keeping Customise open.
             builtStyle = styleKey(settings.style)
@@ -1231,6 +1239,7 @@ class LauncherActivity : Activity() {
         Look.current = Look.of(settings.theme).withShape(settings.style.cardShape).withFeel(settings.style.feel)
         previewFrame?.look = themeLabel(settings.theme)
         applyLayout(settings)
+        applyHomeLayout(settings)
         FocusCard.restOpacity = settings.cardOpacity / 100f
         if (::infoTitle.isInitialized) {
             // A headline font the user chose wins over the theme's own.
@@ -1314,6 +1323,190 @@ class LauncherActivity : Activity() {
             shelvesContent.invalidate()
         }
     }
+
+    // ---------------------------------------------------------------- Home layouts (0.8)
+
+    /** Control Room, Now Line or Hive in place of the rows; null while Home is Rows. */
+    private var homeStage: HomeStage? = null
+    private var stageKey: String? = null
+
+    private val stageHost = object : StageHost {
+        override fun openSource(source: StageSource) {
+            when {
+                source.app != null -> launchApp(source.app)
+                source.input != null -> openInput(source.input)
+                source.allApps -> openPanel { allAppsPage() }
+            }
+        }
+
+        override fun sourceOptions(source: StageSource) {
+            source.app?.let { openAppOptions(it, RowKind.FAVOURITES) }
+        }
+
+        override fun openProgram(program: StageProgram) {
+            val item = program.item
+            when {
+                item != null -> openWatch(item)
+                program.packageName != null -> apps.firstOrNull { it.packageName == program.packageName }?.let { launchApp(it) }
+            }
+        }
+
+        override fun sourceFocused(source: StageSource) {
+            backdrop.show(source.app?.art)
+        }
+
+        override fun programFor(source: StageSource): StageProgram? {
+            val pkg = source.app?.packageName ?: return null
+            val now = System.currentTimeMillis()
+            nowPlaying?.takeIf { it.packageName == pkg }?.let { np ->
+                return StageProgram(source.label, np.title, np.subtitle.orEmpty(), live = np.playing, packageName = pkg)
+            }
+            channels.flatMap { it.items }.firstOrNull { it.packageName == pkg && it.live }?.let { return program(it, now) }
+            watching.firstOrNull { it.packageName == pkg }?.let { return program(it, now) }
+            return null
+        }
+
+        override val topInset: Int get() = dp(SAFE_Y + TOP_BAR_DP + 14)
+        override val sideInset: Int get() = sidePx()
+    }
+
+    /** A Watch Next or feed entry as a programme: its app, title, episode or start time, progress. */
+    private fun program(item: WatchItem, now: Long): StageProgram {
+        val app = apps.firstOrNull { it.packageName == item.packageName }?.label
+        val meta = when {
+            item.live -> getString(R.string.widget_live)
+            item.startMs > now -> AppFeeds.whenText(this, item.startMs, now)
+            else -> item.shortLine()
+        }
+        return StageProgram(
+            eyebrow = app ?: getString(R.string.row_continue),
+            title = item.title,
+            meta = meta,
+            live = item.live,
+            progress = if (item.durationMs > 0 && !item.live) item.progress else -1f,
+            timeMs = when {
+                item.startMs > 0 -> item.startMs
+                item.engagedMs > 0 -> item.engagedMs
+                else -> now - 3_600_000L
+            },
+            packageName = item.packageName,
+            item = item,
+            art = WatchNext.cachedArt(item),
+        )
+    }
+
+    /** Puts the chosen layout in place of the rows, or takes it away for Rows. */
+    private fun applyHomeLayout(settings: HomeSettings) {
+        if (!::shelves.isInitialized) return
+        val want = settings.homeLayout
+        if (homeStage?.layout != want.takeIf { it != HomeLayout.ROWS }) {
+            val root = panel.parent as ViewGroup
+            homeStage?.let { root.removeView(it) }
+            stageKey = null
+            homeStage = HomeStage.create(this, want, stageHost)?.also {
+                root.addView(it, root.indexOfChild(widgetLayer) + 1,
+                    FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            }
+            if (loaded) renderStage(focus = !panel.isOpen)
+        }
+        val rows = homeStage == null
+        val shown = if (rows) View.VISIBLE else View.GONE
+        shelves.visibility = shown
+        infoBox.visibility = shown
+        widgetLayer.visibility = shown
+        if (!rows) glanceText.visibility = View.GONE
+    }
+
+    /** What the layout shows, from the same apps, inputs, Watch Next and feeds the rows use. */
+    private fun stageModel(): StageModel {
+        val now = System.currentTimeMillis()
+        val s = state.settings
+        val byPackage = apps.associateBy { it.packageName }
+        // With no favourites yet (a new TV without Core's apps), the first apps A to Z stand in.
+        val favourites = favouritesShown().mapNotNull { byPackage[it] }.filterNot { it.packageName in state.hidden }
+            .ifEmpty { allAppsShown().take(8) }
+        val sources = ArrayList<StageSource>()
+        favourites.forEach { sources += StageSource(it.packageName, it.label, it.art, app = it) }
+        if (s.showInputs) {
+            val ports = try { TvInputs.hdmi(this) } catch (_: RuntimeException) { emptyList() }
+            ports.forEach { sources += StageSource("in:" + it.id, TvInputs.cecDevice(it) ?: it.label, null, input = it) }
+        }
+        sources += StageSource("all", getString(R.string.stage_all_apps), null, allApps = true)
+        val past = watching.filter { it.started }.sortedByDescending { it.engagedMs }.take(4).map { program(it, now) }
+        val next = Widgets.upcoming(channels, now, 4).map { program(it, now) }
+        val np = nowPlaying
+        val onNow = np?.let { StageProgram(apps.firstOrNull { a -> a.packageName == it.packageName }?.label ?: getString(R.string.widget_now_playing),
+            it.title, it.subtitle.orEmpty(), live = it.playing, packageName = it.packageName) }
+            ?: next.firstOrNull { it.live }
+        // The apps opened from Home in the last day, newest first: what Now Line and the Preview
+        // column show when no app offers Continue watching or Up next.
+        val opened = state.usage.entries.filter { (_, u) -> u.lastMs in (now - 24 * 3_600_000L)..now }
+            .sortedByDescending { it.value.lastMs }
+            .mapNotNull { (pkg, u) -> byPackage[pkg]?.let { a -> StageProgram(getString(R.string.stage_opened), a.label,
+                if (now - u.lastMs < 60_000L) getString(R.string.stage_just_now)
+                else android.text.format.DateUtils.getRelativeTimeSpanString(u.lastMs, now, android.text.format.DateUtils.MINUTE_IN_MILLIS).toString(),
+                live = false, timeMs = u.lastMs, packageName = pkg, art = a.art.backdrop ?: a.art.banner) } }
+            .take(4)
+        return StageModel(
+            sources = sources,
+            now = onNow,
+            past = past,
+            next = next.filterNot { it === onNow },
+            clock = Widgets.clock(this, if (s.weather) WeatherStore.cached(this) else null, if (s.weather) WeatherStore.outlook(this) else null, s.tempUnit, now),
+            stats = Widgets.stats(this, DeviceStats.read(this)),
+            upNext = Widgets.upNext(this, Widgets.upcoming(channels, now), now),
+            nowMs = now,
+            opened = opened,
+        )
+    }
+
+    /** Builds the layout again when what it shows has changed; [focus] puts focus on it if nothing else has it. */
+    private fun renderStage(focus: Boolean = false) {
+        val st = homeStage ?: return
+        val m = stageModel()
+        // The clock's minute is left out: the cells carry it but a rebuild each minute would jolt the focus.
+        val key = listOf(m.sources.joinToString { it.key + it.app?.renderKey },
+            m.now?.title, m.past.joinToString { it.title + it.progress }, m.next.joinToString { it.title + it.timeMs + it.live },
+            m.opened.joinToString { it.packageName + it.timeMs }).joinToString("|")
+        if (key != stageKey) {
+            stageKey = key
+            st.bind(m)
+        } else st.tick(m)
+        val current = window.currentFocus
+        if (focus || current == null || !current.isShown || current is FocusCard) {
+            if (!panel.isOpen && !setup.isOpen) st.entry()?.requestFocus()
+        }
+    }
+
+    /** Every app A to Z, for the layouts' All apps source. */
+    private fun allAppsPage(): PanelPage = page(getString(R.string.stage_all_apps), allAppsShown().map { app ->
+        PanelItem(app.label, art = app.art) { panel.close(); launchApp(app) }
+    })
+
+    /** Customise › Layout › Home layout: the four layouts, each with what it is. */
+    private fun homeLayoutPage(): PanelPage {
+        val current = state.settings.homeLayout
+        return page(getString(R.string.home_layout), HomeLayout.entries.map { l ->
+            PanelItem(homeLayoutLabel(l), meta = homeLayoutMeta(l), selected = l == current) {
+                updateSettings { it.copy(homeLayout = l) }
+                panel.refresh()
+            }
+        })
+    }
+
+    private fun homeLayoutMeta(l: HomeLayout): String = getString(when (l) {
+        HomeLayout.ROWS -> R.string.layout_rows_meta
+        HomeLayout.CONTROL_ROOM -> R.string.layout_control_room_meta
+        HomeLayout.NOW_LINE -> R.string.layout_now_line_meta
+        HomeLayout.HIVE -> R.string.layout_hive_meta
+    })
+
+    private fun homeLayoutLabel(l: HomeLayout): String = getString(when (l) {
+        HomeLayout.ROWS -> R.string.layout_rows
+        HomeLayout.CONTROL_ROOM -> R.string.layout_control_room
+        HomeLayout.NOW_LINE -> R.string.layout_now_line
+        HomeLayout.HIVE -> R.string.layout_hive
+    })
 
     // ---------------------------------------------------------------- top bar widgets
 
@@ -1627,6 +1820,10 @@ class LauncherActivity : Activity() {
 
         builtRows = nextBuilt
         renderFreeWidgets()
+        if (homeStage != null) {
+            renderStage(focus = firstRender)
+            return
+        }
 
         if (apps.isEmpty()) {
             showInfoText(getString(R.string.info_empty_title), getString(R.string.info_empty_meta), eyebrow = "")
@@ -2141,7 +2338,10 @@ class LauncherActivity : Activity() {
             return true
         }
         if (event.keyCode == KeyEvent.KEYCODE_MENU) {
-            if (event.action == KeyEvent.ACTION_UP) (window.currentFocus as? AppCard)?.let { openAppOptions(it) }
+            if (event.action == KeyEvent.ACTION_UP) {
+                (window.currentFocus as? AppCard)?.let { openAppOptions(it) }
+                ((window.currentFocus as? SourceTile)?.source ?: (window.currentFocus as? HexCell)?.source)?.let { stageHost.sourceOptions(it) }
+            }
             return true
         }
         return super.dispatchKeyEvent(event)
@@ -2180,6 +2380,14 @@ class LauncherActivity : Activity() {
         val bar = listOf(statusIcons.networkButton, statusIcons.bluetoothButton, searchButton, quickButton, customiseButton)
             .filter { it.visibility == View.VISIBLE && (it.parent as? View)?.visibility != View.GONE }
         val at = bar.indexOfFirst { it === focused }
+        homeStage?.let { st ->
+            if (at < 0) {
+                // Up off the top of the layout goes to the top bar, as from the first row.
+                if (!st.move(focused, direction) && direction == View.FOCUS_UP) (bar.lastOrNull() ?: customiseButton).requestFocus()
+                return
+            }
+            if (direction == View.FOCUS_DOWN) { st.entry()?.requestFocus(); return }
+        }
         if (at >= 0) {
             val back = (cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull())
             when (direction) {
@@ -2454,6 +2662,13 @@ class LauncherActivity : Activity() {
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
+    /** Shows [dialog]; in the Core look its window takes the hex cut and night colours of Core's panels. */
+    private fun showCut(dialog: android.app.Dialog) {
+        if (Look.current.cut) dialog.window?.setBackgroundDrawable(android.graphics.drawable.InsetDrawable(
+            HexCutDrawable(intArrayOf(getColor(R.color.cb_night)), getColor(R.color.cb_line), dp(1).toFloat(), dp(18).toFloat()), dp(16)))
+        dialog.show()
+    }
+
     /**
      * Weather location: type a city, "City, State" or a postcode with the TV keyboard;
      * an empty box goes back to the time zone's city. The place is looked up before it
@@ -2505,7 +2720,7 @@ class LauncherActivity : Activity() {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { onEntered(field.text.toString(), dialog, field) }
             field.requestFocus()
         }
-        dialog.show()
+        showCut(dialog)
     }
 
     /** The PIN, then [then]. A wrong PIN says so and stays open; five in a row wait 30 seconds. */
@@ -2615,7 +2830,7 @@ class LauncherActivity : Activity() {
             dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener { keep("") }
             field.requestFocus()
         }
-        dialog.show()
+        showCut(dialog)
     }
 
     private fun setWeatherLocation(place: String) {
@@ -2922,10 +3137,11 @@ class LauncherActivity : Activity() {
         window.decorView.post { goToTop() }
     }
 
-    private fun openAppOptions(card: AppCard) {
-        lastCard = card.kind to card.app.packageName
-        val app = card.app
-        val kind = card.kind
+    private fun openAppOptions(card: AppCard) = openAppOptions(card.app, card.kind)
+
+    /** An app's options from any Home layout: a row card, or a source in Control Room, Now Line or Hive. */
+    private fun openAppOptions(app: LaunchableApp, kind: RowKind) {
+        lastCard = kind to app.packageName
         openPanel {
             val favourite = app.packageName in state.favourites
             val hidden = app.packageName in state.hidden
@@ -3046,7 +3262,10 @@ class LauncherActivity : Activity() {
         val open = switcherOpen
         val adb = switcherProblem == null
         // Without ADB, the apps Core itself opened lately stand in for the TV's own list.
-        val shown = (if (adb) open.orEmpty() else state.recents).mapNotNull { byPackage[it] }
+        // While the TV is asked (up to 30 seconds if it shows "Allow debugging?"), the apps Core
+        // opened show at once rather than an empty panel.
+        val waiting = open == null
+        val shown = (if (adb && !waiting) open.orEmpty() else state.recents).mapNotNull { byPackage[it] }
         val keep = AppSwitcher.keep(this)
         val stoppable = AppSwitcher.stoppable(shown.map { it.packageName }, keep)
         val items = buildList {
@@ -3059,10 +3278,10 @@ class LauncherActivity : Activity() {
             shown.forEachIndexed { i, app ->
                 val kept = app.packageName in keep || app.packageName !in stoppable
                 add(PanelItem(app.label, art = app.art,
-                    meta = getString(if (!adb) R.string.switcher_app_meta_open else if (kept) R.string.switcher_app_meta_kept else R.string.switcher_app_meta),
-                    section = getString(if (adb) R.string.switcher_section_open else R.string.switcher_section_recent).takeIf { i == 0 },
+                    meta = getString(if (!adb || waiting) R.string.switcher_app_meta_open else if (kept) R.string.switcher_app_meta_kept else R.string.switcher_app_meta),
+                    section = getString(if (adb && !waiting) R.string.switcher_section_open else R.string.switcher_section_recent).takeIf { i == 0 },
                     onDirection = { d ->
-                        if (d == View.FOCUS_RIGHT && adb && !kept) { stopOne(app); true } else false
+                        if (d == View.FOCUS_RIGHT && adb && !waiting && !kept) { stopOne(app); true } else false
                     }) { panel.close(); launchApp(app) })
             }
         }
@@ -3236,7 +3455,7 @@ class LauncherActivity : Activity() {
             items = listOf(
                 PanelItem(getString(R.string.group_look), value = themeLabel(s.theme), meta = getString(R.string.group_look_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour, changed = SettingsGroup.LOOK.changed(s), section = getString(R.string.section_appearance)) { panel.push { lookPage() } },
                 PanelItem(getString(R.string.group_background), value = backgroundLabel(s.backdrop), meta = getString(R.string.group_background_meta), kind = ItemKind.NAV, icon = R.drawable.qs_picture, changed = SettingsGroup.BACKGROUND.changed(s)) { panel.push { backgroundGroupPage() } },
-                PanelItem(getString(R.string.group_layout), value = resources.getQuantityString(R.plurals.rows_count, rowsOn, rowsOn), meta = getString(R.string.group_layout_meta), kind = ItemKind.NAV, icon = R.drawable.set_layout, changed = SettingsGroup.LAYOUT.changed(s)) { panel.push { rowsPage() } },
+                PanelItem(getString(R.string.group_layout), value = if (s.homeLayout == HomeLayout.ROWS) resources.getQuantityString(R.plurals.rows_count, rowsOn, rowsOn) else homeLayoutLabel(s.homeLayout), meta = getString(R.string.group_layout_meta), kind = ItemKind.NAV, icon = R.drawable.set_layout, changed = SettingsGroup.LAYOUT.changed(s)) { panel.push { rowsPage() } },
                 PanelItem(getString(R.string.group_apps), value = resources.getQuantityString(R.plurals.setting_favourites_value, state.favourites.size, state.favourites.size), meta = getString(R.string.group_apps_meta), kind = ItemKind.NAV, icon = R.drawable.set_apps, section = getString(R.string.section_content)) { panel.push { appsPage() } },
                 PanelItem(getString(R.string.group_top), value = if (s.showClock) clockStyleLabel(s.clockStyle) else getString(R.string.value_off), meta = getString(R.string.group_top_meta), kind = ItemKind.NAV, icon = R.drawable.set_topbar, changed = SettingsGroup.TOP_BAR.changed(s)) { panel.push { topBarPage() } },
                 PanelItem(getString(R.string.group_inputs), value = autoSwitchLabel(AutoInput.read(this).mode), meta = getString(R.string.group_inputs_meta),
@@ -3297,6 +3516,10 @@ class LauncherActivity : Activity() {
             PanelItem(getString(R.string.group_colours), value = if (s.accent == AccentMode.CORE) colourThemeLabel(s.style.colourTheme) else accentLabel(s.accent), meta = getString(R.string.group_colours_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour) { panel.push { coloursPage() } },
             PanelItem(getString(R.string.group_text), value = fontLabel(s.style.headlineFont), meta = getString(R.string.group_text_meta), kind = ItemKind.NAV, icon = R.drawable.set_text) { panel.push { textPage() } },
             cycle(getString(R.string.card_shape), CardShape.entries, s.style.cardShape, ::shapeLabel, getString(R.string.card_shape_meta), default = StyleSettings().cardShape) { v -> updateStyle { it.copy(cardShape = v) } },
+            cycle(getString(R.string.diamonds), DiamondStyle.entries, s.style.diamonds, ::diamondLabel, getString(R.string.diamonds_meta), default = StyleSettings().diamonds) { v ->
+                updateStyle { it.copy(diamonds = v) }
+                railDiamond?.setImageDrawable(Diamonds.drawable(this))
+            },
             PanelItem(getString(R.string.setting_card_size), value = cardSizeLabel(s.cardSize), kind = ItemKind.NAV, icon = R.drawable.set_cards) { panel.push { cardSizePage() } },
             cycle(getString(R.string.cards_plate), IconPlate.entries, s.iconPlate, ::plateLabel, getString(R.string.cards_plate_meta), default = HomeSettings().iconPlate) { v -> updateSettings { it.copy(iconPlate = v) } },
             slider(getString(R.string.cards_opacity), s.cardOpacity, OPACITY_MIN, 100, 10, getString(R.string.cards_opacity_meta)) { v -> updateSettings { it.copy(cardOpacity = v) } },
@@ -3316,6 +3539,12 @@ class LauncherActivity : Activity() {
         MotionFeel.SPRINGY -> R.string.feel_springy
         MotionFeel.CALM -> R.string.feel_calm
         MotionFeel.SNAPPY -> R.string.feel_snappy
+    })
+
+    private fun diamondLabel(d: DiamondStyle) = getString(when (d) {
+        DiamondStyle.EMBER -> R.string.diamonds_ember
+        DiamondStyle.FOCUS -> R.string.diamonds_focus
+        DiamondStyle.OFF -> R.string.motion_off
     })
 
     private fun motionLabel(m: MotionLevel) = getString(when (m) {
@@ -3644,7 +3873,7 @@ class LauncherActivity : Activity() {
             add(cycle(getString(R.string.colour_text), TextTone.entries, st.textTone, ::textToneLabel, default = StyleSettings().textTone) { v -> updateStyle { it.copy(textTone = v) } })
             add(toggle(getString(R.string.colour_bold_focus), st.boldFocus, getString(R.string.colour_bold_focus_meta), default = StyleSettings().boldFocus) { v -> updateStyle { it.copy(boldFocus = v) } })
             add(toggle(getString(R.string.colour_contrast), st.highContrast, getString(R.string.colour_contrast_meta), default = StyleSettings().highContrast) { v -> updateStyle { it.copy(highContrast = v) } })
-            add(PanelItem(getString(R.string.colour_reset), meta = getString(R.string.colour_reset_meta)) { applyColourTheme(ColourTheme.CORE) })
+            add(PanelItem(getString(R.string.colour_reset), meta = getString(R.string.colour_reset_meta)) { applyColourTheme(StyleSettings().colourTheme) })
         }
         return page(getString(R.string.group_colours), items, body = getString(R.string.colours_body))
     }
@@ -3678,6 +3907,7 @@ class LauncherActivity : Activity() {
     }
 
     private fun colourThemeLabel(t: ColourTheme) = getString(when (t) {
+        ColourTheme.BRAND -> R.string.palette_brand
         ColourTheme.CORE -> R.string.palette_core; ColourTheme.AURORA -> R.string.palette_aurora; ColourTheme.EMBER -> R.string.palette_ember
         ColourTheme.ORCHID -> R.string.palette_orchid; ColourTheme.MIDNIGHT -> R.string.palette_midnight; ColourTheme.GLACIER -> R.string.palette_glacier
         ColourTheme.DAYLIGHT -> R.string.palette_daylight; ColourTheme.CLEAR_RED_GREEN -> R.string.palette_clear_rg
@@ -3685,6 +3915,7 @@ class LauncherActivity : Activity() {
     })
 
     private fun colourThemeMeta(t: ColourTheme) = getString(when (t) {
+        ColourTheme.BRAND -> R.string.palette_brand_meta
         ColourTheme.CORE -> R.string.palette_core_meta; ColourTheme.AURORA -> R.string.palette_aurora_meta; ColourTheme.EMBER -> R.string.palette_ember_meta
         ColourTheme.ORCHID -> R.string.palette_orchid_meta; ColourTheme.MIDNIGHT -> R.string.palette_midnight_meta; ColourTheme.GLACIER -> R.string.palette_glacier_meta
         ColourTheme.DAYLIGHT -> R.string.palette_daylight_meta; ColourTheme.CLEAR_RED_GREEN -> R.string.palette_clear_rg_meta
@@ -3827,6 +4058,10 @@ class LauncherActivity : Activity() {
             add(PanelItem(getString(R.string.row_space), meta = getString(R.string.row_space_meta),
                 value = (state.settings.rowGaps[kind] ?: 0).takeIf { it > 0 }?.let { "+$it dp" }) { startGapPlacing(kind) })
             add(removeRowItem(kind, channel))
+            if (channel != null && channel.categories.size >= 2) {
+                add(PanelItem(getString(R.string.feed_leagues), meta = getString(R.string.feed_leagues_meta), kind = ItemKind.NAV,
+                    value = leaguesValue(channel.feedBase, channel.categories)) { panel.push { leaguesPage(channel.feedBase, channel.categories) } })
+            }
             add(cycle(getString(R.string.row_size), RowSize.entries, st.size, ::rowSizeLabel, getString(R.string.row_size_meta), default = StyleSettings().row(kind).size) { v -> set { it.copy(size = v) } })
             if (kind == RowKind.WIDGETS) {
                 add(PanelItem(getString(R.string.widgets_choose), meta = getString(R.string.widgets_choose_meta), kind = ItemKind.NAV,
@@ -4423,6 +4658,8 @@ class LauncherActivity : Activity() {
     // ---------------------------------------------------------------- first-run setup
 
     private var favouritesAfterSetup = false
+    /** The rail's diamond, repainted when Customise › Look › Diamonds changes. */
+    private var railDiamond: ImageView? = null
 
     internal fun openSetup(start: Int = 0, focusSelected: Boolean = false) {
         if (panel.isOpen) panel.close()
@@ -4430,7 +4667,7 @@ class LauncherActivity : Activity() {
         shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         favouritesAfterSetup = false
-        setup.open(listOf(::setupWelcome, ::setupLook, ::setupConnect, ::setupTour), start, focusSelected)
+        setup.open(listOf(::setupWelcome, ::setupLook, ::setupLayout, ::setupConnect, ::setupTour), start, focusSelected)
     }
 
     private fun setupFinished() {
@@ -4461,6 +4698,22 @@ class LauncherActivity : Activity() {
             choices = LauncherTheme.entries.map { theme ->
                 SetupChoice(themeLabel(theme), themeMeta(theme), selected = theme == current) {
                     updateSettings { withLook(it, theme) }
+                    setup.refresh()
+                }
+            } + SetupChoice(getString(R.string.setup_next), primary = true) { setup.next() },
+        )
+    }
+
+    /** The Home layout, chosen as the look is: each choice applies at once and shows behind setup. */
+    private fun setupLayout(): SetupStep {
+        val current = state.settings.homeLayout
+        return SetupStep(
+            eyebrow = getString(R.string.setup_look_eyebrow),
+            title = getString(R.string.setup_layout_title),
+            body = getString(R.string.setup_layout_body),
+            choices = HomeLayout.entries.map { l ->
+                SetupChoice(homeLayoutLabel(l), homeLayoutMeta(l), selected = l == current) {
+                    updateSettings { it.copy(homeLayout = l) }
                     setup.refresh()
                 }
             } + SetupChoice(getString(R.string.setup_next), primary = true) { setup.next() },
@@ -4795,7 +5048,7 @@ class LauncherActivity : Activity() {
         }
         val items = buildList {
             add(PanelItem(getString(if (app == null) R.string.remote_action_normal else R.string.remote_action_everywhere), selected = current == null) { choose(null) })
-            KeyAction.SIMPLE.forEach { action -> add(PanelItem(actionLabel(action), selected = current == action) { choose(action) }) }
+            KeyAction.SIMPLE.filter { it != KeyAction.RecentApps || KeyRemap.systemRecents(this@LauncherActivity) || current == it }.forEach { action -> add(PanelItem(actionLabel(action), selected = current == action) { choose(action) }) }
             TvInputs.hdmi(this@LauncherActivity).forEach { input ->
                 val action = KeyAction.Input(input.id)
                 add(PanelItem(TvInputs.cecDevice(input) ?: input.label, meta = input.label, selected = current == action) { choose(action) })
@@ -5255,7 +5508,8 @@ class LauncherActivity : Activity() {
                 KeyAction.QuickSettings -> openQuickSettings()
                 KeyAction.Customise -> openCustomise()
                 KeyAction.AppSwitcher -> openSwitcher()
-                KeyAction.RecentApps -> startActivity(Intent("com.android.systemui.recents.TOGGLE_RECENTS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                // Google TV has no recents screen of its own: Recent apps is Core's switcher there.
+                KeyAction.RecentApps -> if (KeyRemap.systemRecents(this)) startActivity(Intent("com.android.systemui.recents.TOGGLE_RECENTS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) else openSwitcher()
                 KeyAction.Notifications -> startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 KeyAction.PlayPause -> getSystemService(android.media.AudioManager::class.java)?.let { audio ->
                     audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
@@ -5590,7 +5844,7 @@ class LauncherActivity : Activity() {
     private fun updateGlance(settings: HomeSettings = state.settings) {
         if (!::glanceText.isInitialized) return
         // Widgets on Home already show the weather, what's playing and what's up next: the glance line steps aside.
-        if (!settings.glance || widgetsOnHome(settings)) { glanceText.visibility = View.GONE; return }
+        if (!settings.glance || widgetsOnHome(settings) || settings.homeLayout != HomeLayout.ROWS) { glanceText.visibility = View.GONE; return }
         val unit = state.settings.tempUnit
         val inputs = Glance.Inputs(
             live = channels.flatMap { c -> c.items.filter { it.live }.map { it.title } }.distinct(),
@@ -5859,6 +6113,39 @@ class LauncherActivity : Activity() {
     /** The channels page's list, read once per Customise visit. */
     private var channelList: List<Triple<Long, String, String>>? = null
     private var channelListLoading = false
+
+    /** "All", "NCAAB" or "3 of 9": the leagues a feed row keeps. */
+    private fun leaguesValue(base: Long, all: List<String>): String {
+        val only = FeedFilters.only(this, base).filter { it in all }
+        return when {
+            only.isEmpty() -> getString(R.string.feed_leagues_all)
+            only.size == 1 -> only.first()
+            else -> getString(R.string.feed_leagues_count, only.size, all.size)
+        }
+    }
+
+    /** A feed row's leagues: a row for each, and which to keep. Home reloads the feed after each change. */
+    private fun leaguesPage(base: Long, all: List<String>): PanelPage {
+        val only = FeedFilters.only(this, base).filter { it in all }.toSet()
+        val split = FeedFilters.split(this, base)
+        val items = buildList {
+            add(toggle(getString(R.string.feed_split), split, getString(R.string.feed_split_meta), default = false) { v ->
+                FeedFilters.setSplit(this@LauncherActivity, base, v)
+                loadChannels()
+                panel.refresh()
+            })
+            all.forEachIndexed { i, cat ->
+                add(PanelItem(cat, kind = ItemKind.TOGGLE, on = only.isEmpty() || cat in only,
+                    section = getString(R.string.feed_leagues_show).takeIf { i == 0 }) {
+                    FeedFilters.setOnly(this@LauncherActivity, base, FeedFilters.toggled(only, all, cat))
+                    loadChannels()
+                    panel.refresh()
+                })
+            }
+        }
+        return PanelPage(eyebrow = getString(R.string.customise_eyebrow), title = getString(R.string.feed_leagues),
+            body = getString(R.string.feed_leagues_body), items = items)
+    }
 
     /** Every app channel with a switch: off keeps that channel's row off Home. */
     private fun channelsPage(): PanelPage {
@@ -6218,6 +6505,9 @@ class LauncherActivity : Activity() {
         val s = state.settings
         val rowsOn = s.rowOrder.count { it != RowKind.WIDGETS && rowShown(it) }
         return page(getString(R.string.group_layout), listOfNotNull(
+            PanelItem(getString(R.string.home_layout), value = homeLayoutLabel(s.homeLayout), meta = getString(R.string.home_layout_meta), kind = ItemKind.NAV) {
+                panel.push { homeLayoutPage() }
+            },
             PanelItem(getString(R.string.rows_shown), value = resources.getQuantityString(R.plurals.rows_count, rowsOn, rowsOn), meta = getString(R.string.rows_shown_meta), kind = ItemKind.NAV) {
                 panel.push { rowsShownPage() }
             },
@@ -6420,7 +6710,7 @@ class LauncherActivity : Activity() {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { keep() }
             field.requestFocus()
         }
-        dialog.show()
+        showCut(dialog)
     }
 
     /** The row being carried on the Row order page, or null. */
@@ -6833,7 +7123,7 @@ class LauncherActivity : Activity() {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { keep() }
             field.requestFocus()
         }
-        dialog.show()
+        showCut(dialog)
     }
 
     /** Core's own glyphs, then each icon pack's browser, then a picture from the TV's storage. */
@@ -7151,7 +7441,7 @@ class LauncherActivity : Activity() {
         const val ART_MAX_DENSITY = 2f
         val WEATHER_BACKOFF_MS = longArrayOf(60_000L, 5 * 60_000L, 30 * 60_000L)
         /** The rundown's place among the setup steps (Customise › System opens it on its own). */
-        const val SETUP_TOUR = 3
+        const val SETUP_TOUR = 4
         /** Just past the rows' gentle rise on return from an app (riseRows: 380 ms). */
         private const val RESUME_LOADS_DELAY_MS = 400L
         private const val REQUEST_LISTINGS = 44

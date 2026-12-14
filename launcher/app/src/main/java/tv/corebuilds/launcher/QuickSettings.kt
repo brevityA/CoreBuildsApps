@@ -292,9 +292,12 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
         lines.clear()
         val small = config.size == QsSize.SMALL
         // The configurator's card: its panel colour, a hairline, an 18px-style radius.
-        sheet.background = GradientDrawable().apply {
+        val sheetColour = (scheme.surfaceContainer and 0x00FFFFFF) or (0xF2 shl 24)
+        // The Core look's hex cut, as on its cards; the other looks keep the rounded card.
+        sheet.background = if (Look.current.cut) HexCutDrawable(intArrayOf(sheetColour), scheme.outline, context.dp(1).toFloat(), context.dp(if (small) 20 else 24).toFloat())
+        else GradientDrawable().apply {
             cornerRadius = context.dp(if (small) 20 else 24).toFloat()
-            setColor((scheme.surfaceContainer and 0x00FFFFFF) or (0xF2 shl 24))
+            setColor(sheetColour)
             setStroke(context.dp(1), scheme.outline)
         }
 

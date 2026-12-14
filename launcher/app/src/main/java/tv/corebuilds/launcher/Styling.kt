@@ -174,6 +174,8 @@ internal enum class TextTone { BRIGHT, SOFT, TINTED }
  * so focus is shown by shape and brightness, never by hue only.
  */
 internal enum class ColourTheme(val primary: Int, val secondary: Int, val surface: SurfaceTone, val text: TextTone, val clearSight: Boolean = false) {
+    /** The mark's own colours: Core blue to violet, with Ember on the diamonds. New installs start here. */
+    BRAND(CB_BLUE, 0xFF8A4890.toInt(), SurfaceTone.DARK, TextTone.BRIGHT),
     CORE(0xFF22D3EE.toInt(), CB_BLUE, SurfaceTone.DARK, TextTone.BRIGHT),
     AURORA(0xFF34D399.toInt(), 0xFF22D3EE.toInt(), SurfaceTone.DARK, TextTone.BRIGHT),
     EMBER(0xFFF59E0B.toInt(), 0xFFFB7185.toInt(), SurfaceTone.DARK, TextTone.BRIGHT),
@@ -196,7 +198,42 @@ internal enum class GradientStop { NEIGHBOUR, SAME, COMPLEMENT, CORE_BLUE }
 internal val ACCENT_SWATCHES = listOf(
     0xFF22D3EE.toInt(), 0xFF4FACFE.toInt(), 0xFFA78BFA.toInt(), 0xFFF472B6.toInt(), 0xFFFB7185.toInt(),
     0xFFF59E0B.toInt(), 0xFFA3E635.toInt(), 0xFF34D399.toInt(), 0xFFFFFFFF.toInt(),
+    // The mark's violet and Ember; Core blue is second above.
+    0xFF8A4890.toInt(), 0xFFC03A20.toInt(),
 )
+
+/** Customise › Look › Diamonds: the mark's diamond in Ember, in the focus colour, or none. */
+internal enum class DiamondStyle { EMBER, FOCUS, OFF }
+
+/** The diamonds Home draws (row titles, the rail, the layouts), set from [StyleSettings.diamonds]. */
+internal object Diamonds {
+    var style = DiamondStyle.EMBER
+    const val EMBER = 0xFFC03A20.toInt()
+    val on get() = style != DiamondStyle.OFF
+    /** The diamond's colour; transparent when off, so nothing around it moves. */
+    val color get() = when (style) {
+        DiamondStyle.EMBER -> EMBER
+        DiamondStyle.FOCUS -> Accent.primary
+        DiamondStyle.OFF -> 0
+    }
+    /** "◆  " before an eyebrow, or nothing when off. */
+    val prefix get() = if (on) "\u25c6  " else ""
+
+    /** The diamond drawable in [color]; transparent when off. */
+    fun drawable(context: Context): android.graphics.drawable.Drawable? =
+        context.getDrawable(R.drawable.core_diamond)?.mutate()?.apply {
+            if (on) setTint(color) else alpha = 0
+        }
+}
+
+/**
+ * The brand theme's Core Signal: the focus line drawn in the mark's gradient (Core blue, violet,
+ * Ember) in place of one accent colour. On while the Core Builds theme is the colour theme.
+ */
+internal object BrandFocus {
+    var on = false
+    val MARK = intArrayOf(CB_BLUE, 0xFF8A4890.toInt(), 0xFFC03A20.toInt())
+}
 
 /**
  * Colours worked out from the live accent, kept readable: every pairing is
@@ -320,7 +357,7 @@ internal data class StyleSettings(
     val surface: SurfaceTone = SurfaceTone.DARK,
     val textTone: TextTone = TextTone.BRIGHT,
     val highContrast: Boolean = false,
-    val colourTheme: ColourTheme = ColourTheme.CORE,
+    val colourTheme: ColourTheme = ColourTheme.BRAND,
     val gradient: GradientStop = GradientStop.NEIGHBOUR,
     val boldFocus: Boolean = false,
     /** The "+ Add" card at the end of Favourites. Off, favourites are added from an app's options or Customise. */
@@ -329,6 +366,7 @@ internal data class StyleSettings(
     val feel: MotionFeel = MotionFeel.LOOK,
     /** Customise › Look › Card shape: the look's own, or one shape for every look. */
     val cardShape: CardShape = CardShape.LOOK,
+    val diamonds: DiamondStyle = DiamondStyle.EMBER,
 ) {
     fun row(kind: RowKind) = rows[kind] ?: RowStyle()
 
@@ -350,6 +388,7 @@ internal data class StyleSettings(
             .putBoolean(KEY_BOLD_FOCUS, boldFocus)
             .putString(KEY_MOTION, motion.name)
             .putString(KEY_FEEL, feel.name)
+            .putString(KEY_DIAMONDS, diamonds.name)
             .putString(KEY_CARD_SHAPE, cardShape.name)
     }
 
@@ -371,6 +410,7 @@ internal data class StyleSettings(
         private const val KEY_MOTION = "motion_level"
         private const val KEY_FEEL = "motion_feel"
         const val KEY_CARD_SHAPE = "card_shape"
+        private const val KEY_DIAMONDS = "diamonds"
 
         fun read(p: SharedPreferences): StyleSettings {
             val d = StyleSettings()
@@ -385,12 +425,16 @@ internal data class StyleSettings(
                 textTone = TextTone.entries.firstOrNull { it.name == p.getString(KEY_TEXT_TONE, null) } ?: d.textTone,
                 highContrast = p.getBoolean(KEY_HIGH_CONTRAST, d.highContrast),
                 addCard = p.getBoolean(KEY_ADD_CARD, d.addCard),
-                colourTheme = ColourTheme.entries.firstOrNull { it.name == p.getString(KEY_COLOUR_THEME, null) } ?: d.colourTheme,
+                colourTheme = ColourTheme.entries.firstOrNull { it.name == p.getString(KEY_COLOUR_THEME, null) }
+                    // Before 0.8.0 the theme was only stored once changed: an older install that never
+                    // changed it keeps Core; a new one starts on the Core Builds theme.
+                    ?: if (p.contains("backdrop_dim") || p.contains("show_widgets")) ColourTheme.CORE else d.colourTheme,
                 gradient = GradientStop.entries.firstOrNull { it.name == p.getString(KEY_GRADIENT, null) } ?: d.gradient,
                 boldFocus = p.getBoolean(KEY_BOLD_FOCUS, d.boldFocus),
                 motion = MotionLevel.entries.firstOrNull { it.name == p.getString(KEY_MOTION, null) } ?: d.motion,
                 feel = MotionFeel.entries.firstOrNull { it.name == p.getString(KEY_FEEL, null) } ?: d.feel,
                 cardShape = CardShape.entries.firstOrNull { it.name == p.getString(KEY_CARD_SHAPE, null) } ?: d.cardShape,
+                diamonds = DiamondStyle.entries.firstOrNull { it.name == p.getString(KEY_DIAMONDS, null) } ?: d.diamonds,
             )
         }
     }

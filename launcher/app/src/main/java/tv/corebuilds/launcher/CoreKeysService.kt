@@ -386,7 +386,9 @@ class CoreKeysService : AccessibilityService() {
                 KeyAction.AppSwitcher -> startActivity(Bridge.launcherIntent(this)
                     .putExtra(LauncherActivity.EXTRA_OPEN_SWITCHER, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 KeyAction.Back -> performGlobalAction(GLOBAL_ACTION_BACK)
-                KeyAction.RecentApps -> performGlobalAction(GLOBAL_ACTION_RECENTS)
+                // Google TV has no recents screen: there, Recent apps opens Core's switcher.
+                KeyAction.RecentApps -> if (KeyRemap.systemRecents(this)) performGlobalAction(GLOBAL_ACTION_RECENTS)
+                    else startActivity(Bridge.launcherIntent(this).putExtra(LauncherActivity.EXTRA_OPEN_SWITCHER, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 KeyAction.Notifications -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
                 KeyAction.PlayPause -> getSystemService(android.media.AudioManager::class.java)?.let { audio ->
                     audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))

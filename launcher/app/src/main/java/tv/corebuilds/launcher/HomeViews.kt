@@ -249,9 +249,18 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
             ring.shader = ringShader
         } else {
             // Core Signal (and bold focus in the ringless looks): one solid accent line round the card's own outline.
+            // With the Core Builds theme the line runs in the mark's gradient, blue through violet to Ember.
             ring.shader = null
             ring.color = Accent.primary
             ring.strokeWidth = ringWidth
+            if (BrandFocus.on && !bold) {
+                val key = -((width * 10_000 + height) * 31 + 7)
+                if (ringShaderSize != key) {
+                    ringShaderSize = key
+                    ringShader = android.graphics.LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), BrandFocus.MARK, null, android.graphics.Shader.TileMode.CLAMP)
+                }
+                ring.shader = ringShader
+            }
         }
         val inset = ringWidth / 2f
         outlinePath(path, inset)
@@ -1049,8 +1058,8 @@ internal fun Context.shelfTitle(value: String): TextView {
         tag = SHELF_TITLE
         alpha = SHELF_TITLE_REST
         // Core Signal: the mark's diamond, lit only on the focused row (see lightTitles), so titles never shift.
-        if (look.diamonds) {
-            setCompoundDrawablesRelativeWithIntrinsicBounds(getDrawable(R.drawable.core_diamond)?.mutate()?.apply { alpha = 0 }, null, null, null)
+        if (look.diamonds && Diamonds.on) {
+            setCompoundDrawablesRelativeWithIntrinsicBounds(Diamonds.drawable(this@shelfTitle)?.apply { alpha = 0 }, null, null, null)
             compoundDrawablePadding = dp(8)
         }
     }

@@ -74,7 +74,8 @@ internal object AppFeeds {
         } catch (_: Exception) {
             // A feed may have no info.
         }
-        val rows = LinkedHashMap<String, MutableList<Pair<Int, WatchItem>>>()
+        // Each card with its rank and its category (a league, say): what Leagues filters and splits by.
+        val rows = LinkedHashMap<String, MutableList<Triple<Int, WatchItem, String?>>>()
         try {
             context.contentResolver.query(base.buildUpon().appendPath("items").build(), null, null, null, null)?.use { c ->
                 var index = 0
@@ -118,7 +119,7 @@ internal object AppFeeds {
                         start > now -> 1
                         else -> 2
                     }
-                    rows.getOrPut(row) { ArrayList() } += rank to item.copy(startMs = start, endMs = end)
+                    rows.getOrPut(row) { ArrayList() } += Triple(rank, item.copy(startMs = start, endMs = end), category(c.text("category"), c.text("subtitle")))
                     index++
                 }
             }
@@ -140,15 +141,35 @@ internal object AppFeeds {
                 }
             }
         }
-        val out = rows.entries.take(MAX_ROWS).map { (name, items) ->
-            val sorted = items.sortedWith(compareBy<Pair<Int, WatchItem>> { it.first }
-                .thenBy { if (it.first == 1) it.second.startMs else 0L })
-                .map { it.second }.take(MAX_ITEMS)
-            AppChannel(rowId(source.authority, name), source.packageName, name, sorted)
+        val out = rows.entries.take(MAX_ROWS).flatMap { (name, items) ->
+            val base = rowId(source.authority, name)
+            // The filter and the split run on every card the app sent, before the cap: a row kept to
+            // one league still fills with that league's next games.
+            fun channel(id: Long, title: String, cards: List<Triple<Int, WatchItem, String?>>, categories: List<String>) =
+                AppChannel(id, source.packageName, title, cards.sortedWith(compareBy<Triple<Int, WatchItem, String?>> { it.first }
+                    .thenBy { if (it.first == 1) it.second.startMs else 0L })
+                    .map { it.second }.take(MAX_ITEMS), feedBase = base, categories = categories)
+            val categories = items.mapNotNull { it.third }.distinct()
+            if (categories.size < 2) return@flatMap listOf(channel(base, name, items, emptyList()))
+            val only = FeedFilters.only(context, base).filter { it in categories }.toSet()
+            val kept = categories.filter { only.isEmpty() || it in only }
+            if (FeedFilters.split(context, base)) {
+                // A row per league; cards with no league (a live game showing its score, say) stay under the row's own name.
+                kept.map { cat -> channel(rowId(source.authority, "$name\u0000$cat"), "$name \u00B7 $cat", items.filter { it.third == cat }, categories) } +
+                    (if (only.isEmpty()) listOf(channel(base, name, items.filter { it.third == null }, categories)) else emptyList())
+            } else listOf(channel(base, name, if (only.isEmpty()) items else items.filter { it.third in only }, categories))
         }.filter { it.items.isNotEmpty() }.toMutableList()
         if (out.isNotEmpty()) synchronized(lastGood) { lastGood[source.authority] = now to out.toList() }
         return withGuide(context, out, source, infoTitle, guideTitle, guideUri)
     }
+
+    /**
+     * A card's category: the feed's `category` column, else a subtitle that reads as a league code
+     * ("NCAAB", "Premier League"). A subtitle with digits is a score or a time, not a category.
+     */
+    internal fun category(column: String?, subtitle: String?): String? =
+        column?.trim()?.takeIf { it.isNotEmpty() }
+            ?: subtitle?.trim()?.takeIf { it.length in 2..16 && it.none(Char::isDigit) }
 
     /** The last rows each feed gave, and when: what an empty answer falls back to. */
     private val lastGood = HashMap<String, Pair<Long, List<AppChannel>>>()
@@ -234,5 +255,37 @@ internal object AppFeeds {
 
     fun stop(context: Context, observer: ContentObserver?) {
         observer?.let { try { context.contentResolver.unregisterContentObserver(it) } catch (_: Exception) {} }
+    }
+}
+
+/**
+ * Leagues, per feed row: the categories kept (none kept means all) and whether each gets a row of
+ * its own. Keyed by the row's own id, so they hold however the app reorders its rows.
+ */
+internal object FeedFilters {
+    private const val FILE = "feed_filters"
+    private fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    fun only(context: Context, row: Long): Set<String> = prefs(context).getStringSet("only:$row", emptySet())!!.toSet()
+    fun split(context: Context, row: Long): Boolean = prefs(context).getBoolean("split:$row", false)
+
+    fun setOnly(context: Context, row: Long, keep: Set<String>) {
+        prefs(context).edit().apply { if (keep.isEmpty()) remove("only:$row") else putStringSet("only:$row", keep) }.apply()
+    }
+
+    fun setSplit(context: Context, row: Long, on: Boolean) {
+        prefs(context).edit().putBoolean("split:$row", on).apply()
+    }
+
+    /**
+     * [category] switched on or off, from the categories now kept ([only], empty for all) of [all].
+     * Every category on again is the same as none chosen, so leagues the app adds later show.
+     */
+    fun toggled(only: Set<String>, all: List<String>, category: String): Set<String> {
+        val shown = if (only.isEmpty()) all.toSet() else only
+        val next = if (category in shown) shown - category else shown + category
+        // The last league stays on: a row with none would just disappear.
+        if (next.isEmpty()) return only
+        return if (next.containsAll(all)) emptySet() else next
     }
 }

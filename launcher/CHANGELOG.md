@@ -7,6 +7,33 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-14
+
+### New
+
+- **Three Home layouts of Core's own.** Customise › Layout › Home layout now offers Control Room, Now Line and Hive beside Rows. Control Room: a large hex-cut Program screen shows the app in focus, what it has on and ON AIR while it is live; a numbered row of sources (your favourites, the TV's HDMI inputs and All apps) runs underneath, Left and Right cut between them and OK takes one; Up next and Continue watching sit in a Preview column beside it. Now Line: a timeline with a NOW line and an Ember diamond in the middle, what you watched to the left, what your apps have coming up to the right at their times, the focused one named large above and your apps in a dock below. Hive: apps, inputs and the Clock, This TV and Up next widgets as cells of a honeycomb; the focused cell grows and takes an Ember diamond. Hold OK (or Menu) on an app in any layout for its options.
+- **Control Room for new installs.** A new install opens on Control Room. An install from before 0.8.0 keeps Rows until another layout is picked.
+- **What you opened fills the empty side.** When no app offers Continue watching or Up next, Now Line's left and Control Room's Preview column show the apps last opened from Home in the past day, newest first, with how long ago.
+- **A logo on the Program screen.** An app with no picture of its own shows its logo on a glow of its colour, in place of a blurred copy of its banner.
+- **Cuts and a rising headline.** Control Room wipes to the new source as you move along the row; Now Line's headline rises into place. Neither runs on Light or with animations off.
+- **Pick a layout in setup.** First-run setup has a Home layout step after the look.
+- **The Core Builds colour theme.** The mark's own colours: Core blue to violet, with Ember diamonds, and the Core Signal focus line drawn in the mark's gradient. New installs start on it; an install from before 0.8.0 keeps the theme it had. The mark's violet and Ember join the custom focus colours.
+- **Diamonds setting.** Customise › Look › Diamonds: the mark's diamond in Ember, in the focus colour, or off.
+- **Leagues for app rows.** Hold OK on a row from an app's Home feed, such as Stadium Sync's Upcoming, and pick Leagues to keep only the leagues you choose (a college basketball row, say) or give each league its own row. The filter runs on every game the app sends, before the 20-card cap. Apps can name the league in a new `category` column; until then Core reads a subtitle that looks like a league (`NCAAB`), never a score.
+- **Hex-cut panels.** In the Core look, Customise, App options, Quick settings and Core's dialogs take the mark's hex cut, as the cards do.
+
+### Fixed
+
+- **Recent apps on a remote button now opens the App switcher.** Google TV has no recents screen of its own, so a button mapped to Recent apps did nothing. On a TV it now opens Core's App switcher, and Recent apps is no longer offered there beside it.
+- **The App switcher shows apps straight away.** Without Core's ADB link it waited up to 30 seconds for the TV's "Allow debugging?" answer with an empty list; the apps Core opened now show while it asks.
+- **The layouts' clock moves on.** The Hive clock cell and Now Line's NOW time stayed at the minute Home was built; they now follow the clock without rebuilding the screen, so focus stays put.
+- **Hive rows stay even.** 14 cells were 4, 5, 4 and one cell hanging underneath; rows now come out even (14 is 5, 4, 5) and always interlock.
+- **Layouts follow the speed setting.** On Light the layouts' focus lift is set at once and the Program screen's glow is flat; on every tier the lift is drawn on a hardware layer while it moves.
+
+### Changed
+
+- **The amber colour theme is called Amber.** It was Ember, the name of the mark's diamond colour.
+
 ## [0.7.0] — 2026-12-14
 
 ### New

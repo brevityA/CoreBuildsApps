@@ -40,6 +40,7 @@ optional except `title`.
 | `poster_uri` | text | `https://…` or `content://…`, ideally 16:9 at about 960 px wide. |
 | `intent_uri` | text | What OK opens. A plain link such as `sports://events?id=123` opens in your app (Core sets the package, so there's no chooser). An `intent:` URI is used exactly as given. |
 | `progress` | int 0–100 | A progress bar, for replays and recordings. |
+| `category` | text | The card's league or category, e.g. `NCAAB`, `NBA`, `Premier League`. When a row's cards carry two or more, the row's settings get **Leagues**: the viewer keeps only the leagues they pick, or gives each its own row. Filtering happens before the 20-card cap, so a row kept to one league still fills with that league's next games. Without this column Core falls back to `subtitle` when it reads as a league: 2–16 characters and no digits, so a score such as `88 – 79` is never taken for a league. Send `category` on every card, live ones included: a live card whose subtitle is its score has no league otherwise and leaves a filtered row. |
 
 **`content://<authority>/info`** is optional and returns one row:
 

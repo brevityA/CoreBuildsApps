@@ -617,9 +617,10 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     }
 
     private fun restyle() {
-        sheet.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(
-            Palette.mix(NIGHT, Accent.primary, 0.09f), NIGHT, NIGHT,
-        )).apply {
+        val wash = intArrayOf(Palette.mix(NIGHT, Accent.primary, 0.09f), NIGHT, NIGHT)
+        // The Core look's hex cut, as on its cards; the other looks keep the rounded sheet.
+        sheet.background = if (Look.current.cut) HexCutDrawable(wash, context.getColor(R.color.cb_line), context.dp(1).toFloat(), context.dp(26).toFloat())
+        else GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, wash).apply {
             cornerRadius = context.dp(22).toFloat()
             setStroke(context.dp(1), context.getColor(R.color.cb_line))
         }

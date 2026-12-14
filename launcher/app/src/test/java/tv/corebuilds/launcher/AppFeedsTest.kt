@@ -120,6 +120,89 @@ class AppFeedsTest {
     }
 
     @Test
+    fun aLeagueIsAShortWordNotAScore() {
+        assertEquals("NBA", AppFeeds.category(null, "NBA"))
+        assertEquals("NCAAB", AppFeeds.category("NCAAB", "88 \u2013 79"))
+        assertEquals(null, AppFeeds.category(null, "88 \u2013 79"))
+        assertEquals(null, AppFeeds.category("", null))
+    }
+
+    @Test
+    fun aRowKeepsOnlyTheChosenLeague() {
+        register()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val base = AppFeeds.load(context, NOW)[0]
+        assertEquals(listOf("NBA", "NHL"), base.categories)
+        // The results row has only scores: nothing to choose.
+        assertTrue(AppFeeds.load(context, NOW)[1].categories.isEmpty())
+        FeedFilters.setOnly(context, base.id, setOf("NHL"))
+        val rows = AppFeeds.load(context, NOW)
+        assertEquals(listOf("Early game", "TV Guide"), rows[0].items.map { it.title })
+        assertEquals(base.id, rows[0].id)
+        assertEquals(listOf("NBA", "NHL"), rows[0].categories)
+    }
+
+    @Test
+    fun aRowSplitsIntoOnePerLeague() {
+        register()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val base = AppFeeds.load(context, NOW)[0]
+        FeedFilters.setSplit(context, base.id, true)
+        val rows = AppFeeds.load(context, NOW)
+        assertEquals(listOf("Live & upcoming \u00B7 NBA", "Live & upcoming \u00B7 NHL", "Live & upcoming", "Results"), rows.map { it.name })
+        assertEquals(listOf("Late game", "TV Guide"), rows[0].items.map { it.title })
+        // Live games show a score, not a league: they keep the row's own name.
+        assertEquals(listOf("Derby", "Kick-off passed"), rows[2].items.map { it.title })
+        assertTrue(rows.take(3).all { it.feedBase == base.id })
+        assertEquals(3, rows.take(3).map { it.id }.distinct().size)
+        // Split and kept to one league: that league's row alone.
+        FeedFilters.setOnly(context, base.id, setOf("NBA"))
+        assertEquals(listOf("Live & upcoming \u00B7 NBA", "Results"), AppFeeds.load(context, NOW).map { it.name })
+    }
+
+    @Test
+    fun switchingLeaguesNeverLeavesNone() {
+        val all = listOf("NBA", "NHL", "NCAAB")
+        assertEquals(setOf("NHL", "NCAAB"), FeedFilters.toggled(emptySet(), all, "NBA"))
+        assertEquals(setOf("NCAAB"), FeedFilters.toggled(setOf("NHL", "NCAAB"), all, "NHL"))
+        // The last one stays on.
+        assertEquals(setOf("NCAAB"), FeedFilters.toggled(setOf("NCAAB"), all, "NCAAB"))
+        // All on again is all, so leagues added later show.
+        assertEquals(emptySet<String>(), FeedFilters.toggled(setOf("NHL", "NCAAB"), all, "NBA"))
+    }
+
+    @Test
+    fun aTvHasNoRecentsScreenOfItsOwn() {
+        assertFalse(KeyRemap.systemRecents(ApplicationProvider.getApplicationContext()))
+    }
+
+    @Test
+    fun leaguesAreInTheRowsSettings() {
+        register()
+        ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                HomeHarness.waitForApps(activity)
+                activity.showChannels(AppFeeds.load(activity, NOW))
+                HomeHarness.settle()
+                val card = HomeHarness.descendants(activity.window.decorView).filterIsInstance<WatchCard>().first { it.item.title == "Late game" }
+                card.performLongClick()
+                HomeHarness.settle()
+                val panel = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SidePanel>().single()
+                fun click(label: String) {
+                    HomeHarness.descendants(panel).first { it.contentDescription?.toString().orEmpty().startsWith(label) }.performClick()
+                    HomeHarness.settle()
+                }
+                click(activity.getString(R.string.feed_leagues))
+                val shown = HomeHarness.descendants(panel).mapNotNull { it.contentDescription?.toString() }
+                assertTrue("the leagues: $shown", shown.any { it.startsWith("NBA") } && shown.any { it.startsWith("NHL") })
+                click("NBA")
+                assertEquals(setOf("NHL"), FeedFilters.only(activity, card.let { AppFeeds.load(activity, NOW)[0].feedBase }))
+                HomeHarness.render(activity, "feed-2-leagues")
+            }
+        }
+    }
+
+    @Test
     fun homeShowsTheFeed() {
         register()
         ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->

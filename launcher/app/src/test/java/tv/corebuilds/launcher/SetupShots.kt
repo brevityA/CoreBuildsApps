@@ -54,6 +54,12 @@ class SetupShots {
                 repeat(6) { HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN) }
                 HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
 
+                // 0.8.0: the Home layout, then Next (the last button).
+                assertTrue(texts(activity).contains("Pick a Home layout"))
+                HomeHarness.render(activity, "setup-2b-layout")
+                repeat(6) { HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN) }
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+
                 assertTrue(texts(activity).contains("Connect the extras"))
                 HomeHarness.render(activity, "setup-3-connect")
                 repeat(8) { HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN) }

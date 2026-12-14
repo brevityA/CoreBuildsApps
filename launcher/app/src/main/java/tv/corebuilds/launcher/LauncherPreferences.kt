@@ -149,6 +149,8 @@ internal data class HomeSettings(
     /** The Widgets row (off until chosen) and which widgets it holds, in order. */
     /** On for new installs (the Core Signal dashboard); existing installs keep what they stored. */
     val showWidgets: Boolean = true,
+    /** Control Room for new installs; an install from before 0.8 keeps Rows until the user picks another. */
+    val homeLayout: HomeLayout = HomeLayout.CONTROL_ROOM,
     val widgets: List<WidgetKind> = WidgetKind.DEFAULTS,
     /** The music app the Radio widget follows; null until one is chosen. */
     val radioApp: String? = null,
@@ -233,6 +235,7 @@ internal object LauncherPreferences {
     private const val KEY_SHOW_INPUTS = "show_inputs"
     private const val KEY_SHOW_ALL_APPS = "show_all_apps"
     private const val KEY_SHOW_WIDGETS = "show_widgets"
+    private const val KEY_HOME_LAYOUT = "home_layout"
     private const val KEY_WIDGETS = "widgets"
     private const val KEY_WIDGET_PLACE = "widget_place"
     private const val KEY_RADIO_APP = "radio_app"
@@ -394,6 +397,15 @@ internal object LauncherPreferences {
     /** The Customise settings alone; the scan reads them first to size the card art. */
     fun readSettings(context: Context): HomeSettings = settings(prefs(context))
 
+    /**
+     * The stored Home layout. With none stored, settings saved by an earlier version mean an
+     * install from before 0.8: it keeps Rows. A new install starts on Control Room.
+     */
+    private fun homeLayout(preferences: SharedPreferences): HomeLayout {
+        preferences.getString(KEY_HOME_LAYOUT, null)?.let { stored -> return HomeLayout.entries.firstOrNull { it.name == stored } ?: HomeLayout.ROWS }
+        return if (preferences.contains(KEY_DIM) || preferences.contains(KEY_SHOW_WIDGETS)) HomeLayout.ROWS else HomeSettings().homeLayout
+    }
+
     private fun settings(preferences: SharedPreferences): HomeSettings {
         val defaults = HomeSettings()
         return HomeSettings(
@@ -438,6 +450,7 @@ internal object LauncherPreferences {
             appsOrder = enumValue(preferences.getString(KEY_APPS_ORDER, null), defaults.appsOrder),
             showAllApps = preferences.getBoolean(KEY_SHOW_ALL_APPS, defaults.showAllApps),
             showWidgets = preferences.getBoolean(KEY_SHOW_WIDGETS, defaults.showWidgets),
+            homeLayout = homeLayout(preferences),
             widgets = preferences.getString(KEY_WIDGETS, null)?.let(WidgetKind::parse) ?: defaults.widgets,
             radioApp = preferences.getString(KEY_RADIO_APP, null),
             widgetPlace = enumValue(preferences.getString(KEY_WIDGET_PLACE, null), defaults.widgetPlace),
@@ -532,6 +545,7 @@ internal object LauncherPreferences {
             .putString(KEY_APPS_ORDER, settings.appsOrder.name)
             .putBoolean(KEY_SHOW_ALL_APPS, settings.showAllApps)
             .putBoolean(KEY_SHOW_WIDGETS, settings.showWidgets)
+            .putString(KEY_HOME_LAYOUT, settings.homeLayout.name)
             .putString(KEY_WIDGETS, WidgetKind.stored(settings.widgets))
             .putString(KEY_WIDGET_PLACE, settings.widgetPlace.name)
             .putString(KEY_RADIO_APP, settings.radioApp)
