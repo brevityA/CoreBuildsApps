@@ -1,81 +1,81 @@
 {
-  "versionCode": 13,
-  "versionName": "0.6.0",
-  "releaseDate": "2026-12-12",
+  "versionCode": 14,
+  "versionName": "0.7.0",
+  "releaseDate": "2026-12-14",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "5d64e22d960e003c91faf1e2cb820d8adc943960a4086975ceb8a7f2dda59458",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.6.0",
+  "apkSha256": "fe9ff8ee464bafe15624bf08b3289603491867ecd56ec5c28662a99fc5539cc3",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.7.0",
   "minSdk": 30,
   "addon": {
-    "versionCode": 13,
-    "versionName": "0.6.0",
+    "versionCode": 14,
+    "versionName": "0.7.0",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "7ecb05345c165421940f2aa51d3dffc5f2ba220787093a782e64ff0ddd788282"
+    "apkSha256": "a6c9151901fc2744422ed4eb8aad0bd679403a9b9eafa143dd2656976d16dd16"
   },
   "highlights": [
-    "adb commands with no computer.",
-    "Core Keys joins the accessibility list instead of replacing it.",
-    "Double press and per-app remote buttons.",
-    "Stats card over any app.",
-    "Bluetooth tile.",
-    "Keep Continue watching tidy.",
-    "Customise \u203a Advanced.",
-    "Home widgets."
+    "Five looks, each with its own cards.",
+    "Card shape.",
+    "Widgets on Home for new installs.",
+    "Button hints switch.",
+    "App switcher.",
+    "Live preview while customising.",
+    "This TV widget frees memory.",
+    "The preview points at what a page changes."
   ],
   "new": [
     {
-      "title": "adb commands with no computer",
-      "detail": "Customise \u203a Advanced \u203a adb commands \u203a Pair Core with this TV (also under System \u203a Core on this TV) pairs Core with the TV's own Wireless debugging, once, the\u2026"
+      "title": "Five looks, each with its own cards",
+      "detail": "Customise \u203a Look \u203a Theme now offers Core Signal, Studio, Depth, Line and Core Classic, and each changes the card shape, how focus shows and the layout, not\u2026"
     },
     {
-      "title": "Core Keys joins the accessibility list instead of replacing it",
-      "detail": "The Core Keys service command now adds Core Keys to the services already on (Button Mapper and the like stay on), both when Core runs it and when the adb\u2026"
+      "title": "Card shape",
+      "detail": "Customise \u203a Look \u203a Card shape puts one shape on every look: Look's own (the default), Hex-cut, Rounded, Sharp, Glass or None."
     },
     {
-      "title": "Double press and per-app remote buttons",
-      "detail": "Customise \u203a Remote buttons \u203a a button now has Double press (two presses within 0.3 s) beside Press and Hold."
+      "title": "Widgets on Home for new installs",
+      "detail": "A new install opens on the widget dashboard (Clock & weather, Now playing, This TV, Up next) above the rows."
     },
     {
-      "title": "Stats card over any app",
-      "detail": "Quick settings \u203a Stats, or Customise \u203a Advanced \u203a Stats, puts a small card in the top-left corner over every app: RAM used, the fastest core's clock,\u2026"
+      "title": "Button hints switch",
+      "detail": "Customise \u203a Layout \u203a Button hints (shown while App name above the rows is on) turns off the \"OK to open \u00b7 Hold OK for options\" line under an app's name,\u2026"
     },
     {
-      "title": "Bluetooth tile",
-      "detail": "Quick settings has a Bluetooth tile that opens the TV's Bluetooth devices and pairing."
+      "title": "App switcher",
+      "detail": "A new Quick Settings tile, and a remote-button action, list the apps open on the TV, newest first: OK switches to one, Right stops it."
     },
     {
-      "title": "Keep Continue watching tidy",
-      "detail": "Continue watching \u203a Keep shows for (Always, 7, 30 or 90 days) drops a show not watched for longer, and Started shows only keeps watchlist and next-episode\u2026"
+      "title": "Live preview while customising",
+      "detail": "Customise \u203a Layout \u203a Live preview, on by default: opening Customise shrinks the whole of Home, top bar and widgets included, into a framed small screen beside\u2026"
     },
     {
-      "title": "Customise \u203a Advanced",
-      "detail": "Tune this box, the performance tier, the adb commands with pairing, and the stats card move into one Advanced group at the end of Customise, so the everyday\u2026"
+      "title": "This TV widget frees memory",
+      "detail": "Select the widget and press OK: Core stops the apps left running in the background (voice search, Core EQ, the keyboard and accessibility services stay) and\u2026"
     },
     {
-      "title": "Home widgets",
-      "detail": "Customise \u203a Layout \u203a Rows on Home \u203a Widgets puts Core-drawn widgets on Home, in a hub above all the rows: Clock & weather (time, date, today's high and low\u2026"
+      "title": "The preview points at what a page changes",
+      "detail": "Top bar, Background, rows and Widgets pages light their part of the small screen and dim the rest; Background pages fade the rows and top bar so the picture\u2026"
     }
   ],
   "fixed": [
     {
-      "title": "Widgets fit their text",
-      "detail": "An empty widget's note was cut off mid-sentence; the notes are shorter in all five languages and the first line may take two lines."
+      "title": "Widget lines no longer cut off",
+      "detail": "On a real 1080p projector the clock's weather line ended at \"low \u2026\" and This TV's network figure at \"kb/\u2026\"."
     },
     {
-      "title": "One clock, more rows",
-      "detail": "With the Clock widget on Home, the top bar leaves out its own time, date and weather."
+      "title": "Customise stays where you were",
+      "detail": "Changing a font, the text size, text or surface tone, high contrast or the colour theme rebuilds Home, and Customise came back on its first page."
     },
     {
-      "title": "Wi-Fi icon shows a dropped connection",
-      "detail": "The network icon read Wi-Fi as connected as long as the TV was joined to a network, so a router with no internet behind it still showed full bars, and a drop\u2026"
+      "title": "Rows sat on the headline in the preview",
+      "detail": "when Home started straight into Customise (after a theme change, for one)."
     },
     {
-      "title": "Core is Home leaves your launcher alone",
-      "detail": "With Core Keys on, Core is Home (on by default) sent Home to Core even when another launcher, such as Monet or Projectivy, was the TV's chosen Home app."
+      "title": "Customise no longer turned effects down on slower TVs",
+      "detail": "The live preview redraws all of Home on every change, and Core's frame watcher counted those frames as Home being slow: on the XGIMI it switched Home to\u2026"
     },
     {
-      "title": "Smoother Continue watching",
-      "detail": "The cards and the large preview built their poster shader and fades again on every frame they drew, and the sweep built a new gradient each frame; each is now\u2026"
+      "title": "Glance line steps aside for widgets",
+      "detail": "With widgets on Home the glance line under the top bar no longer shows; the widgets carry the weather, what's playing and what's up next."
     }
   ]
 }
