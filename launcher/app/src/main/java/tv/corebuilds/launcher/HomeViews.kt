@@ -80,11 +80,20 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
         // The home scrolls rows itself so the focused row lands in one place;
         // the scroll views must not jump to reveal the card first.
         revealOnFocusHint = false
-        outlineProvider = ViewOutlineProvider.BACKGROUND
+        // A hex-cut card casts its shadow in its own shape; the others follow their plate.
+        outlineProvider = if (Look.current.cut) object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                if (view.width == 0 || view.height == 0) return
+                outlinePath(outlineShape, 0f)
+                outline.setPath(outlineShape)
+            }
+        } else ViewOutlineProvider.BACKGROUND
         clipToOutline = true
-        // The configurator's active glow: a soft cyan light under the lifted card.
+        // Plate-less looks still draw their focus mark in onDrawForeground.
+        setWillNotDraw(false)
+        // The active glow under the lifted card (Depth: violet over Ember).
         outlineSpotShadowColor = Look.current.glow
-        outlineAmbientShadowColor = Look.current.glow
+        outlineAmbientShadowColor = Look.current.ambient
         alpha = restOpacity
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
     }
@@ -138,37 +147,96 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
         animate().translationZ(if (gainFocus && castsShadow && Performance.richEffects) context.dp(look.liftDp).toFloat() else 0f)
     }
 
+    /** The card's outline at [inset] from its edge: the look's hex cut, or a rounded rectangle. */
+    protected fun outlinePath(p: Path, inset: Float) {
+        p.reset()
+        val l = inset
+        val t = inset
+        val r = width - inset
+        val b = height - inset
+        if (Look.current.cut) {
+            val cx = cutX()
+            val cy = cx * HEX_SLOPE
+            p.moveTo(l + cx, t); p.lineTo(r - cx, t); p.lineTo(r, t + cy); p.lineTo(r, b - cy)
+            p.lineTo(r - cx, b); p.lineTo(l + cx, b); p.lineTo(l, b - cy); p.lineTo(l, t + cy); p.close()
+        } else {
+            rect.set(l, t, r, b)
+            val rr = (radius - inset).coerceAtLeast(0f)
+            p.addRoundRect(rect, rr, rr, Path.Direction.CW)
+        }
+    }
+
+    /** The top edge alone, for the edge light: across the top and down each cut corner. */
+    private fun topEdge(p: Path, inset: Float) {
+        p.reset()
+        val l = inset
+        val r = width - inset
+        if (Look.current.cut) {
+            val cx = cutX()
+            val cy = cx * HEX_SLOPE
+            p.moveTo(l, inset + cy); p.lineTo(l + cx, inset); p.lineTo(r - cx, inset); p.lineTo(r, inset + cy)
+        } else {
+            val rr = radius.coerceAtMost(width / 2f)
+            p.moveTo(l + rr, inset); p.lineTo(r - rr, inset)
+        }
+    }
+
+    /** How far the hex cut runs along each edge: the mark's corner, scaled down on small cards. */
+    private fun cutX() = minOf(context.dp(13).toFloat(), height * 0.16f, width * 0.16f)
+
+    /** The colour of this card's edge light: the app's own colour where it has one. */
+    open val edgeAccent: Int get() = Accent.primary
+
+    private val clip = Path()
+    private val outlineShape = Path()
+    private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private var edgeShaderKey = 0
+    private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (Look.current.cut) invalidateOutline()
+    }
+
+    /** A hex-cut card clips everything it draws (plate, art, focus) to the cut; the edge line covers the step. */
+    override fun draw(canvas: Canvas) {
+        if (!Look.current.cut || width == 0) return super.draw(canvas)
+        outlinePath(clip, 0f)
+        val saved = canvas.save()
+        canvas.clipPath(clip)
+        super.draw(canvas)
+        canvas.restoreToCount(saved)
+    }
+
     override fun onDrawForeground(canvas: Canvas) {
         super.onDrawForeground(canvas)
+        val look = Look.current
         if (sweep in 0f..1f && width > 0) {
             // A soft diagonal light crossing the card once, left to right.
             val band = width * 0.45f
             val x = -band + (width + band * 2) * sweep
             sweepPaint.shader = android.graphics.LinearGradient(x - band, 0f, x + band, height * 0.4f,
                 intArrayOf(0x00FFFFFF, 0x30FFFFFF, 0x00FFFFFF), null, Shader.TileMode.CLAMP)
-            rect.set(0f, 0f, width.toFloat(), height.toFloat())
-            canvas.drawRoundRect(rect, radius, radius, sweepPaint)
+            outlinePath(path, 0f)
+            canvas.drawPath(path, sweepPaint)
         }
-        val look = Look.current
         if (!isFocused && !moving) {
-            if (!showsEdge || !look.edges) return
-            val h = hairline.strokeWidth / 2f
-            rect.set(h, h, width - h, height - h)
-            canvas.drawRoundRect(rect, radius - h, radius - h, hairline)
+            drawRest(canvas, look)
             return
         }
         if (!moving && !showsRing) return
         val bold = Palette.boldFocus
-        if (!moving && !bold && look.focus == FocusStyle.TINT) {
-            canvas.drawColor(0x1FFFFFFF)
-            return
+        if (!moving && !bold) when (look.focus) {
+            FocusStyle.LIFT -> return
+            FocusStyle.UNDERLINE -> { drawUnderline(canvas); return }
+            FocusStyle.BRACKETS -> { drawBrackets(canvas); return }
+            else -> Unit
         }
-        if (!moving && !bold && look.focus == FocusStyle.LIFT) return
-        if (moving || look.focus == FocusStyle.WHITE_RING) {
+        if (moving) {
             ring.shader = null
             ring.color = Color.WHITE
-            ring.strokeWidth = if (moving) ringWidth else context.dp(3).toFloat()
-        } else {
+            ring.strokeWidth = ringWidth
+        } else if (look.focus == FocusStyle.GRADIENT_RING) {
             ring.strokeWidth = ringWidth
             // The configurator's conic border: cyan, link blue, a faint stretch, back to cyan.
             val key = (width * 10_000 + height) * 31 + Accent.generation
@@ -179,14 +247,18 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
                     intArrayOf(a, Accent.secondary, Accent.withAlpha(Accent.secondary, 0x26), a), floatArrayOf(0f, 0.35f, 0.7f, 1f))
             }
             ring.shader = ringShader
+        } else {
+            // Core Signal (and bold focus in the ringless looks): one solid accent line round the card's own outline.
+            ring.shader = null
+            ring.color = Accent.primary
+            ring.strokeWidth = ringWidth
         }
         val inset = ringWidth / 2f
-        rect.set(inset, inset, width - inset, height - inset)
-        canvas.drawRoundRect(rect, radius - inset, radius - inset, ring)
+        outlinePath(path, inset)
+        canvas.drawPath(path, ring)
         if (bold && !moving) {
-            val i = ringWidth + inner.strokeWidth / 2f
-            rect.set(i, i, width - i, height - i)
-            canvas.drawRoundRect(rect, (radius - i).coerceAtLeast(0f), (radius - i).coerceAtLeast(0f), inner)
+            outlinePath(path, ringWidth + inner.strokeWidth / 2f)
+            canvas.drawPath(path, inner)
         }
         if (moving) {
             val size = height * 0.14f
@@ -205,6 +277,66 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
         }
     }
 
+    /** At rest: a hairline round the card, and in Core Signal a line of the card's colour along its top edge. */
+    private fun drawRest(canvas: Canvas, look: Look) {
+        if (!showsEdge || look.shape == CardShape.NONE) return
+        if (look.edges || look.cut) {
+            hairline.color = when {
+                look.shape == CardShape.GLASS -> 0x2EE6EDF3
+                look.edgeLight -> 0x17E6EDF3
+                else -> context.getColor(R.color.cb_line)
+            }
+            outlinePath(path, hairline.strokeWidth / 2f)
+            canvas.drawPath(path, hairline)
+        }
+        if (look.edgeLight) {
+            val c = edgeAccent
+            val key = (width * 31 + c) * 31 + Accent.generation
+            if (edgeShaderKey != key) {
+                edgeShaderKey = key
+                edgePaint.shader = android.graphics.LinearGradient(0f, 0f, width.toFloat(), 0f,
+                    intArrayOf(Accent.withAlpha(c, 0), Accent.withAlpha(c, 0xE6), Accent.withAlpha(c, 0)), null, Shader.TileMode.CLAMP)
+            }
+            edgePaint.strokeWidth = context.dp(1.5f).toFloat()
+            topEdge(path, edgePaint.strokeWidth / 2f)
+            canvas.drawPath(path, edgePaint)
+        }
+    }
+
+    /** Line: an accent bar under the icon. */
+    private fun drawUnderline(canvas: Canvas) {
+        val w = width * 0.36f
+        val h = context.dp(3).toFloat()
+        val y = height - h - context.dp(3)
+        barPaint.color = Accent.primary
+        rect.set((width - w) / 2f, y, (width + w) / 2f, y + h)
+        canvas.drawRoundRect(rect, h / 2f, h / 2f, barPaint)
+    }
+
+    /** Studio: four corner brackets, a viewfinder over the art. */
+    private fun drawBrackets(canvas: Canvas) {
+        ring.shader = null
+        val stroke = context.dp(3).toFloat()
+        val i = stroke / 2f + context.dp(2)
+        val len = minOf(width, height) * 0.2f
+        val r = width - i
+        val b = height - i
+        path.reset()
+        path.moveTo(i, i + len); path.lineTo(i, i); path.lineTo(i + len, i)
+        path.moveTo(r - len, i); path.lineTo(r, i); path.lineTo(r, i + len)
+        path.moveTo(r, b - len); path.lineTo(r, b); path.lineTo(r - len, b)
+        path.moveTo(i + len, b); path.lineTo(i, b); path.lineTo(i, b - len)
+        // A dark halo under the white, so the brackets read on white art as well as dark.
+        ring.strokeCap = Paint.Cap.ROUND
+        ring.color = 0x99000000.toInt()
+        ring.strokeWidth = stroke + context.dp(3)
+        canvas.drawPath(path, ring)
+        ring.color = Color.WHITE
+        ring.strokeWidth = stroke
+        canvas.drawPath(path, ring)
+        ring.strokeCap = Paint.Cap.BUTT
+    }
+
     protected fun roundedBackground(color: Int): GradientDrawable = GradientDrawable().apply {
         cornerRadius = radius
         setColor(color)
@@ -214,6 +346,8 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
     open val castsShadow: Boolean get() = restOpacity >= 0.99f
 
     companion object {
+        /** tan 30°: the slope of the mark's hexagon, so the cut corners match it. */
+        const val HEX_SLOPE = 0.577f
 
         /** Resting opacity for every card, from the Card opacity setting. Set before cards are built. */
         var restOpacity = 1f
@@ -227,8 +361,18 @@ internal class AppCard(
     val app: LaunchableApp,
     kind: RowKind,
     showName: Boolean = true,
-    private val plate: IconPlate = IconPlate.SOLID,
+    chosenPlate: IconPlate = IconPlate.SOLID,
 ) : FocusCard(context, kind) {
+    /** The Glass and None card shapes take the plate with them; Logo + glow stays the user's. */
+    private val plate: IconPlate = when (Look.current.shape) {
+        CardShape.GLASS -> if (chosenPlate == IconPlate.SOLID) IconPlate.GLASS else chosenPlate
+        CardShape.NONE -> if (chosenPlate == IconPlate.SOLID || chosenPlate == IconPlate.GLASS) IconPlate.NONE else chosenPlate
+        else -> chosenPlate
+    }
+
+    /** The edge light in the app's own colour, lifted until it reads on the night canvas. */
+    override val edgeAccent: Int get() = Palette.readable(app.art.tint, context.getColor(R.color.cb_night), 3.0)
+
     override val castsShadow: Boolean get() = plate == IconPlate.SOLID && super.castsShadow
     override val showsEdge: Boolean get() = app.art.banner != null || (plate != IconPlate.NONE && plate != IconPlate.LOGO)
 
@@ -285,9 +429,11 @@ internal class AppCard(
             }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         } else {
             background = when (plate) {
+                // Core Signal keeps the plate Panel Ink: the app's colour arrives as the edge light instead.
                 IconPlate.SOLID -> GradientDrawable(
                     GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(Palette.plateTop(art.tint), Palette.plateBottom(art.tint)),
+                    if (Look.current.edgeLight) intArrayOf(Palette.plateTop(PANEL_INK), Palette.plateBottom(PANEL_INK))
+                    else intArrayOf(Palette.plateTop(art.tint), Palette.plateBottom(art.tint)),
                 ).apply { cornerRadius = radius }
                 // Frosted: the configurator's card colour at half strength, the wallpaper shows through.
                 IconPlate.GLASS -> roundedBackground(Palette.glass(0x8C))
@@ -309,7 +455,11 @@ internal class AppCard(
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
             }.also { iconView = it }, LinearLayout.LayoutParams(art.icon?.width ?: 0, art.icon?.height ?: 0))
             // The focused app's name is the headline above the rows, so the card needs none by default.
-            if (showName) column.addView(context.text(app.label, 12f, if (plate == IconPlate.NONE || plate == IconPlate.LOGO) Palette.text(context) else Palette.onSurface(context), weight = 500).apply {
+            val nameColour = if (plate == IconPlate.NONE || plate == IconPlate.LOGO) Palette.text(context) else Palette.onSurface(context)
+            // Studio and Line name every icon card, in the mono caps of their row titles.
+            if (showName || Look.current.labels) column.addView((if (Look.current.labels) context.eyebrow(app.label, nameColour, sizeSp = 10f, tracking = 0.16f).apply {
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            } else context.text(app.label, 12f, nameColour, weight = 500)).apply {
                 gravity = Gravity.CENTER
                 tag = CARD_LABEL
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -353,6 +503,8 @@ internal class AppCard(
         const val CARD_LABEL = "card_label"
         /** How far a Logo + glow banner lifts; its accent shadow is the halo. */
         const val HALO_DP = 26
+        /** The brand guide's raised-card colour. */
+        const val PANEL_INK = 0xFF151923.toInt()
     }
 }
 
@@ -402,10 +554,14 @@ internal class InputCard(
 
     init {
         tag = input.id
-        background = GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            intArrayOf(CardArtFactory.mix(context.getColor(R.color.cb_night), context.getColor(R.color.cb_accent), 0.10f), context.getColor(R.color.cb_night)),
-        ).apply { cornerRadius = radius }
+        background = when (Look.current.shape) {
+            CardShape.NONE -> null
+            CardShape.GLASS -> roundedBackground(Palette.glass(0x8C))
+            else -> GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(CardArtFactory.mix(context.getColor(R.color.cb_night), context.getColor(R.color.cb_accent), 0.10f), context.getColor(R.color.cb_night)),
+            ).apply { cornerRadius = radius }
+        }
         row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -892,6 +1048,11 @@ internal fun Context.shelfTitle(value: String): TextView {
     return view.apply {
         tag = SHELF_TITLE
         alpha = SHELF_TITLE_REST
+        // Core Signal: the mark's diamond, lit only on the focused row (see lightTitles), so titles never shift.
+        if (look.diamonds) {
+            setCompoundDrawablesRelativeWithIntrinsicBounds(getDrawable(R.drawable.core_diamond)?.mutate()?.apply { alpha = 0 }, null, null, null)
+            compoundDrawablePadding = dp(8)
+        }
     }
 }
 

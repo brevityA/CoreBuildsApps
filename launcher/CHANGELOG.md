@@ -7,10 +7,13 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
-## [0.6.1] — 2026-12-14
+## [0.7.0] — 2026-12-14
 
 ### New
 
+- **Five looks, each with its own cards.** Customise › Look › Theme now offers Core Signal, Studio, Depth, Line and Core Classic, and each changes the card shape, how focus shows and the layout, not only colours. Core Signal (the default): hex-cut cards cut on the mark's 30° slope, a line of each app's colour along the top edge, an accent line traced round the focused card, a mono signal rail in place of the large name, and Ember diamonds on the rail and the focused row. Studio: square-cornered full-art cards, names in mono caps and four corner brackets on focus. Depth: frosted cards with 24 dp corners, centred rows and a violet-and-Ember glow under the focused card. Line: no card plates and icons instead of banners, with an accent bar under the focused icon. Core Classic is the 0.6 look. Studio, Depth and Line replace Google TV style, Apple TV style and Minimal; a saved choice carries over to its new name.
+- **Card shape.** Customise › Look › Card shape puts one shape on every look: Look's own (the default), Hex-cut, Rounded, Sharp, Glass or None. Glass and None take the icon plate and the widgets with them. Reset this page puts it back to Look's own.
+- **Widgets on Home for new installs.** A new install opens on the widget dashboard (Clock & weather, Now playing, This TV, Up next) above the rows. An install that stored widgets off keeps them off.
 - **Button hints switch.** Customise › Layout › Button hints (shown while App name above the rows is on) turns off the "OK to open · Hold OK for options" line under an app's name, keeping the name and what it is ("TV app", an input's device). On by default. Share this look and Saved looks carry it.
 
 - **App switcher.** A new Quick Settings tile, and a remote-button action, list the apps open on the TV, newest first: OK switches to one, Right stops it. **Stop all and clear cache** force-stops every open app and clears every app's cache in one press, then says how much memory and storage came back. Core, the keyboard, accessibility services, Home apps, voice search, Core EQ and system apps always keep running. It works through Core's ADB link to the TV (Customise › Status › ADB); without it, the tile lists the apps Core opened and links to that setup.

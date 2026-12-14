@@ -25,7 +25,7 @@ internal object LookShare {
         "show_headline", "clock_style",
         "watch_info", "font_headline", "font_body", "text_scale", "accent_color",
         "surface_tone", "text_tone", "high_contrast", "add_card", "colour_theme",
-        "accent_gradient", "bold_focus", "motion_level", "motion_feel",
+        "accent_gradient", "bold_focus", "motion_level", "motion_feel", "card_shape",
         "grid_panel", "hub_look", "widget_styles", "top_bar_place", "show_hints",
     )
     private const val ROW_STYLE = "row_style_"

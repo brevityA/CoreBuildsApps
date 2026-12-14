@@ -169,12 +169,12 @@ internal class SetupScreen(context: Context, private val onFinish: () -> Unit) :
         stepLabel.text = c.getString(R.string.setup_step, index + 1, steps.size).uppercase()
         dots.removeAllViews()
         for (i in steps.indices) {
+            // Core Signal's step marks: done and to-come steps as diamonds, this one a cut accent bar.
             dots.addView(View(c).apply {
-                background = GradientDrawable().apply {
-                    cornerRadius = c.dp(4).toFloat()
-                    setColor(if (i == index) Accent.primary else 0x4429313D)
-                }
-            }, LinearLayout.LayoutParams(c.dp(if (i == index) 28 else 8), c.dp(8)).apply { marginEnd = c.dp(8) })
+                background = if (i == index) HexPlate(c, Accent.primary, cutDp = 3f)
+                else GradientDrawable().apply { setColor(if (i < index) Accent.withAlpha(Accent.primary, 0x99) else 0x6629313D) }
+                if (i != index) rotation = 45f
+            }, LinearLayout.LayoutParams(c.dp(if (i == index) 28 else 7), c.dp(if (i == index) 6 else 7)).apply { marginEnd = c.dp(10); gravity = Gravity.CENTER_VERTICAL })
         }
         side.visibility = if (step.wide) GONE else VISIBLE
         divider.visibility = if (step.wide) GONE else VISIBLE
@@ -182,7 +182,12 @@ internal class SetupScreen(context: Context, private val onFinish: () -> Unit) :
         buttons.clear()
         scroller.scrollTo(0, 0)
         content.setPadding(c.dp(8), c.dp(if (step.wide) 4 else 24), c.dp(8), c.dp(if (step.wide) 4 else 24))
-        content.addView(c.tagChip(step.eyebrow), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        content.addView(c.tagChip(step.eyebrow).apply {
+            background = HexPlate(c, 0, Accent.withAlpha(Accent.primary, 0x66), cutDp = 6f)
+            setPadding(c.dp(12), c.dp(4), c.dp(12), c.dp(4))
+            setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.core_diamond, 0, 0, 0)
+            compoundDrawablePadding = c.dp(8)
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         content.addView(c.text(step.title, 36f, c.getColor(R.color.cb_text), 700, maxLines = 2).apply { typeface = Voice.display },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(12) })
         content.addView(c.text(step.body, 16f, c.getColor(R.color.cb_text2), maxLines = 4).apply { setLineSpacing(0f, 1.2f) },
@@ -226,13 +231,9 @@ internal class SetupScreen(context: Context, private val onFinish: () -> Unit) :
                 val tile = LinearLayout(c).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(c.dp(14), c.dp(10), c.dp(14), c.dp(10))
-                    background = GradientDrawable().apply {
-                        cornerRadius = c.dp(12).toFloat()
-                        setColor(0xCC11161B.toInt())
-                        setStroke(c.dp(1), 0x6629313D)
-                    }
+                    background = HexPlate(c, 0xE6151923.toInt(), 0x5229313D, edge = Accent.primary, cutDp = 12f)
                 }
-                tile.addView(c.text(f.title, 15f, c.getColor(R.color.cb_text), 600))
+                tile.addView(c.eyebrow(f.title, c.getColor(R.color.cb_text), sizeSp = 12f, tracking = 0.08f).apply { typeface = android.graphics.Typeface.create(Voice.mono, android.graphics.Typeface.BOLD) })
                 tile.addView(c.text(f.where, 12f, c.getColor(R.color.cb_text2), maxLines = 2).apply { setLineSpacing(0f, 1.1f) },
                     LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(4) })
                 row.addView(tile, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = c.dp(10) })
@@ -261,25 +262,24 @@ internal class SetupScreen(context: Context, private val onFinish: () -> Unit) :
         meta?.let { texts.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(3) }) }
         box.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         if (choice.selected) {
-            box.addView(c.text("✓", 20f, Accent.primary, 700), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = c.dp(12) })
+            // The chosen one carries Core's Ember diamond rather than a tick.
+            box.addView(android.widget.ImageView(c).apply {
+                setImageResource(R.drawable.core_diamond)
+                contentDescription = null
+            }, LinearLayout.LayoutParams(c.dp(14), c.dp(14)).apply { marginStart = c.dp(12) })
         }
         choice.status?.let {
             box.addView(c.eyebrow(it, if (choice.statusOn) Accent.primary else c.getColor(R.color.cb_text2), sizeSp = 11f).apply {
                 setPadding(c.dp(10), c.dp(5), c.dp(10), c.dp(5))
-                background = GradientDrawable().apply {
-                    cornerRadius = c.dp(20).toFloat()
-                    setStroke(c.dp(1), if (choice.statusOn) (Accent.primary and 0x00FFFFFF) or 0x88000000.toInt() else 0x6629313D)
-                }
+                background = HexPlate(c, 0, if (choice.statusOn) Accent.withAlpha(Accent.primary, 0x88) else 0x6629313D, cutDp = 6f)
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = c.dp(12) })
         }
         fun paint(focused: Boolean) {
-            box.background = GradientDrawable().apply {
-                cornerRadius = c.dp(14).toFloat()
-                when {
-                    focused -> { setColor((Accent.primary and 0x00FFFFFF) or 0x26000000); setStroke(c.dp(2), Accent.primary) }
-                    choice.primary -> { setColor(0xCC11161B.toInt()); setStroke(c.dp(1), (Accent.primary and 0x00FFFFFF) or 0x66000000) }
-                    else -> { setColor(0x9911161B.toInt()); setStroke(c.dp(1), 0x6629313D) }
-                }
+            // Core Signal cards: hex-cut Panel Ink, the edge light on top; focus traces the cut in the accent.
+            box.background = when {
+                focused -> HexPlate(c, Accent.withAlpha(Accent.primary, 0x26), Accent.primary, strokeDp = 2f, cutDp = 14f)
+                choice.primary -> HexPlate(c, 0xE6151923.toInt(), Accent.withAlpha(Accent.primary, 0x66), edge = Accent.primary, cutDp = 14f)
+                else -> HexPlate(c, 0xCC151923.toInt(), 0x5229313D, edge = if (choice.selected) Accent.primary else 0, cutDp = 14f)
             }
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
         }

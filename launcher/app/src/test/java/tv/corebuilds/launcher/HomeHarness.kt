@@ -84,6 +84,9 @@ object HomeHarness {
         apps.forEach { install(it) }
         // First-run setup covers Home; tests that want it (SetupShots) clear this.
         Setup.markDone(app)
+        // New installs start with the widget dashboard (0.7.0). These tests are about the app rows,
+        // so they run as an install from before that, which stored the dashboard off.
+        LauncherPreferences.saveSettings(app, HomeSettings(showWidgets = false))
     }
 
     private var nextResource = 0x7f990001

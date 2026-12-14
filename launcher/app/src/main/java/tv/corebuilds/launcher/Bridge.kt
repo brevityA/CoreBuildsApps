@@ -182,7 +182,7 @@ internal object Bridge {
         Motion.feel = s.style.feel
         Fonts.use(context, s.style.headlineFont, s.style.bodyFont)
         Palette.use(s.style.surface, s.style.textTone, s.style.highContrast)
-        Look.current = Look.of(s.theme).withFeel(s.style.feel)
+        Look.current = Look.of(s.theme).withShape(s.style.cardShape).withFeel(s.style.feel)
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (p.contains("accent1")) Accent.restore(p.getInt("accent1", Accent.CORE_PRIMARY), p.getInt("accent2", Accent.CORE_SECONDARY))
     }

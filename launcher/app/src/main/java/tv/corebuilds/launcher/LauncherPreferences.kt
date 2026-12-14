@@ -147,7 +147,8 @@ internal data class HomeSettings(
     val appsOrder: AppOrder = AppOrder.NAME,
     val showAllApps: Boolean = true,
     /** The Widgets row (off until chosen) and which widgets it holds, in order. */
-    val showWidgets: Boolean = false,
+    /** On for new installs (the Core Signal dashboard); existing installs keep what they stored. */
+    val showWidgets: Boolean = true,
     val widgets: List<WidgetKind> = WidgetKind.DEFAULTS,
     /** The music app the Radio widget follows; null until one is chosen. */
     val radioApp: String? = null,

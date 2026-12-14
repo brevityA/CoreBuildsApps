@@ -477,14 +477,14 @@
     <string name="option_style_rows">Fileiras e layout</string>
     <string name="option_style_rows_meta">Ordem, posição, margens</string>
     <string name="setting_theme_meta">Foco, formas, fonte, fundo e movimento</string>
-    <string name="theme_core">Core Builds</string>
-    <string name="theme_core_meta">Anel em degradê e brilho, colmeia, nomes com serifa, movimento elástico</string>
-    <string name="theme_google">Estilo Google TV</string>
-    <string name="theme_google_meta">Anel branco, foco rápido e nítido, títulos de fileira simples</string>
-    <string name="theme_apple">Estilo Apple TV</string>
-    <string name="theme_apple_meta">Sem anel: os blocos se elevam com sombra profunda, movimento lento e suave</string>
-    <string name="theme_minimal">Minimalista</string>
-    <string name="theme_minimal_meta">Os cards clareiam um pouco, sem linhas, formas mais arredondadas</string>
+    <string name="theme_core">Core Signal</string>
+    <string name="theme_core_meta">Cards com corte hexagonal iluminados no topo, uma linha de sinal no lugar do nome grande, losangos Ember</string>
+    <string name="theme_google">Studio</string>
+    <string name="theme_google_meta">Cards com a arte inteira, cantos retos, nomes sob cada card, colchetes nos cantos ao focar</string>
+    <string name="theme_apple">Depth</string>
+    <string name="theme_apple_meta">Blocos de vidro fosco, elevação profunda sobre um brilho violeta e brasa, movimento lento e suave</string>
+    <string name="theme_minimal">Line</string>
+    <string name="theme_minimal_meta">Sem cards: ícones sobre o fundo, uma barra de destaque sob o focado, tudo em mono</string>
     <string name="qs_setting">Configurações rápidas</string>
     <string name="qs_setting_meta">Tamanho, e quais blocos aparecem</string>
     <string name="qs_size">Tamanho</string>
@@ -856,7 +856,7 @@
     <string name="setup_next">Próximo</string>
     <string name="setup_look_eyebrow">Visual</string>
     <string name="setup_look_title">Escolha um visual</string>
-    <string name="setup_look_body">Cada visual vale ao escolher. Cores, cards e fontes depois em Personalizar › Visual.</string>
+    <string name="setup_look_body">Cada visual vale ao escolher, com seus próprios cards e foco. Formato dos cards, cores e fontes depois em Personalizar › Visual.</string>
     <string name="setup_connect_eyebrow">Opcional</string>
     <string name="setup_connect_title">Conecte os extras</string>
     <string name="setup_connect_body">Cada um abre a configuração do Android e volta aqui. Todos são opcionais: o Core funciona sem eles, e nada sai da sua TV.</string>
@@ -912,8 +912,8 @@
     <string name="setup_again_meta">Visual, extras e o tour dos recursos</string>
     <string name="setup_tour_open">O que o Core faz</string>
     <string name="setup_tour_open_meta">Cada recurso e onde encontrá-lo</string>
-    <string name="feat_looks">Quatro visuais</string>
-    <string name="feat_looks_where">Core, Google TV, Apple TV ou Minimalista</string>
+    <string name="feat_looks">Cinco visuais</string>
+    <string name="feat_looks_where">Core Signal, Studio, Depth, Line ou Core Classic</string>
     <string name="feat_background">Fundos</string>
     <string name="feat_background_where">Papéis de parede, apresentação, desfoque ou um vídeo do Motion em loop</string>
     <string name="feat_watch">Continuar assistindo</string>
@@ -1243,4 +1243,15 @@
         <item quantity="other">%4$d apps em segundo plano parados. %1$s liberados · memória %2$d%% → %3$d%%</item>
     </plurals>
     <string name="memory_nothing">Nada a liberar. Memória em %1$d%%</string>
+    <string name="theme_classic">Core Classic</string>
+    <string name="theme_classic_meta">O visual da 0.6: cards arredondados, anel em degradê e brilho, colmeia, nomes com serifa</string>
+    <string name="card_shape">Formato dos cards</string>
+    <string name="card_shape_meta">O do visual, ou um formato para todos os visuais</string>
+    <string name="shape_look">O do visual</string>
+    <string name="shape_hex">Corte hexagonal</string>
+    <string name="shape_rounded">Arredondado</string>
+    <string name="shape_sharp">Reto</string>
+    <string name="shape_glass">Vidro</string>
+    <string name="shape_none">Nenhum</string>
+    <string name="preview_live">Prévia ao vivo</string>
 </resources>

@@ -56,7 +56,7 @@ internal class StackTray(context: Context) : FrameLayout(context) {
         row.removeAllViews()
         cards.clear()
         apps.forEach { app ->
-            val card = AppCard(context, app, RowKind.FAVOURITES, showName = true, plate = plate).apply {
+            val card = AppCard(context, app, RowKind.FAVOURITES, showName = true, chosenPlate = plate).apply {
                 isFocusable = true
                 setOnClickListener { close(); onLaunch(app) }
             }

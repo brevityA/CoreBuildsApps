@@ -477,14 +477,14 @@
     <string name="option_style_rows">Filas y diseño</string>
     <string name="option_style_rows_meta">Orden, posición, márgenes</string>
     <string name="setting_theme_meta">Enfoque, formas, tipografía, fondo y movimiento</string>
-    <string name="theme_core">Core Builds</string>
-    <string name="theme_core_meta">Anillo degradado y brillo, panal, nombres con serifa, movimiento elástico</string>
-    <string name="theme_google">Estilo Google TV</string>
-    <string name="theme_google_meta">Anillo blanco, enfoque rápido y nítido, títulos de fila sencillos</string>
-    <string name="theme_apple">Estilo Apple TV</string>
-    <string name="theme_apple_meta">Sin anillo: las tarjetas se elevan con una sombra profunda, movimiento lento y suave</string>
-    <string name="theme_minimal">Minimalista</string>
-    <string name="theme_minimal_meta">Las tarjetas se aclaran un poco, sin líneas, formas más redondeadas</string>
+    <string name="theme_core">Core Signal</string>
+    <string name="theme_core_meta">Tarjetas con corte hexagonal iluminadas por arriba, una línea de señal en lugar del nombre grande, rombos Ember</string>
+    <string name="theme_google">Studio</string>
+    <string name="theme_google_meta">Tarjetas con la imagen completa, esquinas rectas, nombres bajo cada tarjeta, corchetes en las esquinas al enfocar</string>
+    <string name="theme_apple">Depth</string>
+    <string name="theme_apple_meta">Mosaicos de cristal esmerilado, elevación profunda sobre un brillo violeta y ámbar, movimiento lento y suave</string>
+    <string name="theme_minimal">Line</string>
+    <string name="theme_minimal_meta">Sin tarjetas: iconos sobre el fondo, una barra de acento bajo el enfocado, todo en mono</string>
     <string name="qs_setting">Ajustes rápidos</string>
     <string name="qs_setting_meta">Tamaño y qué mosaicos muestra</string>
     <string name="qs_size">Tamaño</string>
@@ -856,7 +856,7 @@
     <string name="setup_next">Siguiente</string>
     <string name="setup_look_eyebrow">Aspecto</string>
     <string name="setup_look_title">Elige un aspecto</string>
-    <string name="setup_look_body">Cada aspecto se aplica al elegirlo. Colores, tarjetas y fuentes, después en Personalizar › Aspecto.</string>
+    <string name="setup_look_body">Cada aspecto se aplica al elegirlo, con sus propias tarjetas y enfoque. Forma de las tarjetas, colores y fuentes, después en Personalizar › Aspecto.</string>
     <string name="setup_connect_eyebrow">Opcional</string>
     <string name="setup_connect_title">Conecta los extras</string>
     <string name="setup_connect_body">Cada uno abre el ajuste de Android y vuelve aquí. Todos son opcionales: Core funciona sin ellos, y nada sale de tu TV.</string>
@@ -912,8 +912,8 @@
     <string name="setup_again_meta">Aspecto, extras y el recorrido de funciones</string>
     <string name="setup_tour_open">Lo que Core puede hacer</string>
     <string name="setup_tour_open_meta">Cada función y dónde encontrarla</string>
-    <string name="feat_looks">Cuatro aspectos</string>
-    <string name="feat_looks_where">Core, Google TV, Apple TV o Minimalista</string>
+    <string name="feat_looks">Cinco aspectos</string>
+    <string name="feat_looks_where">Core Signal, Studio, Depth, Line o Core Classic</string>
     <string name="feat_background">Fondos</string>
     <string name="feat_background_where">Fondos de pantalla, presentación, desenfoque o un vídeo de Motion en bucle</string>
     <string name="feat_watch">Seguir viendo</string>
@@ -1243,4 +1243,15 @@
         <item quantity="other">%4$d apps en segundo plano cerradas. %1$s liberados · memoria %2$d%% → %3$d%%</item>
     </plurals>
     <string name="memory_nothing">Nada que liberar. Memoria al %1$d%%</string>
+    <string name="theme_classic">Core Classic</string>
+    <string name="theme_classic_meta">El aspecto de la 0.6: tarjetas redondeadas, anillo degradado y brillo, panal, nombres con serifa</string>
+    <string name="card_shape">Forma de las tarjetas</string>
+    <string name="card_shape_meta">La del aspecto, o una forma para todos los aspectos</string>
+    <string name="shape_look">La del aspecto</string>
+    <string name="shape_hex">Corte hexagonal</string>
+    <string name="shape_rounded">Redondeada</string>
+    <string name="shape_sharp">Recta</string>
+    <string name="shape_glass">Cristal</string>
+    <string name="shape_none">Ninguna</string>
+    <string name="preview_live">Vista previa en vivo</string>
 </resources>

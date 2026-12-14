@@ -6,9 +6,10 @@ An installable, **private-use** Android TV / Google TV HOME launcher experiment.
 
 ## What 0.4 to 0.6 add
 
-The current beta is **0.6.1** (versionCode `14`). [CHANGELOG.md](CHANGELOG.md) has every change; the main ones since 0.3:
+The current beta is **0.7.0** (versionCode `14`). [CHANGELOG.md](CHANGELOG.md) has every change; the main ones since 0.3:
 
 - **Make Home yours (0.4 to 0.5):** colour themes, your own colours and clear themes for colour-blind viewers; rows of your own (up to 3); move or remove any row from Home; Motion feel; share a look as a file; name an input after what is plugged in; PIN lock, App stacks, a Glance line and Core search.
+- **Looks (0.7.0):** five looks, each with its own card shape, focus mark and layout: Core Signal (hex-cut cards, a signal rail, Ember diamonds; the default), Studio, Depth, Line and Core Classic (the 0.6 look). Customise › Look › Card shape puts one shape on every look. New installs open on the widget dashboard.
 - **Customise (0.6.1):** a live preview shrinks Home into a small screen beside the menu, lights the part each page changes and names each change; Left or Play/Pause peeks at Home full size; Reset this page on Look, Background and Top bar.
 - **Open apps (0.6.1):** a Quick settings tile and remote action that lists running apps, stops one or all, and clears app caches, then says how much memory and storage it freed (needs Core's adb access). OK on the This TV widget frees memory the same way.
 - **Continue watching:** hide an app's shows (0.5.1); in 0.6.0, Keep shows for (Always, 7, 30 or 90 days) and Started shows only.
@@ -23,7 +24,7 @@ The current beta is **0.6.1** (versionCode `14`). [CHANGELOG.md](CHANGELOG.md) h
 
 0.3 is the first public test build. It keeps 0.2's home screen and remote rules and adds:
 
-- **Looks:** Core, Google TV style, Apple TV style and Minimal themes; accent from Core, the wallpaper or the focused app; per-row card size, titles and plates; fonts, text size, palettes and high contrast.
+- **Looks:** Core Signal, Studio, Depth, Line and Core Classic; accent from Core, the wallpaper or the focused app; per-row card size, titles and plates; fonts, text size, palettes and high contrast.
 - **Background:** the Core Builds wallpaper feed with blur and slideshow, or a Core Motion video loop.
 - **Rows:** Continue watching from Android's Watch Next list (with an optional hero), app channel rows, and **Home feeds**: an app can hand Core its own rows (LIVE badges, kick-off times, a guide card) through the contract in [docs/core-home-feed.md](docs/core-home-feed.md). Up to 6 rows per app, each one hideable.
 - **Scrolling:** focus Snap or Glide, rows above Show / Dim / Hide, top edge fade Off / Soft / Long, bottom fade on or off.

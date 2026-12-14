@@ -41,7 +41,7 @@ class SetupShots {
 
                 HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
                 assertTrue(texts(activity).contains("Pick a look"))
-                // Down to Apple TV style and OK: Home behind takes the look at once.
+                // Down to Depth (was Apple TV style) and OK: Home behind takes the look at once.
                 HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
                 HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
                 HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)

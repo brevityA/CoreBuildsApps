@@ -391,6 +391,13 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     }
 
     override val showsEdge: Boolean get() = box != WidgetStyle.BARE
+
+    /** Core Signal's edge light: each widget in its own brand colour. */
+    override val edgeAccent: Int get() = when (widget) {
+        WidgetKind.NOW_PLAYING, WidgetKind.RADIO -> 0xFFA366FF.toInt()
+        WidgetKind.UP_NEXT -> 0xFFFFB020.toInt()
+        WidgetKind.CLOCK, WidgetKind.STATS -> Accent.primary
+    }
     override val castsShadow: Boolean get() = box == WidgetStyle.CARD && super.castsShadow
 
     /** Shapes gives media widgets an art tile and the stats a gauge; Up next keeps its full poster. */
@@ -403,21 +410,30 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
      */
     fun applyStyle(next: WidgetStyle, nextHub: HubLook? = null, force: Boolean = false) {
         val look = Look.current
-        val key = listOf(next, nextHub, look.radiusDp, look.serif, Accent.generation, Palette.generation).joinToString()
+        val key = listOf(next, nextHub, look.radiusDp, look.shape, look.edgeLight, look.serif, Accent.generation, Palette.generation).joinToString()
         if (!force && key == styleKey) return
         styleKey = key
         style = next
         hub = nextHub
-        box = when (nextHub) {
+        val chosen = when (nextHub) {
             null -> next
             HubLook.STRIP, HubLook.MASTHEAD -> WidgetStyle.BARE
             HubLook.SHAPES -> if (widget == WidgetKind.CLOCK) WidgetStyle.BARE else WidgetStyle.CARD
+        }
+        // The Glass and None card shapes carry over to widgets drawn as cards, in the hub too.
+        box = when {
+            chosen != WidgetStyle.CARD -> chosen
+            look.shape == CardShape.GLASS -> WidgetStyle.GLASS
+            look.shape == CardShape.NONE -> WidgetStyle.BARE
+            else -> chosen
         }
         onPanel = nextHub == HubLook.STRIP
         radius = context.dp(look.radiusDp).toFloat()
         val tint = Accent.primary
         background = when (box) {
-            WidgetStyle.CARD -> GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Palette.plateTop(CardArtFactory.mix(tint, 0xFF11161B.toInt(), 0.7f)), Palette.plateBottom(tint)))
+            // Core Signal: a Panel Ink plate falling to Night; the colour arrives as the edge light.
+            WidgetStyle.CARD -> (if (look.edgeLight) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Palette.plateTop(0xFF151923.toInt()), Palette.plateBottom(0xFF0D1117.toInt())))
+                else GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Palette.plateTop(CardArtFactory.mix(tint, 0xFF11161B.toInt(), 0.7f)), Palette.plateBottom(tint))))
                 .apply { cornerRadius = radius }
             WidgetStyle.GLASS -> GradientDrawable().apply { cornerRadius = radius; setColor(Palette.glass(0x8C)) }
             // Nothing behind it: the wallpaper (or the strip's panel) is the widget's ground; a faint fill shows only while it has focus.

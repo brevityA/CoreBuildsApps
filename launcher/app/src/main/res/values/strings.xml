@@ -496,14 +496,14 @@
     <string name="option_style_rows">Rows and layout</string>
     <string name="option_style_rows_meta">Order, position, margins</string>
     <string name="setting_theme_meta">Focus, shapes, type, background and motion</string>
-    <string name="theme_core">Core Builds</string>
-    <string name="theme_core_meta">Gradient ring and glow, honeycomb, serif names, springy motion</string>
-    <string name="theme_google">Google TV style</string>
-    <string name="theme_google_meta">White ring, quick crisp focus, plain row titles</string>
-    <string name="theme_apple">Apple TV style</string>
-    <string name="theme_apple_meta">No ring: tiles lift with a deep shadow, slow soft motion</string>
-    <string name="theme_minimal">Minimal</string>
-    <string name="theme_minimal_meta">Cards brighten slightly, no lines, rounder shapes</string>
+    <string name="theme_core">Core Signal</string>
+    <string name="theme_core_meta">Hex-cut cards lit along the top, a signal rail instead of the big name, Ember diamonds</string>
+    <string name="theme_google">Studio</string>
+    <string name="theme_google_meta">Full-art cards, square corners, names under each card, corner brackets on focus</string>
+    <string name="theme_apple">Depth</string>
+    <string name="theme_apple_meta">Frosted tiles, a deep lift over a violet-to-Ember glow, slow soft motion</string>
+    <string name="theme_minimal">Line</string>
+    <string name="theme_minimal_meta">No cards: icons on the canvas, an accent bar under the one in focus, all mono</string>
     <string name="qs_setting">Quick settings</string>
     <string name="qs_setting_meta">Size, and which tiles it shows</string>
     <string name="qs_size">Size</string>
@@ -884,7 +884,7 @@
     <string name="setup_next">Next</string>
     <string name="setup_look_eyebrow">Look</string>
     <string name="setup_look_title">Pick a look</string>
-    <string name="setup_look_body">Each look applies as you pick it. Fine-tune colours, cards and fonts later in Customise › Look.</string>
+    <string name="setup_look_body">Each look applies as you pick it, with its own cards and focus. Fine-tune card shape, colours and fonts later in Customise › Look.</string>
     <string name="setup_connect_eyebrow">Optional</string>
     <string name="setup_connect_title">Connect the extras</string>
     <string name="setup_connect_body">Each one opens Android’s own setting and comes back here. All of them are optional: Core works without them, and nothing leaves your TV.</string>
@@ -939,8 +939,8 @@
     <string name="setup_again_meta">Look, extras and the feature tour</string>
     <string name="setup_tour_open">What Core can do</string>
     <string name="setup_tour_open_meta">Every feature and where to find it</string>
-    <string name="feat_looks">Four looks</string>
-    <string name="feat_looks_where">Core, Google TV, Apple TV or Minimal</string>
+    <string name="feat_looks">Five looks</string>
+    <string name="feat_looks_where">Core Signal, Studio, Depth, Line or Core Classic</string>
     <string name="feat_background">Backgrounds</string>
     <string name="feat_background_where">Wallpapers, slideshow, blur or a Motion video loop</string>
     <string name="feat_watch">Continue watching</string>
@@ -1269,4 +1269,15 @@
         <item quantity="other">Stopped %4$d background apps. Freed %1$s · memory %2$d%% → %3$d%%</item>
     </plurals>
     <string name="memory_nothing">Nothing to free. Memory is at %1$d%%</string>
+    <string name="theme_classic">Core Classic</string>
+    <string name="theme_classic_meta">The 0.6 look: rounded cards, gradient ring and glow, honeycomb, serif names</string>
+    <string name="card_shape">Card shape</string>
+    <string name="card_shape_meta">The look\'s own, or one shape for every look</string>
+    <string name="shape_look">Look\'s own</string>
+    <string name="shape_hex">Hex-cut</string>
+    <string name="shape_rounded">Rounded</string>
+    <string name="shape_sharp">Sharp</string>
+    <string name="shape_glass">Glass</string>
+    <string name="shape_none">None</string>
+    <string name="preview_live">Live preview</string>
 </resources>

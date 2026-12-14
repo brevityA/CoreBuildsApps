@@ -477,14 +477,14 @@
     <string name="option_style_rows">Rangées et disposition</string>
     <string name="option_style_rows_meta">Ordre, position, marges</string>
     <string name="setting_theme_meta">Sélection, formes, police, fond et mouvement</string>
-    <string name="theme_core">Core Builds</string>
-    <string name="theme_core_meta">Anneau dégradé et lueur, nid d\'abeille, noms à empattements, mouvement élastique</string>
-    <string name="theme_google">Style Google TV</string>
-    <string name="theme_google_meta">Anneau blanc, sélection vive et nette, titres de rangée simples</string>
-    <string name="theme_apple">Style Apple TV</string>
-    <string name="theme_apple_meta">Sans anneau : les tuiles se soulèvent avec une ombre profonde, mouvement lent et doux</string>
-    <string name="theme_minimal">Minimal</string>
-    <string name="theme_minimal_meta">Les cartes s\'éclaircissent un peu, sans lignes, formes plus arrondies</string>
+    <string name="theme_core">Core Signal</string>
+    <string name="theme_core_meta">Cartes à pans coupés éclairées par le haut, une ligne de signal au lieu du grand nom, losanges Ember</string>
+    <string name="theme_google">Studio</string>
+    <string name="theme_google_meta">Cartes en pleine image, coins droits, noms sous chaque carte, crochets aux coins à la sélection</string>
+    <string name="theme_apple">Depth</string>
+    <string name="theme_apple_meta">Tuiles en verre dépoli, soulèvement profond sur une lueur violette et braise, mouvement lent et doux</string>
+    <string name="theme_minimal">Line</string>
+    <string name="theme_minimal_meta">Sans cartes : icônes sur le fond, une barre d\'accent sous celle sélectionnée, tout en mono</string>
     <string name="qs_setting">Réglages rapides</string>
     <string name="qs_setting_meta">Taille, et quelles tuiles s\'affichent</string>
     <string name="qs_size">Taille</string>
@@ -856,7 +856,7 @@
     <string name="setup_next">Suivant</string>
     <string name="setup_look_eyebrow">Apparence</string>
     <string name="setup_look_title">Choisir une apparence</string>
-    <string name="setup_look_body">Chaque apparence s\'applique dès le choix. Couleurs, cartes et polices dans Personnaliser › Apparence.</string>
+    <string name="setup_look_body">Chaque apparence s\'applique dès le choix, avec ses propres cartes et sa sélection. Forme des cartes, couleurs et polices dans Personnaliser › Apparence.</string>
     <string name="setup_connect_eyebrow">Facultatif</string>
     <string name="setup_connect_title">Connecter les extras</string>
     <string name="setup_connect_body">Chacun ouvre le paramètre Android et revient ici. Tous sont facultatifs : Core fonctionne sans eux, et rien ne quitte votre téléviseur.</string>
@@ -912,8 +912,8 @@
     <string name="setup_again_meta">Apparence, extras et visite des fonctions</string>
     <string name="setup_tour_open">Ce que Core sait faire</string>
     <string name="setup_tour_open_meta">Chaque fonction et où la trouver</string>
-    <string name="feat_looks">Quatre apparences</string>
-    <string name="feat_looks_where">Core, Google TV, Apple TV ou Minimal</string>
+    <string name="feat_looks">Cinq apparences</string>
+    <string name="feat_looks_where">Core Signal, Studio, Depth, Line ou Core Classic</string>
     <string name="feat_background">Fonds</string>
     <string name="feat_background_where">Fonds d\'écran, diaporama, flou ou une vidéo Motion en boucle</string>
     <string name="feat_watch">Reprendre</string>
@@ -1243,4 +1243,15 @@
         <item quantity="other">%4$d applis en arrière-plan arrêtées. %1$s libérés · mémoire %2$d%% → %3$d%%</item>
     </plurals>
     <string name="memory_nothing">Rien à libérer. Mémoire à %1$d%%</string>
+    <string name="theme_classic">Core Classic</string>
+    <string name="theme_classic_meta">Le style de la 0.6 : cartes arrondies, anneau dégradé et lueur, nid d\'abeille, noms à empattements</string>
+    <string name="card_shape">Forme des cartes</string>
+    <string name="card_shape_meta">Celle du style, ou une forme pour tous les styles</string>
+    <string name="shape_look">Celle du style</string>
+    <string name="shape_hex">Pans coupés</string>
+    <string name="shape_rounded">Arrondie</string>
+    <string name="shape_sharp">Droite</string>
+    <string name="shape_glass">Verre</string>
+    <string name="shape_none">Aucune</string>
+    <string name="preview_live">Aperçu en direct</string>
 </resources>

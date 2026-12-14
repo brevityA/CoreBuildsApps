@@ -327,6 +327,8 @@ internal data class StyleSettings(
     val addCard: Boolean = true,
     val motion: MotionLevel = MotionLevel.FULL,
     val feel: MotionFeel = MotionFeel.LOOK,
+    /** Customise › Look › Card shape: the look's own, or one shape for every look. */
+    val cardShape: CardShape = CardShape.LOOK,
 ) {
     fun row(kind: RowKind) = rows[kind] ?: RowStyle()
 
@@ -348,6 +350,7 @@ internal data class StyleSettings(
             .putBoolean(KEY_BOLD_FOCUS, boldFocus)
             .putString(KEY_MOTION, motion.name)
             .putString(KEY_FEEL, feel.name)
+            .putString(KEY_CARD_SHAPE, cardShape.name)
     }
 
     companion object {
@@ -367,6 +370,7 @@ internal data class StyleSettings(
         private const val KEY_BOLD_FOCUS = "bold_focus"
         private const val KEY_MOTION = "motion_level"
         private const val KEY_FEEL = "motion_feel"
+        const val KEY_CARD_SHAPE = "card_shape"
 
         fun read(p: SharedPreferences): StyleSettings {
             val d = StyleSettings()
@@ -386,6 +390,7 @@ internal data class StyleSettings(
                 boldFocus = p.getBoolean(KEY_BOLD_FOCUS, d.boldFocus),
                 motion = MotionLevel.entries.firstOrNull { it.name == p.getString(KEY_MOTION, null) } ?: d.motion,
                 feel = MotionFeel.entries.firstOrNull { it.name == p.getString(KEY_FEEL, null) } ?: d.feel,
+                cardShape = CardShape.entries.firstOrNull { it.name == p.getString(KEY_CARD_SHAPE, null) } ?: d.cardShape,
             )
         }
     }

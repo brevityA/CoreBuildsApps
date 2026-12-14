@@ -470,14 +470,14 @@
     <string name="option_style_rows">Reihen und Layout</string>
     <string name="option_style_rows_meta">Reihenfolge, Position, Ränder</string>
     <string name="setting_theme_meta">Fokus, Formen, Schrift, Hintergrund und Bewegung</string>
-    <string name="theme_core">Core Builds</string>
-    <string name="theme_core_meta">Verlaufsring und Leuchten, Waben, Serifennamen, federnde Bewegung</string>
-    <string name="theme_google">Google TV Stil</string>
-    <string name="theme_google_meta">Weißer Ring, schneller klarer Fokus, schlichte Reihentitel</string>
-    <string name="theme_apple">Apple TV Stil</string>
-    <string name="theme_apple_meta">Kein Ring: Kacheln heben sich mit tiefem Schatten, langsame weiche Bewegung</string>
-    <string name="theme_minimal">Minimal</string>
-    <string name="theme_minimal_meta">Karten werden leicht heller, keine Linien, rundere Formen</string>
+    <string name="theme_core">Core Signal</string>
+    <string name="theme_core_meta">Karten mit Hex-Schnitt und Lichtkante, eine Signalzeile statt des großen Namens, Ember-Rauten</string>
+    <string name="theme_google">Studio</string>
+    <string name="theme_google_meta">Karten mit vollem Bild, eckige Ecken, Namen unter jeder Karte, Eckklammern beim Fokus</string>
+    <string name="theme_apple">Depth</string>
+    <string name="theme_apple_meta">Milchglas-Kacheln, tiefes Anheben über violett-glutrotem Leuchten, langsame weiche Bewegung</string>
+    <string name="theme_minimal">Line</string>
+    <string name="theme_minimal_meta">Keine Karten: Symbole auf der Fläche, ein Akzentbalken unter dem fokussierten, alles in Mono</string>
     <string name="qs_setting">Schnelleinstellungen</string>
     <string name="qs_setting_meta">Größe und welche Kacheln angezeigt werden</string>
     <string name="qs_size">Größe</string>
@@ -849,7 +849,7 @@
     <string name="setup_next">Weiter</string>
     <string name="setup_look_eyebrow">Aussehen</string>
     <string name="setup_look_title">Ein Aussehen wählen</string>
-    <string name="setup_look_body">Jedes Aussehen gilt sofort. Farben, Karten und Schriften später unter Anpassen › Aussehen.</string>
+    <string name="setup_look_body">Jedes Aussehen gilt sofort, mit eigenen Karten und eigenem Fokus. Kartenform, Farben und Schriften später unter Anpassen › Aussehen.</string>
     <string name="setup_connect_eyebrow">Optional</string>
     <string name="setup_connect_title">Die Extras verbinden</string>
     <string name="setup_connect_body">Jedes öffnet die passende Android-Einstellung und kommt hierher zurück. Alle sind optional: Core funktioniert ohne sie, und nichts verlässt deinen TV.</string>
@@ -904,8 +904,8 @@
     <string name="setup_again_meta">Aussehen, Extras und die Funktionstour</string>
     <string name="setup_tour_open">Was Core kann</string>
     <string name="setup_tour_open_meta">Jede Funktion und wo sie zu finden ist</string>
-    <string name="feat_looks">Vier Aussehen</string>
-    <string name="feat_looks_where">Core, Google TV, Apple TV oder Minimal</string>
+    <string name="feat_looks">Fünf Aussehen</string>
+    <string name="feat_looks_where">Core Signal, Studio, Depth, Line oder Core Classic</string>
     <string name="feat_background">Hintergründe</string>
     <string name="feat_background_where">Hintergrundbilder, Diashow, Unschärfe oder ein Motion-Video in Schleife</string>
     <string name="feat_watch">Weiterschauen</string>
@@ -1225,4 +1225,15 @@
         <item quantity="other">%4$d Hintergrund-Apps beendet. %1$s frei · Speicher %2$d%% → %3$d%%</item>
     </plurals>
     <string name="memory_nothing">Nichts freizugeben. Speicher bei %1$d%%</string>
+    <string name="theme_classic">Core Classic</string>
+    <string name="theme_classic_meta">Der Look von 0.6: runde Karten, Verlaufsring und Leuchten, Waben, Serifennamen</string>
+    <string name="card_shape">Kartenform</string>
+    <string name="card_shape_meta">Die des Looks oder eine Form für jeden Look</string>
+    <string name="shape_look">Wie der Look</string>
+    <string name="shape_hex">Hex-Schnitt</string>
+    <string name="shape_rounded">Rund</string>
+    <string name="shape_sharp">Eckig</string>
+    <string name="shape_glass">Glas</string>
+    <string name="shape_none">Keine</string>
+    <string name="preview_live">Live-Vorschau</string>
 </resources>

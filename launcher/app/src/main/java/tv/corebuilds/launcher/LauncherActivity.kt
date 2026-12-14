@@ -649,6 +649,30 @@ class LauncherActivity : Activity() {
         info.addView(infoMeta, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(8)
         })
+        // Core Signal's rail: one mono line in place of the large name — diamond, name, detail, a fading rule.
+        railBox = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+        }
+        railBox.addView(ImageView(this).apply {
+            setImageResource(R.drawable.core_diamond)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(dp(11), dp(11)).apply { marginEnd = dp(12) })
+        railName = text("", 15f, getColor(R.color.cb_text), weight = 700, tracking = 0.1f).apply {
+            typeface = android.graphics.Typeface.create(Voice.mono, android.graphics.Typeface.BOLD)
+            isAllCaps = true
+        }
+        railBox.addView(railName)
+        // Detail and hints wrap to a second line before anything is cut; the rule takes what is left.
+        railMeta = text("", 12f, getColor(R.color.cb_text2), maxLines = 2, tracking = 0.12f).apply {
+            typeface = Voice.mono
+            isAllCaps = true
+        }
+        railBox.addView(railMeta, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(16) })
+        railLine = View(this)
+        railBox.addView(railLine, LinearLayout.LayoutParams(0, dp(1), 1f).apply { marginStart = dp(18) })
+        info.addView(railBox, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         root.addView(info, FrameLayout.LayoutParams(dp(INFO_WIDTH_DP), dp(SHELVES_TOP_DP - INFO_TOP_DP - 8)).apply {
             leftMargin = sidePx(); topMargin = dp(INFO_TOP_DP)
         })
@@ -944,7 +968,9 @@ class LauncherActivity : Activity() {
         // seen from the sofa never shows, and every app's art costs a quarter of the memory.
         val px = minOf(resources.displayMetrics.density, ART_MAX_DENSITY)
         fun art(v: Float) = (v * px).roundToInt().coerceAtLeast(1)
-        return ArtSpec(art(w), art(h), art(h * 0.42f), source = "", cornerRadius = 12 * px)
+        // Banners are rounded in the bitmap, so they take the look's own corner; Line draws icons only.
+        val look = Look.of(settings.theme).withShape(settings.style.cardShape)
+        return ArtSpec(art(w), art(h), art(h * 0.42f), source = "", cornerRadius = look.radiusDp * px, iconsOnly = look.icons)
     }
 
     private fun cardSizeDp(size: CardSize, side: Int = state.settings.sideMargin): Pair<Float, Float> =
@@ -1061,6 +1087,23 @@ class LauncherActivity : Activity() {
         infoTitle.ellipsize = if (hub) android.text.TextUtils.TruncateAt.END else null
         if (hub) infoEyebrow.visibility = View.GONE
         (infoTitle.layoutParams as LinearLayout.LayoutParams).let { lp -> val m = if (hub) 0 else dp(10); if (lp.topMargin != m) { lp.topMargin = m; infoTitle.layoutParams = lp } }
+        // Core Signal: the rail stands in for chip, name and meta, and runs the full width of the rows.
+        val rail = Look.current.rail
+        railBox.visibility = if (rail) View.VISIBLE else View.GONE
+        infoTitle.visibility = if (rail) View.GONE else View.VISIBLE
+        infoMeta.visibility = if (rail) View.GONE else View.VISIBLE
+        if (rail) {
+            infoEyebrow.visibility = View.GONE
+            railLine.background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Accent.withAlpha(Accent.primary, 0x8C), Accent.withAlpha(Accent.primary, 0)))
+            if (infoW >= INFO_WIDTH_DP) (infoBox.layoutParams as FrameLayout.LayoutParams).let {
+                val side = dp(sideDp(settings.sideMargin))
+                it.width = FrameLayout.LayoutParams.MATCH_PARENT
+                it.leftMargin = side
+                it.rightMargin = side
+                infoBox.layoutParams = it
+            }
+        }
         val headlineOn = settings.showHeadline && infoH >= (if (hub) HUB_INFO_DP else MIN_INFO_DP) && infoW >= MIN_INFO_W_DP
         // Under the start-up intro Home is hidden; the intro shows it again when it lifts.
         infoBox.visibility = when {
@@ -1142,6 +1185,11 @@ class LauncherActivity : Activity() {
     /** What was baked into the views at build time: changing any of it rebuilds the activity. */
     private var builtStyle: String? = null
 
+    private lateinit var railBox: LinearLayout
+    private lateinit var railName: TextView
+    private lateinit var railMeta: TextView
+    private lateinit var railLine: View
+
     private fun styleKey(s: StyleSettings) = listOf(s.headlineFont, s.bodyFont, s.textScale, s.textTone, s.surface, s.highContrast, s.colourTheme,
         Fonts.hasFile(this, FontRole.HEADLINE), Fonts.hasFile(this, FontRole.BODY), fontImports).joinToString()
 
@@ -1180,7 +1228,8 @@ class LauncherActivity : Activity() {
                 recreate()
             }
         }
-        Look.current = Look.of(settings.theme).withFeel(settings.style.feel)
+        Look.current = Look.of(settings.theme).withShape(settings.style.cardShape).withFeel(settings.style.feel)
+        previewFrame?.look = themeLabel(settings.theme)
         applyLayout(settings)
         FocusCard.restOpacity = settings.cardOpacity / 100f
         if (::infoTitle.isInitialized) {
@@ -1799,6 +1848,7 @@ class LauncherActivity : Activity() {
         for (r in navRows) {
             val title = titleOf(r) ?: continue
             title.animate().alpha(if (title === lit) 1f else SHELF_TITLE_REST).setDuration(200).start()
+            (title as? TextView)?.compoundDrawablesRelative?.get(0)?.let { it.alpha = if (title === lit) 255 else 0 }
         }
     }
 
@@ -1943,8 +1993,10 @@ class LauncherActivity : Activity() {
     private fun showInfoText(title: String, meta: String, eyebrow: String) {
         val changed = infoTitle.text.toString() != title
         infoEyebrow.text = eyebrow.uppercase(Locale.getDefault())
+        railName.text = title
+        railMeta.text = listOf(eyebrow, meta).filter { it.isNotEmpty() }.joinToString(" \u00B7 ")
         infoEyebrow.visibility = when {
-            !Look.current.mono || hubHeadline -> View.GONE
+            !Look.current.mono || hubHeadline || Look.current.rail -> View.GONE
             eyebrow.isEmpty() -> View.INVISIBLE
             else -> View.VISIBLE
         }
@@ -3244,6 +3296,7 @@ class LauncherActivity : Activity() {
             PanelItem(getString(R.string.setting_theme), value = themeLabel(s.theme), meta = getString(R.string.setting_theme_meta), kind = ItemKind.NAV, icon = R.drawable.set_theme) { panel.push { themePage() } },
             PanelItem(getString(R.string.group_colours), value = if (s.accent == AccentMode.CORE) colourThemeLabel(s.style.colourTheme) else accentLabel(s.accent), meta = getString(R.string.group_colours_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour) { panel.push { coloursPage() } },
             PanelItem(getString(R.string.group_text), value = fontLabel(s.style.headlineFont), meta = getString(R.string.group_text_meta), kind = ItemKind.NAV, icon = R.drawable.set_text) { panel.push { textPage() } },
+            cycle(getString(R.string.card_shape), CardShape.entries, s.style.cardShape, ::shapeLabel, getString(R.string.card_shape_meta), default = StyleSettings().cardShape) { v -> updateStyle { it.copy(cardShape = v) } },
             PanelItem(getString(R.string.setting_card_size), value = cardSizeLabel(s.cardSize), kind = ItemKind.NAV, icon = R.drawable.set_cards) { panel.push { cardSizePage() } },
             cycle(getString(R.string.cards_plate), IconPlate.entries, s.iconPlate, ::plateLabel, getString(R.string.cards_plate_meta), default = HomeSettings().iconPlate) { v -> updateSettings { it.copy(iconPlate = v) } },
             slider(getString(R.string.cards_opacity), s.cardOpacity, OPACITY_MIN, 100, 10, getString(R.string.cards_opacity_meta)) { v -> updateSettings { it.copy(cardOpacity = v) } },
@@ -3335,7 +3388,9 @@ class LauncherActivity : Activity() {
         (panel.parent as? ViewGroup)?.let { if (staged) pinPivots(it) }
     }
 
-    private var previewFrame: View? = null
+    private var previewFrame: PreviewFrame? = null
+    /** The small screen's rectangle on Home, for the spotlight; the frame view also holds its header above it. */
+    private var previewScreen: android.graphics.RectF? = null
     private var previewCaption: TextView? = null
 
     /**
@@ -3347,24 +3402,29 @@ class LauncherActivity : Activity() {
         val top = ((h - h * scale) / 2f).toInt()
         val width = (w * scale).toInt()
         val height = (h * scale).toInt()
-        val frame = previewFrame ?: View(this).apply {
+        val frame = previewFrame ?: PreviewFrame(this).apply {
             tag = PREVIEW_TAG
-            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setStroke(dp(2), 0x40FFFFFF) }
             root.addView(this, root.indexOfChild(panel))
             previewFrame = this
         }
+        frame.look = themeLabel(state.settings.theme)
+        // Core's caption: mono caps on a hex-cut Panel Ink plate, an Ember diamond leading.
         val caption = previewCaption ?: TextView(this).apply {
             tag = PREVIEW_TAG
-            typeface = Type.outfit(this@LauncherActivity, 600)
-            textSize = 15f
+            typeface = android.graphics.Typeface.create(Voice.mono, android.graphics.Typeface.BOLD)
+            textSize = 13f
+            letterSpacing = 0.12f
+            isAllCaps = true
             setTextColor(0xFFFFFFFF.toInt())
-            setPadding(dp(16), dp(8), dp(16), dp(8))
-            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(0xE60B1116.toInt()) }
+            setPadding(dp(32), dp(10), dp(20), dp(10))
+            background = CutPlate(this@LauncherActivity)
             alpha = 0f
             root.addView(this, root.indexOfChild(panel))
             previewCaption = this
         }
-        frame.layoutParams = FrameLayout.LayoutParams(width, height).apply { leftMargin = left; topMargin = top }
+        val head = dp(PreviewFrame.HEADER_DP)
+        previewScreen = android.graphics.RectF(left.toFloat(), top.toFloat(), (left + width).toFloat(), (top + height).toFloat())
+        frame.layoutParams = FrameLayout.LayoutParams(width, height + head).apply { leftMargin = left; topMargin = top - head }
         caption.layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
             leftMargin = left + dp(14); topMargin = top + height + dp(14)
         }
@@ -3391,13 +3451,7 @@ class LauncherActivity : Activity() {
             else -> item.value
         }
         showCaption(listOfNotNull(item.title, value?.takeIf { it.isNotBlank() }).joinToString("  \u00B7  "))
-        (previewFrame?.background as? android.graphics.drawable.GradientDrawable)?.let { ring ->
-            android.animation.ValueAnimator.ofArgb(Accent.primary, 0x40FFFFFF).apply {
-                duration = Motion.ms(900)
-                addUpdateListener { ring.setStroke(dp(2), it.animatedValue as Int) }
-                start()
-            }
-        }
+        previewFrame?.let { it.look = themeLabel(state.settings.theme); it.pulse() }
     }
 
     /** The caption under the small screen: says what changed or what the focused option is. */
@@ -3479,9 +3533,7 @@ class LauncherActivity : Activity() {
             PreviewSpot(this).apply { tag = PREVIEW_TAG; alpha = 0f; r.addView(this, r.indexOfChild(panel), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)) }
                 .also { previewSpot = it }
         } ?: return
-        view.frame = (previewFrame?.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
-            android.graphics.RectF(lp.leftMargin.toFloat(), lp.topMargin.toFloat(), (lp.leftMargin + lp.width).toFloat(), (lp.topMargin + lp.height).toFloat())
-        }
+        view.frame = previewScreen?.let { android.graphics.RectF(it) }
         hole?.inset(-dp(4).toFloat(), -dp(4).toFloat())
         view.hole = hole
         view.animate().cancel()
@@ -4408,7 +4460,7 @@ class LauncherActivity : Activity() {
             body = getString(R.string.setup_look_body),
             choices = LauncherTheme.entries.map { theme ->
                 SetupChoice(themeLabel(theme), themeMeta(theme), selected = theme == current) {
-                    updateSettings { it.copy(theme = theme) }
+                    updateSettings { withLook(it, theme) }
                     setup.refresh()
                 }
             } + SetupChoice(getString(R.string.setup_next), primary = true) { setup.next() },
@@ -6526,11 +6578,28 @@ class LauncherActivity : Activity() {
         )
     }
 
+    /** A look and the row alignment it is drawn for: Depth centres its rows, and leaving it puts them back on the left. */
+    private fun withLook(s: HomeSettings, theme: LauncherTheme): HomeSettings = s.copy(theme = theme, rowsAlign = when {
+        theme == LauncherTheme.APPLE_TV -> RowsAlign.CENTRE
+        s.theme == LauncherTheme.APPLE_TV && s.rowsAlign == RowsAlign.CENTRE -> RowsAlign.LEFT
+        else -> s.rowsAlign
+    })
+
+    private fun shapeLabel(shape: CardShape) = getString(when (shape) {
+        CardShape.LOOK -> R.string.shape_look
+        CardShape.HEX_CUT -> R.string.shape_hex
+        CardShape.ROUNDED -> R.string.shape_rounded
+        CardShape.SHARP -> R.string.shape_sharp
+        CardShape.GLASS -> R.string.shape_glass
+        CardShape.NONE -> R.string.shape_none
+    })
+
     private fun themeLabel(theme: LauncherTheme) = getString(when (theme) {
         LauncherTheme.CORE -> R.string.theme_core
         LauncherTheme.GOOGLE_TV -> R.string.theme_google
         LauncherTheme.APPLE_TV -> R.string.theme_apple
         LauncherTheme.MINIMAL -> R.string.theme_minimal
+        LauncherTheme.CLASSIC -> R.string.theme_classic
     })
 
     private fun themeMeta(theme: LauncherTheme) = getString(when (theme) {
@@ -6538,6 +6607,7 @@ class LauncherActivity : Activity() {
         LauncherTheme.GOOGLE_TV -> R.string.theme_google_meta
         LauncherTheme.APPLE_TV -> R.string.theme_apple_meta
         LauncherTheme.MINIMAL -> R.string.theme_minimal_meta
+        LauncherTheme.CLASSIC -> R.string.theme_classic_meta
     })
 
     /** Focusing a theme previews it on the home behind the panel; OK keeps it, Back returns to the saved one. */
@@ -6545,8 +6615,8 @@ class LauncherActivity : Activity() {
         getString(R.string.setting_theme),
         LauncherTheme.entries.map { theme ->
             PanelItem(themeLabel(theme), meta = themeMeta(theme), selected = (previewBase ?: state.settings).theme == theme,
-                onFocus = { preview { it.copy(theme = theme) } }) {
-                updateSettings { it.copy(theme = theme) }
+                onFocus = { preview { withLook(it, theme) } }) {
+                updateSettings { withLook(it, theme) }
             }
         },
     )

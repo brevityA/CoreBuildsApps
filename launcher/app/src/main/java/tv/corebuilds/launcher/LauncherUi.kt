@@ -82,19 +82,41 @@ internal object Voice {
 }
 
 /** The configurator's motion curves: a soft spring for focus, a plain ease-out for everything else. */
-/** Whole-launcher themes. Each one is a [Look]: focus treatment, shapes, type, background and motion. */
-internal enum class LauncherTheme { CORE, GOOGLE_TV, APPLE_TV, MINIMAL }
+/**
+ * Whole-launcher looks. Each one is a [Look]: card shape, focus, type, background and motion.
+ * Stored by name, so the names stay as they were: CORE is Core Signal, GOOGLE_TV is Studio,
+ * APPLE_TV is Depth, MINIMAL is Line, and CLASSIC is the 0.6 Core look.
+ */
+internal enum class LauncherTheme { CORE, GOOGLE_TV, APPLE_TV, MINIMAL, CLASSIC }
+
+/**
+ * The card's outline. LOOK follows the look; the others override it
+ * (Customise › Look › Card shape), so any look can take any shape.
+ */
+internal enum class CardShape(val radiusDp: Int) {
+    LOOK(16),
+    /** The mark's geometry: corners cut on the hexagon's 30° slope. */
+    HEX_CUT(2),
+    ROUNDED(16),
+    SHARP(4),
+    /** Frosted: rounder, the wallpaper shows through, a light hairline. */
+    GLASS(24),
+    /** No plate at all: icons sit on the canvas. */
+    NONE(16),
+}
 
 /** How a focused card is marked. */
 internal enum class FocusStyle {
-    /** The configurator's conic cyan-to-blue ring and a cyan glow. */
+    /** Core Classic: the configurator's conic cyan-to-blue ring and a cyan glow. */
     GRADIENT_RING,
-    /** A crisp white ring and a quick lift, like Google TV's cards. */
-    WHITE_RING,
-    /** No ring: a big lift with a deep soft shadow, like Apple TV's tiles. */
+    /** Core Signal: a solid accent line traced round the card's own outline, and its glow. */
+    EDGE_TRACE,
+    /** Studio: four corner brackets, a viewfinder over the art. */
+    BRACKETS,
+    /** Depth: no ring; a big lift over a violet-to-Ember underglow. */
     LIFT,
-    /** No ring: the card brightens and lifts a little. */
-    TINT,
+    /** Line: an accent bar under the icon. */
+    UNDERLINE,
 }
 
 internal data class Look(
@@ -117,22 +139,47 @@ internal data class Look(
     val curve: android.view.animation.Interpolator,
     /** How far a new headline slides in; 0 is a plain cross-fade. */
     val slideDp: Int,
+    val shape: CardShape = CardShape.ROUNDED,
+    /** A line of the card's accent along its top edge, at rest. */
+    val edgeLight: Boolean = false,
+    /** One mono line (the signal rail) in place of the large headline. */
+    val rail: Boolean = false,
+    /** Ember diamonds on the rail and the focused row's title. */
+    val diamonds: Boolean = false,
+    /** App names under icon cards, in mono caps. */
+    val labels: Boolean = false,
+    /** Icons on every card, never banners (Line). */
+    val icons: Boolean = false,
+    /** Shadow colour under the glow's spot, when it differs from [glow] (Depth: Ember under violet). */
+    val ambient: Int = glow,
 ) {
+    val cut get() = shape == CardShape.HEX_CUT
+
     companion object {
         fun of(theme: LauncherTheme): Look = when (theme) {
-            LauncherTheme.CORE -> Look(FocusStyle.GRADIENT_RING, 1.06f, 16, 12, 0xFF22D3EE.toInt(), edges = true, pattern = true,
+            LauncherTheme.CORE -> Look(FocusStyle.EDGE_TRACE, 1.05f, CardShape.HEX_CUT.radiusDp, 12, Accent.CORE_PRIMARY, edges = true, pattern = true,
+                serif = true, mono = true, titleSp = 12f, focusMs = 220, curve = PathInterpolator(0.2f, 0.8f, 0.2f, 1.1f), slideDp = 10,
+                shape = CardShape.HEX_CUT, edgeLight = true, rail = true, diamonds = true)
+            LauncherTheme.CLASSIC -> Look(FocusStyle.GRADIENT_RING, 1.06f, 16, 12, 0xFF22D3EE.toInt(), edges = true, pattern = true,
                 serif = true, mono = true, titleSp = 12f, focusMs = 240, curve = PathInterpolator(0.2f, 0.8f, 0.2f, 1.15f), slideDp = 14)
-            LauncherTheme.GOOGLE_TV -> Look(FocusStyle.WHITE_RING, 1.08f, 12, 0, 0, edges = false, pattern = false,
-                serif = false, mono = false, titleSp = 16f, focusMs = 150, curve = DecelerateInterpolator(1.6f), slideDp = 0)
-            LauncherTheme.APPLE_TV -> Look(FocusStyle.LIFT, 1.13f, 10, 22, 0xFF000000.toInt(), edges = false, pattern = false,
-                serif = false, mono = false, titleSp = 15f, focusMs = 320, curve = PathInterpolator(0.25f, 0.9f, 0.25f, 1.06f), slideDp = 0)
-            LauncherTheme.MINIMAL -> Look(FocusStyle.TINT, 1.04f, 20, 0, 0, edges = false, pattern = false,
-                serif = false, mono = false, titleSp = 14f, focusMs = 200, curve = PathInterpolator(0.2f, 0.8f, 0.2f, 1f), slideDp = 8)
+            LauncherTheme.GOOGLE_TV -> Look(FocusStyle.BRACKETS, 1.07f, CardShape.SHARP.radiusDp, 16, 0xFF000000.toInt(), edges = false, pattern = false,
+                serif = false, mono = true, titleSp = 12f, focusMs = 160, curve = DecelerateInterpolator(1.6f), slideDp = 0,
+                shape = CardShape.SHARP, labels = true)
+            LauncherTheme.APPLE_TV -> Look(FocusStyle.LIFT, 1.12f, CardShape.GLASS.radiusDp, 24, 0xFF8A4890.toInt(), edges = true, pattern = false,
+                serif = false, mono = false, titleSp = 15f, focusMs = 320, curve = PathInterpolator(0.25f, 0.9f, 0.25f, 1.06f), slideDp = 0,
+                shape = CardShape.GLASS, ambient = 0xFFC03A20.toInt())
+            LauncherTheme.MINIMAL -> Look(FocusStyle.UNDERLINE, 1.03f, CardShape.NONE.radiusDp, 0, 0, edges = false, pattern = false,
+                serif = false, mono = true, titleSp = 12f, focusMs = 180, curve = PathInterpolator(0.2f, 0.8f, 0.2f, 1f), slideDp = 6,
+                shape = CardShape.NONE, labels = true, icons = true)
         }
 
         /** The theme in use. Set before cards are built; views read it as they are made. */
         var current: Look = of(LauncherTheme.CORE)
     }
+
+    /** This look with another card shape, or itself when [override] is LOOK. */
+    fun withShape(override: CardShape): Look =
+        if (override == CardShape.LOOK || override == shape) this else copy(shape = override, radiusDp = override.radiusDp)
 
     /** This look's focus timing, unless [feel] replaces it. */
     fun withFeel(feel: MotionFeel): Look =

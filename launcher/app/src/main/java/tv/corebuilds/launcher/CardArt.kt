@@ -80,7 +80,8 @@ internal object GpuBitmaps {
 }
 
 /** Pixel sizes the art is rendered at, from the card size in Customise. */
-internal data class ArtSpec(val cardWidth: Int, val cardHeight: Int, val iconSize: Int, val source: String, val cornerRadius: Float = 0f)
+/** [iconsOnly]: the look draws icons, never banners (Line), so app and pack banners give way to the app's icon. */
+internal data class ArtSpec(val cardWidth: Int, val cardHeight: Int, val iconSize: Int, val source: String, val cornerRadius: Float = 0f, val iconsOnly: Boolean = false)
 
 internal object CardArtFactory {
     /** Pack art this much wider than tall is a banner; anything squarer is an icon. */
@@ -100,10 +101,11 @@ internal object CardArtFactory {
         appIcon: () -> Drawable,
         packSource: ArtSource = ArtSource.PACK,
     ): CardArt {
-        if (packArt != null) {
+        // A user's own pick stays what they chose; a pack's banner steps aside in an icons-only look.
+        if (packArt != null && !(spec.iconsOnly && packSource != ArtSource.CUSTOM && isBanner(packArt))) {
             return if (isBanner(packArt)) bannerArt(spec, packArt, packSource) else iconArt(spec, packArt, packSource)
         }
-        appBanner()?.let { return bannerArt(spec, it, ArtSource.APP) }
+        if (!spec.iconsOnly) appBanner()?.let { return bannerArt(spec, it, ArtSource.APP) }
         return iconArt(spec, appIcon(), ArtSource.APP)
     }
 

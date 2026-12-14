@@ -21,8 +21,9 @@ class HomeWidgetsTest {
     }
 
     @Test
-    fun widgetsRowIsOffByDefaultAndKeepsItsPlaceForOldOrders() {
-        assertEquals(false, HomeSettings().showWidgets)
+    fun widgetsRowIsOnForNewInstallsAndKeepsItsPlaceForOldOrders() {
+        // 0.7.0: a new install opens on the dashboard; an install that stored it off keeps it off.
+        assertEquals(true, HomeSettings().showWidgets)
         assertEquals(WidgetKind.DEFAULTS, HomeSettings().widgets)
         // An order saved before 0.6.0 gets the Widgets row at the top, where a switched-on row would want it.
         assertEquals(RowKind.WIDGETS, parseRowOrder("FAVOURITES,CONTINUE,INPUTS,RECENT,CHANNELS,ALL_APPS").first())
