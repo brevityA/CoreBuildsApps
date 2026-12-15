@@ -89,6 +89,8 @@ class HomeLayoutsTest {
     @Test
     fun hiveWidgetsTakeFirstMiddleAndLastCells() {
         assertEquals(listOf(0, 6, 12), HiveGeometry.widgetSlots(13, 3))
+        // Scores, the fourth, at the end of the first row's worth.
+        assertEquals(listOf(0, 7, 14, 3), HiveGeometry.widgetSlots(15, 4))
         // Six cells: the middle and the last stay apart, nothing is dropped.
         assertEquals(listOf(0, 3, 5), HiveGeometry.widgetSlots(6, 3))
         assertEquals(listOf(0, 1), HiveGeometry.widgetSlots(2, 3).take(2))

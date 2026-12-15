@@ -284,6 +284,9 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     }
 
     /** Re-reads the current page, keeping focus on the same row (or the last one, if it shrank). */
+    /** The title of the page on top, or null when closed. */
+    fun topTitle(): String? = if (isOpen) titles.lastOrNull() else null
+
     fun refresh(focus: Int = focusedIndex) {
         if (!isOpen) return
         show(focus = focus.coerceAtLeast(0))

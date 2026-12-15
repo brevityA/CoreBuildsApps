@@ -895,6 +895,14 @@ internal class BackdropView(context: Context) : View(context) {
             next.glow = radial(width * 0.78f, height * 0.22f, width * 0.75f, tint, 150)
             next.glowWidth = width
         }
+        // Only Focused app draws the layers: in any other mode a fade changes no pixel, but while it
+        // runs the cached layer is off and a weak GPU repaints every full-screen fill each frame.
+        if (mode != Backdrop.FOCUSED_APP) {
+            previous = null
+            current = next
+            fade = 1f
+            return
+        }
         previous = now
         current = next
         animator?.cancel()

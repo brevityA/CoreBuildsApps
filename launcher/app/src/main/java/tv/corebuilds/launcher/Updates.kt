@@ -115,6 +115,28 @@ internal object Updates {
     fun addonOffer(context: Context): Offer? =
         addon?.takeIf { UpdateRules.isNewer(it.versionCode, Bridge.addonVersion(context) ?: 0L) }
 
+    /** The Core update waiting for Core Keys to finish installing (see [install]). */
+    @Volatile private var pendingCore: Offer? = null
+
+    /**
+     * What one Update press installs, in order: Core Keys first when it is installed and the feed
+     * has a newer one, then Core. An add-on the user never installed is not pushed on them.
+     */
+    internal fun installOrder(offer: Offer, ownPackage: String, keys: Offer?, keysInstalled: Boolean): List<Offer> =
+        if (offer.packageName == ownPackage && keysInstalled && keys != null) listOf(keys, offer) else listOf(offer)
+
+    /** Core Keys is done, or did not take: Core's own update goes on either way. */
+    private fun continueCore(context: Context, why: String? = null) {
+        val core = pendingCore ?: return
+        pendingCore = null
+        set(Status.Idle)
+        val app = context.applicationContext
+        main.post {
+            why?.let { Toast.makeText(app, app.getString(R.string.update_failed, it), Toast.LENGTH_LONG).show() }
+            install(app, core)
+        }
+    }
+
     /** Told about every change, on the main thread (the open settings page refreshes). */
     var listener: (() -> Unit)? = null
 
@@ -293,6 +315,14 @@ internal object Updates {
     fun install(context: Context, offer: Offer) {
         val app = context.applicationContext
         if (status is Status.Downloading || status is Status.Installing) return
+        // Updating Core also updates Core Keys when it is installed and the feed has a newer one.
+        // Keys goes first: once Core is replaced its process ends and nothing is left to start Keys.
+        val order = installOrder(offer, app.packageName, addonOffer(app), Bridge.addonInstalled(app))
+        if (order.size > 1) {
+            pendingCore = order[1]
+            install(app, order[0])
+            return
+        }
         set(Status.Downloading(offer, 0))
         if (offer.packageName == app.packageName) rememberNotes(app, offer)
         io.execute {
@@ -308,6 +338,7 @@ internal object Updates {
             } catch (e: Exception) {
                 Log.w(TAG, "update failed", e)
                 set(Status.Failed(e.message ?: e.javaClass.simpleName))
+                if (offer.packageName != app.packageName && pendingCore != null) continueCore(app, e.message ?: e.javaClass.simpleName)
             }
         }
     }
@@ -443,10 +474,17 @@ internal object Updates {
                     val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
                     if (confirm != null) context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
-                PackageInstaller.STATUS_SUCCESS -> Log.i(TAG, "updated")
+                PackageInstaller.STATUS_SUCCESS -> {
+                    Log.i(TAG, "updated $forPkg")
+                    if (forPkg == Bridge.addonPackage(context)) continueCore(context)
+                }
                 else -> {
                     val why = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $code"
                     Log.w(TAG, "install failed: $why")
+                    if (forPkg == Bridge.addonPackage(context) && pendingCore != null) {
+                        continueCore(context, why)
+                        return
+                    }
                     set(Status.Failed(if (code == PackageInstaller.STATUS_FAILURE_ABORTED) "update cancelled" else why))
                     Toast.makeText(context, context.getString(R.string.update_failed, why), Toast.LENGTH_LONG).show()
                 }

@@ -16,8 +16,8 @@ android {
         // for 0.2.0. Every screen is opened on API 30-35 in ScreensOpenTest.
         minSdk = 30
         targetSdk = 37
-        versionCode = 15
-        versionName = "0.8.0"
+        versionCode = 16
+        versionName = "0.9.0"
     }
 
     testOptions {

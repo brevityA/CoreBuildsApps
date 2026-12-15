@@ -106,6 +106,7 @@ class LauncherActivity : Activity() {
     private lateinit var setup: SetupScreen
     private lateinit var updatePrompt: UpdatePrompt
     private lateinit var searchSheet: SearchSheet
+    private lateinit var liveGuide: LiveGuide
     private lateinit var stackTray: StackTray
     private lateinit var glanceText: TextView
     private var glanceTick = 0
@@ -190,6 +191,7 @@ class LauncherActivity : Activity() {
         })
         if (intent?.getBooleanExtra(EXTRA_OPEN_CUSTOMISE, false) == true) customiseButton.post { openCustomiseAt(intent) }
         if (intent?.getBooleanExtra(EXTRA_OPEN_SWITCHER, false) == true) { intent.removeExtra(EXTRA_OPEN_SWITCHER); customiseButton.post { openSwitcher() } }
+        if (intent?.getBooleanExtra(EXTRA_OPEN_LIVE, false) == true) { intent.removeExtra(EXTRA_OPEN_LIVE); customiseButton.post { openLiveGuide() } }
         if (intent?.getBooleanExtra(RepairNotice.EXTRA_OPEN_STATUS, false) == true) customiseButton.post { openPanel { statusPage() } }
     }
 
@@ -301,6 +303,8 @@ class LauncherActivity : Activity() {
     private val widgetTick: Runnable = object : Runnable {
         override fun run() {
             if (state.settings.showWidgets) updateHomeWidgets(navRows.firstOrNull { it.kind == RowKind.WIDGETS }?.cards?.filterIsInstance<WidgetCard>().orEmpty())
+            // Home is in front: the leagues that are due are read (nothing when none is, or scores are off).
+            Scores.refresh(this@LauncherActivity)
             ticker.postDelayed(this, 1000L)
         }
     }
@@ -348,6 +352,8 @@ class LauncherActivity : Activity() {
         if (pluginReceiverOn) { try { unregisterReceiver(pluginUpdated) } catch (_: IllegalArgumentException) { }; pluginReceiverOn = false }
         AppFeeds.stop(this, feedObserver)
         feedObserver = null
+        LiveTv.listeners -= liveChanged
+        Scores.listeners -= scoresChanged
         // Let any queued preference write finish; never start new work.
         appLoader.shutdown()
         netLoader.shutdown()
@@ -363,6 +369,7 @@ class LauncherActivity : Activity() {
         if (intent.hasCategory(Intent.CATEGORY_HOME)) goToTop()
         if (intent.getBooleanExtra(EXTRA_OPEN_CUSTOMISE, false)) openCustomiseAt(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_SWITCHER, false)) { intent.removeExtra(EXTRA_OPEN_SWITCHER); openSwitcher() }
+        if (intent.getBooleanExtra(EXTRA_OPEN_LIVE, false)) { intent.removeExtra(EXTRA_OPEN_LIVE); openLiveGuide() }
         if (intent.getBooleanExtra(RepairNotice.EXTRA_OPEN_STATUS, false)) openPanel { statusPage() }
     }
 
@@ -388,6 +395,7 @@ class LauncherActivity : Activity() {
         when {
             updatePrompt.isOpen -> updatePrompt.back()
             ::searchSheet.isInitialized && searchSheet.isOpen -> searchSheet.close()
+            ::liveGuide.isInitialized && liveGuide.isOpen -> liveGuide.back()
             ::stackTray.isInitialized && stackTray.isOpen -> stackTray.close()
             setup.isOpen -> setup.back()
             quick.isOpen -> quick.close()
@@ -776,6 +784,21 @@ class LauncherActivity : Activity() {
             }
         }
         root.addView(searchSheet, root.indexOfChild(updatePrompt), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        liveGuide = LiveGuide(this).apply {
+            onPlay = { ch -> if (!LiveTv.play(this@LauncherActivity, ch)) toast(getString(R.string.live_no_player)) }
+            onSettings = { close(); openLiveSettings() }
+            onClosed = {
+                hiddenUnderGuide.forEach { it.visibility = View.VISIBLE }
+                hiddenUnderGuide = emptyList()
+                loadChannels()
+                shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+                topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+                (homeStage?.entry() ?: cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton).requestFocus()
+            }
+        }
+        LiveTv.listeners += liveChanged
+        Scores.listeners += scoresChanged
+        root.addView(liveGuide, root.indexOfChild(updatePrompt), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         stackTray = StackTray(this).apply { onLaunch = { launchApp(it) } }
         root.addView(stackTray, root.indexOfChild(updatePrompt), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         buildMoveHint(root)
@@ -1355,6 +1378,8 @@ class LauncherActivity : Activity() {
             backdrop.show(source.app?.art)
         }
 
+        override fun widgetClicked(kind: WidgetKind) = this@LauncherActivity.widgetClicked(kind)
+
         override fun programFor(source: StageSource): StageProgram? {
             val pkg = source.app?.packageName ?: return null
             val now = System.currentTimeMillis()
@@ -1455,6 +1480,7 @@ class LauncherActivity : Activity() {
             clock = Widgets.clock(this, if (s.weather) WeatherStore.cached(this) else null, if (s.weather) WeatherStore.outlook(this) else null, s.tempUnit, now),
             stats = Widgets.stats(this, DeviceStats.read(this)),
             upNext = Widgets.upNext(this, Widgets.upcoming(channels, now), now),
+            scores = if (Scores.enabled(this) && s.showWidgets && WidgetKind.SCORES in s.widgets) Widgets.scores(this, true, Scores.all(this), now) else null,
             nowMs = now,
             opened = opened,
         )
@@ -1467,7 +1493,7 @@ class LauncherActivity : Activity() {
         // The clock's minute is left out: the cells carry it but a rebuild each minute would jolt the focus.
         val key = listOf(m.sources.joinToString { it.key + it.app?.renderKey },
             m.now?.title, m.past.joinToString { it.title + it.progress }, m.next.joinToString { it.title + it.timeMs + it.live },
-            m.opened.joinToString { it.packageName + it.timeMs }).joinToString("|")
+            m.opened.joinToString { it.packageName + it.timeMs }, m.scores != null).joinToString("|")
         if (key != stageKey) {
             stageKey = key
             st.bind(m)
@@ -2031,12 +2057,15 @@ class LauncherActivity : Activity() {
         watchHero.show(card.item, card.showArt ?: WatchNext.cachedArt(card.item), watchMeta(card.item), card.heroTone(),
             label = app?.label ?: getString(R.string.info_eyebrow_continue))
         infoBox.animate().alpha(0f).setDuration(Motion.ms(160)).start()
+        // The glance line under the top bar says the same show and sat on the hero's top edge.
+        if (::glanceText.isInitialized) glanceText.animate().alpha(0f).setDuration(Motion.ms(160)).start()
     }
 
     private fun hideHero() {
         if (!::watchHero.isInitialized || watchHero.visibility != View.VISIBLE) return
         watchHero.hide()
         infoBox.animate().alpha(1f).setDuration(Motion.ms(200)).start()
+        if (::glanceText.isInitialized) glanceText.animate().alpha(1f).setDuration(Motion.ms(200)).start()
     }
 
     /** The focused row's title at full strength, every other title quiet. */
@@ -2247,6 +2276,10 @@ class LauncherActivity : Activity() {
         }
         if (::searchSheet.isInitialized && searchSheet.isOpen) {
             if (searchSheet.handleKey(event)) return true
+            return super.dispatchKeyEvent(event)
+        }
+        if (::liveGuide.isInitialized && liveGuide.isOpen) {
+            if (liveGuide.handleKey(event)) return true
             return super.dispatchKeyEvent(event)
         }
         if (::stackTray.isInitialized && stackTray.isOpen) {
@@ -3457,6 +3490,8 @@ class LauncherActivity : Activity() {
                 PanelItem(getString(R.string.group_background), value = backgroundLabel(s.backdrop), meta = getString(R.string.group_background_meta), kind = ItemKind.NAV, icon = R.drawable.qs_picture, changed = SettingsGroup.BACKGROUND.changed(s)) { panel.push { backgroundGroupPage() } },
                 PanelItem(getString(R.string.group_layout), value = if (s.homeLayout == HomeLayout.ROWS) resources.getQuantityString(R.plurals.rows_count, rowsOn, rowsOn) else homeLayoutLabel(s.homeLayout), meta = getString(R.string.group_layout_meta), kind = ItemKind.NAV, icon = R.drawable.set_layout, changed = SettingsGroup.LAYOUT.changed(s)) { panel.push { rowsPage() } },
                 PanelItem(getString(R.string.group_apps), value = resources.getQuantityString(R.plurals.setting_favourites_value, state.favourites.size, state.favourites.size), meta = getString(R.string.group_apps_meta), kind = ItemKind.NAV, icon = R.drawable.set_apps, section = getString(R.string.section_content)) { panel.push { appsPage() } },
+                PanelItem(getString(R.string.live_title), value = liveStatusLabel(), meta = getString(R.string.live_menu_meta), kind = ItemKind.NAV, icon = R.drawable.set_input) { panel.push { livePage() } },
+                PanelItem(getString(R.string.scores_title), value = scoresStatusLabel(), meta = getString(R.string.scores_menu_meta), kind = ItemKind.NAV, icon = R.drawable.set_info) { panel.push { scoresPage() } },
                 PanelItem(getString(R.string.group_top), value = if (s.showClock) clockStyleLabel(s.clockStyle) else getString(R.string.value_off), meta = getString(R.string.group_top_meta), kind = ItemKind.NAV, icon = R.drawable.set_topbar, changed = SettingsGroup.TOP_BAR.changed(s)) { panel.push { topBarPage() } },
                 PanelItem(getString(R.string.group_inputs), value = autoSwitchLabel(AutoInput.read(this).mode), meta = getString(R.string.group_inputs_meta),
                     kind = ItemKind.NAV, icon = R.drawable.set_input, section = getString(R.string.section_controls)) { panel.push { inputsPage() } },
@@ -4408,7 +4443,9 @@ class LauncherActivity : Activity() {
         val main = when (val st = Updates.status.takeUnless { forAddon } ?: Updates.Status.Idle) {
             is Updates.Status.Available -> PanelItem(
                 getString(R.string.update_install, st.offer.versionName),
-                meta = (listOf(getString(R.string.update_install_meta)) + (st.offer.added + st.offer.fixed).map { "• ${it.title}" }).joinToString("\n"),
+                meta = (listOf(getString(R.string.update_install_meta)) +
+                    listOfNotNull(Updates.addonOffer(this)?.takeIf { Bridge.addonInstalled(this) }?.let { getString(R.string.update_with_keys, it.versionName) }) +
+                    (st.offer.added + st.offer.fixed).map { "• ${it.title}" }).joinToString("\n"),
                 value = getString(R.string.update_available_value, st.offer.versionName),
                 section = section,
             ) { startUpdate(st.offer) }
@@ -5070,6 +5107,7 @@ class LauncherActivity : Activity() {
         KeyAction.QuickSettings -> getString(R.string.qs_title)
         KeyAction.Customise -> getString(R.string.customise_title)
         KeyAction.AppSwitcher -> getString(R.string.switcher_title)
+        KeyAction.LiveGuide -> getString(R.string.live_title)
         KeyAction.Back -> getString(R.string.remote_action_back)
         KeyAction.RecentApps -> getString(R.string.remote_action_recents)
         KeyAction.Notifications -> getString(R.string.remote_action_notifications)
@@ -5078,6 +5116,214 @@ class LauncherActivity : Activity() {
         is KeyAction.OpenApp -> apps.firstOrNull { it.packageName == action.packageName }?.label ?: action.packageName
         is KeyAction.Input -> TvInputs.hdmi(this).firstOrNull { it.id == action.id }?.let { it.device ?: it.label } ?: getString(R.string.row_inputs)
         else -> ""
+    }
+
+
+    // ---------------------------------------------------------------- Live TV
+
+    private val liveChanged: () -> Unit = {
+        if (!isDestroyed) {
+            if (panel.isOpen && panel.topTitle() == getString(R.string.live_title)) panel.refresh()
+            // Under the guide every short guide that lands would rebuild Home unseen; it reloads once when the guide closes.
+            if (!liveGuide.isOpen) loadChannels()
+        }
+    }
+
+    // ---------------------------------------------------------------- Scores
+
+    /** New scores: the rows when Scores says they are due (it limits them to one rebuild every 2 minutes); the widget reads them each second. */
+    private val scoresChanged: (Boolean) -> Unit = { rows ->
+        if (!isDestroyed) {
+            if (panel.isOpen && panel.topTitle() == getString(R.string.scores_title)) panel.refresh()
+            if (rows && !liveGuide.isOpen) loadChannels()
+            // A layout's Scores cell takes new scores in place (its key leaves scores out, so no rebuild).
+            if (homeStage != null && loaded) renderStage()
+        }
+    }
+
+    private fun scoresStatusLabel(): String =
+        if (!Scores.enabled(this)) getString(R.string.value_off)
+        else resources.getQuantityString(R.plurals.scores_leagues, Scores.leagues(this).size, Scores.leagues(this).size)
+
+    /**
+     * OK on a game: its channel in Live TV when the provider has one of the game's networks;
+     * else Core Line, which has the full board; else where it is on.
+     */
+    private fun openGame(game: Scores.Game) {
+        val lineup = LiveTv.cachedLineup()
+        val channel = lineup?.let { Scores.liveChannel(game, it.channels) }
+        if (channel != null && LiveTv.play(this, channel)) return
+        val line = apps.firstOrNull { it.packageName == CORE_LINE_PACKAGE }
+        if (line != null) { tapCard(line); return }
+        toast(if (game.networks.isNotEmpty()) getString(R.string.scores_on, game.networks.take(2).joinToString(", ")) else getString(R.string.scores_no_channel))
+    }
+
+    private fun scoresPage(): PanelPage {
+        val on = Scores.enabled(this)
+        val s = state.settings
+        val items = mutableListOf(
+            toggle(getString(R.string.scores_show), on, meta = getString(R.string.scores_show_meta)) { v ->
+                Scores.setEnabled(this, v)
+                if (v) Scores.refresh(this)
+                panel.refresh()
+            },
+        )
+        if (on) {
+            items += PanelItem(getString(R.string.scores_leagues_title), value = scoresStatusLabel(), meta = getString(R.string.scores_leagues_meta), kind = ItemKind.NAV) { panel.push { scoresLeaguesPage() } }
+            items += toggle(getString(R.string.scores_rows), Scores.rowsOn(this), meta = getString(R.string.scores_rows_meta, Scores.MAX_ROWS)) { v -> Scores.setRowsOn(this, v); panel.refresh() }
+            items += toggle(getString(R.string.scores_widget), s.showWidgets && WidgetKind.SCORES in s.widgets, meta = getString(R.string.scores_widget_meta)) { v ->
+                updateSettings { st -> st.copy(showWidgets = st.showWidgets || v, widgets = if (v) (st.widgets + WidgetKind.SCORES).distinct() else st.widgets - WidgetKind.SCORES) }
+                panel.refresh()
+            }
+        }
+        return page(getString(R.string.scores_title), items, body = getString(R.string.scores_body))
+    }
+
+    private fun scoresLeaguesPage(): PanelPage {
+        val chosen = Scores.leagues(this)
+        return page(getString(R.string.scores_leagues_title), Scores.LEAGUES.map { league ->
+            toggle(league.label, league.id in chosen) { v ->
+                val now = Scores.leagues(this)
+                Scores.setLeagues(this, if (v) now + league.id else now - league.id)
+                panel.refresh()
+            }
+        })
+    }
+
+    private fun openLiveSettings() {
+        openPanel { customisePage() }
+        panel.push { livePage() }
+    }
+
+    private fun liveStatusLabel(): String {
+        val src = LiveTv.source(this)
+        if (!src.configured) return getString(R.string.live_not_set)
+        return when (val st = LiveTv.status) {
+            is LiveTv.Status.Loading -> getString(R.string.live_loading)
+            is LiveTv.Status.Failed -> getString(R.string.live_failed_value)
+            is LiveTv.Status.Ready -> resources.getQuantityString(R.plurals.live_channels, st.channels, st.channels)
+            else -> getString(if (src.kind == LiveTv.Kind.XTREAM) R.string.live_kind_xtream else R.string.live_kind_m3u)
+        }
+    }
+
+    private fun livePage(): PanelPage {
+        val src = LiveTv.source(this)
+        val st = LiveTv.status
+        val items = mutableListOf<PanelItem>()
+        if (src.configured) {
+            items += PanelItem(getString(R.string.live_open), meta = when (st) {
+                is LiveTv.Status.Ready -> getString(R.string.live_count, st.channels, st.categories)
+                is LiveTv.Status.Failed -> st.why
+                is LiveTv.Status.Loading -> getString(R.string.live_loading)
+                else -> getString(R.string.live_open_meta)
+            }, kind = ItemKind.NAV) { panel.close(); openLiveGuide() }
+        }
+        val section = getString(R.string.live_section_provider)
+        items += PanelItem(getString(R.string.live_kind), value = getString(if (src.kind == LiveTv.Kind.XTREAM) R.string.live_kind_xtream else R.string.live_kind_m3u),
+            meta = getString(R.string.live_kind_meta), kind = ItemKind.NAV, section = section) { panel.push { liveKindPage() } }
+        if (src.kind == LiveTv.Kind.XTREAM) {
+            items += PanelItem(getString(R.string.live_server), value = src.server.ifBlank { getString(R.string.live_not_set) }, meta = getString(R.string.live_server_meta)) {
+                askLiveText(R.string.live_server, R.string.live_server_meta, src.server, secret = false) { LiveTv.saveSource(this, src.copy(server = it)); liveSaved() }
+            }
+            items += PanelItem(getString(R.string.live_user), value = src.user.ifBlank { getString(R.string.live_not_set) }) {
+                askLiveText(R.string.live_user, null, src.user, secret = false) { LiveTv.saveSource(this, src.copy(user = it)); liveSaved() }
+            }
+            items += PanelItem(getString(R.string.live_pass), value = if (src.pass.isBlank()) getString(R.string.live_not_set) else "•".repeat(8)) {
+                askLiveText(R.string.live_pass, null, "", secret = true) { LiveTv.saveSource(this, src.copy(pass = it)); liveSaved() }
+            }
+        } else {
+            items += PanelItem(getString(R.string.live_playlist), value = src.playlist.ifBlank { getString(R.string.live_not_set) }.take(48), meta = getString(R.string.live_playlist_meta)) {
+                askLiveText(R.string.live_playlist, R.string.live_playlist_meta, src.playlist, secret = false) { LiveTv.saveSource(this, src.copy(playlist = it)); liveSaved() }
+            }
+            items += PanelItem(getString(R.string.live_guide_link), value = src.guide.ifBlank { getString(R.string.live_guide_auto) }.take(48), meta = getString(R.string.live_guide_link_meta)) {
+                askLiveText(R.string.live_guide_link, R.string.live_guide_link_meta, src.guide, secret = false) { LiveTv.saveSource(this, src.copy(guide = it)); liveSaved() }
+            }
+        }
+        if (src.configured) {
+            items += PanelItem(getString(R.string.live_refresh), meta = getString(R.string.live_refresh_meta)) {
+                LiveTv.refresh(this, force = true); toast(getString(R.string.live_loading)); panel.refresh()
+            }
+            val players = LiveTv.players(this)
+            val chosen = LiveTv.player(this)
+            items += PanelItem(getString(R.string.live_player), value = players.firstOrNull { it.first == chosen }?.second ?: getString(R.string.live_player_ask),
+                meta = getString(R.string.live_player_meta), kind = ItemKind.NAV, section = getString(R.string.live_section_watch)) { panel.push { livePlayerPage() } }
+            val rows = LiveTv.homeRows(this)
+            items += PanelItem(getString(R.string.live_home_rows), value = resources.getQuantityString(R.plurals.rows_count, rows.size, rows.size),
+                meta = getString(R.string.live_home_rows_meta), kind = ItemKind.NAV) { panel.push { liveRowsPage() } }
+            items += PanelItem(getString(R.string.live_remove), meta = getString(R.string.live_remove_meta), section = getString(R.string.live_section_remove)) {
+                showCut(android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(R.string.live_remove)
+                    .setMessage(R.string.live_remove_confirm)
+                    .setPositiveButton(R.string.live_remove) { _, _ -> LiveTv.remove(this); panel.refresh(); toast(getString(R.string.live_removed)) }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .create())
+            }
+        }
+        return page(getString(R.string.live_title), items, body = getString(R.string.live_body))
+    }
+
+    private fun liveSaved() {
+        if (LiveTv.source(this).configured) LiveTv.refresh(this, force = true)
+        panel.refresh()
+    }
+
+    private fun liveKindPage(): PanelPage {
+        val src = LiveTv.source(this)
+        return page(getString(R.string.live_kind), LiveTv.Kind.entries.map { k ->
+            PanelItem(getString(if (k == LiveTv.Kind.XTREAM) R.string.live_kind_xtream else R.string.live_kind_m3u),
+                meta = getString(if (k == LiveTv.Kind.XTREAM) R.string.live_kind_xtream_meta else R.string.live_kind_m3u_meta), selected = k == src.kind) {
+                if (k != src.kind) LiveTv.saveSource(this, LiveTv.Source(kind = k))
+                panel.back()
+            }
+        })
+    }
+
+    private fun livePlayerPage(): PanelPage {
+        val chosen = LiveTv.player(this)
+        val items = listOf(PanelItem(getString(R.string.live_player_ask), meta = getString(R.string.live_player_ask_meta), selected = chosen.isEmpty()) { LiveTv.setPlayer(this, ""); panel.back() }) +
+            LiveTv.players(this).map { (pkg, label) -> PanelItem(label, selected = pkg == chosen) { LiveTv.setPlayer(this, pkg); panel.back() } }
+        return page(getString(R.string.live_player), items, body = getString(R.string.live_player_body))
+    }
+
+    private fun liveRowsPage(): PanelPage {
+        val rows = LiveTv.homeRows(this)
+        val lu = LiveTv.cachedLineup()
+        val options = listOf(LiveTv.FAVOURITES to getString(R.string.live_favourites), LiveTv.RECENT to getString(R.string.live_recent)) +
+            lu?.categories?.map { it.id to it.name }.orEmpty()
+        val items = options.map { (id, name) ->
+            toggle(name, id in rows, meta = lu?.let { l -> if (id.startsWith("\u0000")) null else resources.getQuantityString(R.plurals.live_channels, l.count(id), l.count(id)) }) { on ->
+                val next = if (on) rows + id else rows - id
+                if (on && rows.size >= LiveTv.MAX_HOME_ROWS) { toast(getString(R.string.live_home_rows_full, LiveTv.MAX_HOME_ROWS)); return@toggle }
+                LiveTv.setHomeRows(this, next)
+                panel.refresh()
+            }
+        }
+        return page(getString(R.string.live_home_rows), items, body = getString(R.string.live_home_rows_body, LiveTv.MAX_HOME_ROWS))
+    }
+
+    /** One line of text for Live TV's settings; [secret] hides it as it is typed and never shows the saved one. */
+    private fun askLiveText(title: Int, message: Int?, initial: String, secret: Boolean, done: (String) -> Unit) {
+        val field = android.widget.EditText(this).apply {
+            setText(initial)
+            setSelection(text.length)
+            isSingleLine = true
+            inputType = if (secret) android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                else android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+        }
+        val box = FrameLayout(this).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(field) }
+        val builder = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(title)
+            .setView(box)
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel, null)
+        message?.let { builder.setMessage(it) }
+        val dialog = builder.create()
+        fun keep() { done(field.text.toString().trim()); dialog.dismiss() }
+        field.setOnEditorActionListener { _, _, event -> if ((event == null || event.action == KeyEvent.ACTION_DOWN) && dialog.isShowing) keep(); true }
+        dialog.setOnShowListener { dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { keep() } }
+        showCut(dialog)
+        field.requestFocus()
     }
 
     // ---------------------------------------------------------------- 0.4.1: search, card extras, tune, glance
@@ -5090,6 +5336,29 @@ class LauncherActivity : Activity() {
         topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         searchSheet.open()
     }
+
+    /** Live TV's guide over Home; with no provider yet, its settings instead. */
+    internal fun openLiveGuide() {
+        if (!LiveTv.source(this).configured) { openLiveSettings(); return }
+        // Already open (the Live TV button pressed again): nothing to do, and Home stays as hidden as it is.
+        if (liveGuide.isOpen) return
+        if (panel.isOpen) panel.close()
+        if (quick.isOpen) quick.close()
+        shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        liveGuide.open()
+        // Home underneath is covered: stop drawing it, so the guide is all the GPU draws.
+        liveGuide.postDelayed({
+            if (!liveGuide.isOpen) return@postDelayed
+            val root = liveGuide.parent as? ViewGroup ?: return@postDelayed
+            // Added to, never replaced: what an earlier pass hid must still come back on close.
+            hiddenUnderGuide = hiddenUnderGuide + (0 until root.indexOfChild(liveGuide)).map { root.getChildAt(it) }
+                .filter { it.visibility == View.VISIBLE }
+                .onEach { it.visibility = View.INVISIBLE }
+        }, 180)
+    }
+
+    private var hiddenUnderGuide: List<View> = emptyList()
 
     private fun searchSource(): Pair<List<SmartSearch.AppEntry>, List<SmartSearch.InputEntry>> {
         val shown = apps.filterNot { it.packageName in state.hidden }.map { SmartSearch.AppEntry(it.packageName, it.label) }
@@ -5180,6 +5449,7 @@ class LauncherActivity : Activity() {
             WidgetKind.NOW_PLAYING -> Widgets.nowPlaying(this, NowPlayingReader.current(this), NowPlayingReader.allowed(this)) { pkg -> apps.firstOrNull { it.packageName == pkg }?.label }
             WidgetKind.STATS -> Widgets.stats(this, DeviceStats.read(this))
             WidgetKind.UP_NEXT -> Widgets.upNext(this, Widgets.upcoming(channels, now), now)
+            WidgetKind.SCORES -> Widgets.scores(this, Scores.enabled(this), Scores.all(this), now)
             WidgetKind.RADIO -> state.settings.radioApp.let { pkg ->
                 Widgets.radio(this, pkg, apps.firstOrNull { it.packageName == pkg }?.label, NowPlayingReader.current(this), NowPlayingReader.allowed(this))
             }
@@ -5215,7 +5485,7 @@ class LauncherActivity : Activity() {
                     }
                 }
             }
-            WidgetKind.CLOCK, WidgetKind.STATS -> Unit
+            WidgetKind.CLOCK, WidgetKind.STATS, WidgetKind.SCORES -> Unit
         }
     }
 
@@ -5227,6 +5497,8 @@ class LauncherActivity : Activity() {
             WidgetKind.UP_NEXT -> Widgets.upcoming(channels, System.currentTimeMillis()).firstOrNull()?.let { resume(it) }
             WidgetKind.STATS -> freeUpMemory()
             WidgetKind.CLOCK -> Unit
+            // The game on screen: its channel in Live TV when the provider carries it.
+            WidgetKind.SCORES -> Scores.widgetGame(this)?.takeIf { Scores.enabled(this) }?.let { openGame(it) } ?: openPanel { scoresPage() }
             WidgetKind.RADIO -> {
                 val pkg = state.settings.radioApp
                 val app = apps.firstOrNull { it.packageName == pkg }
@@ -5508,6 +5780,7 @@ class LauncherActivity : Activity() {
                 KeyAction.QuickSettings -> openQuickSettings()
                 KeyAction.Customise -> openCustomise()
                 KeyAction.AppSwitcher -> openSwitcher()
+                KeyAction.LiveGuide -> openLiveGuide()
                 // Google TV has no recents screen of its own: Recent apps is Core's switcher there.
                 KeyAction.RecentApps -> if (KeyRemap.systemRecents(this)) startActivity(Intent("com.android.systemui.recents.TOGGLE_RECENTS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) else openSwitcher()
                 KeyAction.Notifications -> startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -5536,7 +5809,7 @@ class LauncherActivity : Activity() {
         }
         val items = buildList {
             add(PanelItem(getString(R.string.value_off), selected = current == null) { choose(null) })
-            listOf(KeyAction.QuickSettings, KeyAction.Customise, KeyAction.AppSwitcher, KeyAction.PlayPause, KeyAction.Mute).forEach { action ->
+            listOf(KeyAction.QuickSettings, KeyAction.Customise, KeyAction.AppSwitcher, KeyAction.LiveGuide, KeyAction.PlayPause, KeyAction.Mute).forEach { action ->
                 add(PanelItem(actionLabel(action), selected = current == action) { choose(action) })
             }
             TvInputs.hdmi(this@LauncherActivity).forEachIndexed { i, input ->
@@ -6235,9 +6508,10 @@ class LauncherActivity : Activity() {
         if (info.episode) item.longLine().takeIf { it.isNotEmpty() }?.let(parts::add)
         if (item.durationMs > 0 && item.remainingMs > 0) {
             val minutes = ((item.remainingMs + 59_999) / 60_000).toInt()
-            if (info.timeLeft) parts += getString(R.string.watch_left, minutes)
+            // Each phrase holds together, so a long line breaks between them, never inside "12:59 AM".
+            if (info.timeLeft) parts += getString(R.string.watch_left, minutes).replace(' ', '\u00A0')
             val done = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(System.currentTimeMillis() + item.remainingMs))
-            if (info.doneBy) parts += getString(R.string.watch_done_by, done)
+            if (info.doneBy) parts += getString(R.string.watch_done_by, done).replace(' ', '\u00A0')
         }
         if (info.appName) item.packageName?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.label }?.let(parts::add)
         if (parts.isEmpty()) parts += getString(R.string.watch_resume)
@@ -6251,6 +6525,17 @@ class LauncherActivity : Activity() {
     }
 
     private fun openWatch(item: WatchItem) {
+        // Live TV's own cards: a channel plays in the chosen player; the last card opens the guide.
+        if (item.intentUri == LiveTv.GUIDE_LINK) { openLiveGuide(); return }
+        if (Scores.isCardLink(item.intentUri)) {
+            Scores.gameForLink(this, item.intentUri!!)?.let { openGame(it) } ?: toast(getString(R.string.scores_gone))
+            return
+        }
+        if (LiveTv.isCardLink(item.intentUri)) {
+            val ch = LiveTv.channelForLink(item.intentUri!!)
+            if (ch == null || !LiveTv.play(this, ch)) toast(getString(if (ch == null) R.string.live_gone else R.string.live_no_player))
+            return
+        }
         val intent = item.intent() ?: item.packageName?.let { packageManager.getLeanbackLaunchIntentForPackage(it) ?: packageManager.getLaunchIntentForPackage(it) }
         if (intent == null) {
             Toast.makeText(this, R.string.watch_cannot_open, Toast.LENGTH_SHORT).show()
@@ -7459,6 +7744,9 @@ class LauncherActivity : Activity() {
         /** The last look, carried across a rebuild of Home to fade out over the new one. */
         private var fadeFrom: android.graphics.Bitmap? = null
         const val EXTRA_OPEN_SWITCHER = "tv.corebuilds.launcher.OPEN_SWITCHER"
+        const val EXTRA_OPEN_LIVE = "tv.corebuilds.launcher.OPEN_LIVE"
+        /** Core Line: OK on a game Live TV cannot play opens its full board. */
+        const val CORE_LINE_PACKAGE = "dev.corebuilds.line"
         const val EXTRA_PANEL_PATH = "tv.corebuilds.launcher.PANEL_PATH"
         const val EXTRA_PANEL_TITLES = "tv.corebuilds.launcher.PANEL_TITLES"
         const val EXTRA_SETUP_STEP = "tv.corebuilds.launcher.SETUP_STEP"

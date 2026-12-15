@@ -65,6 +65,8 @@ internal class StageModel(
     val clock: WidgetContent?,
     val stats: WidgetContent?,
     val upNext: WidgetContent?,
+    /** The Scores widget, when scores are on and the widget is chosen. */
+    val scores: WidgetContent? = null,
     /** The time the layout was built, so a test can hold the clock. */
     val nowMs: Long = System.currentTimeMillis(),
     /** Apps opened from Home in the last day, newest first: what fills a side with nothing on it. */
@@ -80,6 +82,8 @@ internal interface StageHost {
     fun sourceFocused(source: StageSource)
     /** What a source has on: playing, live, or left half-watched; null for nothing. */
     fun programFor(source: StageSource): StageProgram?
+    /** OK on a widget cell that does its own thing (Scores). */
+    fun widgetClicked(kind: WidgetKind) {}
     val topInset: Int
     val sideInset: Int
 }
@@ -1043,7 +1047,8 @@ internal class HiveStage(context: Context, host: StageHost) : HomeStage(context,
         val widgets = listOfNotNull(m.clock?.let { HexCell.Widget(it.headline, it.eyebrow, 0xFF0E2233.toInt(), WidgetKind.CLOCK) },
             m.stats?.let { HexCell.Widget(it.gaugeLine?.let { _ -> it.meters.firstOrNull()?.let { mt -> "${(mt.fraction * 100).roundToInt()}%" } } ?: it.headline, it.eyebrow, SLATE, WidgetKind.STATS) },
             // Up next's figure is its eyebrow's when ("Up next · LIVE", "Up next · 4:22 PM").
-            m.upNext?.let { HexCell.Widget(it.eyebrow.substringAfter(" · ", "—"), Widgets.name(context, WidgetKind.UP_NEXT), 0xFF2A1D08.toInt(), WidgetKind.UP_NEXT) })
+            m.upNext?.let { HexCell.Widget(it.eyebrow.substringAfter(" · ", "—"), Widgets.name(context, WidgetKind.UP_NEXT), 0xFF2A1D08.toInt(), WidgetKind.UP_NEXT) },
+            m.scores?.let { HexCell.Widget(it.short ?: "—", Widgets.name(context, WidgetKind.SCORES), 0xFF2A0E12.toInt(), WidgetKind.SCORES) })
         // Widgets take the first cell, the end of the middle row and the last cell; apps fill the rest.
         val total = m.sources.size + widgets.size
         val slots = MutableList<Any?>(total) { null }
@@ -1060,6 +1065,7 @@ internal class HiveStage(context: Context, host: StageHost) : HomeStage(context,
                     setOnClickListener {
                         when (slot.kind) {
                             WidgetKind.UP_NEXT -> (model?.now?.takeIf { it.live } ?: model?.next?.firstOrNull())?.let { host.openProgram(it) }
+                            WidgetKind.SCORES -> host.widgetClicked(WidgetKind.SCORES)
                             else -> Unit
                         }
                     }
@@ -1086,9 +1092,11 @@ internal class HiveStage(context: Context, host: StageHost) : HomeStage(context,
             capEyebrow.setTextColor(if (p?.live == true) AMBER else Accent.primary)
             capTitle.text = p?.title ?: s.label
         } else cell.widget?.let { wd ->
-            capEyebrow.text = Diamonds.prefix + wd.label.uppercase(Locale.getDefault())
-            capEyebrow.setTextColor(Accent.primary)
+            val scores = model?.scores?.takeIf { wd.kind == WidgetKind.SCORES }
+            capEyebrow.text = Diamonds.prefix + (scores?.eyebrow ?: wd.label).uppercase(Locale.getDefault())
+            capEyebrow.setTextColor(if (scores?.live == true) AMBER else Accent.primary)
             capTitle.text = when (wd.kind) {
+                WidgetKind.SCORES -> scores?.headline ?: wd.big
                 WidgetKind.UP_NEXT -> model?.upNext?.headline ?: wd.big
                 WidgetKind.CLOCK -> model?.clock?.lines?.firstOrNull() ?: wd.big
                 else -> model?.stats?.headline ?: wd.big
@@ -1098,6 +1106,14 @@ internal class HiveStage(context: Context, host: StageHost) : HomeStage(context,
 
     override fun tick(m: StageModel) {
         super.tick(m)
+        // The score cell steps through the games in place, like the clock: no rebuild.
+        m.scores?.let { sc ->
+            cells.firstOrNull { it.widget?.kind == WidgetKind.SCORES }?.let { cell ->
+                val big = sc.short ?: "—"
+                if (cell.widget?.big != big) { cell.widget?.big = big; cell.invalidate() }
+                if (cell.isFocused) caption(cell)
+            }
+        }
         val time = m.clock?.headline ?: return
         cells.firstOrNull { it.widget?.kind == WidgetKind.CLOCK }?.let { cell ->
             if (cell.widget?.big != time) { cell.widget?.big = time; cell.invalidate() }
@@ -1181,7 +1197,8 @@ internal object HiveGeometry {
      */
     fun widgetSlots(total: Int, count: Int): List<Int> {
         val out = ArrayList<Int>()
-        for (want in listOf(0, total / 2, total - 1).take(count)) {
+        // The fourth (Scores) sits at the end of the first row's worth.
+        for (want in listOf(0, total / 2, total - 1, total / 4).take(count)) {
             var at = want.coerceIn(0, max(0, total - 1))
             while (at in out && out.size < total) at = (at + 1) % total
             if (total > 0) out += at

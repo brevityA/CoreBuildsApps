@@ -385,6 +385,8 @@ class CoreKeysService : AccessibilityService() {
                     .putExtra(LauncherActivity.EXTRA_OPEN_CUSTOMISE, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 KeyAction.AppSwitcher -> startActivity(Bridge.launcherIntent(this)
                     .putExtra(LauncherActivity.EXTRA_OPEN_SWITCHER, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                KeyAction.LiveGuide -> startActivity(Bridge.launcherIntent(this)
+                    .putExtra(LauncherActivity.EXTRA_OPEN_LIVE, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 KeyAction.Back -> performGlobalAction(GLOBAL_ACTION_BACK)
                 // Google TV has no recents screen: there, Recent apps opens Core's switcher.
                 KeyAction.RecentApps -> if (KeyRemap.systemRecents(this)) performGlobalAction(GLOBAL_ACTION_RECENTS)

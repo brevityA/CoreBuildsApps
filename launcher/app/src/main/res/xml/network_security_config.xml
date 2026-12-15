@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Live TV: Xtream Codes panels and M3U playlists are almost always plain http, and a provider's
+  links can't be listed ahead of time, so plain http is allowed. Core's own downloads (updates,
+  Core Builds apps) still refuse anything but https in code: see UpdateRules.ALLOWED_HOSTS and
+  the https checks in Updates.download.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

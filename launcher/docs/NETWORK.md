@@ -9,6 +9,7 @@ Core Launcher has no account, no analytics, no crash reporting and no remote con
 | `api.github.com` | App updates: the latest release of SmartTube, Jellyfin, Moonlight and Streamyfin, from each project's own repository | At most once a day while Home is open, and only for those apps that are installed; or when you press Check now | A plain `GET` with the saved `ETag`, so an unchanged release costs nothing | No switch yet: it runs only while at least one of those four apps is installed |
 | `geocoding-api.open-meteo.com` | Turning a place into coordinates | Once per place: the city you typed, or, if you typed none, the city in the TV's time zone name (for example `Europe/London` gives London) | That place name | Customise › Top bar › Weather off |
 | `api.open-meteo.com` | The temperature and weather icon in the top bar | At most every 30 minutes while Home is open; after a failure it waits 1, then 5, then 30 minutes | Latitude and longitude, rounded by Core to 0.1° (about 11 km) | Customise › Top bar › Weather off |
+| `site.api.espn.com` | Scores: today's games for the Scores widget and the score rows, from ESPN's public scoreboard (the source Core Line reads) | Off until you turn on Customise › Scores › Show scores. Then only while Home is in front, per league you follow: once a minute while it has a game on, every 5 minutes when one starts within the hour, else every 30 minutes; 3 minutes after a failure | A plain `GET` with `User-Agent: CoreLauncher-Scores/1.0 (Android TV)`: the league, nothing about you | Customise › Scores › Show scores off |
 
 ## This TV's own debug port
 
@@ -22,6 +23,19 @@ Two features fetch from addresses that other apps on the TV supply. Core does no
 
 - **Continue watching posters.** An app's Watch Next entry names its own poster address, for example on `image.tmdb.org` or `i.ytimg.com`. Core downloads it over `https` (an `http` address is upgraded) to draw the card. Turn the row off in Customise › Rows › Continue watching.
 - **Wallpaper plugins.** An installed wallpaper plugin app hands Core `https` picture addresses. Only plugins you add are asked.
+
+## Live TV: the provider you add
+
+Live TV (Customise › Live TV) connects to one server, and only once you add it: the Xtream Codes server, or the M3U playlist and XMLTV guide links, that you typed in. Core ships with none and suggests none.
+
+- **What Core sends.** Xtream: your username and password in the address, as every Xtream panel expects (`player_api.php`), asking for the categories, the channel list and each shown channel's short guide. M3U: a plain `GET` of the playlist and guide links. All with `User-Agent: CoreLauncher-LiveTV/1.0 (Android TV)`.
+- **When.** The channel list when you save the provider and then at most every 12 hours while Home is open, or when you press Reload channels. Xtream guides for the channels on screen, at most every 15 minutes each. An M3U guide at most every 6 hours. After a failure Core waits 10 minutes.
+- **http and https.** Most IPTV panels serve plain `http`, so Live TV is the one part of Core that allows it, and the only reason the app's network settings permit cleartext. Every other connection in this file stays on `https` in its own code.
+- **Channel logos** come from the addresses your provider's list names.
+- **Playing a channel** hands its stream link to the player you pick. Core never fetches the stream itself.
+- **Your password** stays in Core's private storage on the TV, is never written to the log, and is not in Core's settings backup. Remove provider deletes it with the channels, guide and favourites.
+
+To stop it: Customise › Live TV › Remove provider.
 
 ## What Core never does
 

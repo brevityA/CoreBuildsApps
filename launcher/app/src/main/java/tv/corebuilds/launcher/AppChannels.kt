@@ -30,8 +30,11 @@ internal object AppChannels {
     fun load(context: Context, hidden: Set<Long>): List<AppChannel> {
         // Home feeds come first: an app that hands Core its rows directly means them for Home.
         val feeds = AppFeeds.load(context).filter { it.id !in hidden }
-        if (!WatchNext.granted(context)) return feeds.take(MAX_CHANNELS)
-        return (feeds + previewChannels(context, hidden)).take(MAX_CHANNELS)
+        // Live TV's rows, the ones picked in Customise › Live TV, come after the apps' own feeds.
+        // Then the score rows, one per league followed under Customise › Scores.
+        val live = LiveTv.homeChannels(context).filter { it.id !in hidden } + Scores.homeChannels(context).filter { it.id !in hidden }
+        if (!WatchNext.granted(context)) return (feeds + live).take(MAX_CHANNELS)
+        return (feeds + live + previewChannels(context, hidden)).take(MAX_CHANNELS)
     }
 
     private fun previewChannels(context: Context, hidden: Set<Long>): List<AppChannel> {

@@ -7,6 +7,18 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-15
+
+### New
+
+- **Live TV.** Customise › Live TV takes an Xtream Codes login (server, username, password) or an M3U playlist with an XMLTV guide link; a pasted Xtream `get.php` link signs in as Xtream. The guide lists categories, channels with what's on now, and the selected channel's next four programmes. OK hands the channel to the player you pick under Play with (Ask each time by default): any app that opens video links, such as VLC, or Stadium Sync once it accepts them. Hold OK adds a favourite; 0–9 jumps to a channel number. Up to 4 rows on Home (Favourites by default; Recently watched or any category) show each channel's current programme with progress, and end with an Open the guide card. A remote button can open the guide (Live TV in the button list). Core only talks to the provider you add, over http or https; the password stays on the TV and is not in the settings backup. An M3U guide is read again every 6 hours, or sooner when it is about to run out. See `docs/NETWORK.md`.
+- **Scores.** Customise › Scores (off by default) shows today's games from ESPN's public scoreboard, the source Core Line reads, for 9 leagues you can pick from (NFL, college football, NBA, men's college basketball, NHL, MLB, Premier League, MLS, WNBA). A Scores widget steps through the games in progress, a new one every 6 seconds; up to 6 Home rows show one league each, live first. OK on a game plays its channel in Live TV when your provider carries one of the game's networks, else opens Core Line, else names where it is on. Core reads a league once a minute while it has a game on, every 5 minutes before one starts, else every 30 minutes, and only while Home is in front. See `docs/NETWORK.md`.
+- **Updating Core updates Core Keys too.** When Core Keys is installed and the feed has a newer one, Update installs Core Keys first, then Core: Android asks you to confirm each. If Core Keys does not take, Core's own update still goes ahead and says why. Core Keys is never installed by this when you don't have it.
+
+### Fixed
+
+- **Less repainting while moving focus.** With the Core Builds, Wallpaper or Void background, every move started an invisible 280 ms backdrop fade that stopped Home's background from being cached, so the GPU repainted every full-screen layer on each frame. The fade now runs only with Focused app, where it shows. Measured on the emulator only; not yet timed on a real TV.
+
 ## [0.8.0] — 2026-12-14
 
 ### New

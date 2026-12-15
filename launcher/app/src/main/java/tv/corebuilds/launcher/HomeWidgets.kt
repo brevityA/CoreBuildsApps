@@ -16,10 +16,10 @@ import java.util.Locale
 
 /** The widgets the Widgets row can hold, in the order the user put them. */
 internal enum class WidgetKind {
-    CLOCK, NOW_PLAYING, STATS, UP_NEXT, RADIO;
+    CLOCK, NOW_PLAYING, STATS, UP_NEXT, RADIO, SCORES;
 
     companion object {
-        /** Shown when widgets are first switched on. Radio waits until a music app is chosen for it. */
+        /** Shown when widgets are first switched on. Radio waits until a music app is chosen for it; Scores until scores are on. */
         val DEFAULTS = listOf(CLOCK, NOW_PLAYING, STATS, UP_NEXT)
 
         /** A saved list, unknown names dropped (a widget removed in an update), no repeats. */
@@ -69,6 +69,8 @@ internal data class WidgetContent(
     /** Next to a gauge (Shapes) the stats say less: the gauge carries the percentage. */
     val gaugeHeadline: String? = null,
     val gaugeLine: String? = null,
+    /** A few characters for a small cell (Hive): the score, "71–68", or when it starts. */
+    val short: String? = null,
 )
 
 /** Thin bars, label over bar, for the stats widget. Draws only; no layout of its own. */
@@ -396,6 +398,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     override val edgeAccent: Int get() = when (widget) {
         WidgetKind.NOW_PLAYING, WidgetKind.RADIO -> 0xFFA366FF.toInt()
         WidgetKind.UP_NEXT -> 0xFFFFB020.toInt()
+        WidgetKind.SCORES -> 0xFFFF5A5F.toInt()
         WidgetKind.CLOCK, WidgetKind.STATS -> Accent.primary
     }
     override val castsShadow: Boolean get() = box == WidgetStyle.CARD && super.castsShadow
@@ -580,6 +583,7 @@ internal object Widgets {
         WidgetKind.STATS -> R.string.widget_stats
         WidgetKind.RADIO -> R.string.widget_radio
         WidgetKind.UP_NEXT -> R.string.widget_up_next
+        WidgetKind.SCORES -> R.string.widget_scores
     })
 
     fun clock(context: Context, weather: Weather?, outlook: WeatherStore.Outlook?, unit: TempUnit, now: Long = System.currentTimeMillis()): WidgetContent {
@@ -667,11 +671,40 @@ internal object Widgets {
      * [max]. Items with no start time and ones that have finished are not "up next".
      */
     fun upcoming(channels: List<AppChannel>, now: Long, max: Int = 3): List<WatchItem> =
-        channels.flatMap { it.items }
+        // Scores has its own widget; its live cards would also change Up next on every score.
+        channels.flatMap { it.items }.filterNot { Scores.isCardLink(it.intentUri) }
             .filter { it.live || it.startMs > now }
             .distinctBy { it.packageName to it.title }
             .sortedWith(compareBy<WatchItem> { if (it.live) 0 else 1 }.thenBy { it.startMs })
             .take(max)
+
+    /**
+     * Scores: the games in progress one after another, a new one every [Scores.WIDGET_STEP_MS];
+     * with none in progress, the next to start; then the latest results.
+     */
+    fun scores(context: Context, enabled: Boolean, all: List<Scores.Game>, now: Long = System.currentTimeMillis()): WidgetContent {
+        val eyebrow = name(context, WidgetKind.SCORES)
+        if (!enabled) return WidgetContent(eyebrow, context.getString(R.string.scores_off), listOf(context.getString(R.string.scores_off_meta)))
+        val list = Scores.widgetGames(all)
+        val i = Scores.widgetIndex(list.size, now)
+        val g = list.getOrNull(i) ?: return WidgetContent(eyebrow, context.getString(R.string.scores_none), listOf(context.getString(R.string.scores_none_meta)))
+        val state = when (g.state) {
+            Scores.State.LIVE -> context.getString(R.string.widget_live)
+            Scores.State.FINAL -> context.getString(R.string.scores_final)
+            Scores.State.UPCOMING -> null
+        }
+        val next = list.getOrNull((i + 1) % list.size)?.takeIf { list.size > 1 }
+        val short = if (g.state != Scores.State.UPCOMING && g.away?.score != null && g.home?.score != null) "${g.away.score}–${g.home.score}"
+            else if (g.startMs > 0) DateFormat.getTimeFormat(context).format(Date(g.startMs)) else "—"
+        return WidgetContent(
+            listOfNotNull(eyebrow, g.league, state).joinToString(" · "),
+            g.line(),
+            listOfNotNull(Scores.subtitle(context, g).takeIf { it.isNotBlank() },
+                next?.let { context.getString(R.string.scores_widget_next, it.line(), i + 1, list.size) }),
+            live = g.state == Scores.State.LIVE,
+            short = short,
+        )
+    }
 
     fun upNext(context: Context, items: List<WatchItem>, now: Long = System.currentTimeMillis()): WidgetContent {
         val eyebrow = name(context, WidgetKind.UP_NEXT)

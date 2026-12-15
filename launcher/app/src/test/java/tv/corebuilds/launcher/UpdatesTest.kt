@@ -27,6 +27,19 @@ class UpdatesTest {
     }
 
     @Test
+    fun updatingCoreUpdatesAnInstalledCoreKeysFirst() {
+        val core = offer(16)
+        val keys = Updates.Offer("0.16", 16, "", null, emptyList(), app.packageName + ".keys")
+        assertEquals(listOf(keys, core), Updates.installOrder(core, app.packageName, keys, keysInstalled = true))
+        // Not installed: the add-on is not pushed on anyone.
+        assertEquals(listOf(core), Updates.installOrder(core, app.packageName, keys, keysInstalled = false))
+        // Already current (the feed's add-on is not newer): Core alone.
+        assertEquals(listOf(core), Updates.installOrder(core, app.packageName, null, keysInstalled = true))
+        // Updating Core Keys on its own row installs only Core Keys.
+        assertEquals(listOf(keys), Updates.installOrder(keys, app.packageName, keys, keysInstalled = true))
+    }
+
+    @Test
     fun theFeedsNewAndFixedListsReachThePrompt() {
         val json = JSONObject("""{"new":[{"title":"A prompt","detail":"Home shows it."}],
             "fixed":[{"title":"Updates install","detail":""}],"highlights":["Ignored."]}""")

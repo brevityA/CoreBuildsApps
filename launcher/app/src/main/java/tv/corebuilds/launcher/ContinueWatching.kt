@@ -167,7 +167,8 @@ internal object WatchNext {
     fun art(context: Context, item: WatchItem, maxWidth: Int = Performance.posterWidth): Bitmap? {
         val uri = item.art ?: return null
         artCache.get(uri)?.let { return it }
-        // Cleartext is off for this app: an http link is tried over https, which most image hosts serve.
+        // Posters stay on https (cleartext is allowed only for Live TV's providers): an http link
+        // is tried over https, which most image hosts serve.
         val fetch = if (uri.startsWith("http://")) "https://" + uri.removePrefix("http://") else uri
         val bytes = try {
             when {
@@ -267,7 +268,9 @@ internal class WatchCard(
 ) : FocusCard(context, kind) {
     private val pill = info.layout == WatchLayout.PILL
     override val showsRing: Boolean get() = !pill
-    private val thumb = RoundArt(context, if (info.progress) item.progress else 0f, round = pill)
+    /** A pill in a hex-cut look is cut like every other card there, its artwork too: no capsule inside the cut. */
+    private val cutPill = pill && Look.current.cut
+    private val thumb = RoundArt(context, if (info.progress) item.progress else 0f, round = pill && !cutPill, cut = cutPill)
     private val full = info.layout == WatchLayout.FULL
     private val title: TextView = context.text(item.title, if (full) 24f else if (pill) 16f else 15f, context.getColor(R.color.cb_text), weight = 600)
     private val lineText = listOfNotNull(
@@ -336,7 +339,7 @@ internal class WatchCard(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        if (pill) radius = h / 2f
+        if (pill && !cutPill) radius = h / 2f
         paint(isFocused)
     }
 
@@ -386,7 +389,8 @@ internal class WatchCard(
             return
         }
         background = GradientDrawable().apply {
-            cornerRadius = radius
+            // A cut pill is shaped by the card's clip; a rounded stroke would show as a second outline.
+            cornerRadius = if (cutPill) 0f else radius
             when {
                 tone == null -> setColor(if (focused) 0xFFEEF3F7.toInt() else Palette.glass(0xB3))
                 focused -> {
@@ -396,7 +400,7 @@ internal class WatchCard(
                 }
                 else -> {
                     setColor(CardArtFactory.mix(Palette.glass(0xB3), tone, 0.22f) and 0x00FFFFFF or 0xB3000000.toInt())
-                    setStroke(context.dp(1), CardArtFactory.mix(tone, 0xFF000000.toInt(), 0.35f) and 0x00FFFFFF or 0x88000000.toInt())
+                    if (!cutPill) setStroke(context.dp(1), CardArtFactory.mix(tone, 0xFF000000.toInt(), 0.35f) and 0x00FFFFFF or 0x88000000.toInt())
                 }
             }
         }
@@ -411,7 +415,8 @@ internal class WatchCard(
      * hand rather than clipped by an outline so the corners are exact on
      * every renderer.
      */
-    private class RoundArt(context: Context, private val progress: Float, private val round: Boolean) : android.view.View(context) {
+    private class RoundArt(context: Context, private val progress: Float, private val round: Boolean, private val cut: Boolean = false) : android.view.View(context) {
+        private val cutShape = android.graphics.Path()
         var bitmap: Bitmap? = null
             set(value) { field = value; invalidate() }
         var isFallback = false
@@ -433,6 +438,12 @@ internal class WatchCard(
             val art = bitmap
             paint.shader = null
             paint.color = context.getColor(R.color.cb_panel)
+            // A hex-cut look: the artwork takes the mark's cut, smaller than the card's so the two nest.
+            if (cut) {
+                cutPath(cutShape, 0f, 0f, w, h, minOf(h * 0.14f, w * 0.1f))
+                canvas.save()
+                canvas.clipPath(cutShape)
+            }
             canvas.drawRoundRect(rect, r, r, paint)
             if (art != null) {
                 // Real artwork fills; an app banner or icon standing in is fitted whole, a little inset.
@@ -456,6 +467,7 @@ internal class WatchCard(
                 }
             }
             paint.shader = null
+            if (cut) canvas.restore()
             if (progress <= 0f) return
             // Track: inset from the round ends (pills) or the card's edges, just above the bottom.
             val inset = if (round) r * 0.75f else w * 0.05f
@@ -683,9 +695,7 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
 
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             super.onSizeChanged(w, h, oldw, oldh)
-            val radius = resources.displayMetrics.density * 22f
-            clip.reset()
-            clip.addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, android.graphics.Path.Direction.CW)
+            heroShape(clip, 0f, w.toFloat(), h.toFloat())
             // A pointy-top hex lattice over the artwork's half: built once per size, drawn as one path.
             hexes.reset()
             val r = resources.displayMetrics.density * 26f
@@ -783,11 +793,23 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
             }
             canvas.restore()
             // The frame: a hairline in the show's colour.
-            rect.set(0.5f, 0.5f, w - 0.5f, h - 0.5f)
             hexPaint.color = ShowTone.lift(tone) and 0x00FFFFFF or 0x55000000
             hexPaint.strokeWidth = resources.displayMetrics.density
-            val radius = resources.displayMetrics.density * 22f
-            canvas.drawRoundRect(rect, radius, radius, hexPaint)
+            heroShape(frame, 0.5f, w, h)
+            canvas.drawPath(frame, hexPaint)
+        }
+
+        private val frame = android.graphics.Path()
+
+        /** The hero's outline at [inset]: the mark's hex cut in a hex-cut look, else a rounded rectangle. */
+        private fun heroShape(p: android.graphics.Path, inset: Float, w: Float, h: Float) {
+            if (Look.current.cut) {
+                cutPath(p, inset, inset, w - inset, h - inset, resources.displayMetrics.density * 26f)
+            } else {
+                val radius = resources.displayMetrics.density * 22f
+                p.reset()
+                p.addRoundRect(RectF(inset, inset, w - inset, h - inset), radius, radius, android.graphics.Path.Direction.CW)
+            }
         }
     }
 }

@@ -1001,7 +1001,30 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         # apps' feeds, read from the same Latestrelease folder as the updater's.
         # App updates reads the latest release of the catalog's repositories from api.github.com,
         # and downloads only that repository's own release assets (AppUpdateRules.isAssetOf).
-        self.assertEqual(users, ["AppUpdates.kt", "ContinueWatching.kt", "CoreApps.kt", "TopBarWidgets.kt", "Updates.kt", "WallpaperPlugins.kt", "WallpaperStore.kt"])
+        # Live TV (LiveTv.kt, and channel logos in LiveGuide.kt) talks only to the provider the
+        # user typed in, and the logo links its list names: http or https, as IPTV panels serve.
+        # Scores (Scores.kt) reads ESPN's public scoreboard, https only, that host only, no redirects,
+        # and only once switched on under Customise › Scores.
+        self.assertEqual(users, ["AppUpdates.kt", "ContinueWatching.kt", "CoreApps.kt", "LiveGuide.kt", "LiveTv.kt", "Scores.kt", "TopBarWidgets.kt", "Updates.kt", "WallpaperPlugins.kt", "WallpaperStore.kt"])
+        scores = (self.SRC / "Scores.kt").read_text(encoding="utf-8")
+        self.assertIn('require(target.protocol == "https" && target.host == HOST)', scores)
+        self.assertIn("conn.instanceFollowRedirects = false", scores)
+        self.assertIn('fun enabled(context: Context) = prefs(context).getBoolean("on", false)', scores)
+        live = (self.SRC / "LiveTv.kt").read_text(encoding="utf-8")
+        self.assertIn('if (u.protocol != "http" && u.protocol != "https")', live)
+        guide = (self.SRC / "LiveGuide.kt").read_text(encoding="utf-8")
+        self.assertIn('if (target.protocol != "http" && target.protocol != "https") return null', guide)
+        # Cleartext is allowed for that alone (res/xml/network_security_config.xml), so every
+        # other fetch holds itself to https: fixed https prefixes, checked redirects, and an
+        # http poster link upgraded before it is fetched.
+        manifest = (self.SRC.parents[3] / "AndroidManifest.xml").read_text(encoding="utf-8")
+        self.assertIn('android:networkSecurityConfig="@xml/network_security_config"', manifest)
+        core = (self.SRC / "Updates.kt").read_text(encoding="utf-8")
+        self.assertIn('const val MANIFEST_PREFIX = "https://raw.githubusercontent.com/brevityA/CoreBuildsApps/"', core)
+        self.assertIn('const val APK_PREFIX = "https://github.com/brevityA/CoreBuildsApps/releases/download/"', core)
+        self.assertIn('check(next.protocol == "https" && next.host in UpdateRules.ALLOWED_HOSTS)', core)
+        posters = (self.SRC / "ContinueWatching.kt").read_text(encoding="utf-8")
+        self.assertIn('if (uri.startsWith("http://")) "https://" + uri.removePrefix("http://") else uri', posters)
         updates = (self.SRC / "AppUpdates.kt").read_text(encoding="utf-8")
         self.assertIn("AppUpdateRules.isAssetOf(source.repo, release.apkUrl)", updates)
         self.assertIn("theirs.intersect(mine).isNotEmpty()", updates)
@@ -1013,7 +1036,7 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         sources = "".join(p.read_text(encoding="utf-8") for p in self.SRC.glob("*.kt"))
         import re as _re
         hosts = set(_re.findall(r'"https://([^/"?]+)', sources))
-        self.assertEqual(hosts, {"raw.githubusercontent.com", "github.com", "api.github.com", "geocoding-api.open-meteo.com", "api.open-meteo.com"})
+        self.assertEqual(hosts, {"raw.githubusercontent.com", "github.com", "api.github.com", "geocoding-api.open-meteo.com", "api.open-meteo.com", "site.api.espn.com"})
         # The published list of servers names every one of them, so the doc cannot fall behind the code.
         doc = (self.SRC.parents[6] / "docs" / "NETWORK.md").read_text(encoding="utf-8")
         for host in hosts:
