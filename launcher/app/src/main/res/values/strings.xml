@@ -1407,6 +1407,7 @@
     <string name="scores_none">No games right now</string>
     <string name="scores_none_meta">Nothing on in your leagues</string>
     <string name="scores_widget_next">Next  %1$s  ·  %2$d/%3$d</string>
+    <string name="scores_all_settings">All Scores settings</string>
     <string name="scores_gone">That game is no longer on the board</string>
     <string name="scores_on">On %1$s. Add a Live TV provider to play it from here</string>
     <string name="scores_no_channel">No channel listed for this game</string>

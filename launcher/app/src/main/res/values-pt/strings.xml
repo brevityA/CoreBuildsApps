@@ -1381,6 +1381,7 @@
     <string name="scores_none">Nenhum jogo agora</string>
     <string name="scores_none_meta">Nada nas suas ligas</string>
     <string name="scores_widget_next">Depois  %1$s  ·  %2$d/%3$d</string>
+    <string name="scores_all_settings">Todos os ajustes de placares</string>
     <string name="scores_gone">Esse jogo não está mais no placar</string>
     <string name="scores_on">No %1$s. Adicione um provedor de Live TV para tocar daqui</string>
     <string name="scores_no_channel">Nenhum canal indicado para este jogo</string>

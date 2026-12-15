@@ -1380,6 +1380,10 @@ class LauncherActivity : Activity() {
 
         override fun widgetClicked(kind: WidgetKind) = this@LauncherActivity.widgetClicked(kind)
 
+        override fun widgetHeld(kind: WidgetKind) {
+            if (kind == WidgetKind.SCORES) openPanel { scoresPage() }
+        }
+
         override fun programFor(source: StageSource): StageProgram? {
             val pkg = source.app?.packageName ?: return null
             val now = System.currentTimeMillis()
@@ -2440,13 +2444,38 @@ class LauncherActivity : Activity() {
         }
         val row = navRows[rowIndex]
         val col = row.cards.indexOf(card)
+        // Free widgets can sit on two lines (a Scores widget under the clock): Up and Down go
+        // to the widget above or below before leaving them.
+        if (row.anchor === widgetLayer && (direction == View.FOCUS_UP || direction == View.FOCUS_DOWN)) {
+            stackedWidget(row, card, direction == View.FOCUS_DOWN)?.let { it.requestFocus(); return }
+        }
         when (direction) {
             View.FOCUS_LEFT -> (row.cards.getOrNull(col - 1) ?: row.cards.lastOrNull()?.takeIf { carousel(row) })?.requestFocus()
             View.FOCUS_RIGHT -> (row.cards.getOrNull(col + 1) ?: row.cards.firstOrNull()?.takeIf { carousel(row) })?.requestFocus()
-            View.FOCUS_UP -> if (rowIndex == 0) { if (!state.settings.topBarPlace.bottom) customiseButton.requestFocus() } else nearest(navRows[rowIndex - 1], card)?.requestFocus()
+            View.FOCUS_UP -> if (rowIndex == 0) { if (!state.settings.topBarPlace.bottom) customiseButton.requestFocus() }
+                else navRows[rowIndex - 1].let { above -> (if (above.anchor === widgetLayer) lowestNear(above, card) else nearest(above, card))?.requestFocus() }
             View.FOCUS_DOWN -> navRows.getOrNull(rowIndex + 1)?.let { nearest(it, card)?.requestFocus() }
                 ?: if (state.settings.topBarPlace.bottom) customiseButton.requestFocus() else Unit
         }
+    }
+
+    /** The free widget straight below (or above) [from]: overlapping it across, nearest first. */
+    private fun stackedWidget(row: NavRow, from: View, down: Boolean): FocusCard? {
+        val a = IntArray(2).also { from.getLocationInWindow(it) }
+        return row.cards.filter { it !== from }.mapNotNull { c ->
+            val b = IntArray(2).also { c.getLocationInWindow(it) }
+            val across = b[0] < a[0] + from.width && a[0] < b[0] + c.width
+            val gap = if (down) b[1] - (a[1] + from.height / 2) else (a[1] + from.height / 2) - (b[1] + c.height)
+            if (across && gap > 0) c to gap else null
+        }.minByOrNull { it.second }?.first
+    }
+
+    /** Up into the free widgets: of those nearest across, the lowest, so a widget under the clock is reached first. */
+    private fun lowestNear(row: NavRow, from: View): FocusCard? {
+        val x = centreX(from)
+        val best = row.cards.minOfOrNull { kotlin.math.abs(centreX(it) - x) } ?: return null
+        return row.cards.filter { kotlin.math.abs(centreX(it) - x) <= best + dp(48) }
+            .maxByOrNull { IntArray(2).also { l -> it.getLocationInWindow(l) }[1] }
     }
 
     private fun nearest(row: NavRow, from: View): FocusCard? {
@@ -3140,7 +3169,8 @@ class LauncherActivity : Activity() {
     private fun openRowSettings(card: FocusCard) {
         lastCard = card.kind to cardKey(card)
         val watchApp = if (card.kind == RowKind.CONTINUE) (card as? WatchCard)?.item?.packageName else null
-        openPanel { rowStylePage(card.kind, card.tag as? AppChannel, watchApp) }
+        val scoresWidget = (card as? WidgetCard)?.widget == WidgetKind.SCORES
+        openPanel { rowStylePage(card.kind, card.tag as? AppChannel, watchApp, scoresWidget) }
     }
 
     /** "Remove this row", in every row's hold-OK menu: one app's channel, or the whole row. */
@@ -4074,7 +4104,7 @@ class LauncherActivity : Activity() {
         RowPlate.LOGO -> plateLabel(IconPlate.LOGO)
     }
 
-    private fun rowStylePage(kind: RowKind, channel: AppChannel? = null, watchApp: String? = null): PanelPage {
+    private fun rowStylePage(kind: RowKind, channel: AppChannel? = null, watchApp: String? = null, scoresWidget: Boolean = false): PanelPage {
         val st = state.settings.style.row(kind)
         val watch = state.settings.style.watch
         fun set(change: (RowStyle) -> RowStyle) = updateStyle { it.withRow(kind, change(it.row(kind))) }
@@ -4089,6 +4119,8 @@ class LauncherActivity : Activity() {
                     toast(getString(R.string.watch_hidden_toast, name))
                 })
             }
+            // Held on a score row or the Scores widget: its leagues and rows first, as Radio puts its own items first.
+            if (scoresWidget || (channel != null && Scores.isRow(channel.id))) addAll(scoresItems())
             add(PanelItem(getString(R.string.option_move_row), meta = getString(R.string.option_move_row_meta)) { startRowMove(kind) })
             add(PanelItem(getString(R.string.row_space), meta = getString(R.string.row_space_meta),
                 value = (state.settings.rowGaps[kind] ?: 0).takeIf { it > 0 }?.let { "+$it dp" }) { startGapPlacing(kind) })
@@ -5179,6 +5211,13 @@ class LauncherActivity : Activity() {
         return page(getString(R.string.scores_title), items, body = getString(R.string.scores_body))
     }
 
+    /** What holding OK on the Scores widget or a score row offers: its leagues, its rows, and the rest of Scores. */
+    private fun scoresItems(): List<PanelItem> = listOf(
+        PanelItem(getString(R.string.scores_leagues_title), value = scoresStatusLabel(), meta = getString(R.string.scores_leagues_meta), kind = ItemKind.NAV) { panel.push { scoresLeaguesPage() } },
+        toggle(getString(R.string.scores_rows), Scores.rowsOn(this), meta = getString(R.string.scores_rows_meta, Scores.MAX_ROWS)) { v -> Scores.setRowsOn(this, v); panel.refresh() },
+        PanelItem(getString(R.string.scores_all_settings), meta = getString(R.string.scores_menu_meta), kind = ItemKind.NAV) { panel.push { scoresPage() } },
+    )
+
     private fun scoresLeaguesPage(): PanelPage {
         val chosen = Scores.leagues(this)
         return page(getString(R.string.scores_leagues_title), Scores.LEAGUES.map { league ->
@@ -5639,6 +5678,7 @@ class LauncherActivity : Activity() {
                     PanelItem(getString(R.string.widget_radio_choose), kind = ItemKind.NAV,
                         value = s.radioApp?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.label }) { panel.push { radioAppPage() } },
                 ) else emptyArray()),
+                *(if (card.widget == WidgetKind.SCORES) scoresItems().toTypedArray() else emptyArray()),
                 PanelItem(getString(R.string.widget_move), meta = getString(R.string.widget_move_meta)) { startWidgetPlacing(card) },
                 // In the hub one look covers them all; a free widget has a look of its own.
                 if (s.widgetPlace == WidgetPlace.HUB) hubLookItem(s)

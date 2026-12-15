@@ -135,7 +135,21 @@ internal object Scores {
     private fun notifyChanged(rows: Boolean) = main.post { listeners.forEach { it(rows) } }
 
     /** Every followed league's games, live first, then the soonest, then finished. */
-    fun all(context: Context): List<Game> = leagues(context).flatMap { games[it].orEmpty() }.let(::ordered)
+    fun all(context: Context, now: Long = System.currentTimeMillis()): List<Game> =
+        ordered(current(leagues(context).flatMap { games[it].orEmpty() }, now))
+
+    /** A day either side: ESPN's NFL and college boards hold the whole week (or the bowls weeks ahead). */
+    const val WINDOW_MS = 24 * 60 * 60_000L
+
+    /** What is on now: live games, games starting within a day, and results from the last day. */
+    internal fun current(list: List<Game>, now: Long): List<Game> = list.filter { g ->
+        when (g.state) {
+            State.LIVE -> true
+            // Not yet started 6 hours after kick-off is a stale board, not a delay worth showing.
+            State.UPCOMING -> g.startMs > 0 && g.startMs in (now - 6 * 60 * 60_000L)..(now + WINDOW_MS)
+            State.FINAL -> g.startMs <= 0 || g.startMs >= now - WINDOW_MS
+        }
+    }
 
     internal fun ordered(list: List<Game>): List<Game> =
         list.sortedWith(compareBy<Game> { it.state.ordinal }.thenBy { if (it.state == State.FINAL) -it.startMs else it.startMs })
@@ -465,12 +479,15 @@ internal object Scores {
         if (!enabled(context) || !rowsOn(context)) return emptyList()
         refresh(context)
         return leagues(context).mapNotNull { id ->
-            val list = ordered(games[id].orEmpty()).take(ROW_CARDS)
+            val list = ordered(current(games[id].orEmpty(), System.currentTimeMillis())).take(ROW_CARDS)
             if (list.isEmpty()) return@mapNotNull null
             val label = league(id)?.label ?: return@mapNotNull null
             AppChannel(rowId(id), context.packageName, context.getString(R.string.scores_row_name, label), list.map { card(context, it) })
         }.take(MAX_ROWS)
     }
+
+    /** A score row's id, as Home's hold-OK sees it. */
+    fun isRow(id: Long) = LEAGUES.any { rowId(it.id) == id }
 
     private fun rowId(leagueId: String) = -1L - (("corescores/$leagueId").hashCode().toLong() and 0x7FFFFFFFL)
 

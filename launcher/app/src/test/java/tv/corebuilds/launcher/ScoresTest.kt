@@ -124,4 +124,17 @@ class ScoresTest {
         assertTrue(bad.isFailure)
         assertTrue(Scores.parse(ByteArrayInputStream("""{"events": []}""".toByteArray()), "NBA").isEmpty())
     }
+
+    @Test
+    fun onlyADayEitherSideIsShown() {
+        val g = games()
+        val now = Scores.time("2026-12-15T00:30Z")
+        // Live, the 02:30 tip-off and the result from the day before all count.
+        assertEquals(listOf("NCAAB/401", "NCAAB/402", "NCAAB/403"), Scores.current(g, now).map { it.id })
+        // Two days on: the live game stays (ESPN still says live), the rest are out of the window.
+        val later = now + 2 * Scores.WINDOW_MS
+        assertEquals(listOf("NCAAB/401"), Scores.current(g, later).map { it.id })
+        // Weeks before: an upcoming game (a bowl on Jan 3) is not shown yet.
+        assertTrue(Scores.current(g, now - 3 * Scores.WINDOW_MS).none { it.id == "NCAAB/402" })
+    }
 }

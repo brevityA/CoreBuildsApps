@@ -1363,6 +1363,7 @@
     <string name="scores_none">Gerade keine Spiele</string>
     <string name="scores_none_meta">In deinen Ligen läuft nichts</string>
     <string name="scores_widget_next">Danach  %1$s  ·  %2$d/%3$d</string>
+    <string name="scores_all_settings">Alle Ergebnis-Einstellungen</string>
     <string name="scores_gone">Dieses Spiel steht nicht mehr auf der Tafel</string>
     <string name="scores_on">Auf %1$s. Füge einen Live-TV-Anbieter hinzu, um es hier abzuspielen</string>
     <string name="scores_no_channel">Für dieses Spiel ist kein Sender angegeben</string>

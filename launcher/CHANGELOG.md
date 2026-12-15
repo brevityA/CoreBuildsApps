@@ -7,6 +7,17 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.9.1] — 2026-12-15
+
+### New
+
+- **Hold OK on Scores to change it.** On the Scores widget or a score row, hold OK for Leagues, Rows on Home and All Scores settings, ahead of the usual move, style and remove options. On Hive, hold OK on the Scores cell for its settings.
+
+### Fixed
+
+- **Scores shows only games near today.** The widget and rows listed every game ESPN returned, some weeks ahead (66 games on one test). They now keep live games, games starting within the next 24 hours and finals from the last 24 hours; a game still marked as not started 6 hours after its start time is dropped.
+- **Down from the clock reaches the widget under it.** With free widgets on two lines, Down skipped the lower widget and went to the first row. Up and Down now move between widgets stacked one above the other, and Up from the first row goes to the lowest widget.
+
 ## [0.9.0] — 2026-12-15
 
 ### New

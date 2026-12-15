@@ -84,6 +84,8 @@ internal interface StageHost {
     fun programFor(source: StageSource): StageProgram?
     /** OK on a widget cell that does its own thing (Scores). */
     fun widgetClicked(kind: WidgetKind) {}
+    /** Hold OK on a widget cell: its settings (Scores). */
+    fun widgetHeld(kind: WidgetKind) {}
     val topInset: Int
     val sideInset: Int
 }
@@ -1069,6 +1071,7 @@ internal class HiveStage(context: Context, host: StageHost) : HomeStage(context,
                             else -> Unit
                         }
                     }
+                    if (slot.kind == WidgetKind.SCORES) setOnLongClickListener { host.widgetHeld(slot.kind); true }
                 }
                 else -> continue
             }

@@ -1381,6 +1381,7 @@
     <string name="scores_none">Aucun match en ce moment</string>
     <string name="scores_none_meta">Rien dans vos ligues</string>
     <string name="scores_widget_next">Ensuite  %1$s  ·  %2$d/%3$d</string>
+    <string name="scores_all_settings">Tous les réglages des scores</string>
     <string name="scores_gone">Ce match n\'est plus au tableau</string>
     <string name="scores_on">Sur %1$s. Ajoutez un fournisseur Live TV pour le lancer d\'ici</string>
     <string name="scores_no_channel">Aucune chaîne indiquée pour ce match</string>
