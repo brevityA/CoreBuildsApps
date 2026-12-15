@@ -1,81 +1,36 @@
 {
-  "versionCode": 15,
-  "versionName": "0.8.0",
-  "releaseDate": "2026-12-14",
+  "versionCode": 17,
+  "versionName": "0.9.1",
+  "releaseDate": "2026-12-15",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "87e0d452578942c00d7e6e579d463f213ae1c9d8564f02582c8e7628aa0d90d0",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.8.0",
+  "apkSha256": "ade40ede45fb4c0cc3d064da7b1262e4cedd380adf0737d9e5a9d86e62427559",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.9.1",
   "minSdk": 30,
   "addon": {
-    "versionCode": 15,
-    "versionName": "0.8.0",
+    "versionCode": 17,
+    "versionName": "0.9.1",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "838d1271f0e23639f7402b5f878c135925a76bb689c09b904336daf0bbd1dbbe"
+    "apkSha256": "77ca05440a74ea0f28a19cf403d67a349438012722fe897c45a84d81953b1257"
   },
   "highlights": [
-    "Three Home layouts of Core's own.",
-    "Control Room for new installs.",
-    "What you opened fills the empty side.",
-    "A logo on the Program screen.",
-    "Cuts and a rising headline.",
-    "Pick a layout in setup.",
-    "The Core Builds colour theme.",
-    "Diamonds setting."
+    "Hold OK on Scores to change it.",
+    "Scores shows only games near today.",
+    "Down from the clock reaches the widget under it."
   ],
   "new": [
     {
-      "title": "Three Home layouts of Core's own",
-      "detail": "Customise \u203a Layout \u203a Home layout now offers Control Room, Now Line and Hive beside Rows."
-    },
-    {
-      "title": "Control Room for new installs",
-      "detail": "A new install opens on Control Room."
-    },
-    {
-      "title": "What you opened fills the empty side",
-      "detail": "When no app offers Continue watching or Up next, Now Line's left and Control Room's Preview column show the apps last opened from Home in the past day, newest\u2026"
-    },
-    {
-      "title": "A logo on the Program screen",
-      "detail": "An app with no picture of its own shows its logo on a glow of its colour, in place of a blurred copy of its banner."
-    },
-    {
-      "title": "Cuts and a rising headline",
-      "detail": "Control Room wipes to the new source as you move along the row; Now Line's headline rises into place."
-    },
-    {
-      "title": "Pick a layout in setup",
-      "detail": "First-run setup has a Home layout step after the look."
-    },
-    {
-      "title": "The Core Builds colour theme",
-      "detail": "The mark's own colours: Core blue to violet, with Ember diamonds, and the Core Signal focus line drawn in the mark's gradient."
-    },
-    {
-      "title": "Diamonds setting",
-      "detail": "Customise \u203a Look \u203a Diamonds: the mark's diamond in Ember, in the focus colour, or off."
+      "title": "Hold OK on Scores to change it",
+      "detail": "On the Scores widget or a score row, hold OK for Leagues, Rows on Home and All Scores settings, ahead of the usual move, style and remove options."
     }
   ],
   "fixed": [
     {
-      "title": "Recent apps on a remote button now opens the App switcher",
-      "detail": "Google TV has no recents screen of its own, so a button mapped to Recent apps did nothing."
+      "title": "Scores shows only games near today",
+      "detail": "The widget and rows listed every game ESPN returned, some weeks ahead (66 games on one test)."
     },
     {
-      "title": "The App switcher shows apps straight away",
-      "detail": "Without Core's ADB link it waited up to 30 seconds for the TV's \"Allow debugging?\" answer with an empty list; the apps Core opened now show while it asks."
-    },
-    {
-      "title": "The layouts' clock moves on",
-      "detail": "The Hive clock cell and Now Line's NOW time stayed at the minute Home was built; they now follow the clock without rebuilding the screen, so focus stays put."
-    },
-    {
-      "title": "Hive rows stay even",
-      "detail": "14 cells were 4, 5, 4 and one cell hanging underneath; rows now come out even (14 is 5, 4, 5) and always interlock."
-    },
-    {
-      "title": "Layouts follow the speed setting",
-      "detail": "On Light the layouts' focus lift is set at once and the Program screen's glow is flat; on every tier the lift is drawn on a hardware layer while it moves."
+      "title": "Down from the clock reaches the widget under it",
+      "detail": "With free widgets on two lines, Down skipped the lower widget and went to the first row."
     }
   ]
 }
