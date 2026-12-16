@@ -14,11 +14,24 @@ import android.util.Log
  */
 class BootRepair : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        CoreRefresh.schedule(context)
         val keys = Bridge.keys(context)
         val restored = Bridge.restoreKeys(context)
         // Off and staying off: say so, so the TV owner is not left on the stock Home wondering why.
         val told = keys == Bridge.Keys.STOPPED && !restored && RepairNotice.post(context)
-        Log.i("CoreBoot", "after restart: Core Keys $keys, switched back on: $restored, notice: $told")
+        // Paired with this TV: put back any one-time command a restart or update undid.
+        if (AdbWireless.paired(context) && AdbCommands.list(context).any { !it.done }) {
+            val pending = goAsync()
+            Thread {
+                try {
+                    val (done, of) = AdbCommands.runMissing(context)
+                    Log.i("CoreBoot", "adb commands in effect: $done of $of")
+                } catch (e: RuntimeException) {
+                    Log.w("CoreBoot", "adb repair failed", e)
+                } finally { pending.finish() }
+            }.start()
+        }
+        Log.i("CoreBoot", "after ${if (intent.action == Intent.ACTION_BOOT_COMPLETED) "restart" else "update"}: Core Keys $keys, switched back on: $restored, notice: $told")
     }
 }

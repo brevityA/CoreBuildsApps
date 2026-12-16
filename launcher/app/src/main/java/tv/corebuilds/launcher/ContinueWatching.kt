@@ -163,6 +163,24 @@ internal object WatchNext {
 
     fun cachedArt(item: WatchItem): Bitmap? = item.art?.let { artCache.get(it) }
 
+    /**
+     * Android is short of memory: hand back the posters. Hidden, half of them go; running low,
+     * or Core in the background, all of them. [shown] are the posters cards still hold: dropping
+     * those frees nothing, and they go straight back in, so nothing on screen is fetched again.
+     */
+    @Suppress("DEPRECATION")
+    fun trim(level: Int, shown: Map<String, Bitmap>): Boolean {
+        when {
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+                level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+                level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> artCache.evictAll()
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> artCache.trimToSize(artCache.maxSize() / 2)
+            else -> return false
+        }
+        shown.forEach { (uri, bitmap) -> artCache.put(uri, bitmap) }
+        return true
+    }
+
     /** The item's artwork at most [maxWidth] wide, from a content URI or an https URL. */
     fun art(context: Context, item: WatchItem, maxWidth: Int = Performance.posterWidth): Bitmap? {
         val uri = item.art ?: return null

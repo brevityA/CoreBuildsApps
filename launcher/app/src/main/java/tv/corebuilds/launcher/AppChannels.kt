@@ -23,7 +23,12 @@ internal data class AppChannel(
  */
 internal object AppChannels {
     private const val TAG = "CoreChannels"
-    private const val MAX_CHANNELS = 8
+    /**
+     * Rows from apps, Live TV and Scores together. 8 was too few: nine followed leagues and a
+     * Live TV row used every slot before an app's own channels (Stadium Sync's leagues) were reached.
+     * Rows load their posters only as they scroll in, so more rows cost little until seen.
+     */
+    private const val MAX_CHANNELS = 24
     private const val MAX_ITEMS = 15
 
     /** Channels with at least one programme, the app's own order kept. Disk/binder work: off the main thread. */
@@ -34,7 +39,10 @@ internal object AppChannels {
         // Then the score rows, one per league followed under Customise › Scores.
         val live = LiveTv.homeChannels(context).filter { it.id !in hidden } + Scores.homeChannels(context).filter { it.id !in hidden }
         if (!WatchNext.granted(context)) return (feeds + live).take(MAX_CHANNELS)
-        return (feeds + live + previewChannels(context, hidden)).take(MAX_CHANNELS)
+        // The TV's own channels, one row of what is on now, after the apps' rows.
+        val guide = listOfNotNull(TvGuide.homeChannel(context)?.takeIf { it.id !in hidden })
+        val media = if (LauncherPreferences.readSettings(context).mediaRows) MediaRows.homeChannels(context, hidden) else emptyList()
+        return (feeds + live + previewChannels(context, hidden) + media + guide).take(MAX_CHANNELS)
     }
 
     private fun previewChannels(context: Context, hidden: Set<Long>): List<AppChannel> {

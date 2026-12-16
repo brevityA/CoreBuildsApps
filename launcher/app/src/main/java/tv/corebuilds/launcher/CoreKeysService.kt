@@ -57,6 +57,7 @@ class CoreKeysService : AccessibilityService() {
             else if (android.os.SystemClock.elapsedRealtime() < BOOT_HOME_MS) handler.postDelayed({ bootHome() }, 800)
         }
         registerReceiver(wake, android.content.IntentFilter(Intent.ACTION_SCREEN_ON))
+        registerReceiver(coreReplaced, android.content.IntentFilter(Intent.ACTION_PACKAGE_REPLACED).apply { addDataScheme("package") })
         pairPrefs = getSharedPreferences(Bridge.PREFS, MODE_PRIVATE).also { it.registerOnSharedPreferenceChangeListener(pairWatch) }
         pairChanged()
         statsPrefs = getSharedPreferences(QuickSettings.PREFS, MODE_PRIVATE).also { it.registerOnSharedPreferenceChangeListener(statsWatch) }
@@ -165,8 +166,32 @@ class CoreKeysService : AccessibilityService() {
         }
     }
 
+    /**
+     * Core was updated. While Android swapped it, the TV's own Home came up and opening Core
+     * failed (it was still being installed), so the TV sat on the stock Home. Now Core is
+     * back: open it, unless something else (an app, an input) came to the front meanwhile.
+     */
+    private val coreReplaced = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.data?.schemeSpecificPart != Bridge.launcherPackage(context)) return
+            Log.i(TAG, "Core updated; front is $front")
+            reopenAfterUpdate(0)
+        }
+    }
+
+    private fun reopenAfterUpdate(attempt: Int) {
+        handler.postDelayed({
+            val home = stockHome
+            val now = front
+            val onStock = now == null || now == home?.packageName || now == Bridge.launcherPackage(this)
+            if (!onStock || !homeButtonEnabled()) return@postDelayed
+            if (!goHome() && attempt < UPDATE_RETRIES) reopenAfterUpdate(attempt + 1)
+        }, if (attempt == 0) 600L else 1500L)
+    }
+
     override fun onDestroy() {
         try { unregisterReceiver(wake) } catch (_: Exception) {}
+        try { unregisterReceiver(coreReplaced) } catch (_: Exception) {}
         pairPrefs?.unregisterOnSharedPreferenceChangeListener(pairWatch)
         statsPrefs?.unregisterOnSharedPreferenceChangeListener(statsWatch)
         statsView?.let { v -> try { getSystemService(WindowManager::class.java)?.removeView(v) } catch (_: IllegalArgumentException) {} }
@@ -180,7 +205,7 @@ class CoreKeysService : AccessibilityService() {
     override fun onKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             // Every press, with its remote's name: only with `setprop log.tag.CoreKeys DEBUG`, never by default.
-            if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "key ${KeyEvent.keyCodeToString(event.keyCode)} scan=${event.scanCode} dev=${event.device?.name}")
+            if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "key ${KeyEvent.keyCodeToString(event.keyCode)} scan=${event.scanCode} dev=${event.device?.name} front=$front maps=${KeyRemap.all(this).size}")
         }
         // Learning a button for the Customise panel: the press is captured, never acted on.
         KeyRemap.learner?.let { learn ->
@@ -205,7 +230,13 @@ class CoreKeysService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            event.packageName?.toString()?.takeIf { it != "com.android.systemui" }?.let { pkg ->
+            if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "window ${event.packageName} ${event.className} change=${event.contentChangeTypes}")
+            // Only a window coming forward says which app is in front. A pane event (a panel
+            // closing in Core while it goes to the background) arrives after the next app's
+            // window and would put Core back as "in front": that app's own button mappings and
+            // scene were then skipped. Our own overlay is not an app either.
+            event.takeIf { !isPaneEvent(it) }?.packageName?.toString()
+                ?.takeIf { it != "com.android.systemui" && it != packageName }?.let { pkg ->
                 if (pkg != front && sceneApp(pkg)) sceneWorker.execute {
                     try { scenes.onFront(pkg, Scenes.all(this)[pkg]) } catch (e: RuntimeException) { Log.w(TAG, "scene failed", e) }
                 }
@@ -221,6 +252,8 @@ class CoreKeysService : AccessibilityService() {
             }
         }
     }
+
+    private fun isPaneEvent(event: AccessibilityEvent): Boolean = isPaneChange(event.contentChangeTypes)
 
     /** The TV's own Home screen when it is not Core, read once when the service connects. */
     private var stockHome: android.content.ComponentName? = null
@@ -432,15 +465,18 @@ class CoreKeysService : AccessibilityService() {
         false
     }
 
-    private fun goHome() {
+    /** Opens Core as Home. False when Android refused (Core mid-update, or not installed). */
+    private fun goHome(): Boolean {
         quick?.takeIf { it.isOpen }?.close()
-        try {
+        return try {
             startActivity(Bridge.launcherIntent(this)
                 .setAction(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_HOME)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
+            true
         } catch (e: RuntimeException) {
             Log.w(TAG, "home refused", e)
+            false
         }
     }
 
@@ -532,8 +568,16 @@ class CoreKeysService : AccessibilityService() {
     }
 
     companion object {
+        /** Tries to open Core after its update, while Android finishes the install. */
+        private const val UPDATE_RETRIES = 4
         private const val TAG = "CoreKeys"
         /** How long after boot the service still puts Core over the TV's own Home. */
         private const val BOOT_HOME_MS = 3 * 60_000L
+
+        private const val PANE_CHANGES = AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_TITLE or
+            AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_APPEARED or AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_DISAPPEARED
+
+        /** A window-state event about a pane inside a window, not a window coming forward. */
+        internal fun isPaneChange(contentChangeTypes: Int): Boolean = (contentChangeTypes and PANE_CHANGES) != 0
     }
 }

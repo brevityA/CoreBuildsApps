@@ -28,7 +28,16 @@ internal object DeviceStats {
         val tempC: Float?,
         val downKbps: Long?,
         val upKbps: Long?,
+        /** What the TV is sending to the screen: size, refresh rate and HDR formats. */
+        val display: Screen? = null,
+        /** Android's thermal status (PowerManager.THERMAL_STATUS_*), null where unknown. */
+        val thermal: Int? = null,
+        /** Internal storage: the share in use and the bytes free. */
+        val storageUsed: Float? = null,
+        val storageFreeBytes: Long? = null,
     ) {
+        /** Android says the TV is throttling or about to: moderate or worse. */
+        val hot: Boolean get() = (thermal ?: 0) >= android.os.PowerManager.THERMAL_STATUS_MODERATE
         val ramPercent: Int get() = if (ramTotalMb > 0) (ramUsedMb * 100 / ramTotalMb).toInt() else 0
     }
 
@@ -36,15 +45,104 @@ internal object DeviceStats {
     private var lastTx = -1L
     private var lastAt = 0L
 
-    /** Small file reads and one binder call: fine once a second on the main thread. */
+    private val sampler = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "CoreStats").apply { isDaemon = true } }
+    @Volatile private var last: Snapshot? = null
+    private val sampling = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * For the main thread: the last reading, at once, and a new one started in the background
+     * for next time. The cpufreq and thermal files are disk reads (StrictMode counted 60 in
+     * the first seconds of Home) and the This TV widget asks every second, scrolling or not.
+     * Before the first reading there is memory only, which is a binder call, not a file.
+     */
+    fun latest(context: Context): Snapshot {
+        val app = context.applicationContext
+        if (sampling.compareAndSet(false, true)) {
+            try {
+                sampler.execute { try { last = read(app) } catch (_: RuntimeException) { } finally { sampling.set(false) } }
+            } catch (_: java.util.concurrent.RejectedExecutionException) { sampling.set(false) }
+        }
+        return last ?: run {
+            val mem = ActivityManager.MemoryInfo()
+            app.getSystemService(ActivityManager::class.java)?.getMemoryInfo(mem)
+            Snapshot((mem.totalMem - mem.availMem) / MB, mem.totalMem / MB, null, null, null, null)
+        }
+    }
+
+    /** Small file reads and one binder call: off the main thread ([latest] there). One at a time: the throughput reading keeps state. */
+    @Synchronized
     fun read(context: Context): Snapshot {
         val mem = ActivityManager.MemoryInfo()
         context.getSystemService(ActivityManager::class.java)?.getMemoryInfo(mem)
         val total = mem.totalMem / MB
         val used = (mem.totalMem - mem.availMem) / MB
         val (down, up) = throughput()
-        return Snapshot(used, total, cpuMhz(), tempC(), down, up)
+        val (storeUsed, storeFree) = storage()
+        return Snapshot(used, total, cpuMhz(), tempC(), down, up, screen(context), thermal(context), storeUsed, storeFree)
     }
+
+    private var storageAt = 0L
+    private var storageCached: Pair<Float?, Long?> = null to null
+
+    /** Internal storage, read at most once a minute: it fills by downloads, not by the second. */
+    private fun storage(): Pair<Float?, Long?> {
+        val now = SystemClock.elapsedRealtime()
+        if (storageAt != 0L && now - storageAt < 60_000L) return storageCached
+        storageAt = now
+        storageCached = try {
+            val fs = android.os.StatFs(android.os.Environment.getDataDirectory().path)
+            val totalBytes = fs.totalBytes.coerceAtLeast(1)
+            (1f - fs.availableBytes.toFloat() / totalBytes) to fs.availableBytes
+        } catch (_: RuntimeException) { null to null }
+        return storageCached
+    }
+
+    /** The output mode now, the best the TV offers, and the HDR formats it takes. */
+    data class Screen(val width: Int, val height: Int, val hz: Float, val bestWidth: Int, val bestHeight: Int, val hdr: List<String>) {
+        /** The box sends less than the TV can show (a 4K TV fed 1080p). */
+        val belowBest: Boolean get() = width * height < bestWidth * bestHeight
+    }
+
+    private var screenAt = 0L
+    private var screenCached: Screen? = null
+
+    /** Read at most every ten seconds: the mode only changes when an app or the owner switches it. */
+    private fun screen(context: Context): Screen? {
+        val now = SystemClock.elapsedRealtime()
+        if (screenCached != null && now - screenAt < 10_000) return screenCached
+        screenAt = now
+        screenCached = try {
+            val d = context.getSystemService(android.hardware.display.DisplayManager::class.java)
+                ?.getDisplay(android.view.Display.DEFAULT_DISPLAY) ?: return null
+            val mode = d.mode
+            val best = d.supportedModes.maxByOrNull { it.physicalWidth.toLong() * it.physicalHeight } ?: mode
+            @Suppress("DEPRECATION")
+            val types = d.hdrCapabilities?.supportedHdrTypes ?: IntArray(0)
+            Screen(mode.physicalWidth, mode.physicalHeight, mode.refreshRate, best.physicalWidth, best.physicalHeight, hdrNames(types))
+        } catch (_: RuntimeException) { null }
+        return screenCached
+    }
+
+    internal fun hdrNames(types: IntArray): List<String> = types.toList().distinct().sorted().mapNotNull {
+        when (it) {
+            android.view.Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION -> "Dolby Vision"
+            android.view.Display.HdrCapabilities.HDR_TYPE_HDR10 -> "HDR10"
+            android.view.Display.HdrCapabilities.HDR_TYPE_HLG -> "HLG"
+            android.view.Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS -> "HDR10+"
+            else -> null
+        }
+    }
+
+    /** "3840×2160 · 60 Hz · HDR10, HLG". */
+    fun screenLine(s: Screen): String = listOfNotNull(
+        "${s.width}×${s.height}",
+        String.format(Locale.ROOT, "%.0f Hz", s.hz),
+        s.hdr.takeIf { it.isNotEmpty() }?.joinToString(", "),
+    ).joinToString(" · ")
+
+    private fun thermal(context: Context): Int? = try {
+        context.getSystemService(android.os.PowerManager::class.java)?.currentThermalStatus
+    } catch (_: RuntimeException) { null }
 
     /** kbit/s since the last call; null on the first call or where TrafficStats is unsupported. */
     private fun throughput(): Pair<Long?, Long?> {
@@ -110,6 +208,7 @@ internal object DeviceStats {
     fun brief(s: Snapshot): String = listOfNotNull(
         "RAM ${s.ramPercent}%",
         s.tempC?.let { String.format(Locale.ROOT, "%.0f °C", it) },
+        if (s.hot) "HOT" else null,
     ).joinToString(" · ")
 
     private const val MB = 1024L * 1024L
@@ -146,7 +245,7 @@ internal class StatsOverlay(context: Context) : LinearLayout(context) {
     }
 
     private fun update() {
-        val s = DeviceStats.read(context)
+        val s = DeviceStats.latest(context)
         val values = listOf(
             "RAM  " + DeviceStats.ramLine(s) + "  (${s.ramPercent}%)",
             s.cpuMhz?.let { String.format(Locale.ROOT, "CPU  %.2f GHz", it / 1000f) },

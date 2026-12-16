@@ -101,6 +101,14 @@ internal data class HomeSettings(
     val showSearch: Boolean = true,
     /** The glance line under the clock: live games, updates, what you were watching, weather. */
     val glance: Boolean = true,
+    /** The faint honeycomb over the background. */
+    val honeycomb: Boolean = true,
+    /** Rows from media apps' libraries (MediaRows). */
+    val mediaRows: Boolean = true,
+    /** Control Room's monitor shows the focused HDMI input live. */
+    val inputPreview: Boolean = true,
+    /** The Core Builds logo in the top bar. */
+    val brandMark: BrandMark = BrandMark.ADAPTIVE,
     /** The mark builds itself once when Core starts (BootIntro). */
     val bootIntro: Boolean = true,
     /** Hide the TV's own utilities (system updater, keystone, vendor tools) from Home. */
@@ -258,6 +266,10 @@ internal object LauncherPreferences {
     private const val KEY_SHOW_CHANNELS = "show_channels"
     private const val KEY_SHOW_SEARCH = "show_search"
     private const val KEY_GLANCE = "glance"
+    private const val KEY_HONEYCOMB = "honeycomb"
+    private const val KEY_MEDIA_ROWS = "media_rows"
+    private const val KEY_INPUT_PREVIEW = "input_preview"
+    private const val KEY_BRAND_MARK = "brand_mark"
     private const val KEY_BOOT_INTRO = "boot_intro"
     private const val KEY_HIDE_SYSTEM = "hide_system_apps"
     private const val KEY_HIDDEN_CHANNELS = "hidden_channels"
@@ -421,6 +433,10 @@ internal object LauncherPreferences {
             showChannels = preferences.getBoolean(KEY_SHOW_CHANNELS, defaults.showChannels),
             showSearch = preferences.getBoolean(KEY_SHOW_SEARCH, defaults.showSearch),
             glance = preferences.getBoolean(KEY_GLANCE, defaults.glance),
+            honeycomb = preferences.getBoolean(KEY_HONEYCOMB, defaults.honeycomb),
+            mediaRows = preferences.getBoolean(KEY_MEDIA_ROWS, defaults.mediaRows),
+            inputPreview = preferences.getBoolean(KEY_INPUT_PREVIEW, defaults.inputPreview),
+            brandMark = enumValue(preferences.getString(KEY_BRAND_MARK, null), defaults.brandMark),
             bootIntro = preferences.getBoolean(KEY_BOOT_INTRO, defaults.bootIntro),
             hideSystem = preferences.getBoolean(KEY_HIDE_SYSTEM, defaults.hideSystem),
             hiddenChannels = preferences.getStringSet(KEY_HIDDEN_CHANNELS, emptySet())!!.mapNotNull { it.toLongOrNull() }.toSet(),
@@ -516,6 +532,10 @@ internal object LauncherPreferences {
             .putBoolean(KEY_SHOW_CHANNELS, settings.showChannels)
             .putBoolean(KEY_SHOW_SEARCH, settings.showSearch)
             .putBoolean(KEY_GLANCE, settings.glance)
+            .putBoolean(KEY_HONEYCOMB, settings.honeycomb)
+            .putBoolean(KEY_MEDIA_ROWS, settings.mediaRows)
+            .putBoolean(KEY_INPUT_PREVIEW, settings.inputPreview)
+            .putString(KEY_BRAND_MARK, settings.brandMark.name)
             .putBoolean(KEY_BOOT_INTRO, settings.bootIntro)
             .putBoolean(KEY_HIDE_SYSTEM, settings.hideSystem)
             .putStringSet(KEY_HIDDEN_CHANNELS, settings.hiddenChannels.map { it.toString() }.toSet())

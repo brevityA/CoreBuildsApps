@@ -21,6 +21,8 @@ internal object AdbWireless {
     private const val TAG = "CoreAdb"
     private const val PREFS = "adb_wireless"
     private const val KEY_PAIRED = "paired"
+    private const val KEY_LAST_HOST = "last_host"
+    private const val KEY_LAST_PORT = "last_port"
     private const val ADB_WIFI = "adb_wifi_enabled"
 
     data class Service(val hosts: List<String>, val port: Int)
@@ -36,6 +38,20 @@ internal object AdbWireless {
     } catch (_: SecurityException) { false }
 
     fun paired(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_PAIRED, false) && AdbIdentity.exists(context)
+
+    /** The Wireless debugging connect port that last worked, as host and port. */
+    fun lastConnect(context: Context): Pair<String, Int>? {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val host = p.getString(KEY_LAST_HOST, null) ?: return null
+        val port = p.getInt(KEY_LAST_PORT, 0).takeIf { it in 1..65535 } ?: return null
+        return host to port
+    }
+
+    fun rememberConnect(context: Context, at: Pair<String, Int>?) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
+            if (at == null) { remove(KEY_LAST_HOST); remove(KEY_LAST_PORT) } else { putString(KEY_LAST_HOST, at.first); putInt(KEY_LAST_PORT, at.second) }
+        }.apply()
+    }
 
     fun setPaired(context: Context, paired: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_PAIRED, paired).apply()
@@ -134,6 +150,9 @@ internal object AdbCommands {
             if (keys) add(Command(R.string.adb_keys_service, "settings put secure enabled_accessibility_services ${keysServices(context)}", Bridge.keysOn(context)))
             if (keys) add(Command(R.string.adb_media, "cmd notification allow_listener $addon/${MediaListener::class.java.name}", Bridge.mediaOn(context)))
             add(Command(R.string.adb_home_role, "cmd role add-role-holder android.app.role.HOME $launcher", holdsHomeRole(context)))
+            // Off the TV's battery and memory saving list, so it does not stop Core Keys or Core's refreshes.
+            val keep = listOfNotNull(launcher, addon.takeIf { keys })
+            add(Command(R.string.adb_keep_running, keep.joinToString(" ; ") { "dumpsys deviceidle whitelist +$it" }, keep.all { exempt(context, it) }))
         }
     }
 
@@ -152,17 +171,26 @@ internal object AdbCommands {
      * Whether Android's Home role is Core's: what the adb command sets. Google TV's own launcher
      * can still answer the Home button above the role holder.
      */
+    fun exempt(context: Context, pkg: String): Boolean = try {
+        context.getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(pkg) == true
+    } catch (_: Exception) { false }
+
     fun holdsHomeRole(context: Context): Boolean = try {
         context.getSystemService(android.app.role.RoleManager::class.java)?.isRoleHeld(android.app.role.RoleManager.ROLE_HOME) == true
     } catch (_: Exception) { false }
+
+    /** What stopped the last [runMissing] before adb let it in; null when it got through or had nothing to do. */
+    @Volatile var lastProblem: SelfAdb.Result? = null
 
     /** Runs every command not yet in effect, in one adb session. How many are in effect after. */
     fun runMissing(context: Context): Pair<Int, Int> {
         val all = list(context)
         val missing = all.filter { !it.done }
+        lastProblem = null
         if (missing.isNotEmpty()) {
             val r = SelfAdb.shell(context, missing.joinToString(" ; ") { it.shell })
-            Log.i("CoreAdb", "ran ${missing.size}: ${if (r is SelfAdb.Result.Ok) "ok" else r.toString()}")
+            if (r !is SelfAdb.Result.Ok) lastProblem = r
+            Log.i("CoreAdb", "ran ${missing.size}: ${r.name()}")
         }
         val after = list(context)
         return after.count { it.done } to after.size

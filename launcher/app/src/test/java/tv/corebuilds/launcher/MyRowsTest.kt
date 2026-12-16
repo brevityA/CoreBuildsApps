@@ -16,12 +16,15 @@ class MyRowsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun threeSlotsThenNoMore() {
+    fun sixSlotsThenNoMore() {
         context.getSharedPreferences(LauncherPreferences.FILE, Context.MODE_PRIVATE).edit().clear().commit()
         assertEquals(RowKind.MY_1, MyRows.create(context, "Games")!!.kind)
         assertEquals(RowKind.MY_2, MyRows.create(context, "Kids")!!.kind)
         assertEquals(RowKind.MY_3, MyRows.create(context, "Music")!!.kind)
-        assertNull(MyRows.create(context, "Fourth"))
+        assertEquals(RowKind.MY_4, MyRows.create(context, "Sport")!!.kind)
+        assertEquals(RowKind.MY_5, MyRows.create(context, "News")!!.kind)
+        assertEquals(RowKind.MY_6, MyRows.create(context, "Docs")!!.kind)
+        assertNull(MyRows.create(context, "Seventh"))
         MyRows.delete(context, RowKind.MY_2)
         assertEquals(RowKind.MY_2, MyRows.create(context, "Films")!!.kind)
     }

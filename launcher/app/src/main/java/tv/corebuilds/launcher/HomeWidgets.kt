@@ -3,8 +3,6 @@ package tv.corebuilds.launcher
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
-import android.os.Environment
-import android.os.StatFs
 import android.text.format.DateFormat
 import android.text.format.Formatter
 import android.view.Gravity
@@ -647,25 +645,20 @@ internal object Widgets {
         listOfNotNull(
             s.cpuMhz?.let { String.format(Locale.ROOT, "CPU %.2f GHz", it / 1000f) },
             if (s.downKbps != null && s.upKbps != null) "↓ ${DeviceStats.rate(s.downKbps)}  ↑ ${DeviceStats.rate(s.upKbps)}" else null,
+            s.display?.let { DeviceStats.screenLine(it) },
+            s.display?.takeIf { it.belowBest }?.let { context.getString(R.string.widget_screen_below, "${it.bestWidth}×${it.bestHeight}") },
+            if (s.hot) context.getString(R.string.widget_hot) else null,
         ),
         meters = listOfNotNull(
             Meter(context.getString(R.string.widget_meter_memory), s.ramPercent / 100f, warn = s.ramPercent >= 90),
-            s.tempC?.let { Meter(String.format(Locale.ROOT, "%s %.0f °C", context.getString(R.string.widget_meter_heat), it), (it / 90f), warn = it >= 75f) },
-            storageUsed(context)?.let { (used, free) -> Meter(context.getString(R.string.widget_storage, free), used) },
+            s.tempC?.let { Meter(String.format(Locale.ROOT, "%s %.0f °C", context.getString(R.string.widget_meter_heat), it), (it / 90f), warn = it >= 75f || s.hot) },
+            s.storageUsed?.let { used -> Meter(context.getString(R.string.widget_storage, Formatter.formatShortFileSize(context, s.storageFreeBytes ?: 0L)), used) },
         ),
         gaugeHeadline = context.getString(R.string.widget_meter_memory),
         gaugeLine = DeviceStats.ramLine(s),
     )
 
     /** Storage used (0 to 1) and free, as text; null when the data partition can't be read. */
-    private fun storageUsed(context: Context): Pair<Float, String>? = try {
-        val fs = StatFs(Environment.getDataDirectory().path)
-        val total = fs.totalBytes.coerceAtLeast(1)
-        (1f - fs.availableBytes.toFloat() / total) to Formatter.formatShortFileSize(context, fs.availableBytes)
-    } catch (_: RuntimeException) {
-        null
-    }
-
     /**
      * What the home feeds have coming: live items first, then the soonest to start, at most
      * [max]. Items with no start time and ones that have finished are not "up next".

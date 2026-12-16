@@ -7,6 +7,37 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-17
+
+### New
+- **Honeycomb switch.** Customise › Background › Honeycomb turns the faint hexagon pattern over the background off.
+- **Core Builds logo: Adaptive, Classic or Off.** Customise › Top bar › Core Builds logo. Adaptive (the default) tints the mark and "Builds" from the wallpaper or Core Motion scene, lifted to stay readable, with a soft shadow over bright pictures.
+- **Built-in adb, faster and self-repairing.** Core remembers the Wireless debugging port that worked and tries it first instead of searching each time. adb commands gains Test connection (which way Core reached the TV, and how long it took), Run all missing commands, and Keep Core running (takes Core and Core Keys off the TV's battery saving list). Once paired, Core puts back any command a restart or update undid.
+- **What the TV is outputting.** The This TV widget shows the screen mode (for example 3840×2160 · 60 Hz · HDR10, HLG), says when the box sends less than the TV can show, and warns when Android reports the TV is running hot and slowing down.
+- **Core in its own language.** On Android 13 and later, System › Language sets Core apart from the TV: English, Deutsch, Español, Français or Português.
+- **On TV now.** A row of what is airing on the TV's own channels (antenna, vendor and app channels written to Android TV's guide); OK tunes the channel.
+- **Media app libraries.** Apps that share their library with launchers (music, podcasts, audiobooks) get a row; OK plays the item and opens the app. Apps that only answer callers they know are skipped. Customise › Home rows › Media app libraries.
+- **Android widgets.** Customise › Widgets › Add an Android widget puts another app's widget on Home, in a corner or the centre at three sizes. Android asks the first time whether Core may add widgets; TVs that leave that screen out say so.
+- **Folders.** Hold OK on an app › Add to folder puts it in a named folder: one card in All apps with a 2×2 preview of its apps, or its own artwork (Default, an icon pack or an image). OK opens the folder over Home; Back closes it and returns to the card. An app sits in one folder at a time; a removed app keeps its place and comes back to it when reinstalled. Customise › Rows lists folders under My rows to rename, refill or delete. Backups include folders.
+- **Six My rows.** Customise › Rows › My rows now holds up to 6 rows of your own (was 3).
+- **Core screensaver.** Customise › Background › Screensaver: with Core's adb grant it is an On/Off switch that makes Core Builds the TV's screensaver (Off puts the one from before back); without it, it opens the TV's screensaver settings where there are some. It shows Home's background (Core Motion, the wallpaper drifting slowly, or Core's glow) with the time and date. Run all missing commands never switches it on.
+- **Fresh when you come back.** About every half hour while there is a network, Core reads followed scores, the Live TV lineup and app updates in the background, so Home opens with them already in.
+- **Live input preview.** In Control Room, resting on an HDMI source shows that input live in the Program monitor. Customise › Inputs › Live input preview.
+
+### Fixed
+
+- **Restore settings, Use a look and font picking no longer loop on Google TV.** With no backup of Core's own in Downloads, Restore settings asked Android for a file; Android's photo picker took the request although it only returns photos, handed it to a Files app the TV does not have, and the two stacked 66 screens over Home in 5 seconds. Core now leaves the photo picker out unless it asks for an image, and lists the apps that can return a file (File Manager +, MiXplorer) or says there are none.
+- **Logos fill their tiles in Control Room, Now Line and Hive.** The source tiles, Now Line's app dock and Hive's cells drew each app's art at a fixed small size with its empty margins, so an icon-pack banner's logo came out about a third of the tile. They now cut the empty margin and give the logo the tile's free space.
+- **Logos adapt to their tile.** Every logo in a row covers about the same area, so a square icon no longer dwarfs a wide wordmark beside it. On a focused tile filled with the accent colour, a logo too close to it is drawn in the tile's text colour, so a blue logo stays readable on cyan. Control Room's sources and Now Line's dock size their tiles to the screen: wider with few apps, narrower before they would have to scroll.
+- **Adaptive icons on Core's own plate.** For an app with no banner, Core keeps its adaptive icon's logo layer and background colour, and the layouts draw the logo on a hex-cut plate of that colour instead of the TV's circle or rounded square.
+- **Live TV finds more players.** Channels with .m3u8 links now go out as `application/vnd.apple.mpegurl`, the type VLC and most players declare, so the Open with list and the chosen player match. Play with lists players by app name (MiXplorer, not "Download"), includes players that only take HLS, and leaves out Google TV's placeholder.
+- **After an update, Core comes back.** Updating Core used to leave the TV on Google TV's Home. Core Keys now watches for Core's update to finish and opens Core again; after its own update Core switches Core Keys back on as it does after a restart.
+- **Every app channel shows.** Home showed at most 8 rows from apps, Live TV and Scores together, so with a few leagues followed an app's own channels (Stadium Sync's leagues) never appeared. The limit is now 24; any row can still be hidden.
+- **Cards show which app they are from.** Control Room's Preview cards and Now Line's timeline cards showed a blurred copy of the app's banner where its logo belonged. Cards with no programme picture now show the app's logo: large at the right on wide cards, small beside the eyebrow on narrow ones.
+- **Core Keys follows the app you are in.** A button set differently for one app used the everywhere setting on the first press after leaving Core: Core's Customise closing in the background told Core Keys that Core was still in front. Per-app scenes and Auto-switch's "only from Home" read the same wrong app. Core Keys now takes the front app only from a window coming forward, and its own Quick settings sheet no longer counts as an app.
+- **Switching layout with Customise open stays in the preview.** Picking a Home layout while Customise was open drew the new layout full size over the menu instead of in the shrunken live preview.
+- **Performance keeps what Auto learned.** Passing back through Auto on the Performance row (four presses of OK) wiped the step down Auto had taken after slow frames. Changing the setting now keeps it; hold OK on Performance to start over from the TV's hardware. A slow frame is now two refresh periods of the TV's display (33 ms at 60 Hz, 40 ms at 50 Hz), not a fixed 33 ms.
+
 ## [0.9.1] — 2026-12-15
 
 ### New

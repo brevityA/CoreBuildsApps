@@ -45,7 +45,9 @@ internal object HomeCache {
                     .put("source", app.art.source.name)
                     .putOpt("banner", put("banner", app.art.banner))
                     .putOpt("icon", put("icon", app.art.icon))
-                    .putOpt("backdrop", put("backdrop", app.art.backdrop)))
+                    .putOpt("backdrop", put("backdrop", app.art.backdrop))
+                    .putOpt("glyph", put("glyph", app.art.glyph))
+                    .putOpt("plate", app.art.plate))
             }
             File(tmp, "index.json").writeText(JSONObject().put("v", VERSION).put("apps", list).toString())
             val target = dir(context)
@@ -76,7 +78,8 @@ internal object HomeCache {
                     tvOptimized = o.getBoolean("tv"),
                     lastUpdateTime = o.getLong("updated"),
                     art = CardArt(gpu("banner"), gpu("icon"), o.getInt("tint"), bmp("backdrop"),
-                        ArtSource.entries.firstOrNull { it.name == o.optString("source") } ?: ArtSource.APP),
+                        ArtSource.entries.firstOrNull { it.name == o.optString("source") } ?: ArtSource.APP,
+                        glyph = gpu("glyph"), plate = if (o.has("plate")) o.getInt("plate") else null),
                     artKey = o.optString("artKey"),
                     utility = o.optBoolean("utility"),
                     artCacheKey = o.optString("ck"),
@@ -95,7 +98,7 @@ internal object HomeCache {
  */
 internal object LauncherBackup {
     const val FILE_NAME = "core-launcher-backup.json"
-    private val FILES = listOf("launcher_private_preferences", QuickSettings.PREFS, "key_remap")
+    private val FILES = listOf("launcher_private_preferences", QuickSettings.PREFS, "key_remap", "folders")
 
     fun toJson(context: Context): String {
         val root = JSONObject().put("app", "core-launcher").put("v", 1)
@@ -133,6 +136,7 @@ internal object LauncherBackup {
                 false
             }
             if (!ok) write(context, before)
+            Folders.reset()
             ok
         }
     } catch (_: Exception) {

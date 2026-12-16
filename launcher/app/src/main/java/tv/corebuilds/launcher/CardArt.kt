@@ -23,6 +23,13 @@ internal class CardArt(
     val backdrop: Bitmap?,
     /** Where the art came from: the app itself, the chosen icon pack, or the user's pick for this app. */
     val source: ArtSource,
+    /**
+     * An adaptive icon's logo layer on its own, transparent around it: what the layouts' tiles
+     * draw on a plate of [plate], Core's shape instead of the TV's icon mask.
+     */
+    val glyph: Bitmap? = null,
+    /** The adaptive icon's background colour, behind [glyph]. */
+    val plate: Int? = null,
 ) {
     @Volatile private var small: Bitmap? = null
 
@@ -123,7 +130,38 @@ internal object CardArtFactory {
 
     private fun iconArt(spec: ArtSpec, drawable: Drawable, source: ArtSource): CardArt {
         val icon = render(drawable, spec.iconSize, spec.iconSize, crop = false)
-        return CardArt(null, GpuBitmaps.of(icon), averageColor(icon), null, source)
+        val adaptive = drawable as? android.graphics.drawable.AdaptiveIconDrawable
+        val glyph = adaptive?.foreground?.let { glyph(it, spec.iconSize) }
+        val plate = adaptive?.background?.let { bg ->
+            (bg as? android.graphics.drawable.ColorDrawable)?.color ?: averageColor(render(bg, 16, 16, crop = true))
+        }
+        return CardArt(null, GpuBitmaps.of(icon), averageColor(icon), null, source,
+            glyph = glyph?.let { GpuBitmaps.of(it) }, plate = plate?.takeIf { glyph != null })
+    }
+
+    /**
+     * An adaptive icon's foreground at [size] px: Android draws 108 units of it and keeps the
+     * middle 72 inside its mask, so the middle 72 fill the bitmap. Null when it draws nothing.
+     */
+    private fun glyph(foreground: Drawable, size: Int): Bitmap? = try {
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val whole = size * 108 / 72
+        val off = (whole - size) / 2
+        val previous = Rect(foreground.bounds)
+        foreground.setBounds(-off, -off, whole - off, whole - off)
+        foreground.draw(Canvas(bitmap))
+        foreground.bounds = previous
+        bitmap.takeIf { hasInk(it) }
+    } catch (_: RuntimeException) {
+        null
+    }
+
+    private fun hasInk(bitmap: Bitmap): Boolean {
+        val small = Bitmap.createScaledBitmap(bitmap, 12, 12, true)
+        var any = false
+        for (y in 0 until 12) for (x in 0 until 12) if (Color.alpha(small.getPixel(x, y)) >= 128) any = true
+        if (small !== bitmap) small.recycle()
+        return any
     }
 
     /** Draws [drawable] into a [width] x [height] bitmap: centre-cropped, or fitted inside. */

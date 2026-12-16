@@ -18,6 +18,9 @@ import java.util.TimeZone
 /** How the clock in the top bar looks. */
 internal enum class ClockStyle { CAPSULE, LARGE, MINIMAL }
 
+/** The Core Builds mark and wordmark in the top bar: tinted from the wallpaper, Core's own colours, or hidden. */
+internal enum class BrandMark { ADAPTIVE, CLASSIC, OFF }
+
 /** Where the weather sits in the top bar. */
 internal enum class WeatherPlace { LEFT, CENTRE, RIGHT }
 

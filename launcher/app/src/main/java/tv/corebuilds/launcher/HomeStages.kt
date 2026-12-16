@@ -54,6 +54,8 @@ internal class StageProgram(
     val packageName: String? = null,
     val item: WatchItem? = null,
     val art: Bitmap? = null,
+    /** The app's own art, its logo drawn on the card when there is no programme picture. */
+    val mark: CardArt? = null,
 )
 
 /** Everything a layout shows, built by the activity from the same data the rows use. */
@@ -237,13 +239,122 @@ private fun Canvas.drawCover(bitmap: Bitmap, dst: RectF, paint: Paint) {
 }
 
 /** Draws [bitmap] inside [box], whole, centred. */
-private fun Canvas.drawFit(bitmap: Bitmap, box: RectF, paint: Paint) {
+private fun Canvas.drawFit(bitmap: Bitmap, box: RectF, paint: Paint, left: Boolean = false, balance: Boolean = false, ink: Int? = null) {
     if (box.width() <= 0f || box.height() <= 0f || bitmap.width <= 0 || bitmap.height <= 0) return
-    val scale = min(box.width() / bitmap.width, box.height() / bitmap.height)
-    val w = bitmap.width * scale
-    val h = bitmap.height * scale
-    artDst.set(box.centerX() - w / 2, box.centerY() - h / 2, box.centerX() + w / 2, box.centerY() + h / 2)
-    drawBitmap(bitmap, null, artDst, paint)
+    // Icon-pack banners are mostly empty margin around the logo: fit what is drawn, not the margin.
+    val src = ArtBounds.of(bitmap).rect
+    val fit = min(box.width() / src.width(), box.height() / src.height())
+    // Balanced: every logo covers about the same area, so a square icon does not dwarf a wide wordmark beside it.
+    val scale = if (!balance) fit else min(fit, ArtBounds.balancedScale(src.width(), src.height(), box.width(), box.height()))
+    val w = src.width() * scale
+    val h = src.height() * scale
+    val x = if (left) box.left else box.centerX() - w / 2
+    artDst.set(x, box.centerY() - h / 2, x + w, box.centerY() + h / 2)
+    val before = paint.colorFilter
+    if (ink != null) paint.colorFilter = android.graphics.PorterDuffColorFilter(ink, android.graphics.PorterDuff.Mode.SRC_IN)
+    drawBitmap(bitmap, src, artDst, paint)
+    paint.colorFilter = before
+}
+
+private val markPath = Path()
+private val markPlate = Paint(Paint.ANTI_ALIAS_FLAG)
+private val markInner = RectF()
+
+/**
+ * An app's mark in a tile, a cell or on a card: an adaptive icon's logo on a hex-cut plate of its
+ * own colour; else its icon or banner, trimmed and balanced. [onAccent]: drawn on the accent fill
+ * of a focused tile, where a logo too close to the accent is drawn in the tile's ink instead.
+ */
+internal fun Canvas.drawMark(art: CardArt, box: RectF, paint: Paint, left: Boolean = false, onAccent: Boolean = false, balance: Boolean = true) {
+    val glyph = art.glyph
+    val plate = art.plate
+    if (art.banner == null && glyph != null && plate != null) {
+        val side = min(box.width(), box.height())
+        val x = if (left) box.left else box.centerX() - side / 2
+        val y = box.centerY() - side / 2
+        cutPath(markPath, x, y, x + side, y + side, side * 0.2f)
+        markPlate.color = plate or 0xFF000000.toInt()
+        drawPath(markPath, markPlate)
+        val inset = side * 0.16f
+        markInner.set(x + inset, y + inset, x + side - inset, y + side - inset)
+        drawFit(glyph, markInner, paint)
+        return
+    }
+    val bmp = art.icon ?: art.banner ?: return
+    val ink = if (onAccent && ArtBounds.lostOn(bmp, Accent.primary)) inkOnAccent() else null
+    drawFit(bmp, box, paint, left = left, balance = balance, ink = ink)
+}
+
+/** The part of a picture that is not transparent, found once per bitmap. */
+internal object ArtBounds {
+    /** Where a picture's drawn part is, and its main colour (null when unknown). */
+    class Info(val rect: android.graphics.Rect, val color: Int?)
+
+    private val known = java.util.WeakHashMap<Bitmap, Info>()
+
+    fun of(bitmap: Bitmap): Info = synchronized(known) {
+        known.getOrPut(bitmap) { find(bitmap) }
+    }
+
+    /** True when [bitmap]'s main colour would hardly show on [ground]. */
+    fun lostOn(bitmap: Bitmap, ground: Int): Boolean {
+        val c = of(bitmap).color ?: return false
+        return Palette.contrast(c or 0xFF000000.toInt(), ground or 0xFF000000.toInt()) < LOST_CONTRAST
+    }
+
+    const val LOST_CONTRAST = 1.8
+
+    /** The scale at which a [w] × [h] picture covers [BALANCE] of the box's area (fitting the box is up to the caller). */
+    fun balancedScale(w: Int, h: Int, boxW: Float, boxH: Float): Float =
+        kotlin.math.sqrt(BALANCE * boxW * boxH / (w.toFloat() * h))
+
+    const val BALANCE = 0.45f
+
+    private fun find(b: Bitmap): Info {
+        val whole = android.graphics.Rect(0, 0, b.width, b.height)
+        if (b.width * b.height > 1_000_000) return Info(whole, null)
+        // Core keeps its art on the GPU, where it cannot be read: read a copy, once.
+        val readable = GpuBitmaps.readable(b)
+        if (readable.config == Bitmap.Config.HARDWARE) return Info(whole, null)
+        val px = IntArray(b.width * b.height)
+        try { readable.getPixels(px, 0, b.width, 0, 0, b.width, b.height) } catch (_: RuntimeException) { return Info(whole, null) }
+        finally { if (readable !== b) readable.recycle() }
+        val box = if (b.hasAlpha()) trimmed(px, b.width, b.height) else null
+        return Info(box?.let { android.graphics.Rect(it[0], it[1], it[2], it[3]) } ?: whole, mainColor(px))
+    }
+
+    /** The mean colour of the clearly visible pixels, sampled; null when there are none. */
+    internal fun mainColor(px: IntArray): Int? {
+        var r = 0L; var g = 0L; var bl = 0L; var n = 0L
+        val step = maxOf(1, px.size / 4096)
+        var i = 0
+        while (i < px.size) {
+            val p = px[i]
+            if ((p ushr 24) > 128) { r += (p shr 16) and 0xFF; g += (p shr 8) and 0xFF; bl += p and 0xFF; n++ }
+            i += step
+        }
+        if (n == 0L) return null
+        return (0xFF shl 24) or ((r / n).toInt() shl 16) or ((g / n).toInt() shl 8) or (bl / n).toInt()
+    }
+
+    /** The smallest box (left, top, right, bottom) holding every pixel more than faintly visible; null when none is, or nothing would be cut. */
+    internal fun trimmed(px: IntArray, w: Int, h: Int): IntArray? {
+        var l = w; var t = h; var r = -1; var btm = -1
+        for (y in 0 until h) {
+            val row = y * w
+            for (x in 0 until w) if ((px[row + x] ushr 24) > 24) {
+                if (x < l) l = x
+                if (x > r) r = x
+                if (y < t) t = y
+                btm = y
+            }
+        }
+        if (r < 0) return null
+        // A little air so anti-aliased edges are not clipped.
+        val m = maxOf(1, minOf(w, h) / 40)
+        val box = intArrayOf(maxOf(0, l - m), maxOf(0, t - m), minOf(w, r + 1 + m), minOf(h, btm + 1 + m))
+        return box.takeIf { it[2] - it[0] < w || it[3] - it[1] < h }
+    }
 }
 
 /** The art that names a source on a small tile: its icon, else its banner. */
@@ -283,9 +394,13 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         val ink = if (focused) inkOnAccent() else 0xFFC9D1D9.toInt()
         val pad = h * 0.13f
         val box = h * 0.36f
-        artRect.set(pad, pad, pad + box * (if (source.art?.icon == null && source.art?.banner != null) 1.7f else 1f), pad + box)
+        small.textSize = h * 0.11f
+        label.textSize = h * 0.13f
+        // The art takes the space left of the number and above the name.
+        val numberRoom = if (number != null) small.measureText("00") + pad * 0.5f else 0f
+        artRect.set(pad, pad, w - pad - numberRoom, h - pad - label.textSize - h * 0.1f)
         val bmp = source.art?.mark()
-        if (bmp != null) canvas.drawFit(bmp, artRect, art)
+        if (bmp != null) canvas.drawMark(source.art!!, artRect, art, left = true, onAccent = focused)
         else if (source.allApps) {
             // All apps: a 3 × 3 grid of small hex-cut squares in the label's colour.
             fill.color = ink
@@ -326,6 +441,12 @@ internal class ProgramCard(context: Context, val program: StageProgram, private 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val cornerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = HomeStage.mono(); letterSpacing = 0.08f }
     private val whole = RectF()
+    private val markBox = RectF()
+    private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val showsMark get() = program.art == null && program.mark != null
+    /** A wide card puts the logo large at the right; a narrow one small in the top corner, beside the eyebrow. */
+    private var wideMark = true
+    private var eyebrowClear = 0
     private val eyebrow: TextView
     private val title: TextView
     private val meta: TextView
@@ -346,6 +467,7 @@ internal class ProgramCard(context: Context, val program: StageProgram, private 
         // The eyebrow stops short of the time or figure drawn in the top corner.
         cornerPaint.textSize = context.dp(11).toFloat()
         val clear = corner?.let { cornerPaint.measureText(it).roundToInt() + context.dp(8) } ?: 0
+        eyebrowClear = clear
         addView(eyebrow, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { marginEnd = clear })
         addView(title, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(3) })
         if (program.meta.isNotBlank()) addView(meta, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(2) })
@@ -355,6 +477,21 @@ internal class ProgramCard(context: Context, val program: StageProgram, private 
             paintText(has)
             invalidate()
             focusLift(if (has) 1.04f else 1f, 160, alphaTo = if (has || !dimmed) 1f else 0.6f)
+        }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (!showsMark) return
+        val wide = w >= context.dp(220) || corner != null
+        wideMark = wide
+        val pad = context.dp(12)
+        val end = if (wide) pad + context.dp(MARK_W + 10) else pad
+        val clear = eyebrowClear + if (wide) 0 else context.dp(MARK_SMALL_W + 6)
+        val lp = eyebrow.layoutParams as LayoutParams
+        if (paddingRight != end || lp.marginEnd != clear) post {
+            setPadding(pad, paddingTop, end, paddingBottom)
+            eyebrow.layoutParams = lp.apply { marginEnd = clear }
         }
     }
 
@@ -386,6 +523,13 @@ internal class ProgramCard(context: Context, val program: StageProgram, private 
             paint.alpha = 255
             canvas.restore()
         }
+        if (showsMark) program.mark?.let { art ->
+            val right = (w - context.dp(12)).toFloat()
+            if (wideMark) markBox.set(right - context.dp(MARK_W), h * 0.25f, right, h * 0.75f)
+            else markBox.set(right - context.dp(MARK_SMALL_W), eyebrow.top.toFloat(), right, eyebrow.bottom.toFloat())
+            // Alone in its corner, the small logo fills its box; balance is for logos side by side.
+            canvas.drawMark(art, markBox, markPaint, onAccent = isFocused, balance = wideMark)
+        }
         if (program.progress in 0f..1f) {
             paint.color = if (isFocused) inkOnAccent() else 0xFF1C2530.toInt()
             val y = h - context.dp(4).toFloat()
@@ -400,6 +544,9 @@ internal class ProgramCard(context: Context, val program: StageProgram, private 
         }
     }
 }
+
+private const val MARK_W = 72
+private const val MARK_SMALL_W = 40
 
 /** A row of source tiles that scrolls sideways when there are more than fit, and keeps the focused one in view. */
 private class SourceBus(context: Context) : HorizontalScrollView(context) {
@@ -450,6 +597,9 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
     override fun build(m: StageModel) {
         bus.strip.removeAllViews()
         val tileH = dpi(68)
+        // Few sources get wider tiles; many get narrower ones before they have to scroll.
+        val screenW = if (width > 0) width else resources.displayMetrics.widthPixels
+        val tileW = TileFit.width(m.sources.size, screenW - host.sideInset * 2 - dpi(12), dpi(8), dpi(72), dpi(128))
         m.sources.forEachIndexed { i, s ->
             val tile = SourceTile(context, s, i + 1)
             tile.setOnClickListener { host.openSource(s) }
@@ -459,7 +609,7 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
                 v.focusLift(if (has) 1.06f else 1f, 160)
                 if (has) { lastTile = v as SourceTile; show(s) }
             }
-            bus.strip.addView(tile, LinearLayout.LayoutParams(dpi(84), tileH).apply { marginEnd = dpi(8) })
+            bus.strip.addView(tile, LinearLayout.LayoutParams(tileW, tileH).apply { marginEnd = dpi(8) })
         }
         preview.removeAllViews()
         val programmes = (listOfNotNull(m.next.firstOrNull()) + m.past.takeLast(1).reversed() + m.next.drop(1)).take(3)
@@ -490,7 +640,60 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
         if (m.sources.isEmpty()) monitor.show(context.getString(R.string.info_empty_title), null, null, null, false, -1f, null)
     }
 
+    /**
+     * The HDMI input in focus, live in the Program monitor: Android's TV view tuned to the
+     * input's passthrough channel, after the focus has rested a moment so moving along the
+     * bus does not switch the TV's input on every step. Gone as soon as focus leaves it.
+     */
+    private var live: android.media.tv.TvView? = null
+    private val tuneLater = Runnable { tune() }
+    private var tuning: HdmiInput? = null
+
+    private fun livePreview(input: HdmiInput?) {
+        removeCallbacks(tuneLater)
+        tuning = input?.takeIf { InputPreview.on }
+        if (tuning == null) { stopLive(); return }
+        postDelayed(tuneLater, 700)
+    }
+
+    private fun tune() {
+        val input = tuning ?: return
+        val view = live ?: android.media.tv.TvView(context).also { v ->
+            live = v
+            v.isFocusable = false
+            v.setCallback(object : android.media.tv.TvView.TvInputCallback() {
+                // No picture (nothing plugged in, or the TV keeps its inputs to itself): back to the logo.
+                override fun onVideoUnavailable(inputId: String, reason: Int) {
+                    if (reason != android.media.tv.TvInputManager.VIDEO_UNAVAILABLE_REASON_TUNING) v.visibility = View.INVISIBLE
+                }
+                override fun onVideoAvailable(inputId: String) { v.visibility = View.VISIBLE }
+                override fun onConnectionFailed(inputId: String) { v.visibility = View.INVISIBLE }
+                override fun onDisconnected(inputId: String) { v.visibility = View.INVISIBLE }
+            })
+            addView(v)
+        }
+        view.visibility = View.INVISIBLE
+        try {
+            view.tune(input.id, android.media.tv.TvContract.buildChannelUriForPassthroughInput(input.id))
+        } catch (e: RuntimeException) {
+            stopLive()
+        }
+        requestLayout()
+    }
+
+    private fun stopLive() {
+        removeCallbacks(tuneLater)
+        live?.let { v -> try { v.reset() } catch (_: RuntimeException) {}; removeView(v) }
+        live = null
+    }
+
+    override fun onDetachedFromWindow() {
+        stopLive()
+        super.onDetachedFromWindow()
+    }
+
     private fun show(s: StageSource) {
+        livePreview(s.input)
         val p = host.programFor(s)
         // A programme's own art fills the monitor; an app with none shows its logo on a glow of its colour.
         monitor.show(s.label, p, p?.art, s.art?.banner ?: s.art?.icon, p?.live == true, p?.progress ?: -1f, s.art?.tint)
@@ -540,6 +743,8 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
         val monH = monBottom - top
         val monW = min(((w - side * 2) * 0.66f).roundToInt(), (monH * 16f / 9f).roundToInt())
         place(monitor, side, top, monW, monH)
+        // The live input sits in the monitor's picture area, above its caption bar.
+        live?.let { place(it, side + dpi(2), top + dpi(2), monW - dpi(4), (monH * 0.72f).roundToInt()) }
         val px = side + monW + dpi(20)
         place(previewHead, px, top, w - side - px, headH)
         place(preview, px, top + headH + dpi(10), w - side - px, monBottom - top - headH - dpi(10))
@@ -796,6 +1001,8 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
         axis.nowMs = m.nowMs
         axis.label = nowLabel(m.nowMs)
         dock.strip.removeAllViews()
+        val screenW = if (width > 0) width else resources.displayMetrics.widthPixels
+        val tileW = TileFit.width(m.sources.size, screenW - host.sideInset * 2 - dpi(12), dpi(10), dpi(80), dpi(150))
         for (s in m.sources) {
             val tile = SourceTile(context, s, null)
             tile.setOnClickListener { host.openSource(s) }
@@ -805,7 +1012,7 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
                 v.focusLift(if (has) 1.06f else 1f, 160)
                 if (has) { host.sourceFocused(s); host.programFor(s)?.let { hero(it) } ?: heroSource(s) }
             }
-            dock.strip.addView(tile, LinearLayout.LayoutParams(dpi(100), dpi(56)).apply { marginEnd = dpi(10) })
+            dock.strip.addView(tile, LinearLayout.LayoutParams(tileW, dpi(56)).apply { marginEnd = dpi(10) })
         }
         (m.now ?: m.next.firstOrNull() ?: before.firstOrNull())?.let { hero(it) }
             ?: heroEmpty()
@@ -1158,6 +1365,13 @@ internal class HiveStage(context: Context, host: StageHost) : HomeStage(context,
 }
 
 /** Where Hive's cells go: rows alternating long and short, centred, each offset half a cell. */
+/** Tile widths for a row of sources that should fill the screen's width rather than scroll. */
+internal object TileFit {
+    /** The width of each of [n] tiles sharing [room] px with [gap] between them, kept within [min]..[max]. */
+    fun width(n: Int, room: Int, gap: Int, min: Int, max: Int): Int =
+        if (n <= 0) max else ((room - gap * (n - 1)) / n).coerceIn(min, max)
+}
+
 internal object HiveGeometry {
     /**
      * Cells per row for [n] cells. Neighbouring rows differ by one, so the cells interlock (two
@@ -1322,9 +1536,9 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
         } else if (source != null) {
             val box = r * 0.46f
             val bmp = source.art?.icon ?: source.art?.banner
-            val spread = if (source.art?.icon == null && bmp != null) 1.3f else 0.5f
-            rect.set(cx - box * spread, cy - r * 0.48f, cx + box * spread, cy - r * 0.48f + box)
-            if (bmp != null) canvas.drawFit(bmp, rect, paint)
+            // The art takes the cell's width above the name.
+            rect.set(cx - r * 0.66f, cy - r * 0.6f, cx + r * 0.66f, cy + r * 0.1f)
+            if (bmp != null) canvas.drawMark(source.art!!, rect, paint)
             else if (source.allApps) {
                 paint.color = if (focused) Accent.primary else HomeStage.TEXT2
                 val g = box / 3f
@@ -1382,3 +1596,8 @@ internal class ShaderSlot {
 
 /** How far left of NOW the newest watched or opened card sits at least: clear of the line and its label. */
 private const val PAST_GAP_MS = 50 * 60_000L
+
+/** Whether Control Room shows an HDMI input live in its monitor (Customise › Inputs). */
+internal object InputPreview {
+    @Volatile var on = true
+}

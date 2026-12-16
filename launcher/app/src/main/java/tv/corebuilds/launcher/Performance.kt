@@ -108,9 +108,19 @@ internal object Performance {
     /** True when Auto has stepped below what the hardware suggested. */
     fun steppedDown(context: Context) = autoTier(context).ordinal > detect(context).ordinal
 
+    /**
+     * Changing the setting keeps what Auto measured: the row cycles through every value, so
+     * passing back through Auto (four presses of OK, or Right then Left) used to wipe a step
+     * the TV had earned without anyone meaning to. Only [startOver] clears it.
+     */
     fun setMode(context: Context, mode: PerfMode) {
-        // Choosing Auto again starts over from the hardware.
-        prefs(context).edit().putString(KEY_MODE, mode.name).apply { if (mode == PerfMode.AUTO) remove(KEY_AUTO) }.apply()
+        prefs(context).edit().putString(KEY_MODE, mode.name).apply()
+        apply(context)
+    }
+
+    /** Hold OK on Performance: Auto again, from the hardware's tier, forgetting any step down. */
+    fun startOver(context: Context) {
+        prefs(context).edit().putString(KEY_MODE, PerfMode.AUTO.name).remove(KEY_AUTO).apply()
         apply(context)
     }
 
@@ -124,6 +134,21 @@ internal object Performance {
         }
         WatchNext.artCache.resize(artCacheBytes)
         return tier
+    }
+
+    /**
+     * What counts as a slow frame: two refresh periods of the display Home is on (33 ms at
+     * 60 Hz, 40 ms at 50 Hz). A rate Android reports outside 24–144 Hz is not trusted and
+     * reads as 60 Hz.
+     */
+    internal fun slowFrameNs(activity: Activity): Long {
+        val hz = try { activity.display?.refreshRate } catch (_: Exception) { null }
+        return slowFrameNs(hz)
+    }
+
+    internal fun slowFrameNs(hz: Float?): Long {
+        val rate = hz?.takeIf { it in 24f..144f } ?: 60f
+        return (2_000_000_000.0 / rate).toLong()
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences(LauncherPreferences.FILE, Context.MODE_PRIVATE)
@@ -145,23 +170,46 @@ internal object Performance {
          * browses Home smoothly.
          */
         @Volatile var paused = false
+        /** Two refresh periods of this TV's display: at 60 Hz, 33 ms. Set in [start]. */
+        private var slowNs = SLOW_NS
+        /** D-pad presses since the window began: shadow decisions count only windows the user navigated in. */
+        @Volatile private var moves = 0
+        private var windowStart = 0L
         private val listener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
-            if (paused) { frames = 0; slow = 0; since = SystemClock.elapsedRealtime() - IGNORE_MS + SETTLE_MS; return@OnFrameMetricsAvailableListener }
+            if (paused) { frames = 0; slow = 0; moves = 0; since = SystemClock.elapsedRealtime() - IGNORE_MS + SETTLE_MS; return@OnFrameMetricsAvailableListener }
             if (SystemClock.elapsedRealtime() - since < IGNORE_MS) return@OnFrameMetricsAvailableListener
             if (metrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME) == 1L) return@OnFrameMetricsAvailableListener
+            if (frames == 0) { windowStart = SystemClock.elapsedRealtime(); moves = 0 }
             frames++
-            if (metrics.getMetric(FrameMetrics.TOTAL_DURATION) > SLOW_NS) slow++
+            if (metrics.getMetric(FrameMetrics.TOTAL_DURATION) > slowNs) slow++
             if (frames >= WINDOW) {
                 val ratio = slow.toFloat() / frames
+                shadow(ratio, moves, SystemClock.elapsedRealtime() - windowStart)
                 frames = 0; slow = 0
                 if (ratio > SLOW_SHARE) activity.runOnUiThread { stepDown(ratio) }
             }
+        }
+
+        /** Called on every key press in Home. */
+        fun moved() { moves++ }
+
+        /**
+         * Shadow mode: logs what a stricter rule would have decided, and changes nothing.
+         * Only windows with D-pad movement count, so idle animation frames do not skew it.
+         * Read with `adb logcat -s CorePerf`.
+         */
+        private fun shadow(ratio: Float, moves: Int, ms: Long) {
+            if (moves == 0) return
+            val pct = (ratio * 100).toInt()
+            val rules = SHADOW_RULES.joinToString(" ") { (name, share) -> "$name=${if (ratio > share) "step" else "stay"}" }
+            Log.i(TAG, "shadow: $pct% over ${slowNs / 1_000_000} ms, $frames frames in $ms ms, $moves keys; live 35%=${if (ratio > SLOW_SHARE) "step" else "stay"} $rules")
         }
 
         fun start() {
             if (thread != null || debuggable(activity)) return
             since = SystemClock.elapsedRealtime()
             frames = 0; slow = 0
+            slowNs = slowFrameNs(activity)
             val t = HandlerThread("CorePerfWatch").also { it.start() }
             thread = t
             try { activity.window.addOnFrameMetricsAvailableListener(listener, Handler(t.looper)) } catch (_: Exception) { }
@@ -191,6 +239,7 @@ internal object Performance {
             /** Two 60 Hz frames: a frame this long is a visible hitch. */
             const val SLOW_NS = 33_000_000L
             const val SLOW_SHARE = 0.35f
+            val SHADOW_RULES = listOf("15%" to 0.15f, "5%" to 0.05f)
         }
     }
 }

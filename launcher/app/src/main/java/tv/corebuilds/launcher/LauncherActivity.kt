@@ -67,6 +67,13 @@ class LauncherActivity : Activity() {
     private var resetArmed = false
     /** The app whose artwork a pack browser or the image picker is choosing, across the round trip. */
     private var pendingArtApp: String? = null
+        set(value) {
+            field = value
+            // The card whose options opened the browser: focus goes back to it with the new art,
+            // not to Home's first card (a widget can take focus while Core is in the background).
+            if (value != null) artFrom = lastCard
+        }
+    private var artFrom: Pair<RowKind, String?>? = null
 
     private lateinit var backdrop: BackdropView
     private lateinit var topBar: LinearLayout
@@ -78,6 +85,10 @@ class LauncherActivity : Activity() {
     private lateinit var topCentre: LinearLayout
     /** The wordmark, the right-hand column and the status capsule: moved about when the top bar changes place. */
     private lateinit var topBrand: LinearLayout
+    private lateinit var brandMark: CoreMark
+    private lateinit var brandText: TextView
+    /** The wallpaper colour the logo is tinted with, or null for Core's own colours. */
+    private var brandTint: Int? = null
     private lateinit var topRight: LinearLayout
     private lateinit var topCapsule: View
     /** Free widgets float here, over the rows and under Customise. */
@@ -108,6 +119,7 @@ class LauncherActivity : Activity() {
     private lateinit var searchSheet: SearchSheet
     private lateinit var liveGuide: LiveGuide
     private lateinit var stackTray: StackTray
+    private lateinit var folderOverlay: FolderOverlay
     private lateinit var glanceText: TextView
     private var glanceTick = 0
     /** A card with a double-press shortcut waits this long for the second press. */
@@ -141,7 +153,27 @@ class LauncherActivity : Activity() {
         }
     }
 
+    /** Debuggable builds only: StrictMode and trace sections. Beta and release builds pay for neither. */
+    private val debugBuild by lazy { (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 }
+
+    /** This activity's own first-frame section: two Homes alive at once (a recreate) must not share one. */
+    private val traceCookie get() = System.identityHashCode(this)
+    private var firstFrameTraced = false
+
+    private inline fun <T> traced(name: String, block: () -> T): T {
+        if (!debugBuild) return block()
+        android.os.Trace.beginSection(name)
+        try { return block() } finally { android.os.Trace.endSection() }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            // Disk and network on the main thread show in logcat under StrictMode (P8). Log only: never a crash.
+            android.os.StrictMode.setThreadPolicy(android.os.StrictMode.ThreadPolicy.Builder()
+                .detectDiskReads().detectDiskWrites().detectNetwork().penaltyLog().build())
+            android.os.Trace.beginAsyncSection("Core.firstFrame", traceCookie)
+            firstFrameTraced = true
+        }
         super.onCreate(savedInstanceState)
         createdAt = android.os.SystemClock.elapsedRealtime()
         pendingArtApp = savedInstanceState?.getString(STATE_PENDING_ART_APP)
@@ -160,9 +192,10 @@ class LauncherActivity : Activity() {
             }
         }
         android.util.Log.i("CoreStart", "style at ${since()}ms")
-        val home = buildHome()
+        val home = traced("Core.buildHome") { buildHome() }
         android.util.Log.i("CoreStart", "built at ${since()}ms")
         setContentView(home)
+        CoreRefresh.schedule(applicationContext)
         fadeFrom?.let { shot ->
             fadeFrom = null
             val cover = android.widget.ImageView(this).apply { setImageBitmap(shot); scaleType = android.widget.ImageView.ScaleType.FIT_XY }
@@ -175,7 +208,7 @@ class LauncherActivity : Activity() {
         registerHomeBackHandler()
         showInfoText(getString(R.string.info_scanning_title), getString(R.string.info_scanning_meta), eyebrow = "")
         customiseButton.requestFocus()
-        showCachedHome()
+        traced("Core.bindCachedApps") { showCachedHome() }
         val setupAt = intent?.getIntExtra(EXTRA_SETUP_STEP, -1) ?: -1
         intent?.removeExtra(EXTRA_SETUP_STEP)
         if (setupAt >= 0) setup.post { openSetup(setupAt, focusSelected = true) }
@@ -185,6 +218,7 @@ class LauncherActivity : Activity() {
         window.decorView.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener {
             override fun onDraw() {
                 android.util.Log.i("CoreStart", "first frame at ${since()}ms")
+                if (firstFrameTraced) { firstFrameTraced = false; android.os.Trace.endAsyncSection("Core.firstFrame", traceCookie) }
                 val observer = window.decorView.viewTreeObserver
                 window.decorView.post { if (observer.isAlive) observer.removeOnDrawListener(this) }
             }
@@ -312,7 +346,115 @@ class LauncherActivity : Activity() {
     /** The add-on published a new Now playing: show it without waiting for the tick. */
     private val nowPlayingChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refreshWidgets() }
 
+    override fun onStart() {
+        super.onStart()
+        if (::widgetHost.isInitialized) try { widgetHost.startListening() } catch (_: RuntimeException) {}
+    }
+
+    private lateinit var widgetHost: android.appwidget.AppWidgetHost
+    private lateinit var androidWidgets: AndroidWidgetLayer
+    /** The widget id waiting for Android's permission or the widget's own setup screen. */
+    private var pendingWidget = -1
+
+    private fun showAndroidWidgets() {
+        if (::androidWidgets.isInitialized) androidWidgets.show(AndroidWidgets.placed(this), resources.displayMetrics.widthPixels)
+    }
+
+    /** Add one: bind it (asking Android the first time), then its setup screen if it has one. */
+    private fun addAndroidWidget(info: android.appwidget.AppWidgetProviderInfo) {
+        val id = try { widgetHost.allocateAppWidgetId() } catch (_: RuntimeException) { toast(getString(R.string.awidget_failed)); return }
+        pendingWidget = id
+        if (android.appwidget.AppWidgetManager.getInstance(this).bindAppWidgetIdIfAllowed(id, info.provider)) { configureWidget(id); return }
+        try {
+            startActivityForResult(Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND)
+                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider), REQUEST_WIDGET_BIND)
+        } catch (_: android.content.ActivityNotFoundException) {
+            // Some TVs leave out Android's "Allow widgets" screen: nothing a launcher can do there.
+            dropPendingWidget()
+            longToast(getString(R.string.awidget_no_bind))
+        }
+    }
+
+    private fun configureWidget(id: Int) {
+        val info = AndroidWidgets.info(this, id)
+        if (info?.configure != null) {
+            try { widgetHost.startAppWidgetConfigureActivityForResult(this, id, 0, REQUEST_WIDGET_CONFIGURE, null); return }
+            catch (_: Exception) { /* No setup screen after all: place it as it is. */ }
+        }
+        placeWidget(id)
+    }
+
+    private fun placeWidget(id: Int) {
+        pendingWidget = -1
+        val list = AndroidWidgets.placed(this)
+        val taken = list.map { it.place }.toSet()
+        val place = AndroidWidgets.Place.entries.firstOrNull { it !in taken } ?: AndroidWidgets.Place.CENTRE
+        AndroidWidgets.save(this, list + AndroidWidgets.Placed(id, place, AndroidWidgets.Size.MEDIUM))
+        showAndroidWidgets()
+        toast(getString(R.string.awidget_added))
+        if (panel.isOpen) panel.refresh()
+    }
+
+    private fun dropPendingWidget() {
+        if (pendingWidget >= 0) try { widgetHost.deleteAppWidgetId(pendingWidget) } catch (_: RuntimeException) {}
+        pendingWidget = -1
+    }
+
+    private fun androidWidgetItems(): List<PanelItem> {
+        val section = getString(R.string.awidget_section)
+        val placed = AndroidWidgets.placed(this)
+        return placed.mapIndexed { i, p ->
+            val label = AndroidWidgets.info(this, p.id)?.loadLabel(packageManager) ?: getString(R.string.awidget_gone)
+            PanelItem(label, value = awidgetPlaceLabel(p.place), kind = ItemKind.NAV, section = section.takeIf { i == 0 }) { panel.push { androidWidgetPage(p.id) } }
+        } + PanelItem(getString(R.string.awidget_add), meta = getString(R.string.awidget_add_meta), kind = ItemKind.NAV,
+            section = section.takeIf { placed.isEmpty() }) { panel.push { androidWidgetPickPage() } }
+    }
+
+    private fun androidWidgetPickPage(): PanelPage {
+        val list = AndroidWidgets.providers(this)
+        val items = list.map { info ->
+            val app = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(info.provider.packageName, 0)).toString() } catch (_: Exception) { info.provider.packageName }
+            PanelItem(info.loadLabel(packageManager), meta = app) { panel.back(); addAndroidWidget(info) }
+        }
+        return page(getString(R.string.awidget_add), items, body = getString(if (items.isEmpty()) R.string.awidget_none else R.string.awidget_add_body))
+    }
+
+    private fun androidWidgetPage(id: Int): PanelPage {
+        val p = AndroidWidgets.placed(this).firstOrNull { it.id == id } ?: return page(getString(R.string.awidget_gone), emptyList())
+        fun update(change: (AndroidWidgets.Placed) -> AndroidWidgets.Placed) {
+            AndroidWidgets.save(this, AndroidWidgets.placed(this).map { if (it.id == id) change(it) else it })
+            showAndroidWidgets()
+        }
+        val label = AndroidWidgets.info(this, id)?.loadLabel(packageManager) ?: getString(R.string.awidget_gone)
+        return page(label, listOf(
+            cycle(getString(R.string.awidget_place), AndroidWidgets.Place.entries, p.place, ::awidgetPlaceLabel) { v -> update { it.copy(place = v) } },
+            cycle(getString(R.string.awidget_size), AndroidWidgets.Size.entries, p.size, ::awidgetSizeLabel) { v -> update { it.copy(size = v) } },
+            PanelItem(getString(R.string.awidget_remove)) {
+                try { widgetHost.deleteAppWidgetId(id) } catch (_: RuntimeException) {}
+                AndroidWidgets.save(this, AndroidWidgets.placed(this).filter { it.id != id })
+                showAndroidWidgets()
+                panel.back()
+            },
+        ))
+    }
+
+    private fun awidgetPlaceLabel(p: AndroidWidgets.Place) = getString(when (p) {
+        AndroidWidgets.Place.TOP_LEFT -> R.string.awidget_top_left
+        AndroidWidgets.Place.TOP_RIGHT -> R.string.awidget_top_right
+        AndroidWidgets.Place.BOTTOM_LEFT -> R.string.awidget_bottom_left
+        AndroidWidgets.Place.BOTTOM_RIGHT -> R.string.awidget_bottom_right
+        AndroidWidgets.Place.CENTRE -> R.string.awidget_centre
+    })
+
+    private fun awidgetSizeLabel(s: AndroidWidgets.Size) = getString(when (s) {
+        AndroidWidgets.Size.SMALL -> R.string.awidget_small
+        AndroidWidgets.Size.MEDIUM -> R.string.awidget_medium
+        AndroidWidgets.Size.LARGE -> R.string.awidget_large
+    })
+
     override fun onStop() {
+        if (::widgetHost.isInitialized) try { widgetHost.stopListening() } catch (_: RuntimeException) {}
         // Home has left: Customise and the PIN lock page ask for the PIN again.
         AppLock.unlocked = false
         if (::motion.isInitialized) motion.suspend()
@@ -345,6 +487,24 @@ class LauncherActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         pendingArtApp?.let { outState.putString(STATE_PENDING_ART_APP, it) }
+    }
+
+    /**
+     * Android asks for memory back. The poster cache shrinks (half when Home is hidden, all of it
+     * when memory runs low or Core is in the background) except what cards on Home still show,
+     * so coming back redraws nothing; app card art stays, being what Home is made of.
+     */
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        val before = WatchNext.artCache.size()
+        val shown = navRows.flatMap { it.cards }.filterIsInstance<WatchCard>()
+            .mapNotNull { card -> card.item.art?.let { uri -> card.showArt?.let { uri to it } } }.toMap()
+        if (!WatchNext.trim(level, shown)) return
+        if (level >= TRIM_MEMORY_RUNNING_LOW && level != TRIM_MEMORY_UI_HIDDEN) LiveGuide.Logos.trim()
+        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            android.util.Log.d("CorePerf", "trim $level: posters ${before / 1024} KB -> ${WatchNext.artCache.size() / 1024} KB, ${shown.size} kept on cards")
+        }
     }
 
     override fun onDestroy() {
@@ -464,6 +624,11 @@ class LauncherActivity : Activity() {
         root.addView(motion, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         backdrop = BackdropView(this).apply { drift = Motion.full && Performance.drift }
         root.addView(backdrop, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        // Other apps' Android widgets, over the background and under everything else.
+        widgetHost = AndroidWidgets.host(this)
+        androidWidgets = AndroidWidgetLayer(this, widgetHost)
+        root.addView(androidWidgets, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        showAndroidWidgets()
 
         // The root keeps clipping its children: the shelves must stay inside their own scroll area.
         topBar = LinearLayout(this).apply {
@@ -478,15 +643,12 @@ class LauncherActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }.also { brandRow = it }
         // The Core mark, still: its motion lives in the start-up intro (BootIntro).
-        brand.addView(CoreMark(this), LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(10) })
+        brand.addView(CoreMark(this).also { brandMark = it }, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(10) })
         // The configurator's wordmark: serif, "Builds" in signal cyan.
-        brand.addView(text(android.text.SpannableString(getString(R.string.brand_name)).apply {
-            val split = indexOf(' ').takeIf { it > 0 } ?: length
-            setSpan(GradientSpan(getColor(R.color.cb_cyan), CB_BLUE), split, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }, 21f, getColor(R.color.cb_text)).apply {
+        brand.addView(text(brandWordmark(null), 21f, getColor(R.color.cb_text)).apply {
             typeface = Voice.display
             letterSpacing = -0.02f
-        })
+        }.also { brandText = it })
         topBar.addView(brand, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         topBrand = brand
         // Three columns: the wordmark and the status capsule take equal shares, so whatever sits
@@ -731,7 +893,7 @@ class LauncherActivity : Activity() {
         root.addView(widgetLayer, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
         panel = SidePanel(this).apply {
-            returnFocus = { homeStage?.entry() ?: cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton }
+            returnFocus = { (if (::folderOverlay.isInitialized && folderOverlay.isOpen) folderOverlay.focusTarget() else null) ?: homeStage?.entry() ?: cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton }
             onPop = { endPreview(); stopLearning() }
             onPage = { page -> spotlight(spotFor(page)) }
             onItemFocus = { item -> if (staged) showCaption(item.title) }
@@ -800,6 +962,23 @@ class LauncherActivity : Activity() {
         Scores.listeners += scoresChanged
         root.addView(liveGuide, root.indexOfChild(updatePrompt), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         stackTray = StackTray(this).apply { onLaunch = { launchApp(it) } }
+        folderOverlay = FolderOverlay(this).apply {
+            onLaunch = { launchApp(it) }
+            onOptions = { app, folder -> openFolderAppOptions(app, folder) }
+            // Home can't take focus while a folder is open: a redraw behind it would pull focus out.
+            onOpened = {
+                shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            }
+            onClosed = { noOrigin ->
+                shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+                topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+                // Opened from a list (the layouts' All apps), there is no card to go back to.
+                if (noOrigin) (homeStage?.entry() ?: cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton).requestFocus()
+            }
+        }
+        // Under the options panel, so holding OK on an app inside shows its options on top.
+        root.addView(folderOverlay, root.indexOfChild(panel), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         root.addView(stackTray, root.indexOfChild(updatePrompt), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         buildMoveHint(root)
         return root
@@ -870,7 +1049,7 @@ class LauncherActivity : Activity() {
                 val (packagesChanged, sequence) = packagesChangedSince(scannedSequence)
                 val reuse = onReturn && !packagesChanged && scanKey == scannedKey && previous.isNotEmpty()
                 val loadedApps = if (reuse) previous
-                    else LauncherAppCatalog.load(applicationContext, spec.copy(source = pack?.packageName ?: "app"), pack, customArt)
+                    else traced("Core.scanApps") { LauncherAppCatalog.load(applicationContext, spec.copy(source = pack?.packageName ?: "app"), pack, customArt) }
                 scannedSequence = sequence
                 scannedKey = scanKey
                 val snapshot = LauncherPreferences.snapshot(applicationContext, loadedApps.map { it.packageName })
@@ -892,7 +1071,7 @@ class LauncherActivity : Activity() {
                     val rebuilt = key != renderedKey
                     if (rebuilt) {
                         renderedKey = key
-                        renderShelves()
+                        traced("Core.bindApps") { renderShelves() }
                     }
                     android.util.Log.i("CoreStart", "scan ${loadedApps.size} apps (${if (reuse) "reused" else "read"}) at ${scanned}ms, ${if (rebuilt) "rebuilt" else "unchanged"} at ${since()}ms")
                     if (panel.isOpen) panel.refresh()
@@ -974,7 +1153,22 @@ class LauncherActivity : Activity() {
         return ordered(visible, state.settings.appsOrder, state.appsOrder).mapNotNull { byPackage[it] }
     }
 
+    /** All apps without the apps in a folder: those show inside their folder's card instead. */
+    private fun looseApps(): List<LaunchableApp> = allAppsShown().filter { Folders.of(this, it.packageName) == null }
+
+    /** The folder cards' contents for a row key: a folder redraws when its name, apps or art change. */
+    private fun foldersKey(): String = Folders.all(this).joinToString(";") { f ->
+        f.id + "/" + f.name + "/" + folderApps(f).joinToString(",") { it.renderKey } + "/" + state.customArt[Folders.key(f)]?.stored().orEmpty()
+    }
+
+    /** A folder's apps that show: installed, not hidden, in the folder's order. */
+    private fun folderApps(folder: Folder): List<LaunchableApp> {
+        val byPackage = apps.associateBy { it.packageName }
+        return folder.members.filter { it !in state.hidden }.mapNotNull { byPackage[it] }
+    }
+
     private fun renderKey(): String = buildString {
+        append(foldersKey()).append('|')
         apps.forEach { append(it.renderKey).append('|') }
         append(favouritesShown()).append(state.recents).append(state.hidden.sorted())
         append(allAppsShown().joinToString(",") { it.packageName })
@@ -1275,6 +1469,8 @@ class LauncherActivity : Activity() {
         val motionOn = settings.backdrop == Backdrop.MOTION && !Performance.light
         backdrop.mode = if (settings.backdrop == Backdrop.MOTION && !motionOn) Backdrop.CORE_BUILDS else settings.backdrop
         backdrop.dim = settings.dim
+        backdrop.honeycomb = settings.honeycomb
+        InputPreview.on = settings.inputPreview
         if (settings.backdrop == Backdrop.WALLPAPER && backdrop.wallpaper == null) loadWallpaper()
         clockColumn.visibility = if (settings.showClock && !clockOnHome(settings)) View.VISIBLE else View.GONE
         searchButton.visibility = if (settings.showSearch) View.VISIBLE else View.GONE
@@ -1308,7 +1504,52 @@ class LauncherActivity : Activity() {
     private var accentSource: Any? = null
 
     /** Core's cyan, or the colour of the wallpaper; the focused-app mode follows focus in [updateInfo]. */
+    /** "Core Builds" with "Builds" in a gradient: Core's cyan to blue, or the wallpaper's colour. */
+    private fun brandWordmark(tint: Int?): CharSequence = android.text.SpannableString(getString(R.string.brand_name)).apply {
+        val split = indexOf(' ').takeIf { it > 0 } ?: length
+        val (from, to) = if (tint == null) getColor(R.color.cb_cyan) to CB_BLUE else BrandTint.light(tint) to tint
+        setSpan(GradientSpan(from, to), split, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+
+    /**
+     * The top bar's logo: hidden, in Core's colours, or (Adaptive) tinted from the wallpaper or
+     * Core Motion scene behind it. A soft shadow keeps the words readable over a bright picture.
+     */
+    private fun applyBrand() {
+        if (!::brandMark.isInitialized) return
+        val s = state.settings
+        brandMark.visibility = if (s.brandMark == BrandMark.OFF) View.GONE else View.VISIBLE
+        brandText.visibility = brandMark.visibility
+        val source: Any? = if (s.brandMark != BrandMark.ADAPTIVE) null else when (s.backdrop) {
+            Backdrop.WALLPAPER -> backdrop.wallpaper
+            Backdrop.MOTION -> CoreMotion.currentKey(this)
+            else -> null
+        }
+        if (source == null) { showBrandTint(null); brandSource = null; return }
+        if (source == brandSource) return
+        brandSource = source
+        runNet {
+            val bitmap = (source as? Bitmap) ?: (source as? String)?.let { key ->
+                java.io.File(cacheDir, "motion_thumbs/$key.jpg").takeIf { it.isFile }?.let { android.graphics.BitmapFactory.decodeFile(it.path) }
+            }
+            val colour = bitmap?.let { Accent.dominant(it) }?.let { BrandTint.readable(it) }
+            runOnUiThread { if (brandSource === source) showBrandTint(colour) }
+        }
+    }
+
+    private var brandSource: Any? = null
+
+    private fun showBrandTint(colour: Int?) {
+        brandMark.tint = colour
+        if (colour == brandTint && brandText.text.isNotEmpty()) return
+        brandTint = colour
+        brandText.text = brandWordmark(colour)
+        if (colour == null) brandText.setShadowLayer(0f, 0f, 0f, 0) else brandText.setShadowLayer(dp(6).toFloat(), 0f, dp(1).toFloat(), 0x99000000.toInt())
+    }
+
     private fun applyAccent() {
+        // The logo follows the same wallpaper or scene as the accent.
+        applyBrand()
         when (state.settings.accent) {
             AccentMode.CORE -> setAccent(null)
             AccentMode.CUSTOM -> {
@@ -1421,6 +1662,7 @@ class LauncherActivity : Activity() {
             packageName = item.packageName,
             item = item,
             art = WatchNext.cachedArt(item),
+            mark = apps.firstOrNull { it.packageName == item.packageName }?.art,
         )
     }
 
@@ -1474,7 +1716,7 @@ class LauncherActivity : Activity() {
             .mapNotNull { (pkg, u) -> byPackage[pkg]?.let { a -> StageProgram(getString(R.string.stage_opened), a.label,
                 if (now - u.lastMs < 60_000L) getString(R.string.stage_just_now)
                 else android.text.format.DateUtils.getRelativeTimeSpanString(u.lastMs, now, android.text.format.DateUtils.MINUTE_IN_MILLIS).toString(),
-                live = false, timeMs = u.lastMs, packageName = pkg, art = a.art.backdrop ?: a.art.banner) } }
+                live = false, timeMs = u.lastMs, packageName = pkg, mark = a.art) } }
             .take(4)
         return StageModel(
             sources = sources,
@@ -1482,7 +1724,7 @@ class LauncherActivity : Activity() {
             past = past,
             next = next.filterNot { it === onNow },
             clock = Widgets.clock(this, if (s.weather) WeatherStore.cached(this) else null, if (s.weather) WeatherStore.outlook(this) else null, s.tempUnit, now),
-            stats = Widgets.stats(this, DeviceStats.read(this)),
+            stats = Widgets.stats(this, DeviceStats.latest(this)),
             upNext = Widgets.upNext(this, Widgets.upcoming(channels, now), now),
             scores = if (Scores.enabled(this) && s.showWidgets && WidgetKind.SCORES in s.widgets) Widgets.scores(this, true, Scores.all(this), now) else null,
             nowMs = now,
@@ -1509,7 +1751,15 @@ class LauncherActivity : Activity() {
     }
 
     /** Every app A to Z, for the layouts' All apps source. */
-    private fun allAppsPage(): PanelPage = page(getString(R.string.stage_all_apps), allAppsShown().map { app ->
+    /** The layouts' All apps: folders first (OK opens one), then the apps not in a folder. */
+    private fun allAppsPage(): PanelPage = page(getString(R.string.stage_all_apps), Folders.all(this).map { f ->
+        val shown = folderApps(f)
+        PanelItem(f.name, value = resources.getQuantityString(R.plurals.folder_count, shown.size, shown.size), kind = ItemKind.NAV,
+            art = shown.firstOrNull()?.art) {
+            panel.close()
+            folderOverlay.open(f, shown, plateFor(RowKind.ALL_APPS), null)
+        }
+    } + looseApps().map { app ->
         PanelItem(app.label, art = app.art) { panel.close(); launchApp(app) }
     })
 
@@ -1802,7 +2052,7 @@ class LauncherActivity : Activity() {
                 }
                 }
             }
-            RowKind.MY_1, RowKind.MY_2, RowKind.MY_3 -> MyRows.get(this, kind)?.let { row ->
+            RowKind.MY_1, RowKind.MY_2, RowKind.MY_3, RowKind.MY_4, RowKind.MY_5, RowKind.MY_6 -> MyRows.get(this, kind)?.let { row ->
                 val shown = row.apps.filter { it in byPackage && it !in state.hidden }
                 if (shown.isNotEmpty()) reuseRow("my|${kind.name}|$look|${row.name}|${shown.joinToString { keyOf(byPackage[it]) }}", nextBuilt) {
                     val cards = shown.mapNotNull { byPackage[it] }.map { appCard(it, kind) }
@@ -1837,7 +2087,7 @@ class LauncherActivity : Activity() {
             }
             // Widgets are never a row: they sit in the hub above the rows, or free (renderFreeWidgets).
             RowKind.WIDGETS -> Unit
-            RowKind.ALL_APPS -> if (settings.showAllApps) reuseRow("all|$look|${allAppsShown().joinToString { it.renderKey }}", nextBuilt) {
+            RowKind.ALL_APPS -> if (settings.showAllApps) reuseRow("all|$look|${foldersKey()}|${looseApps().joinToString { it.renderKey }}", nextBuilt) {
                 val n = allAppsPerRow()
                 val (w, h) = cardSizeDp(n)
                 addAllApps(dp(w), dp(h), dp(gapDp(n)))
@@ -1910,11 +2160,12 @@ class LauncherActivity : Activity() {
     }
 
     private fun addAllApps(cardW: Int, cardH: Int, gap: Int) {
-        val visible = allAppsShown()
-        if (visible.isEmpty()) return
-        val label = getString(R.string.row_all_apps_count, visible.size)
+        val visible = looseApps()
+        val folders = Folders.all(this)
+        if (visible.isEmpty() && folders.isEmpty()) return
+        val label = getString(R.string.row_all_apps_count, allAppsShown().size)
         if (!state.settings.allAppsGrid) {
-            addShelf(label, RowKind.ALL_APPS, visible.map { appCard(it, RowKind.ALL_APPS) }, cardW, cardH, gap)
+            addShelf(label, RowKind.ALL_APPS, folders.map { folderCard(it, RowKind.ALL_APPS) } + visible.map { appCard(it, RowKind.ALL_APPS) }, cardW, cardH, gap)
             return
         }
         val title: View = if (state.settings.style.row(RowKind.ALL_APPS).title) shelfTitle(label) else View(this)
@@ -1941,7 +2192,10 @@ class LauncherActivity : Activity() {
             leftMargin = side + alignShift(minOf(columns, visible.size), cardW, gap)
             if (!frost && navRows.isNotEmpty()) topMargin = dp(state.settings.rowSpacing.dp)
         })
-        visible.chunked(columns).forEachIndexed { index, chunk ->
+        // Folders first, on lines of their own, so moving an app by a whole row stays a row of apps.
+        val lines: List<List<() -> FocusCard>> = folders.map { f -> { folderCard(f, RowKind.ALL_APPS) } }.chunked(columns) +
+            visible.map { a -> { appCard(a, RowKind.ALL_APPS) } }.chunked(columns)
+        lines.forEachIndexed { index, chunk ->
             val shift = alignShift(chunk.size, cardW, gap)
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -1949,7 +2203,7 @@ class LauncherActivity : Activity() {
                 clipToPadding = false
                 setPadding(side + shift, dp(CARD_PAD_DP), side, dp(CARD_PAD_DP))
             }
-            val cards = chunk.map { appCard(it, RowKind.ALL_APPS) }
+            val cards = chunk.map { it() }
             cards.forEachIndexed { i, card ->
                 row.addView(card, LinearLayout.LayoutParams(cardW, cardH).apply { if (i > 0) marginStart = gap })
             }
@@ -2021,8 +2275,15 @@ class LauncherActivity : Activity() {
 
     private fun onCardFocus(card: FocusCard, focused: Boolean) {
         if (!focused) return
+        // Belt and braces: a Home card that gets focus under an open folder hands it straight back.
+        if (::folderOverlay.isInitialized && folderOverlay.isOpen) {
+            folderOverlay.post { if (folderOverlay.isOpen && !panel.isOpen) folderOverlay.focusTarget().requestFocus() }
+            return
+        }
         lightTitles(navRows.firstOrNull { r -> r.cards.any { it === card } })
-        lastCard = card.kind to cardKey(card)
+        // Under an open panel (not peeking) a card only gets focus by accident, a widget while
+        // the panel swaps pages: it must not replace the card the panel was opened from.
+        if (!panel.isOpen || panel.peeking) lastCard = card.kind to cardKey(card)
         updateInfo(card)
         revealCard(card)
         syncHero(card)
@@ -2152,7 +2413,7 @@ class LauncherActivity : Activity() {
 
     /** What identifies a card across re-renders: its app's package, or its input's id. */
     private fun cardKey(card: FocusCard): String? =
-        (card as? AppCard)?.app?.packageName ?: (card as? InputCard)?.input?.id ?: (card as? WatchCard)?.let { if (it.kind == RowKind.CHANNELS) "ch:${it.item.id}" else "watch:${it.item.title}" }
+        (card as? AppCard)?.app?.packageName ?: (card as? FolderCard)?.let { Folders.key(it.folder) } ?: (card as? InputCard)?.input?.id ?: (card as? WatchCard)?.let { if (it.kind == RowKind.CHANNELS) "ch:${it.item.id}" else "watch:${it.item.title}" }
 
     /** The card for (row, package) after a re-render: the same row first, then the same app anywhere. */
     private fun cardFor(identity: Pair<RowKind, String?>?): FocusCard? {
@@ -2182,13 +2443,18 @@ class LauncherActivity : Activity() {
                     RowKind.RECENT -> R.string.info_eyebrow_recent
                     RowKind.CHANNELS -> R.string.info_eyebrow_channel
                     RowKind.ALL_APPS -> R.string.info_eyebrow_all_apps
-                    RowKind.MY_1, RowKind.MY_2, RowKind.MY_3 -> R.string.info_eyebrow_my_row
+                    RowKind.MY_1, RowKind.MY_2, RowKind.MY_3, RowKind.MY_4, RowKind.MY_5, RowKind.MY_6 -> R.string.info_eyebrow_my_row
                     RowKind.WIDGETS -> R.string.row_widgets
                 })
                 val type = getString(if (card.app.tvOptimized) R.string.info_tv_app else R.string.info_app)
                 showInfoText(card.app.label, if (hints) getString(R.string.info_meta, type, getString(R.string.info_hint)) else type, rowChip(card.kind, eyebrow))
                 backdrop.show(card.app.art)
                 if (state.settings.accent == AccentMode.APP) setAccent(card.app.art.tint)
+            }
+            card is FolderCard -> {
+                val n = resources.getQuantityString(R.plurals.folder_count, card.shown.size, card.shown.size)
+                showInfoText(card.folder.name, if (hints) getString(R.string.folder_info_hint, n) else n, rowChip(card.kind, getString(R.string.folder_eyebrow)))
+                backdrop.show(card.shown.firstOrNull()?.art)
             }
             card is WidgetCard -> {
                 val hint = getString(if (card.widget == WidgetKind.STATS) R.string.widget_stats_hint else R.string.widget_open_hint)
@@ -2264,7 +2530,10 @@ class LauncherActivity : Activity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         // Any key skips the start-up intro, and is not passed on to Home.
         intro?.takeIf { it.isPlaying }?.let { if (event.action == KeyEvent.ACTION_DOWN) it.skip(); return true }
-        if (event.action == KeyEvent.ACTION_DOWN) userInteracted = true
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            userInteracted = true
+            if (::perfWatch.isInitialized) perfWatch.moved()
+        }
         KeyRemap.learner?.let { learn ->
             if (KeyRemap.learnable(event.keyCode) && event.keyCode != KeyEvent.KEYCODE_BACK) {
                 if (event.action == KeyEvent.ACTION_UP) learn(event)
@@ -2284,6 +2553,11 @@ class LauncherActivity : Activity() {
         }
         if (::liveGuide.isInitialized && liveGuide.isOpen) {
             if (liveGuide.handleKey(event)) return true
+            return super.dispatchKeyEvent(event)
+        }
+        // An open folder keeps every key but the options panel's: focus never leaves it.
+        if (::folderOverlay.isInitialized && folderOverlay.isOpen && !panel.isOpen) {
+            if (folderOverlay.handleKey(event)) return true
             return super.dispatchKeyEvent(event)
         }
         if (::stackTray.isInitialized && stackTray.isOpen) {
@@ -3048,7 +3322,7 @@ class LauncherActivity : Activity() {
             card = cardFor(RowKind.FAVOURITES to pkg) as? AppCard ?: return
         }
         if (start.kind == RowKind.ALL_APPS) {
-            val shown = allAppsShown().map { it.packageName }
+            val shown = looseApps().map { it.packageName }
             if (state.settings.appsOrder != AppOrder.CUSTOM || state.appsOrder != shown) {
                 state = state.copy(appsOrder = shown)
                 LauncherPreferences.saveAppsOrder(applicationContext, shown)
@@ -3241,6 +3515,9 @@ class LauncherActivity : Activity() {
                         refreshApps()
                     })
                 }
+                val inFolder = Folders.of(this@LauncherActivity, app.packageName)
+                add(PanelItem(getString(R.string.folder_option_add), value = inFolder?.name,
+                    meta = getString(R.string.folder_option_add_meta), kind = ItemKind.NAV) { folderPickFrom = kind to app.packageName; panel.push { folderPickPage(app) } })
                 add(lockItem(app.packageName, app.label))
                 if (hidden) {
                     add(PanelItem(getString(R.string.option_unhide)) { panel.close(); setHidden(app, false, announce = true) })
@@ -3656,9 +3933,11 @@ class LauncherActivity : Activity() {
         pinPivots(root)
         if (on) root.viewTreeObserver.addOnGlobalLayoutListener(pivotKeeper)
         else root.viewTreeObserver.removeOnGlobalLayoutListener(pivotKeeper)
+        shrunk.clear()
         for (i in 0 until root.childCount) {
             val child = root.getChildAt(i)
             if (child === panel || child.tag == PREVIEW_TAG) continue
+            shrunk.add(child)
             if (Motion.off || !root.isLaidOut) { child.scaleX = target; child.scaleY = target }
             else child.animate().scaleX(target).scaleY(target).setDuration(Motion.ms(Motion.SHEET_MS + 80)).setInterpolator(Motion.EASE).start()
         }
@@ -3679,8 +3958,22 @@ class LauncherActivity : Activity() {
         }
     }
     private val pivotKeeper = android.view.ViewTreeObserver.OnGlobalLayoutListener {
-        (panel.parent as? ViewGroup)?.let { if (staged) pinPivots(it) }
+        (panel.parent as? ViewGroup)?.let { root ->
+            if (!staged) return@let
+            // A layer added while the preview is open (Home layout switched from Rows to Control
+            // Room, say) was never shrunk by stage(): it drew full size over the small screen.
+            for (i in 0 until root.childCount) {
+                val child = root.getChildAt(i)
+                if (child === panel || child.tag == PREVIEW_TAG || child in shrunk) continue
+                shrunk.add(child)
+                child.scaleX = previewScale; child.scaleY = previewScale
+            }
+            pinPivots(root)
+        }
     }
+
+    /** The layers stage() has shrunk (or grown back) this time; weak, so a removed layer is not held. */
+    private val shrunk: MutableSet<View> = java.util.Collections.newSetFromMap(java.util.WeakHashMap())
 
     private var previewFrame: PreviewFrame? = null
     /** The small screen's rectangle on Home, for the spotlight; the frame view also holds its header above it. */
@@ -4187,6 +4480,8 @@ class LauncherActivity : Activity() {
                 else -> Unit
             }
             add(PanelItem(getString(R.string.setting_dim), value = dimLabel(s.dim), kind = ItemKind.NAV) { panel.push { dimPage() } })
+            add(screensaverItem())
+            if (Look.current.pattern) add(toggle(getString(R.string.setting_honeycomb), s.honeycomb, getString(R.string.setting_honeycomb_meta), default = HomeSettings().honeycomb) { v -> updateSettings { it.copy(honeycomb = v) } })
             if (s.backdrop == Backdrop.WALLPAPER) {
                 add(cycle(getString(R.string.setting_blur), listOf(0, 1, 2, 3), s.wallBlur, ::blurLabel, getString(R.string.setting_blur_meta), default = HomeSettings().wallBlur) { v -> updateSettings { it.copy(wallBlur = v) } })
                 add(cycle(getString(R.string.setting_slideshow), listOf(0, 5, 15, 30, 60), s.slideshow, ::slideshowLabel, getString(R.string.setting_slideshow_meta), default = HomeSettings().slideshow) { v ->
@@ -4239,6 +4534,7 @@ class LauncherActivity : Activity() {
         val s = state.settings
         val items = buildList {
             add(PanelItem(getString(R.string.top_bar_move), meta = getString(R.string.top_bar_move_meta), value = topBarPlaceLabel(s.topBarPlace)) { startBarPlacing() })
+            add(cycle(getString(R.string.setting_brand), BrandMark.entries, s.brandMark, ::brandMarkLabel, getString(R.string.setting_brand_meta), default = HomeSettings().brandMark) { v -> updateSettings { it.copy(brandMark = v) } })
             add(toggle(getString(R.string.setting_search), s.showSearch, getString(R.string.search_meta), default = HomeSettings().showSearch) { v -> updateSettings { it.copy(showSearch = v) } })
             add(toggle(getString(R.string.setting_clock), s.showClock, default = HomeSettings().showClock) { v -> updateSettings { it.copy(showClock = v) } })
             add(toggle(getString(R.string.setting_glance), s.glance, getString(if (widgetsOnHome(s)) R.string.setting_glance_widgets else R.string.setting_glance_meta), default = HomeSettings().glance) { v -> updateSettings { it.copy(glance = v) }; updateGlance() })
@@ -4386,6 +4682,7 @@ class LauncherActivity : Activity() {
             PanelItem(getString(R.string.coreapps_title), kind = ItemKind.NAV, meta = getString(R.string.coreapps_meta),
                 value = getString(R.string.coreapps_count, have, CoreApps.APPS.size)) { panel.push { coreAppsPage() } }
         },
+    ) + languageItems() + listOf(
         PanelItem(getString(R.string.setup_again), meta = getString(R.string.setup_again_meta), section = getString(R.string.section_setup)) {
             panel.close(); openSetup()
         },
@@ -4446,6 +4743,15 @@ class LauncherActivity : Activity() {
                 renderedKey = null
                 applySettings(state.settings)
                 panel.refresh()
+            }.let { item ->
+                // Holding OK is the only way to forget a step down; cycling past Auto keeps it.
+                if (Performance.mode(this) != PerfMode.AUTO || !Performance.steppedDown(this)) item
+                else item.copy(reset = {
+                    Performance.startOver(applicationContext)
+                    renderedKey = null
+                    applySettings(state.settings)
+                    panel.refresh()
+                })
             },
             if (keys) {
                 toggle(getString(R.string.qs_stats), qs.getBoolean(QuickSettings.KEY_STATS, false), getString(R.string.advanced_stats_meta)) { v ->
@@ -4909,6 +5215,7 @@ class LauncherActivity : Activity() {
         val a = AutoInput.read(this)
         val ports = TvInputs.hdmi(this)
         return page(getString(R.string.group_inputs), buildList {
+            add(toggle(getString(R.string.setting_input_preview), state.settings.inputPreview, getString(R.string.setting_input_preview_meta), default = HomeSettings().inputPreview) { v -> updateSettings { it.copy(inputPreview = v) } })
             add(cycle(getString(R.string.auto_switch), AutoSwitch.entries, a.mode, ::autoSwitchLabel, getString(R.string.auto_switch_meta)) { v ->
                 updateAutoInput { it.copy(mode = v) }
             })
@@ -5486,7 +5793,7 @@ class LauncherActivity : Activity() {
             WidgetKind.CLOCK -> Widgets.clock(this, if (state.settings.weather) WeatherStore.cached(this) else null,
                 if (state.settings.weather) WeatherStore.outlook(this) else null, state.settings.tempUnit, now)
             WidgetKind.NOW_PLAYING -> Widgets.nowPlaying(this, NowPlayingReader.current(this), NowPlayingReader.allowed(this)) { pkg -> apps.firstOrNull { it.packageName == pkg }?.label }
-            WidgetKind.STATS -> Widgets.stats(this, DeviceStats.read(this))
+            WidgetKind.STATS -> Widgets.stats(this, DeviceStats.latest(this))
             WidgetKind.UP_NEXT -> Widgets.upNext(this, Widgets.upcoming(channels, now), now)
             WidgetKind.SCORES -> Widgets.scores(this, Scores.enabled(this), Scores.all(this), now)
             WidgetKind.RADIO -> state.settings.radioApp.let { pkg ->
@@ -5993,7 +6300,23 @@ class LauncherActivity : Activity() {
         val local = selfAdbPort == true || paired
         val pairItem = PanelItem(getString(R.string.adb_pair), value = getString(if (paired) R.string.adb_paired else R.string.adb_not_paired),
             meta = getString(R.string.adb_pair_meta), section = getString(R.string.adb_section_pair)) { pairNext() }
-        val items = listOf(pairItem) + commands.mapIndexed { i, (title, cmd, done) ->
+        val missing = commands.count { !it.third }
+        val tools = buildList {
+            add(PanelItem(getString(R.string.adb_test), value = adbTest ?: "", meta = getString(R.string.adb_test_meta)) { testAdb() })
+            if (local && missing > 0) add(PanelItem(getString(R.string.adb_run_all), meta = resources.getQuantityString(R.plurals.adb_run_all_meta, missing, missing)) {
+                toast(getString(R.string.adb_running))
+                runNet {
+                    val (done, of) = AdbCommands.runMissing(applicationContext)
+                    // Refused or unreachable: say why, not "Done" over commands that never ran.
+                    val problem = AdbCommands.lastProblem
+                    runOnUiThread {
+                        toast(if (problem != null) adbProblem(problem) else getString(R.string.pair_done, done, of))
+                        if (panel.isOpen) panel.refresh()
+                    }
+                }
+            })
+        }
+        val items = listOf(pairItem) + tools + commands.mapIndexed { i, (title, cmd, done) ->
             PanelItem(title, value = if (done) on else off, meta = cmd, section = getString(R.string.adb_section_commands).takeIf { i == 0 }) {
                 // With this TV's own debug port open, or Core paired, Core runs the command itself; otherwise it shows it.
                 if (local && !done) runOnTv(cmd.removePrefix("adb shell ")) else toast(cmd)
@@ -6010,6 +6333,31 @@ class LauncherActivity : Activity() {
             else -> R.string.adb_body
         })
         return page(getString(R.string.adb_title), items, body = body)
+    }
+
+    /** The last connection test's answer, shown on its row. */
+    private var adbTest: String? = null
+
+    /** One harmless command through whichever way works, timed, so the owner sees what Core can do. */
+    private fun testAdb() {
+        adbTest = getString(R.string.adb_running)
+        if (panel.isOpen) panel.refresh()
+        runNet {
+            val t0 = android.os.SystemClock.elapsedRealtime()
+            val r = SelfAdb.shell(applicationContext, "echo ok")
+            val ms = (android.os.SystemClock.elapsedRealtime() - t0).toInt()
+            runOnUiThread {
+                adbTest = if (r is SelfAdb.Result.Ok && r.output == "ok") {
+                    getString(if (SelfAdb.lastPath == SelfAdb.Path.WIRELESS) R.string.adb_test_wireless else R.string.adb_test_port, ms)
+                } else when (r) {
+                    SelfAdb.Result.NoPort -> getString(R.string.adb_no_port)
+                    is SelfAdb.Result.Failed -> getString(R.string.adb_failed, r.why)
+                    is SelfAdb.Result.Ok -> getString(R.string.adb_failed, r.output.take(60))
+                    else -> adbProblem(r)
+                }
+                if (panel.isOpen) panel.refresh()
+            }
+        }
     }
 
     /** Whether this TV's own adbd answers on 127.0.0.1:5555; null until looked. */
@@ -6084,6 +6432,29 @@ class LauncherActivity : Activity() {
         }
         ticker.postDelayed(check, 500)
     }
+
+    /**
+     * With the adb grant, a switch: Core's screensaver on or off. Without it, the TV's own
+     * screensaver settings where it has them, else the one adb line that turns it on.
+     */
+    private fun screensaverItem(): PanelItem {
+        if (Bridge.canWriteSecure(this)) {
+            val on = DreamChoice.isCore(this)
+            return PanelItem(getString(R.string.dream_setting), value = getString(if (on) R.string.value_on else R.string.value_off),
+                meta = getString(R.string.dream_switch_meta)) {
+                if (!DreamChoice.set(applicationContext, !on)) toast(getString(R.string.dream_no_settings))
+                panel.refresh()
+            }
+        }
+        return PanelItem(getString(R.string.dream_setting), meta = getString(R.string.dream_setting_meta), kind = ItemKind.NAV) {
+            if (!openSettingsAction(Settings.ACTION_DREAM_SETTINGS)) toast(getString(R.string.dream_no_settings))
+        }
+    }
+
+    /** Opens a system settings screen; false where the TV leaves it out. */
+    private fun openSettingsAction(action: String): Boolean = try {
+        startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
+    } catch (_: Exception) { false }
 
     private fun longToast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
@@ -6210,6 +6581,12 @@ class LauncherActivity : Activity() {
         TempUnit.CELSIUS -> getString(R.string.temp_celsius)
         TempUnit.FAHRENHEIT -> getString(R.string.temp_fahrenheit)
     }
+
+    private fun brandMarkLabel(mark: BrandMark) = getString(when (mark) {
+        BrandMark.ADAPTIVE -> R.string.brand_adaptive
+        BrandMark.CLASSIC -> R.string.brand_classic
+        BrandMark.OFF -> R.string.brand_off
+    })
 
     private fun clockStyleLabel(style: ClockStyle) = getString(when (style) {
         ClockStyle.CAPSULE -> R.string.clock_capsule
@@ -6571,6 +6948,10 @@ class LauncherActivity : Activity() {
             Scores.gameForLink(this, item.intentUri!!)?.let { openGame(it) } ?: toast(getString(R.string.scores_gone))
             return
         }
+        if (MediaRows.isCardLink(item.intentUri)) {
+            if (!MediaRows.open(this, item.intentUri!!)) toast(getString(R.string.watch_cannot_open))
+            return
+        }
         if (LiveTv.isCardLink(item.intentUri)) {
             val ch = LiveTv.channelForLink(item.intentUri!!)
             if (ch == null || !LiveTv.play(this, ch)) toast(getString(if (ch == null) R.string.live_gone else R.string.live_no_player))
@@ -6664,16 +7045,19 @@ class LauncherActivity : Activity() {
      */
     private fun startPicker(pick: Intent, request: Int, title: String): Boolean = try {
         val all = packageManager.queryIntentActivities(pick, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
-        val (stubs, real) = all.partition { it.activityInfo.packageName == PICKER_STUB }
+        // Android's photo picker answers */* too, since its image and video filter matches it, but
+        // it can only return photos and videos: for anything else it hands over to the Files app.
+        // Google TV has no Files app, so asking it for a backup or a font bounced between the
+        // picker and Android's chooser, stacking 66 screens over Home in 5 s (0.9.2).
+        val mediaOnly = pick.type?.let { it.startsWith("image/") || it.startsWith("video/") } != true
+        val (stubs, real) = all.partition {
+            it.activityInfo.packageName == PICKER_STUB || (mediaOnly && it.activityInfo.name.endsWith(".PhotoPickerGetContentActivity"))
+        }
         when {
-            // Only the stub: nothing can return a file.
-            real.isEmpty() && stubs.isNotEmpty() -> false
-            // Nothing listed at all (visibility rules, a test device): try the intent as before.
-            real.isEmpty() -> {
-                @Suppress("DEPRECATION")
-                startActivityForResult(pick, request)
-                true
-            }
+            // Only a stub, or nothing at all: nothing can return the file. The manifest's
+            // <queries> makes every GET_CONTENT and OPEN_DOCUMENT handler visible, so an empty
+            // list is real.
+            real.isEmpty() -> false
             real.size == 1 -> {
                 @Suppress("DEPRECATION")
                 startActivityForResult(Intent(pick).setClassName(real[0].activityInfo.packageName, real[0].activityInfo.name), request)
@@ -6821,7 +7205,7 @@ class LauncherActivity : Activity() {
         RowKind.RECENT -> R.string.row_recent
         RowKind.CHANNELS -> R.string.row_channels
         RowKind.ALL_APPS -> R.string.row_all_apps
-        RowKind.MY_1, RowKind.MY_2, RowKind.MY_3 -> R.string.my_row_default
+        RowKind.MY_1, RowKind.MY_2, RowKind.MY_3, RowKind.MY_4, RowKind.MY_5, RowKind.MY_6 -> R.string.my_row_default
         RowKind.WIDGETS -> R.string.row_widgets
     })
 
@@ -6893,7 +7277,7 @@ class LauncherActivity : Activity() {
             hubLookItem(s),
             PanelItem(getString(R.string.rows_order), meta = getString(R.string.rows_order_meta), kind = ItemKind.NAV,
                 section = getString(R.string.section_rows)) { panel.push { rowOrderPage() } },
-        ) + myRowItems() + listOf(
+        ) + myRowItems() + folderItems() + listOf(
             toggle(getString(R.string.row_favourites), s.showFavourites, default = HomeSettings().showFavourites) { v -> updateSettings { it.copy(showFavourites = v) } },
             toggle(getString(R.string.row_continue), s.showContinue, default = HomeSettings().showContinue) { v ->
                 // Turning it back on is the way to be asked for TV listings again (the hint says so).
@@ -6905,6 +7289,7 @@ class LauncherActivity : Activity() {
             toggle(getString(R.string.row_recent), s.showRecents, default = HomeSettings().showRecents) { v -> updateSettings { it.copy(showRecents = v) } },
             toggle(getString(R.string.row_channels), s.showChannels, getString(R.string.row_channels_meta), default = HomeSettings().showChannels) { v -> updateSettings { it.copy(showChannels = v) } },
             PanelItem(getString(R.string.channels_choose), meta = getString(R.string.channels_choose_meta), kind = ItemKind.NAV) { channelList = null; panel.push { channelsPage() } },
+            toggle(getString(R.string.setting_media_rows), s.mediaRows, getString(R.string.setting_media_rows_meta), default = HomeSettings().mediaRows) { v -> updateSettings { it.copy(mediaRows = v) } },
             toggle(getString(R.string.row_all_apps), s.showAllApps, default = HomeSettings().showAllApps) { v -> updateSettings { it.copy(showAllApps = v) } },
             toggle(getString(R.string.setting_row_titles), RowKind.entries.any { s.style.row(it).title }, getString(R.string.setting_row_titles_meta)) { v ->
                 updateStyle { st -> RowKind.entries.fold(st) { acc, k -> acc.withRow(k, acc.row(k).copy(title = v)) } }
@@ -6920,7 +7305,7 @@ class LauncherActivity : Activity() {
             toggle(Widgets.name(this, kind), kind in chosen) { v ->
                 updateSettings { s -> s.copy(widgets = if (v) (s.widgets + kind).distinct() else s.widgets - kind) }
             }
-        }, body = getString(R.string.widgets_choose_meta))
+        } + androidWidgetItems(), body = getString(R.string.widgets_choose_meta))
     }
 
     /** Rows on Home: each of the user's own rows, then New row while there is a free slot. */
@@ -7006,26 +7391,304 @@ class LauncherActivity : Activity() {
         return PanelPage(eyebrow = getString(R.string.customise_eyebrow), title = row.name, body = getString(R.string.my_row_apps_body), items = items)
     }
 
+    // ---------------------------------------------------------------- folders
+
+    private fun folderCard(folder: Folder, kind: RowKind): FolderCard {
+        val custom = state.customArt[Folders.key(folder)]
+        return FolderCard(this, folder, folderApps(folder), kind, custom?.let { inputArt(it) }, state.settings.showNames).apply {
+            setOnClickListener { openFolder(this) }
+            setOnLongClickListener { openFolderOptions(this); true }
+            setOnFocusChangeListener { view, focused -> onCardFocus(view as FocusCard, focused) }
+        }
+    }
+
+    private fun openFolder(card: FolderCard) {
+        lastCard = card.kind to Folders.key(card.folder)
+        val folder = Folders.get(this, card.folder.id) ?: return
+        folderOverlay.open(folder, folderApps(folder), plateFor(RowKind.ALL_APPS), card)
+    }
+
+    /** After a folder changed: Home redraws, and an open folder shows what it holds now. */
+    private fun foldersChanged(focusPkg: String? = null) {
+        renderedKey = null
+        renderShelves()
+        val open = folderOverlay.folder ?: return
+        val folder = Folders.get(this, open.id)
+        val shown = folder?.let { folderApps(it) }.orEmpty()
+        val card = navRows.flatMap { it.cards }.firstOrNull { it is FolderCard && it.folder.id == open.id }
+        folderOverlay.retarget(card)
+        // The last app out: the folder closes and its card, now empty, keeps focus.
+        if (folder == null || shown.isEmpty()) {
+            folderOverlay.close()
+            card?.let { lastCard = it.kind to cardKey(it) }
+        }
+        else folderOverlay.open(folder, shown, plateFor(RowKind.ALL_APPS), card, focusPkg)
+    }
+
+    private fun openFolderOptions(card: FolderCard) {
+        lastCard = card.kind to Folders.key(card.folder)
+        openPanel { folderPage(card.folder.id) }
+    }
+
+    /** Hold OK on an app inside a folder. */
+    private fun openFolderAppOptions(app: LaunchableApp, folder: Folder) {
+        openPanel {
+            PanelPage(
+                eyebrow = getString(R.string.folder_eyebrow),
+                title = app.label,
+                body = folder.name,
+                items = listOf(
+                    PanelItem(getString(R.string.option_open)) { panel.close(); folderOverlay.close(); launchApp(app) },
+                    PanelItem(getString(R.string.folder_remove_app), meta = getString(R.string.folder_remove_app_meta, folder.name)) {
+                        Folders.remove(applicationContext, folder.id, app.packageName)
+                        foldersChanged()
+                        panel.close()
+                        refocus(RowKind.ALL_APPS to Folders.key(folder))
+                    },
+                    PanelItem(getString(R.string.folder_option_add), meta = getString(R.string.folder_move_meta), kind = ItemKind.NAV) { folderPickFrom = RowKind.ALL_APPS to Folders.key(folder); panel.push { folderPickPage(app) } },
+                    PanelItem(getString(R.string.option_hide), meta = getString(R.string.option_hide_meta)) {
+                        setHidden(app, true, announce = true)
+                        foldersChanged()
+                        panel.close()
+                        refocus(RowKind.ALL_APPS to Folders.key(folder))
+                    },
+                    PanelItem(getString(R.string.option_app_info), meta = getString(R.string.option_app_info_meta)) { panel.close(); folderOverlay.close(); openAppInfo(app) },
+                ),
+            )
+        }
+    }
+
+    /** Which folder [app] goes in: a new one, one of the folders, or none. */
+    private fun folderPickPage(app: LaunchableApp): PanelPage {
+        val current = Folders.of(this, app.packageName)
+        val items = ArrayList<PanelItem>()
+        items += PanelItem(getString(R.string.folder_new), meta = getString(R.string.folder_new_with_meta)) {
+            askRowName(null, R.string.folder_new, R.string.folder_rename, R.string.folder_name_hint, R.string.folder_default) { name ->
+                val folder = Folders.create(applicationContext, name, app.packageName)
+                if (folder == null) { toast(getString(R.string.folder_save_failed)); return@askRowName }
+                toast(getString(R.string.folder_added, app.label, folder.name))
+                afterFolderPick(app, folder)
+            }
+        }
+        Folders.all(this).forEach { f ->
+            items += PanelItem(f.name, value = resources.getQuantityString(R.plurals.folder_count, folderApps(f).size, folderApps(f).size), selected = f.id == current?.id) {
+                if (f.id != current?.id && Folders.add(applicationContext, f.id, app.packageName) == null) { panel.close(); toast(getString(R.string.folder_save_failed)); return@PanelItem }
+                toast(getString(R.string.folder_added, app.label, f.name))
+                afterFolderPick(app, f)
+            }
+        }
+        if (current != null) items += PanelItem(getString(R.string.folder_none), meta = getString(R.string.folder_none_meta)) {
+            Folders.remove(applicationContext, current.id, app.packageName)
+            afterFolderPick(app, null)
+        }
+        return PanelPage(eyebrow = getString(R.string.folder_eyebrow), title = getString(R.string.folder_pick_title, app.label), items = items)
+    }
+
+    /**
+     * Home redraws first, then the panel closes, so focus goes to a card that exists: the
+     * folder's card when the app left All apps for it, else the card the options came from.
+     */
+    private fun afterFolderPick(app: LaunchableApp, folder: Folder?) {
+        var target = folderPickFrom
+        if (target == RowKind.ALL_APPS to app.packageName && folder != null) target = RowKind.ALL_APPS to Folders.key(folder)
+        foldersChanged()
+        panel.close()
+        refocus(target)
+    }
+
+    /** The card whose options led to the folder picker: where focus goes back after a pick. */
+    private var folderPickFrom: Pair<RowKind, String?>? = null
+
+    /**
+     * After a panel closed over a Home that redrew: focus [target] once it is laid out (or the
+     * open folder's card). Home's own pick can land elsewhere, since a widget may have taken
+     * focus while the panel swapped pages.
+     */
+    private fun refocus(target: Pair<RowKind, String?>?) {
+        if (target != null) lastCard = target
+        window.decorView.post {
+            if (panel.isOpen) return@post
+            val view = if (folderOverlay.isOpen) folderOverlay.focusTarget() else cardFor(target)
+            view?.requestFocus()
+            (view as? FocusCard)?.takeIf { !folderOverlay.isOpen }?.let { revealCard(it) }
+        }
+    }
+
+    /** Customise › Rows: the folders under My rows, and a new one. */
+    private fun folderItems(): List<PanelItem> {
+        val section = getString(R.string.folders_section)
+        val folders = Folders.all(this)
+        val items = folders.mapIndexed { i, f ->
+            PanelItem(f.name, value = resources.getQuantityString(R.plurals.folder_count, folderApps(f).size, folderApps(f).size),
+                kind = ItemKind.NAV, section = if (i == 0) section else null) { panel.push { folderPage(f.id) } }
+        }
+        val add = PanelItem(getString(R.string.folder_new), meta = getString(R.string.folder_new_meta), section = if (folders.isEmpty()) section else null) {
+            askRowName(null, R.string.folder_new, R.string.folder_rename, R.string.folder_name_hint, R.string.folder_default) { name ->
+                val folder = Folders.create(applicationContext, name)
+                if (folder == null) { toast(getString(R.string.folder_save_failed)); return@askRowName }
+                foldersChanged()
+                panel.push { folderAppsPage(folder.id) }
+            }
+        }
+        return items + add
+    }
+
+    private var folderDeleteArmed: String? = null
+
+    /** One folder's editor: open, apps, name, artwork, delete. */
+    private fun folderPage(id: String): PanelPage {
+        val f = Folders.get(this, id) ?: return page(getString(R.string.folder_default), emptyList())
+        val n = folderApps(f).size
+        return PanelPage(eyebrow = getString(R.string.folder_eyebrow), title = f.name, body = resources.getQuantityString(R.plurals.folder_count, n, n), items = listOf(
+            PanelItem(getString(R.string.option_open)) {
+                panel.close()
+                (navRows.flatMap { it.cards }.firstOrNull { it is FolderCard && it.folder.id == id } as? FolderCard)?.let { openFolder(it) }
+            },
+            PanelItem(getString(R.string.folder_apps), value = resources.getQuantityString(R.plurals.folder_count, n, n),
+                meta = getString(R.string.folder_apps_meta), kind = ItemKind.NAV) { panel.push { folderAppsPage(id) } },
+            PanelItem(getString(R.string.folder_rename), value = f.name) {
+                askRowName(f.name, R.string.folder_new, R.string.folder_rename, R.string.folder_name_hint, R.string.folder_default) { name ->
+                    Folders.rename(applicationContext, id, name)
+                    foldersChanged()
+                    panel.refresh()
+                }
+            },
+            PanelItem(getString(R.string.option_change_artwork),
+                meta = getString(if (Folders.key(f) in state.customArt) R.string.option_artwork_custom else R.string.folder_artwork_default),
+                kind = ItemKind.NAV) { openFolderArtPicker(f) },
+            PanelItem(getString(R.string.folder_delete),
+                meta = getString(if (folderDeleteArmed == id) R.string.folder_delete_confirm else R.string.folder_delete_meta)) {
+                if (folderDeleteArmed != id) {
+                    folderDeleteArmed = id
+                    panel.refresh()
+                } else {
+                    folderDeleteArmed = null
+                    Folders.delete(applicationContext, id)
+                    setFolderArt(f, null, quiet = true)
+                    toast(getString(R.string.folder_deleted, f.name))
+                    foldersChanged()
+                    panel.back()
+                }
+            },
+        ))
+    }
+
+    /** The folder's apps first (OK takes one out), then every app A to Z (OK puts it in, out of any other folder). */
+    private fun folderAppsPage(id: String): PanelPage {
+        val f = Folders.get(this, id) ?: return page(getString(R.string.folder_default), emptyList())
+        val pickable = apps.filterNot { state.settings.hideSystem && it.utility }
+        val byPackage = pickable.associateBy { it.packageName }
+        val inside = f.members.mapNotNull { byPackage[it] }
+        val items = ArrayList<PanelItem>()
+        fun flip(app: LaunchableApp, fromFolder: Boolean) {
+            val at = panel.focusedIndex
+            val adding = app.packageName !in f.members
+            if (adding) Folders.add(applicationContext, id, app.packageName) else Folders.remove(applicationContext, id, app.packageName)
+            foldersChanged()
+            panel.refresh(if (fromFolder) at else at + if (adding) 1 else -1)
+        }
+        inside.forEachIndexed { i, app ->
+            items += PanelItem(app.label, art = app.art, selected = true,
+                meta = if (app.packageName in state.hidden) getString(R.string.folder_app_hidden) else null,
+                section = if (i == 0) getString(R.string.folder_in_folder, inside.size) else null) { flip(app, fromFolder = true) }
+        }
+        pickable.sortedBy { it.label.lowercase(Locale.getDefault()) }.forEachIndexed { i, app ->
+            val other = Folders.of(this, app.packageName)?.takeIf { it.id != id }
+            val inIt = app.packageName in f.members
+            items += PanelItem(app.label, meta = when {
+                inIt -> getString(R.string.my_row_in_state)
+                other != null -> getString(R.string.folder_in_other, other.name)
+                else -> null
+            }, art = app.art, selected = inIt, section = if (i == 0) getString(R.string.my_row_all_apps) else null) { flip(app, fromFolder = false) }
+        }
+        return PanelPage(eyebrow = getString(R.string.folder_eyebrow), title = f.name, body = getString(R.string.folder_apps_body), items = items)
+    }
+
+    /** Default (the four-icon mosaic), each icon pack's browser, or a picture from the TV's storage. */
+    private fun openFolderArtPicker(folder: Folder) {
+        val key = Folders.key(folder)
+        val current = state.customArt[key]
+        try {
+            appLoader.execute {
+                val browsable = packs.filter { info ->
+                    packageManager.queryActivities(Intent(CustomArtStore.PICK_ICON_ACTION).setPackage(info.packageName)).isNotEmpty()
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed || !panel.isOpen) return@runOnUiThread
+                    panel.push {
+                        val items = ArrayList<PanelItem>()
+                        items += PanelItem(getString(R.string.art_default), meta = getString(R.string.folder_artwork_default), selected = current == null) {
+                            setFolderArt(folder, null)
+                        }
+                        for (info in browsable) {
+                            items += PanelItem(getString(R.string.art_browse, packLabel(info)), meta = getString(R.string.art_browse_meta)) {
+                                pendingArtApp = key
+                                try {
+                                    @Suppress("DEPRECATION")
+                                    startActivityForResult(Intent(CustomArtStore.PICK_ICON_ACTION).setPackage(info.packageName), REQUEST_PICK_ICON)
+                                } catch (_: ActivityNotFoundException) {
+                                    pendingArtApp = null
+                                    toast(getString(R.string.art_browse_failed, packLabel(info)))
+                                }
+                            }
+                        }
+                        items += PanelItem(getString(R.string.art_image), meta = getString(R.string.input_icon_image_meta), selected = current is CustomArt.Image) {
+                            pendingArtApp = key
+                            if (!startPicker(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQUEST_PICK_IMAGE, getString(R.string.wallpaper_pick))) {
+                                pendingArtApp = null
+                                toast(getString(R.string.art_no_image_picker))
+                            }
+                        }
+                        PanelPage(eyebrow = getString(R.string.folder_eyebrow), title = getString(R.string.art_title, folder.name), items = items)
+                    }
+                }
+            }
+        } catch (_: RejectedExecutionException) { }
+    }
+
+    private fun setFolderArt(folder: Folder, art: CustomArt?, quiet: Boolean = false) {
+        val key = Folders.key(folder)
+        val previous = LauncherPreferences.setCustomArt(applicationContext, key, art)
+        if (!quiet && panel.isOpen) panel.close()
+        if (previous == art) return
+        CustomArtStore.discard(applicationContext, previous)
+        previous?.let { inputArtCache.remove(it.stored()) }
+        state = state.copy(customArt = if (art == null) state.customArt - key else state.customArt + (key to art))
+        if (!quiet) toast(getString(if (art == null) R.string.toast_artwork_default else R.string.toast_artwork_custom, folder.name))
+        renderedKey = null
+        renderShelves()
+        // Back from a pack's icon browser, the refresh onResume started read the artwork before
+        // this was saved and would put the old one back; a refresh after the save wins.
+        refreshApps()
+    }
+
     /** One line of text for a row's name; [done] gets it cleaned and never blank. */
-    private fun askRowName(current: String?, done: (String) -> Unit) {
+    private fun askRowName(
+        current: String?,
+        newTitle: Int = R.string.my_row_new,
+        renameTitle: Int = R.string.my_row_rename,
+        hintText: Int = R.string.my_row_name_hint,
+        fallback: Int = R.string.my_row_default,
+        done: (String) -> Unit,
+    ) {
         val field = android.widget.EditText(this).apply {
             setText(current.orEmpty())
             setSelection(text.length)
-            hint = getString(R.string.my_row_name_hint)
+            hint = getString(hintText)
             isSingleLine = true
             filters = arrayOf(android.text.InputFilter.LengthFilter(MyRows.NAME_MAX))
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
         }
         val box = FrameLayout(this).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(field) }
         val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(if (current == null) R.string.my_row_new else R.string.my_row_rename)
+            .setTitle(if (current == null) newTitle else renameTitle)
             .setView(box)
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
             .create()
         fun keep() {
             if (!dialog.isShowing) return
-            val typed = field.text.toString().ifBlank { getString(R.string.my_row_default) }
+            val typed = field.text.toString().ifBlank { getString(fallback) }
             dialog.dismiss()
             done(MyRows.clean(typed))
         }
@@ -7250,7 +7913,7 @@ class LauncherActivity : Activity() {
         RowKind.RECENT -> state.settings.showRecents
         RowKind.CHANNELS -> state.settings.showChannels
         RowKind.ALL_APPS -> state.settings.showAllApps
-        RowKind.MY_1, RowKind.MY_2, RowKind.MY_3 -> MyRows.get(this, kind)?.apps?.isNotEmpty() == true
+        RowKind.MY_1, RowKind.MY_2, RowKind.MY_3, RowKind.MY_4, RowKind.MY_5, RowKind.MY_6 -> MyRows.get(this, kind)?.apps?.isNotEmpty() == true
         RowKind.WIDGETS -> state.settings.showWidgets && state.settings.widgets.isNotEmpty()
     }
 
@@ -7321,6 +7984,21 @@ class LauncherActivity : Activity() {
         },
     )
 
+    /** Core's own language, apart from the TV's: Android 13 and later keep it per app. */
+    private fun languageItems(): List<PanelItem> {
+        if (android.os.Build.VERSION.SDK_INT < 33) return emptyList()
+        val now = CoreLanguage.current(this)
+        return listOf(PanelItem(getString(R.string.language_title), meta = getString(R.string.language_meta), kind = ItemKind.NAV,
+            value = now?.let { CoreLanguage.name(it) } ?: getString(R.string.language_tv)) { panel.push { languagePage() } })
+    }
+
+    private fun languagePage(): PanelPage {
+        val now = CoreLanguage.current(this)
+        return choicePage(getString(R.string.language_title),
+            listOf(PanelItem(getString(R.string.language_tv), selected = now == null) { CoreLanguage.set(this, null) }) +
+                CoreLanguage.TAGS.map { tag -> PanelItem(CoreLanguage.name(tag), selected = now == tag) { CoreLanguage.set(this, tag) } })
+    }
+
     private fun choicePage(title: String, items: List<PanelItem>) =
         PanelPage(eyebrow = getString(R.string.customise_eyebrow), title = title, items = items)
 
@@ -7380,7 +8058,7 @@ class LauncherActivity : Activity() {
 
     // ---------------------------------------------------------------- custom artwork
 
-    private fun customArtCount(): Int = state.customArt.keys.count { key -> key.startsWith(INPUT_ART) || apps.any { it.packageName == key } }
+    private fun customArtCount(): Int = state.customArt.keys.count { key -> key.startsWith(INPUT_ART) || Folders.isFolderKey(key) || apps.any { it.packageName == key } }
 
     // ---------------------------------------------------------------- input icons
 
@@ -7520,6 +8198,7 @@ class LauncherActivity : Activity() {
         state = state.copy(customArt = if (art == null) state.customArt - key else state.customArt + (key to art))
         toast(getString(if (art == null) R.string.toast_artwork_default else R.string.toast_artwork_custom, input.label))
         renderShelves()
+        refreshApps() // see setFolderArt: outlasts the refresh onResume started before the save
     }
 
     /**
@@ -7604,6 +8283,17 @@ class LauncherActivity : Activity() {
     @Deprecated("Activity results without AndroidX; this launcher has no AndroidX dependency.")
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQUEST_WIDGET_BIND || requestCode == REQUEST_WIDGET_CONFIGURE) {
+            super.onActivityResult(requestCode, resultCode, data)
+            val id = pendingWidget
+            when {
+                id < 0 -> Unit
+                resultCode != RESULT_OK -> dropPendingWidget()
+                requestCode == REQUEST_WIDGET_BIND -> configureWidget(id)
+                else -> placeWidget(id)
+            }
+            return
+        }
         if (requestCode == REQUEST_PICK_FONT) {
             super.onActivityResult(requestCode, resultCode, data)
             val uri = data?.data
@@ -7634,6 +8324,21 @@ class LauncherActivity : Activity() {
         pendingArtApp = null
         if (resultCode != RESULT_OK) return
         val uri = data?.data
+        if (Folders.isFolderKey(packageName)) {
+            val folder = Folders.get(this, Folders.idOf(packageName)) ?: return
+            try {
+                appLoader.execute {
+                    val art = if (requestCode == REQUEST_PICK_IMAGE) uri?.let { CustomArtStore.importImage(applicationContext, it, "folder") }
+                        else CustomArtStore.fromPickResult(applicationContext, data, "folder")
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        if (art == null) toast(getString(if (requestCode == REQUEST_PICK_IMAGE) R.string.art_image_failed else R.string.art_nothing_returned))
+                        else { setFolderArt(folder, art); refocus(artFrom) }
+                    }
+                }
+            } catch (_: RejectedExecutionException) { }
+            return
+        }
         if (packageName.startsWith(INPUT_ART)) {
             val input = TvInputs.hdmi(this).firstOrNull { inputArtKey(it) == packageName } ?: return
             try {
@@ -7643,7 +8348,7 @@ class LauncherActivity : Activity() {
                     runOnUiThread {
                         if (isFinishing || isDestroyed) return@runOnUiThread
                         if (art == null) toast(getString(if (requestCode == REQUEST_PICK_IMAGE) R.string.art_image_failed else R.string.art_nothing_returned))
-                        else setInputArt(input, art)
+                        else { setInputArt(input, art); refocus(artFrom) }
                     }
                 }
             } catch (_: RejectedExecutionException) { }
@@ -7663,6 +8368,7 @@ class LauncherActivity : Activity() {
                         toast(getString(if (requestCode == REQUEST_PICK_IMAGE) R.string.art_image_failed else R.string.art_nothing_returned))
                     } else {
                         setCustomArt(app, art)
+                        refocus(artFrom)
                     }
                 }
             }
@@ -7776,6 +8482,8 @@ class LauncherActivity : Activity() {
         private const val REQUEST_RESTORE = 45
         private const val REQUEST_LOOK = 46
         private const val REQUEST_NOTIFY = 48
+        private const val REQUEST_WIDGET_BIND = 49
+        private const val REQUEST_WIDGET_CONFIGURE = 50
         private const val PILL_H_DP = 64
         /** The TV overscan-safe margins: 48dp at the sides, 27dp top and bottom. */
         const val EXTRA_OPEN_CUSTOMISE = "tv.corebuilds.launcher.OPEN_CUSTOMISE"

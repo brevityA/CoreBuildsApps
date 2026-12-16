@@ -11,7 +11,7 @@ internal data class MyRow(val kind: RowKind, val name: String, val apps: List<St
  * Stored in the launcher's preferences, so a backup carries them; a shared look does not.
  */
 internal object MyRows {
-    val KINDS = listOf(RowKind.MY_1, RowKind.MY_2, RowKind.MY_3)
+    val KINDS = listOf(RowKind.MY_1, RowKind.MY_2, RowKind.MY_3, RowKind.MY_4, RowKind.MY_5, RowKind.MY_6)
     const val NAME_MAX = 24
     private const val SEP = "\n"
 

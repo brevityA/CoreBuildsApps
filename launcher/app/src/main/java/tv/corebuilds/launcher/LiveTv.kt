@@ -228,20 +228,33 @@ internal object LiveTv {
     /** Apps that open a video stream link, for the Play with setting. */
     fun players(context: Context): List<Pair<String, String>> {
         val pm = context.packageManager
-        val probe = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("http://example.invalid/live/1.ts"), "video/*")
-        return pm.queryActivities(probe)
-            .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
-            .filter { it.first != context.packageName }
+        // Both types players declare: plain video, and HLS for players that only take .m3u8.
+        val probes = listOf(
+            Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("http://example.invalid/live/1.ts"), "video/*"),
+            Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("http://example.invalid/live/1.m3u8"), "application/vnd.apple.mpegurl"),
+        )
+        // The app's name, not the activity's: a file manager's player activity is labelled "Download" or "None".
+        return probes.flatMap { pm.queryActivities(it) }
+            .map { it.activityInfo.packageName to it.activityInfo.applicationInfo.loadLabel(pm).toString() }
+            // Google TV's stub answers video links with a "not supported" screen: it is no player.
+            .filter { it.first != context.packageName && it.first != LauncherActivity.PICKER_STUB }
             .distinctBy { it.first }
             .sortedBy { it.second.lowercase() }
     }
 
+    /**
+     * The type a player is asked to open [url] as. Players' filters are matched letter for letter
+     * and Android lower-cases the type, so HLS goes as the standard all-lowercase
+     * application/vnd.apple.mpegurl (VLC and most players declare it); "application/x-mpegurl"
+     * misses players that declare it as x-mpegURL. Everything else goes as any video type.
+     */
+    internal fun streamType(url: String): String =
+        if (url.substringBefore('?').endsWith(".m3u8", true)) "application/vnd.apple.mpegurl" else "video/*"
+
     /** Hands [channel] to the chosen player, or Android's chooser. False when nothing can play it. */
     fun play(context: Context, channel: Channel): Boolean {
         val uri = Uri.parse(channel.url)
-        val mime = if (channel.url.substringBefore('?').endsWith(".m3u8", true)) "application/x-mpegurl" else "video/*"
-        // Lower-cased, as players' intent filters are matched case by case.
-        val base = Intent(Intent.ACTION_VIEW).setDataAndTypeAndNormalize(uri, mime)
+        val base = Intent(Intent.ACTION_VIEW).setDataAndTypeAndNormalize(uri, streamType(channel.url))
             .putExtra("title", channel.name)
             .putExtra(Intent.EXTRA_TITLE, channel.name)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

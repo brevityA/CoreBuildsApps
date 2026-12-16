@@ -59,6 +59,17 @@ internal object SelfAdb {
         /** Wireless debugging no longer trusts Core's key (unpaired in the TV's settings). */
         object NotPaired : Result()
         data class Failed(val why: String) : Result()
+
+        /** For logs: the minified build can merge these objects' classes, so toString() names the wrong one. */
+        fun name(): String = when (this) {
+            is Ok -> "ok"
+            NoPort -> "no port"
+            NotAllowed -> "not allowed"
+            NeedsTls -> "needs TLS"
+            WirelessOff -> "wireless off"
+            NotPaired -> "not paired"
+            is Failed -> "failed: $why"
+        }
     }
 
     class Message(val command: Int, val arg0: Int, val arg1: Int, val data: ByteArray)
@@ -137,15 +148,29 @@ internal object SelfAdb {
      */
     fun shell(context: Context, command: String, allowWaitMs: Int = 30_000): Result {
         val plain = shellAt(context, HOST, PORT, command, allowWaitMs)
-        if ((plain != Result.NoPort && plain != Result.NeedsTls) || !AdbWireless.paired(context)) return plain
-        return wireless(context, command)
+        if ((plain != Result.NoPort && plain != Result.NeedsTls) || !AdbWireless.paired(context)) {
+            if (plain is Result.Ok) lastPath = Path.PORT
+            return plain
+        }
+        return wireless(context, command).also { if (it is Result.Ok) lastPath = Path.WIRELESS }
     }
+
+    /** How the last command that worked reached adbd: the debug port, or paired Wireless debugging. */
+    enum class Path { PORT, WIRELESS }
+    @Volatile var lastPath: Path? = null
 
     /**
      * Through Wireless debugging. Off after every restart on some TVs: with the settings
      * permission Core turns it on for the command and off again after.
      */
     private fun wireless(context: Context, command: String): Result {
+        // The port that worked last time, first: Wireless debugging keeps it until it is switched
+        // off, and asking mDNS costs up to four seconds on every command.
+        AdbWireless.lastConnect(context)?.let { (host, port) ->
+            val r = shellAt(context, host, port, command, 10_000)
+            if (r != Result.NoPort) return r
+            AdbWireless.rememberConnect(context, null)
+        }
         var service = AdbWireless.find(context, AdbWireless.CONNECT, 4000)
         var switched = false
         if (service == null && !AdbWireless.on(context) && AdbWireless.setOn(context, true)) {
@@ -157,6 +182,8 @@ internal object SelfAdb {
             var last: Result = Result.NoPort
             for (host in AdbWireless.hostsFor(found.hosts)) {
                 last = shellAt(context, host, found.port, command, 10_000)
+                // Remembered only while Wireless debugging stays on: one Core switched on goes off after.
+                if (last is Result.Ok && !switched) AdbWireless.rememberConnect(context, host to found.port)
                 if (last != Result.NoPort) return last
             }
             return last

@@ -40,6 +40,23 @@
         <intent>
             <action android:name="org.adw.launcher.THEMES" />
         </intent>
+        <!-- Players for Live TV's Play with list (LiveTv.players): apps that open a video stream link. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" android:mimeType="video/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" android:mimeType="application/vnd.apple.mpegurl" />
+        </intent>
+        <!-- Apps that offer Android widgets, for Customise › Widgets › Android widgets (AndroidWidgets.kt). -->
+        <intent>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent>
+        <!-- Media apps' libraries, as rows on Home (MediaRows.kt). -->
+        <intent>
+            <action android:name="android.media.browse.MediaBrowserService" />
+        </intent>
         <!-- Apps that hand Core rows directly (AppFeeds; spec in docs/core-home-feed.md). -->
         <intent>
             <action android:name="tv.corebuilds.action.HOME_FEED" />
@@ -117,6 +134,7 @@
         android:banner="@drawable/core_launcher_banner"
         android:icon="@drawable/core_launcher_mark"
         android:label="${appLabel}"
+        android:localeConfig="@xml/locales_config"
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@drawable/core_launcher_mark"
         android:supportsRtl="false"
@@ -155,8 +173,26 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <!-- And after Core is updated: an update can leave Core Keys switched off. -->
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <!-- Core's screensaver, chosen in the TV's Screensaver settings (CoreDream.kt). Only the system binds it. -->
+        <service
+            android:name=".CoreDream"
+            android:exported="true"
+            android:label="@string/dream_name"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+        <!-- Scores, Live TV and app updates refreshed while Home is closed (CoreRefresh.kt). -->
+        <service
+            android:name=".CoreRefresh"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- The system installer's answer to an update (Updates.kt); only Android can send it. -->
         <receiver
             android:name=".Updates$ResultReceiver"

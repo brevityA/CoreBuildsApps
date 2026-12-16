@@ -429,8 +429,10 @@ internal class LiveGuide(context: Context) : FrameLayout(context) {
     }
 
     /** Channel logos: small, downscaled, cached by link; at most two downloads at a time. */
-    private object Logos {
+    internal object Logos {
         private val cache = LruCache<String, Bitmap>(240)
+        /** Memory is short: the guide downloads a logo again when it is next shown. */
+        fun trim() = cache.evictAll()
         private val pending = HashMap<String, MutableList<(Bitmap) -> Unit>>()
         private val io = Executors.newFixedThreadPool(2)
         private val main = Handler(Looper.getMainLooper())

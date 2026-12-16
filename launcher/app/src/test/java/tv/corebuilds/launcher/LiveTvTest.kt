@@ -149,4 +149,12 @@ http://h/live/u/p/2.ts
         assertFalse(LiveTv.guideRunsOut(now + 3 * 60 * 60_000L, now))
         assertFalse(LiveTv.guideRunsOut(null, now))
     }
+
+    @Test
+    fun hlsGoesAsTheTypePlayersDeclare() {
+        assertEquals("application/vnd.apple.mpegurl", LiveTv.streamType("http://p.example/live/u/p/7.m3u8"))
+        assertEquals("application/vnd.apple.mpegurl", LiveTv.streamType("http://p.example/hls/7.M3U8?token=x"))
+        assertEquals("video/*", LiveTv.streamType("http://p.example/live/u/p/7.ts"))
+        assertEquals("video/*", LiveTv.streamType("http://p.example/play/7"))
+    }
 }

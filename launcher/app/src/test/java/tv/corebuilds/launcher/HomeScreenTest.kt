@@ -395,6 +395,17 @@ class HomeScreenTest {
             }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
         }.toByteArray()
         shadowOf(activity.contentResolver).registerInputStreamSupplier(image) { java.io.ByteArrayInputStream(png) }
+        // A TV with a files app: Core only asks for a file when something can return one
+        // (with none it says so, instead of looping through Android's chooser).
+        shadowOf(activity.packageManager).addResolveInfoForIntent(
+            Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),
+            android.content.pm.ResolveInfo().apply {
+                activityInfo = android.content.pm.ActivityInfo().apply {
+                    packageName = "org.example.files"; name = "org.example.files.Pick"
+                    applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = "org.example.files" }
+                }
+            },
+        )
         clickRow(activity, R.string.art_image)
         val request = shadowOf(activity).nextStartedActivityForResult
         assertEquals(Intent.ACTION_OPEN_DOCUMENT, request.intent.action)

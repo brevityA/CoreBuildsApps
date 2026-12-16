@@ -891,7 +891,18 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
             # File pickers, so Core can leave out Google TV's "not supported" stub (0.4.2).
             ("android.intent.action.GET_CONTENT", "android.intent.category.OPENABLE"),
             ("android.intent.action.OPEN_DOCUMENT", "android.intent.category.OPENABLE"),
+            # Live TV's Play with list: apps that open an http video stream (0.9.2).
+            ("android.intent.action.VIEW", None),
+            # Media apps' libraries as Home rows (MediaRows.kt, 0.9.2).
+            ("android.media.browse.MediaBrowserService", None),
+            # Apps that offer Android widgets (AndroidWidgets.kt, 0.9.2).
+            ("android.appwidget.action.APPWIDGET_UPDATE", None),
         })
+        view_types = {d.get(f"{{{self.ANDROID}}}mimeType") for node in self.manifest.findall("queries/intent")
+                      if node.find("action").get(f"{{{self.ANDROID}}}name") == "android.intent.action.VIEW"
+                      for d in node.findall("data")}
+        # Only video players: never every app that opens a link.
+        self.assertEqual(view_types, {"video/*", "application/vnd.apple.mpegurl"})
         packages = {node.get(f"{{{self.ANDROID}}}name") for node in self.manifest.findall("queries/package")}
         # System > Core Builds apps sees the suite's own packages, and no others (CoreApps.kt, 0.4.3).
         suite = {"tv.corebuilds.iconpack", "tv.corebuilds.iconpack.play", "tv.corebuilds.glyphs", "dev.corebuilds.line",
@@ -930,18 +941,28 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         self.assertEqual([r.get(f"{{{self.ANDROID}}}name") for r in receivers], [".BootRepair", ".Updates$ResultReceiver"])
         self.assertEqual(receivers[1].get(f"{{{self.ANDROID}}}exported"), "false")
         # BootRepair is exported only because BOOT_COMPLETED is a system broadcast; it
-        # listens for that one action and ignores anything else sent to it.
+        # listens for that and for Core's own update (MY_PACKAGE_REPLACED, which only
+        # Android sends, and only to the updated app), and ignores anything else sent to it.
         boot = receivers[0]
         self.assertEqual([a.get(f"{{{self.ANDROID}}}name") for a in boot.findall("intent-filter/action")],
-                         ["android.intent.action.BOOT_COMPLETED"])
+                         ["android.intent.action.BOOT_COMPLETED", "android.intent.action.MY_PACKAGE_REPLACED"])
         repair = (self.SRC / "BootRepair.kt").read_text(encoding="utf-8")
-        self.assertIn("intent.action != Intent.ACTION_BOOT_COMPLETED) return", repair)
+        self.assertIn("intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return", repair)
         self.assertIn("Bridge.restoreKeys(context)", repair)
-        # No services at all. Google Play Protect blocks a sideloaded app that
-        # declares an accessibility service or a notification listener
-        # ("App blocked to protect your device", seen on Google TV for 0.3.1),
-        # so both live in the Core Keys add-on (keys/), checked below.
-        self.assertEqual(self.manifest.findall("application/service"), [])
+        # Google Play Protect blocks a sideloaded app that declares an accessibility
+        # service or a notification listener ("App blocked to protect your device",
+        # seen on Google TV for 0.3.1), so both live in the Core Keys add-on (keys/),
+        # checked below. The launcher has exactly two services (0.9.2), each bound only
+        # by the system through its BIND_ permission: the screensaver and the refresh job.
+        services = {s.get(f"{{{self.ANDROID}}}name"): s for s in self.manifest.findall("application/service")}
+        self.assertEqual(set(services), {".CoreDream", ".CoreRefresh"})
+        self.assertEqual(services[".CoreDream"].get(f"{{{self.ANDROID}}}permission"), "android.permission.BIND_DREAM_SERVICE")
+        self.assertEqual([a.get(f"{{{self.ANDROID}}}name") for a in services[".CoreDream"].findall("intent-filter/action")],
+                         ["android.service.dreams.DreamService"])
+        self.assertEqual(services[".CoreRefresh"].get(f"{{{self.ANDROID}}}permission"), "android.permission.BIND_JOB_SERVICE")
+        self.assertEqual(services[".CoreRefresh"].get(f"{{{self.ANDROID}}}exported"), "false")
+        for s in services.values():
+            self.assertIsNone(s.find("meta-data[@{%s}name='android.accessibilityservice']" % self.ANDROID))
         # The add-on's way in: one provider, behind a signature permission this manifest declares.
         providers = self.manifest.findall("application/provider")
         self.assertEqual([p.get(f"{{{self.ANDROID}}}name") for p in providers], [".BridgeProvider"])
@@ -1067,9 +1088,17 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         #   enum names, each remembered for Undo;
         # - AdbWireless.kt (0.6.0) switches Wireless debugging (adb_wifi_enabled)
         #   on for one command after a restart turned it off, and off again after.
+        # - CoreDream.kt (0.9.2) sets Core as the screensaver from its On/Off
+        #   switch, and puts the one from before back when it is switched off.
         import re as _re
         writers = sorted(p.name for p in self.SRC.glob("*.kt") if _re.search(r"Settings\.(Secure|Global|System)\.put", p.read_text(encoding="utf-8")))
-        self.assertEqual(writers, ["AdbWireless.kt", "Bridge.kt", "TuneBox.kt"])
+        self.assertEqual(writers, ["AdbWireless.kt", "Bridge.kt", "CoreDream.kt", "TuneBox.kt"])
+        dream = (self.SRC / "CoreDream.kt").read_text(encoding="utf-8")
+        self.assertEqual(sorted(set(_re.findall(r"Settings\.(\w+)\.put\w+\(resolver, (\w+)", dream))), [("Secure", "ENABLED"), ("Secure", "KEY")])
+        self.assertIn('private const val KEY = "screensaver_components"', dream)
+        self.assertIn('private const val ENABLED = "screensaver_enabled"', dream)
+        # Only the user's switch turns it on: never the adb run-all or the after-update repair.
+        self.assertNotIn("DreamChoice", (self.SRC / "AdbWireless.kt").read_text(encoding="utf-8"))  # AdbCommands lives here
         wireless = (self.SRC / "AdbWireless.kt").read_text(encoding="utf-8")
         self.assertEqual(_re.findall(r"Settings\.Global\.put\w+\(context\.contentResolver, (\w+)", wireless), ["ADB_WIFI"])
         self.assertIn('private const val ADB_WIFI = "adb_wifi_enabled"', wireless)

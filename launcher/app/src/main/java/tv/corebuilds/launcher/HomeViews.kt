@@ -26,7 +26,7 @@ import android.widget.TextView
 
 /** Which shelf a card sits on; the info area and the options panel read it. */
 /** Home's rows. CHANNELS is one slot that becomes a row per app channel (YouTube's, Plex's...). */
-internal enum class RowKind { FAVOURITES, CONTINUE, INPUTS, RECENT, CHANNELS, ALL_APPS, MY_1, MY_2, MY_3, WIDGETS }
+internal enum class RowKind { FAVOURITES, CONTINUE, INPUTS, RECENT, CHANNELS, ALL_APPS, MY_1, MY_2, MY_3, WIDGETS, MY_4, MY_5, MY_6 }
 
 /**
  * Every focusable card: a rounded 16:9 tile that lifts 1.1x on focus (the TV
@@ -88,7 +88,9 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
                 outline.setPath(outlineShape)
             }
         } else ViewOutlineProvider.BACKGROUND
-        clipToOutline = true
+        // A hex-cut card already clips everything it draws to the cut in draw(); clipping to the
+        // path outline as well made the GPU build a second mask for every card on every frame.
+        clipToOutline = !Look.current.cut
         // Plate-less looks still draw their focus mark in onDrawForeground.
         setWillNotDraw(false)
         // The active glow under the lifted card (Depth: violet over Ember).
@@ -145,6 +147,33 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
             outlineAmbientShadowColor = Accent.primary
         }
         animate().translationZ(if (gainFocus && castsShadow && Performance.richEffects) context.dp(look.liftDp).toFloat() else 0f)
+        removeCallbacks(cacheLater)
+        if (gainFocus) syncLayer() else postDelayed(cacheLater, Motion.ms(look.focusMs).toLong() + 80)
+    }
+
+    /**
+     * A resting card is kept as one cached picture (a hardware layer), so scrolling Home moves
+     * pictures instead of re-clipping and redrawing every card each frame: on the XGIMI that
+     * redraw was most of a 28 ms scroll frame. The focused card draws live, so its ring, sweep
+     * and lift look as before; a card that loses focus is cached once it has settled back to
+     * its size, not mid-shrink. See-through cards are never cached: a layer would fade the
+     * card as one picture, not each thing it draws.
+     */
+    private val cacheLater = Runnable { syncLayer() }
+
+    private fun syncLayer() {
+        val want = if (!isFocused && restOpacity >= 0.99f && cacheCards) LAYER_TYPE_HARDWARE else LAYER_TYPE_NONE
+        if (layerType != want) setLayerType(want, null)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        syncLayer()
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(cacheLater)
+        super.onDetachedFromWindow()
     }
 
     /** The card's outline at [inset] from its edge: the look's hex cut, or a rounded rectangle. */
@@ -360,6 +389,9 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
 
         /** Resting opacity for every card, from the Card opacity setting. Set before cards are built. */
         var restOpacity = 1f
+
+        /** Resting cards as cached pictures; see [syncLayer]. */
+        var cacheCards = true
     }
 }
 
@@ -853,6 +885,9 @@ internal class BackdropView(context: Context) : View(context) {
             field = value
             invalidate()
         }
+    /** The honeycomb lines; the top wash stays with the look either way. */
+    var honeycomb = true
+        set(value) { if (field != value) { field = value; invalidate() } }
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -945,7 +980,7 @@ internal class BackdropView(context: Context) : View(context) {
         }
         // The configurator's page: a faint honeycomb and a cyan wash from the top.
         if (Look.current.pattern) {
-            fill(canvas, hexes, 255)
+            if (honeycomb) fill(canvas, hexes, 255)
             fill(canvas, topGlow, if (mode == Backdrop.FOCUSED_APP || mode == Backdrop.WALLPAPER) 140 else 255)
         }
         // Left scrim for the info text, bottom scrim for the shelves.
