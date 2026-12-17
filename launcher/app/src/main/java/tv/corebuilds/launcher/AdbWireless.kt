@@ -139,20 +139,27 @@ internal object AdbWireless {
  * One list for the adb commands page and for what pairing runs.
  */
 internal object AdbCommands {
-    data class Command(val title: Int, val shell: String, val done: Boolean)
+    /** [id] names the command in Core's record of what was in effect; it never changes. */
+    data class Command(val id: String, val title: Int, val shell: String, val done: Boolean)
+
+    const val GRANT = "grant"
+    const val KEYS = "keys"
+    const val MEDIA = "media"
+    const val HOME = "home"
+    const val KEEP = "keep"
 
     fun list(context: Context): List<Command> {
         val launcher = Bridge.launcherPackage(context)
         val addon = Bridge.addonPackage(context)
         val keys = Bridge.addonInstalled(context)
         return buildList {
-            add(Command(R.string.adb_grant_launcher, "pm grant $launcher android.permission.WRITE_SECURE_SETTINGS", Bridge.canWriteSecure(context)))
-            if (keys) add(Command(R.string.adb_keys_service, "settings put secure enabled_accessibility_services ${keysServices(context)}", Bridge.keysOn(context)))
-            if (keys) add(Command(R.string.adb_media, "cmd notification allow_listener $addon/${MediaListener::class.java.name}", Bridge.mediaOn(context)))
-            add(Command(R.string.adb_home_role, "cmd role add-role-holder android.app.role.HOME $launcher", holdsHomeRole(context)))
+            add(Command(GRANT, R.string.adb_grant_launcher, "pm grant $launcher android.permission.WRITE_SECURE_SETTINGS", Bridge.canWriteSecure(context)))
+            if (keys) add(Command(KEYS, R.string.adb_keys_service, "settings put secure enabled_accessibility_services ${keysServices(context)}", Bridge.keysOn(context)))
+            if (keys) add(Command(MEDIA, R.string.adb_media, "cmd notification allow_listener $addon/${MediaListener::class.java.name}", Bridge.mediaOn(context)))
+            add(Command(HOME, R.string.adb_home_role, "cmd role add-role-holder android.app.role.HOME $launcher", holdsHomeRole(context)))
             // Off the TV's battery and memory saving list, so it does not stop Core Keys or Core's refreshes.
             val keep = listOfNotNull(launcher, addon.takeIf { keys })
-            add(Command(R.string.adb_keep_running, keep.joinToString(" ; ") { "dumpsys deviceidle whitelist +$it" }, keep.all { exempt(context, it) }))
+            add(Command(KEEP, R.string.adb_keep_running, keep.joinToString(" ; ") { "dumpsys deviceidle whitelist +$it" }, keep.all { exempt(context, it) }))
         }
     }
 
@@ -183,17 +190,90 @@ internal object AdbCommands {
     @Volatile var lastProblem: SelfAdb.Result? = null
 
     /** Runs every command not yet in effect, in one adb session. How many are in effect after. */
-    fun runMissing(context: Context): Pair<Int, Int> {
-        val all = list(context)
-        val missing = all.filter { !it.done }
+    fun runMissing(context: Context): Pair<Int, Int> = run(context, list(context).filter { !it.done })
+
+    private fun run(context: Context, commands: List<Command>): Pair<Int, Int> {
         lastProblem = null
-        if (missing.isNotEmpty()) {
-            val r = SelfAdb.shell(context, missing.joinToString(" ; ") { it.shell })
+        if (commands.isNotEmpty()) {
+            val r = SelfAdb.shell(context, commands.joinToString(" ; ") { it.shell })
             if (r !is SelfAdb.Result.Ok) lastProblem = r
-            Log.i("CoreAdb", "ran ${missing.size}: ${r.name()}")
+            Log.i("CoreAdb", "ran ${commands.size}: ${r.name()}")
         }
         val after = list(context)
+        note(context, after)
         return after.count { it.done } to after.size
+    }
+
+    // ------------------------------------------------ what was in effect, for the repair after a restart
+
+    private const val PREFS = "adb_commands"
+    /** The commands Core last saw in effect and has not seen undone since: what a repair may put back. */
+    private const val WANTED = "wanted"
+    /** The commands in effect at the last look, and the restart and build that look was in. */
+    private const val LAST = "last_seen"
+    private const val LAST_AT = "last_seen_at"
+
+    /**
+     * This run of the TV and of Core: the boot count and Core's version. A restart or an update
+     * starts a new one, and what was in effect in an earlier one says nothing about the user.
+     */
+    fun stamp(context: Context): String {
+        val boot = try {
+            Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT).toString()
+        } catch (_: Exception) {
+            // No boot count: the minute the TV started stands in for it.
+            ((System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime()) / 60_000L).toString()
+        }
+        val version = try {
+            context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
+        } catch (_: Exception) { 0L }
+        return "$boot:$version"
+    }
+
+    /**
+     * Records what is in effect now. A command seen in effect earlier in this same run and not
+     * now was undone while the TV was on (by the user, in the TV's settings): it leaves the
+     * record, so no repair puts it back. One that is missing at the first look after a restart or
+     * an update stays in the record: the restart may be what undid it.
+     */
+    fun note(context: Context, now: List<Command> = list(context)) {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val at = stamp(context)
+        val doneNow = now.filter { it.done }.map { it.id }.toSet()
+        val earlier = if (p.getString(LAST_AT, null) == at) p.getStringSet(LAST, emptySet()).orEmpty() else emptySet()
+        val wanted = p.getStringSet(WANTED, emptySet()).orEmpty() - (earlier - doneNow) + doneNow
+        p.edit().putStringSet(WANTED, wanted).putStringSet(LAST, doneNow).putString(LAST_AT, at).apply()
+    }
+
+    /**
+     * The commands to put back: in the record, not in effect now, and not ones the user has a
+     * say over elsewhere. Core Keys only while Core keeps it on (System › Core Keys); the Home
+     * role only while no other launcher the user picked (Projectivy, Monet) is the TV's Home.
+     */
+    fun toRepair(context: Context, now: List<Command> = list(context)): List<Command> {
+        val wanted = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(WANTED, emptySet()).orEmpty()
+        return now.filter { !it.done && it.id in wanted }.filter {
+            when (it.id) {
+                KEYS -> Bridge.keepKeysOn(context)
+                HOME -> !otherHomeChosen(context)
+                else -> true
+            }
+        }
+    }
+
+    /** Another launcher, not the TV's own and not Core, answers Home: the user chose it. */
+    fun otherHomeChosen(context: Context): Boolean = try {
+        val home = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
+        val pkg = context.packageManager.resolveActivity(home, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+        pkg != null && pkg != "android" && pkg != context.packageName && pkg !in OnlyHome.STOCK
+    } catch (_: Exception) { false }
+
+    /** After a restart or update: puts back what [toRepair] names, in one adb session. Null when nothing was missing. */
+    fun repair(context: Context): Pair<Int, Int>? {
+        val now = list(context)
+        val missing = toRepair(context, now)
+        if (missing.isEmpty()) { note(context, now); return null }
+        return run(context, missing)
     }
 }
 

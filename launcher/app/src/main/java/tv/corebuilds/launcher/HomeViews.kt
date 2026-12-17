@@ -158,11 +158,18 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
      * and lift look as before; a card that loses focus is cached once it has settled back to
      * its size, not mid-shrink. See-through cards are never cached: a layer would fade the
      * card as one picture, not each thing it draws.
+     *
+     * Each cached card is a texture in the GPU's memory, so only [CardLayers.MAX] are kept: the
+     * first cards built (the rows on screen) and, as focus moves, the cards it has just left,
+     * which push out the ones cached longest ago. Every other card draws live, as the focused
+     * one does. A 2 GB TV with a few hundred apps would otherwise hold a texture per app.
      */
-    private val cacheLater = Runnable { syncLayer() }
+    private val cacheLater = Runnable { syncLayer(evict = true) }
 
-    private fun syncLayer() {
-        val want = if (!isFocused && restOpacity >= 0.99f && cacheCards) LAYER_TYPE_HARDWARE else LAYER_TYPE_NONE
+    private fun syncLayer(evict: Boolean = false) {
+        val cache = !isFocused && restOpacity >= 0.99f && cacheCards
+        val want = if (cache && CardLayers.take(this, evict)) LAYER_TYPE_HARDWARE else LAYER_TYPE_NONE
+        if (want == LAYER_TYPE_NONE) CardLayers.drop(this)
         if (layerType != want) setLayerType(want, null)
     }
 
@@ -173,6 +180,9 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
 
     override fun onDetachedFromWindow() {
         removeCallbacks(cacheLater)
+        // Off screen for good or for now: its texture goes, and its place in the budget with it.
+        CardLayers.drop(this)
+        if (layerType != LAYER_TYPE_NONE) setLayerType(LAYER_TYPE_NONE, null)
         super.onDetachedFromWindow()
     }
 
@@ -393,6 +403,35 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
         /** Resting cards as cached pictures; see [syncLayer]. */
         var cacheCards = true
     }
+}
+
+/**
+ * The cards holding a cached picture (a hardware layer), oldest first; see [FocusCard]. Main
+ * thread only. Cards leave on detach, so the set never keeps a card that is gone.
+ */
+internal object CardLayers {
+    const val MAX = 40
+    private val held = LinkedHashSet<View>()
+
+    val count: Int get() = held.size
+
+    /**
+     * A layer for [card]: yes while there is room; when full, only with [evict], which takes
+     * the room of the card cached longest ago (it draws live from then on).
+     */
+    fun take(card: View, evict: Boolean): Boolean {
+        if (held.remove(card)) { held.add(card); return true }
+        if (held.size >= MAX) {
+            if (!evict) return false
+            val oldest = held.first()
+            held.remove(oldest)
+            if (oldest.layerType != View.LAYER_TYPE_NONE) oldest.setLayerType(View.LAYER_TYPE_NONE, null)
+        }
+        held.add(card)
+        return true
+    }
+
+    fun drop(card: View) { held.remove(card) }
 }
 
 /** An app's card: its banner filling the card, or its icon and name on a plate tinted from the icon. */

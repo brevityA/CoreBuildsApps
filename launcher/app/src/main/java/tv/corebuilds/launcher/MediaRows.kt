@@ -24,6 +24,10 @@ internal object MediaRows {
     private const val MAX_ROWS = 4
     private const val MAX_CARDS = 15
     private const val CONNECT_MS = 2500L
+    /** However many media apps the TV has, a refresh gives up waiting after this long. */
+    private const val DEADLINE_MS = 5000L
+    /** Libraries asked for at most, in the order Android lists the apps. */
+    private const val MAX_SERVICES = 12
     /** Libraries change slowly: asked again after this long. */
     private const val FRESH_MS = 15 * 60_000L
     const val CARD_PREFIX = "coremedia:"
@@ -32,17 +36,51 @@ internal object MediaRows {
     private val handler by lazy { Handler(thread.looper) }
     @Volatile private var cached: List<AppChannel> = emptyList()
     @Volatile private var cachedAt = 0L
+    @Volatile private var loadedOnce = false
+    private val refreshing = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** Four libraries asked at once; daemon threads, so a stuck app never holds Core open. */
+    private val pool by lazy {
+        java.util.concurrent.Executors.newFixedThreadPool(4) { r -> Thread(r, "core-media-load").apply { isDaemon = true } }
+    }
 
     fun isCardLink(uri: String?) = uri?.startsWith(CARD_PREFIX) == true
 
-    /** Media apps' rows. Binds to services and waits: off the main thread. */
+    /**
+     * Media apps' rows. The first call binds to the apps' services and waits, at most
+     * [DEADLINE_MS]: off the main thread. After that the rows already read come back at once,
+     * and a stale set is read again in the background for the next call.
+     */
     fun homeChannels(context: Context, hidden: Set<Long>): List<AppChannel> {
-        val now = System.currentTimeMillis()
-        if (now - cachedAt > FRESH_MS) {
-            cached = services(context).mapNotNull { load(context, it) }.take(MAX_ROWS)
-            cachedAt = now
+        if (System.currentTimeMillis() - cachedAt > FRESH_MS) {
+            if (!loadedOnce) refresh(context)
+            else if (refreshing.compareAndSet(false, true)) {
+                val app = context.applicationContext
+                Thread({ try { refresh(app) } finally { refreshing.set(false) } }, "core-media-refresh").apply { isDaemon = true }.start()
+            }
         }
         return cached.filter { it.id !in hidden }
+    }
+
+    /**
+     * Asks the libraries side by side and keeps the first [MAX_ROWS] that answer with something,
+     * in the order Android lists the apps. Stops waiting at [DEADLINE_MS] or once the rows are
+     * full; libraries still loading then are let go.
+     */
+    private fun refresh(context: Context) {
+        val started = System.currentTimeMillis()
+        val jobs = services(context).take(MAX_SERVICES).map { s -> pool.submit<AppChannel?> { load(context, s) } }
+        val rows = ArrayList<AppChannel>()
+        for (job in jobs) {
+            if (rows.size >= MAX_ROWS) break
+            val left = DEADLINE_MS - (System.currentTimeMillis() - started)
+            if (left <= 0) break
+            try { job.get(left, TimeUnit.MILLISECONDS)?.let { rows += it } } catch (_: Exception) { }
+        }
+        jobs.forEach { it.cancel(true) }
+        Log.i(TAG, "${rows.size} media rows from ${jobs.size} apps in ${System.currentTimeMillis() - started} ms")
+        cached = rows
+        cachedAt = System.currentTimeMillis()
+        loadedOnce = true
     }
 
     private fun services(context: Context): List<ComponentName> = try {

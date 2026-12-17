@@ -6,10 +6,10 @@ An installable, **private-use** Android TV / Google TV HOME launcher experiment.
 
 ## What 0.4 to 0.6 add
 
-The current beta is **0.10.0** (versionCode `18`). [CHANGELOG.md](CHANGELOG.md) has every change; the main ones since 0.3:
+The current beta is **0.10.1** (versionCode `19`). [CHANGELOG.md](CHANGELOG.md) has every change; the main ones since 0.3:
 
 - **Make Home yours (0.4 to 0.5):** colour themes, your own colours and clear themes for colour-blind viewers; rows of your own (up to 3); move or remove any row from Home; Motion feel; share a look as a file; name an input after what is plugged in; PIN lock, App stacks, a Glance line and Core search.
-- **Folders, widgets and more rows (0.10.0):** folders in All apps, Android widgets on Home, six My rows, On TV now and media app library rows, Core's own screensaver, Core in its own language, a background refresh about every half hour, and a self-repairing built-in adb.
+- **Folders, widgets and more rows (0.10.1):** folders in All apps, Android widgets on Home, six My rows, On TV now and media app library rows, Core's own screensaver, Core in its own language, a background refresh about every half hour, and a self-repairing built-in adb.
 - **Live TV and Scores (0.9.0):** Live TV inside Core from an Xtream Codes login or an M3U playlist with XMLTV, with a guide, favourites and up to 4 Home rows (Customise › Live TV); Scores from ESPN's public scoreboard as a widget and Home rows, off by default (Customise › Scores). Both are listed in [docs/NETWORK.md](docs/NETWORK.md).
 - **Home layouts (0.8.0):** Control Room (a Program screen over a numbered row of sources, Up next beside it; the default for new installs), Now Line (a timeline of what you watched and what is coming up) and Hive (apps and widgets on a honeycomb), beside the Rows layout. Customise › Layout › Home layout.
 - **Looks (0.7.0):** five looks, each with its own card shape, focus mark and layout: Core Signal (hex-cut cards, a signal rail, Ember diamonds; the default), Studio, Depth, Line and Core Classic (the 0.6 look). Customise › Look › Card shape puts one shape on every look. New installs open on the widget dashboard.

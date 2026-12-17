@@ -20,18 +20,12 @@ class BootRepair : BroadcastReceiver() {
         val restored = Bridge.restoreKeys(context)
         // Off and staying off: say so, so the TV owner is not left on the stock Home wondering why.
         val told = keys == Bridge.Keys.STOPPED && !restored && RepairNotice.post(context)
-        // Paired with this TV: put back any one-time command a restart or update undid.
-        if (AdbWireless.paired(context) && AdbCommands.list(context).any { !it.done }) {
-            val pending = goAsync()
-            Thread {
-                try {
-                    val (done, of) = AdbCommands.runMissing(context)
-                    Log.i("CoreBoot", "adb commands in effect: $done of $of")
-                } catch (e: RuntimeException) {
-                    Log.w("CoreBoot", "adb repair failed", e)
-                } finally { pending.finish() }
-            }.start()
-        }
-        Log.i("CoreBoot", "after ${if (intent.action == Intent.ACTION_BOOT_COMPLETED) "restart" else "update"}: Core Keys $keys, switched back on: $restored, notice: $told")
+        // Paired with this TV: put back the one-time commands a restart or update undid, never one
+        // the user undid (AdbCommands.toRepair).
+        // The adb repair can wait on the network, mDNS and adbd for over a minute: far past what
+        // a broadcast receiver may hold. It runs as a job; this receiver only asks for it.
+        val repair = AdbWireless.paired(context) && AdbCommands.toRepair(context).isNotEmpty()
+        if (repair) CoreRefresh.scheduleRepair(context) else AdbCommands.note(context)
+        Log.i("CoreBoot", "after ${if (intent.action == Intent.ACTION_BOOT_COMPLETED) "restart" else "update"}: Core Keys $keys, switched back on: $restored, notice: $told, adb repair: $repair")
     }
 }

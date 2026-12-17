@@ -165,10 +165,12 @@ internal object SelfAdb {
      */
     private fun wireless(context: Context, command: String): Result {
         // The port that worked last time, first: Wireless debugging keeps it until it is switched
-        // off, and asking mDNS costs up to four seconds on every command.
+        // off, and asking mDNS costs up to four seconds on every command. Only a command that ran
+        // there counts: a port Wireless debugging gave up can be closed, held by something else or
+        // refuse Core's key, and each of those is a reason to look the port up again, not an answer.
         AdbWireless.lastConnect(context)?.let { (host, port) ->
             val r = shellAt(context, host, port, command, 10_000)
-            if (r != Result.NoPort) return r
+            if (r is Result.Ok) return r
             AdbWireless.rememberConnect(context, null)
         }
         var service = AdbWireless.find(context, AdbWireless.CONNECT, 4000)

@@ -608,6 +608,9 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
                 v.invalidate()
                 v.focusLift(if (has) 1.06f else 1f, 160)
                 if (has) { lastTile = v as SourceTile; show(s) }
+                // Focus gone from the bus (to the Preview column, the top bar, Customise): the input
+                // goes too. Posted, so a step from one tile to the next does not stop it in between.
+                else post { if (bus.tiles.none { it.isFocused }) livePreview(null) }
             }
             bus.strip.addView(tile, LinearLayout.LayoutParams(tileW, tileH).apply { marginEnd = dpi(8) })
         }
@@ -643,7 +646,9 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
     /**
      * The HDMI input in focus, live in the Program monitor: Android's TV view tuned to the
      * input's passthrough channel, after the focus has rested a moment so moving along the
-     * bus does not switch the TV's input on every step. Gone as soon as focus leaves it.
+     * bus does not switch the TV's input on every step. Gone as soon as focus leaves it, Home
+     * is hidden or stopped (another app in front, the screen off) or Live input preview is
+     * switched off: a tuned view keeps the TV's input busy for as long as it lives.
      */
     private var live: android.media.tv.TvView? = null
     private val tuneLater = Runnable { tune() }
@@ -651,13 +656,37 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
 
     private fun livePreview(input: HdmiInput?) {
         removeCallbacks(tuneLater)
-        tuning = input?.takeIf { InputPreview.on }
+        tuning = input?.takeIf { InputPreview.on && bus.tiles.any { t -> t.isFocused && t.source.input == it } }
         if (tuning == null) { stopLive(); return }
         postDelayed(tuneLater, 700)
     }
 
+    /** The input on the focused tile, if it is one. */
+    private fun focusedInput(): HdmiInput? = bus.tiles.firstOrNull { it.isFocused }?.source?.input
+
+    /** Live input preview switched in Customise: on starts the focused input, off stops it at once. */
+    internal fun previewSwitched() = livePreview(focusedInput())
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        InputPreview.watch(this)
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        // Home stopped (an app in front, the screen off): let the input go; back in front, the
+        // focused one comes back after the usual pause.
+        if (visibility != View.VISIBLE) stopLive() else livePreview(focusedInput())
+    }
+
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        if (isAttachedToWindow && !isShown) stopLive()
+    }
+
     private fun tune() {
         val input = tuning ?: return
+        if (!isShown || windowVisibility != View.VISIBLE) return
         val view = live ?: android.media.tv.TvView(context).also { v ->
             live = v
             v.isFocusable = false
@@ -689,6 +718,7 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
 
     override fun onDetachedFromWindow() {
         stopLive()
+        InputPreview.unwatch(this)
         super.onDetachedFromWindow()
     }
 
@@ -1599,5 +1629,17 @@ private const val PAST_GAP_MS = 50 * 60_000L
 
 /** Whether Control Room shows an HDMI input live in its monitor (Customise › Inputs). */
 internal object InputPreview {
+    /** The Control Rooms on screen, told when the setting changes; weak, so none is kept alive. */
+    private val stages = java.util.Collections.newSetFromMap(java.util.WeakHashMap<ControlRoomStage, Boolean>())
+
+    /** Set on the main thread (applySettings); a change reaches every Control Room at once. */
     @Volatile var on = true
+        set(value) {
+            if (field == value) return
+            field = value
+            stages.toList().forEach { it.previewSwitched() }
+        }
+
+    fun watch(stage: ControlRoomStage) { stages += stage }
+    fun unwatch(stage: ControlRoomStage) { stages -= stage }
 }

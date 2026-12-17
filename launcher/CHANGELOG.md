@@ -7,22 +7,24 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
-## [0.10.0] — 2026-12-17
+## [0.10.1] — 2026-12-17
+
+The first published 0.10 build. `launcher-v0.10.0` was tagged but never published; 0.10.1 is that build with eight fixes from review, so the notes below are everything since 0.9.1. The eight: the adb repair after a restart or update puts back only what the restart undid, and runs as a background job instead of inside the start-up broadcast; a remembered Wireless debugging port that stops letting Core in is searched for again; screensaver Off puts back the previous screensaver and whether it was on; Control Room's live HDMI preview lets the input go when focus leaves it, Home stops or the setting is turned off; media app libraries load side by side with a 5-second limit; a widget waiting on Android's permission or setup screen survives Core being recreated; and at most 40 resting cards keep a cached picture in the GPU's memory. None of the eight has been tried on a TV yet; 10 Robolectric tests cover the screensaver, the repair record, the card budget and the waiting widget.
 
 ### New
 - **Honeycomb switch.** Customise › Background › Honeycomb turns the faint hexagon pattern over the background off.
 - **Core Builds logo: Adaptive, Classic or Off.** Customise › Top bar › Core Builds logo. Adaptive (the default) tints the mark and "Builds" from the wallpaper or Core Motion scene, lifted to stay readable, with a soft shadow over bright pictures.
-- **Built-in adb, faster and self-repairing.** Core remembers the Wireless debugging port that worked and tries it first instead of searching each time. adb commands gains Test connection (which way Core reached the TV, and how long it took), Run all missing commands, and Keep Core running (takes Core and Core Keys off the TV's battery saving list). Once paired, Core puts back any command a restart or update undid.
+- **Built-in adb, faster and self-repairing.** Core remembers the Wireless debugging port that worked and tries it first instead of searching each time; when that port no longer lets Core in, it searches again. adb commands gains Test connection (which way Core reached the TV, and how long it took), Run all missing commands, and Keep Core running (takes Core and Core Keys off the TV's battery saving list). Once paired, Core puts back a command a restart or update undid, a few seconds after the TV starts, but never one you turned off yourself while the TV was on, Core Keys while Keep Core Keys on is off, or the Home role while another launcher you picked (Projectivy, Monet) is the TV's Home.
 - **What the TV is outputting.** The This TV widget shows the screen mode (for example 3840×2160 · 60 Hz · HDR10, HLG), says when the box sends less than the TV can show, and warns when Android reports the TV is running hot and slowing down.
 - **Core in its own language.** On Android 13 and later, System › Language sets Core apart from the TV: English, Deutsch, Español, Français or Português.
 - **On TV now.** A row of what is airing on the TV's own channels (antenna, vendor and app channels written to Android TV's guide); OK tunes the channel.
-- **Media app libraries.** Apps that share their library with launchers (music, podcasts, audiobooks) get a row; OK plays the item and opens the app. Apps that only answer callers they know are skipped. Customise › Home rows › Media app libraries.
-- **Android widgets.** Customise › Widgets › Add an Android widget puts another app's widget on Home, in a corner or the centre at three sizes. Android asks the first time whether Core may add widgets; TVs that leave that screen out say so.
+- **Media app libraries.** Apps that share their library with launchers (music, podcasts, audiobooks) get a row; OK plays the item and opens the app. Apps that only answer callers they know are skipped. Core asks up to 12 apps side by side and waits 5 seconds at most; after the first time, Home gets the rows already read while newer ones load. Customise › Home rows › Media app libraries.
+- **Android widgets.** Customise › Widgets › Add an Android widget puts another app's widget on Home, in a corner or the centre at three sizes. Android asks the first time whether Core may add widgets; TVs that leave that screen out say so. A widget still waiting on that answer or on its own setup screen is added even if Android closed Core meanwhile.
 - **Folders.** Hold OK on an app › Add to folder puts it in a named folder: one card in All apps with a 2×2 preview of its apps, or its own artwork (Default, an icon pack or an image). OK opens the folder over Home; Back closes it and returns to the card. An app sits in one folder at a time; a removed app keeps its place and comes back to it when reinstalled. Customise › Rows lists folders under My rows to rename, refill or delete. Backups include folders.
 - **Six My rows.** Customise › Rows › My rows now holds up to 6 rows of your own (was 3).
-- **Core screensaver.** Customise › Background › Screensaver: with Core's adb grant it is an On/Off switch that makes Core Builds the TV's screensaver (Off puts the one from before back); without it, it opens the TV's screensaver settings where there are some. It shows Home's background (Core Motion, the wallpaper drifting slowly, or Core's glow) with the time and date. Run all missing commands never switches it on.
+- **Core screensaver.** Customise › Background › Screensaver: with Core's adb grant it is an On/Off switch that makes Core Builds the TV's screensaver (Off puts back the screensaver from before, and whether the screensaver was on at all); without it, it opens the TV's screensaver settings where there are some. It shows Home's background (Core Motion, the wallpaper drifting slowly, or Core's glow) with the time and date. Run all missing commands never switches it on.
 - **Fresh when you come back.** About every half hour while there is a network, Core reads followed scores, the Live TV lineup and app updates in the background, so Home opens with them already in.
-- **Live input preview.** In Control Room, resting on an HDMI source shows that input live in the Program monitor. Customise › Inputs › Live input preview.
+- **Live input preview.** In Control Room, resting on an HDMI source shows that input live in the Program monitor. It lets the input go as soon as focus leaves the source, another app comes in front or the setting is turned off. Customise › Inputs › Live input preview.
 
 ### Fixed
 
@@ -37,6 +39,10 @@ first sentence after a lead is its detail line.
 - **Core Keys follows the app you are in.** A button set differently for one app used the everywhere setting on the first press after leaving Core: Core's Customise closing in the background told Core Keys that Core was still in front. Per-app scenes and Auto-switch's "only from Home" read the same wrong app. Core Keys now takes the front app only from a window coming forward, and its own Quick settings sheet no longer counts as an app.
 - **Switching layout with Customise open stays in the preview.** Picking a Home layout while Customise was open drew the new layout full size over the menu instead of in the shrunken live preview.
 - **Performance keeps what Auto learned.** Passing back through Auto on the Performance row (four presses of OK) wiped the step down Auto had taken after slow frames. Changing the setting now keeps it; hold OK on Performance to start over from the TV's hardware. A slow frame is now two refresh periods of the TV's display (33 ms at 60 Hz, 40 ms at 50 Hz), not a fixed 33 ms.
+
+## [0.10.0] — 2026-12-17
+
+Tagged (`launcher-v0.10.0`, commit `d019e1b`) but never published. Everything in it ships in 0.10.1.
 
 ## [0.9.1] — 2026-12-15
 

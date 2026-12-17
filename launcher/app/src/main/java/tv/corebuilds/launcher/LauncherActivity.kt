@@ -177,6 +177,8 @@ class LauncherActivity : Activity() {
         super.onCreate(savedInstanceState)
         createdAt = android.os.SystemClock.elapsedRealtime()
         pendingArtApp = savedInstanceState?.getString(STATE_PENDING_ART_APP)
+        // A widget waiting on Android's permission or its setup screen when Android closed Core.
+        pendingWidget = savedInstanceState?.getInt(STATE_PENDING_WIDGET, -1) ?: -1
         // How much this TV can take decides the costly effects, so it comes before anything is drawn.
         android.util.Log.i("CorePerf", "tier ${Performance.apply(this)} (${Performance.mode(this)}, hardware ${Performance.detect(this)})")
         perfWatch = Performance.Watch(this) { renderedKey = null; applySettings(state.settings); toast(getString(R.string.perf_stepped)) }
@@ -257,6 +259,9 @@ class LauncherActivity : Activity() {
         // Core is in front again: whatever the repair notice was about has been seen.
         RepairNotice.clear(this)
         pairOnResume()
+        // What the adb commands look like now: one turned off in the TV's settings since the last
+        // look leaves Core's record, so the repair after a restart does not put it back.
+        localLoader.execute { try { AdbCommands.note(applicationContext) } catch (_: RuntimeException) { } }
         if (!receiverRegistered) {
             val filter = IntentFilter().apply {
                 addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -487,6 +492,7 @@ class LauncherActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         pendingArtApp?.let { outState.putString(STATE_PENDING_ART_APP, it) }
+        if (pendingWidget >= 0) outState.putInt(STATE_PENDING_WIDGET, pendingWidget)
     }
 
     /**
@@ -8285,7 +8291,10 @@ class LauncherActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode == REQUEST_WIDGET_BIND || requestCode == REQUEST_WIDGET_CONFIGURE) {
             super.onActivityResult(requestCode, resultCode, data)
-            val id = pendingWidget
+            // The id Core kept, else the one the bind and setup screens hand back with their answer.
+            val id = pendingWidget.takeIf { it >= 0 }
+                ?: data?.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, -1) ?: -1
+            pendingWidget = id
             when {
                 id < 0 -> Unit
                 resultCode != RESULT_OK -> dropPendingWidget()
@@ -8537,6 +8546,7 @@ class LauncherActivity : Activity() {
         const val PICKER_STUB = "com.android.tv.frameworkpackagestubs"
         const val REQUEST_PICK_FONT = 47
         const val STATE_PENDING_ART_APP = "pending_art_app"
+        const val STATE_PENDING_WIDGET = "pending_widget"
         /** Input icons share the custom-art store, keyed by the input's id under this prefix. */
         const val INPUT_ART = "input:"
         /** At most this many suggestions per pack for one app: banner, glyph and an alternate. */
