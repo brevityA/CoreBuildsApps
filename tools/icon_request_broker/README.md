@@ -258,6 +258,37 @@ in the single request's grammar:
 `BATCH_MAX` and `BATCH_PER_DAY` live in `constants.mjs`, and
 `tests/test_batch_requests.py` holds the app to them.
 
+### Send feedback (`POST /v1/feedback`)
+
+The Google Play build's About → Send feedback lists one-press topics, so a
+tester can report without a GitHub account or typing on a remote. The body
+is a topic id, the build line and the device line, nothing else:
+
+```json
+{ "topic": "wallpapers", "build": "2.7.2 (66) · Google Play",
+  "device": "onn. 4K Pro · Android 14" }
+```
+
+- **No prose.** `topic` must be a key of `FEEDBACK_TOPICS` in
+  `constants.mjs`; `build` must match `<version> (<code>) · Google Play`
+  (or `· GitHub`); `device` has the device note's grammar. Any other field
+  is a 400. The issue text is the topic's own `summary`, so the route keeps
+  the rule above: nothing a sender writes reaches GitHub.
+- **One issue per topic.** The first press files `[Feedback] <title>`,
+  labelled `feedback`, in the shape of `.github/ISSUE_TEMPLATE/3.feedback.yml`.
+  Later presses, from any TV, are `+1` comments on that open issue carrying
+  their build and device lines, so the issue counts its reports. Close an
+  issue once it has been acted on, and the next press opens a fresh one.
+- **Limits.** The same per-IP limit as a request.
+- **Answer.** `{ "ok": true, "issue": N, "duplicate": bool }`. The app
+  treats anything else as not sent and points at its QR form.
+- **GitHub sinks only.** A Discord-only broker answers 501.
+
+`tests/test_feedback_route.py` holds the topic ids, the issue titles and
+the app's strings to one list. A broker deployed before this route
+answers 404 (`no such route`), which the app also shows as not sent:
+**redeploy the broker before a build with the topics reaches testers.**
+
 The rate-limit `namespace_id`s (3201 production, 3202 staging) are
 account-wide, and this worker shares its account with the cors-proxy,
 which holds 3001-3007 and 3101-3107. The Core-Builds workflow refuses to

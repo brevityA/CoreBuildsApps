@@ -6,6 +6,25 @@ All notable changes to the Core Builds Icon Pack. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Send feedback in one press, on Google Play.** About → Send feedback lists
+  seven topics, from *It works* to *Something else*. Pressing one files it
+  straight away as a public GitHub issue, `[Feedback] <topic>`, with this
+  build and the TV's model and Android version, or adds a +1 to that topic's
+  open issue. It needs no GitHub account and no typing. There is no text field,
+  so the request service still carries no words of anyone's own. For
+  details in your own words, the QR code beside the topics opens the GitHub
+  form, as before. About's list of everything the app sends gains it as item 4,
+  and the privacy policy and Play's Data safety (three optional types
+  collected, none shared) say the same.
+
+### Fixed
+
+- **Settings no longer mentions Downloader codes on Google Play.** The Suite
+  row promised each app's Downloader code, which the Play build's Suite
+  screen never shows.
+
 ## [2.7.1] — 2026-11-27
 
 ### Added

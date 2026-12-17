@@ -63,6 +63,10 @@ class AboutActivity : TvActivity() {
         if (Plus.shown(this)) {
             findViewById<View>(R.id.about_network_tracker).visibility = View.VISIBLE
         }
+        // ...and Send feedback's one-press topics, wherever that screen sends them.
+        if (FeedbackActivity.sendsTopics(this)) {
+            findViewById<View>(R.id.about_network_feedback).visibility = View.VISIBLE
+        }
 
         findViewById<View>(R.id.about_source).setOnClickListener {
             open(getString(R.string.about_source_url))

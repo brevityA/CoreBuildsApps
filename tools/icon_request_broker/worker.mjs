@@ -23,7 +23,10 @@
  * What it refuses to be: a general text channel. Every field is validated
  * against an exact grammar, free-form prose cannot reach GitHub or
  * Discord through this endpoint, and a repeat press dedupes (GitHub:
- * +1 comment; Discord: the same formatted card).
+ * +1 comment; Discord: the same formatted card). The feedback route
+ * (/v1/feedback, About → Send feedback on Play) keeps that rule: a tester
+ * picks one topic from FEEDBACK_TOPICS, and the only words it files are
+ * that topic's own.
  *
  * Core Builds Plus: the Google Play build sends `plus_token`, a Play purchase
  * token, when its owner bought Plus. With a service account configured
@@ -39,7 +42,8 @@
 // entry module must not export plain strings (workerd refuses to boot).
 import { REPO, ISSUE_LABEL, TITLE_PREFIX, MAPPING_LABEL, MAPPING_TITLE_PREFIX,
          PRIORITY_LABEL, PLAY_PACKAGE, PLUS_PRODUCT_ID, WORKER_VERSION,
-         BATCH_MAX, BATCH_PER_DAY } from "./constants.mjs";
+         BATCH_MAX, BATCH_PER_DAY, FEEDBACK_LABEL, FEEDBACK_TITLE_PREFIX,
+         FEEDBACK_TOPICS } from "./constants.mjs";
 
 const COMPONENT_RE = /^[A-Za-z0-9_.]+\/[A-Za-z0-9_.$]+$/;
 const MAX_APP_NAME = 80;
@@ -164,6 +168,57 @@ export function validateBatch(payload) {
                       mapped: one.value.mapped });
   }
   return { ok: true, value };
+}
+
+/**
+ * The feedback payload: one topic id from FEEDBACK_TOPICS, the build line the
+ * GitHub form asks for ("2.7.2 (66) · Google Play") and the device line
+ * ("onn. 4K Pro · Android 14"). No field carries words of the sender's own:
+ * the topic is an id, the build line has a fixed grammar, and the device line
+ * has the icon request's device-note grammar.
+ */
+const FEEDBACK_BUILD_RE = /^[0-9][0-9A-Za-z.+-]{0,30} \([0-9]{1,9}\) · (Google Play|GitHub)$/;
+
+export function validateFeedback(payload) {
+  if (payload === null || typeof payload !== "object" || Array.isArray(payload)) {
+    return { ok: false, status: 400, error: "expected a JSON object" };
+  }
+  const unknown = Object.keys(payload).filter((k) => !["topic", "build", "device"].includes(k));
+  if (unknown.length) return { ok: false, status: 400, error: `unknown fields: ${unknown.join(", ")}` };
+  const topic = payload.topic;
+  if (typeof topic !== "string" || !Object.hasOwn(FEEDBACK_TOPICS, topic)) {
+    return { ok: false, status: 400,
+             error: `topic must be one of: ${Object.keys(FEEDBACK_TOPICS).join(", ")}` };
+  }
+  const build = payload.build;
+  if (typeof build !== "string" || !FEEDBACK_BUILD_RE.test(build)) {
+    return { ok: false, status: 400, error: "build must look like 2.7.2 (66) · Google Play" };
+  }
+  const device = payload.device ?? "";
+  if (typeof device !== "string" || device.length > MAX_DEVICE_NOTE || /[\r\n]/.test(device)) {
+    return { ok: false, status: 400, error: "device must be a single printable line" };
+  }
+  return { ok: true, value: { topic, build, device } };
+}
+
+/** Issue body: the field order of 3.feedback.yml, filled from the topic. */
+export function feedbackBody({ topic, build, device }) {
+  const t = FEEDBACK_TOPICS[topic];
+  return [
+    "### What happened, or what would you change?", "", t.summary,
+    "", "### Which part of the app?", "", t.area || "_not one part: the app as a whole_",
+    "", "### App version and build", "", build,
+    "", "### Device and Android version", "", device || "_not supplied_",
+    "",
+    "_Filed by the Core Builds request broker from About → Send feedback: a",
+    "one-press report on a fixed topic, with no text of the tester's own.",
+    "Anonymous; no GitHub account on the reporter side, so nobody here can be",
+    "asked for details. The in-app QR form is where details come from._",
+  ].join("\n");
+}
+
+export function feedbackTitle(topic) {
+  return `${FEEDBACK_TITLE_PREFIX}${FEEDBACK_TOPICS[topic].title}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -509,6 +564,43 @@ async function fileOrComment(token, value, ready = null) {
   return { number, duplicate: false };
 }
 
+const FEEDBACK_KIND = { label: FEEDBACK_LABEL,
+  description: "Feedback from testers and users (incl. one-press reports from the app)" };
+
+/**
+ * One open issue per topic: a second press, from any TV, is a +1 comment on
+ * it carrying that press's build and device lines, so the topic issue counts
+ * its reports and the tracker holds at most one issue per topic.
+ */
+async function fileFeedback(token, value) {
+  const title = feedbackTitle(value.topic);
+  const q = encodeURIComponent(`"${title}" in:title repo:${REPO}`);
+  const found = await fetch(`https://api.github.com/search/issues?q=${q}&state=open&per_page=5`,
+    { headers: ghHeaders(`Bearer ${token}`) });
+  const items = found.ok ? ((await found.json()).items || []) : [];
+  // Exact title: the search is fuzzy, and "Icons and banners" must not vote
+  // on "Missing icons and requests".
+  const hit = items.find((i) => i.state === "open" && i.title === title);
+  if (hit) {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/issues/${hit.number}/comments`, {
+      method: "POST", headers: ghHeaders(`Bearer ${token}`),
+      body: JSON.stringify({ body:
+        `+1 from About → Send feedback — ${value.build}` +
+        (value.device ? ` — ${value.device}` : "") + "." }),
+    });
+    if (!res.ok) throw new Error(`comment failed: ${res.status}`);
+    return { number: hit.number, duplicate: true };
+  }
+  await ensureLabel(token, FEEDBACK_KIND);
+  const res = await fetch(`https://api.github.com/repos/${REPO}/issues`, {
+    method: "POST", headers: ghHeaders(`Bearer ${token}`),
+    body: JSON.stringify({ title, body: feedbackBody(value), labels: [FEEDBACK_LABEL] }),
+  });
+  if (!res.ok) throw new Error(`issue create failed: ${res.status}`);
+  const { number } = await res.json();
+  return { number, duplicate: false };
+}
+
 function githubAppConfigured(env) {
   return Boolean(env.GITHUB_APP_ID && env.GITHUB_APP_INSTALLATION_ID &&
                  env.GITHUB_APP_PRIVATE_KEY);
@@ -655,6 +747,41 @@ async function handleBatch(request, env) {
   return json({ ok: true, priority: true, results }, 201);
 }
 
+/**
+ * About → Send feedback (Google Play build): one topic, filed or +1ed on that
+ * topic's open issue. Same per-IP limit as a request. GitHub sinks only: a
+ * Discord card would need a conversion step nobody does for feedback, so the
+ * app shows its QR form instead (any status but 2xx sends it there).
+ */
+async function handleFeedback(request, env) {
+  if (await rateLimited(env, getClientIp(request))) {
+    logEvent({ evt: "rate_limited", route: "feedback" });
+    return json({ ok: false, error: "rate limited; the QR form is right there" }, 429);
+  }
+  let raw;
+  try { raw = await readCapped(request); }
+  catch (err) { return json({ ok: false, error: err.message }, err.status || 400); }
+  let payload;
+  try { payload = JSON.parse(raw); }
+  catch (_) { return json({ ok: false, error: "body is not JSON" }, 400); }
+  const verdict = validateFeedback(payload);
+  if (!verdict.ok) return json({ ok: false, error: verdict.error }, verdict.status);
+
+  const sink = sinkFor(env);
+  if (sink === "none") return json({ ok: false, error: "broker not configured" }, 503);
+  if (sink === "discord") return json({ ok: false, error: "feedback needs the GitHub sink" }, 501);
+  try {
+    const token = sink === "github-app" ? await installationToken(env) : env.GITHUB_TOKEN;
+    const { number, duplicate } = await fileFeedback(token, verdict.value);
+    logEvent({ evt: duplicate ? "feedback_plus_one" : "feedback_created", issue: number,
+               topic: verdict.value.topic });
+    return json({ ok: true, issue: number, duplicate }, duplicate ? 200 : 201);
+  } catch (err) {
+    logEvent({ evt: "sink_error", route: "feedback", msg: String(err).slice(0, 120) });
+    return json({ ok: false, error: String(err) }, 502);
+  }
+}
+
 function json(body, status) {
   return new Response(JSON.stringify(body), {
     status, headers: { "Content-Type": "application/json" },
@@ -684,7 +811,8 @@ async function handleInner(request, env) {
                   plus: plusConfigured(env) }, 200);
   }
   const batch = url.pathname === "/v1/batch";
-  if (!batch && url.pathname !== "/" && url.pathname !== "/v1/request") {
+  const feedback = url.pathname === "/v1/feedback";
+  if (!batch && !feedback && url.pathname !== "/" && url.pathname !== "/v1/request") {
     return json({ ok: false, error: "no such route" }, 404);
   }
   if (request.method === "OPTIONS") {
@@ -693,6 +821,7 @@ async function handleInner(request, env) {
   if (request.method !== "POST") {
     return json({ ok: false, error: "POST JSON only" }, 405);
   }
+  if (feedback) return handleFeedback(request, env);
   return batch ? handleBatch(request, env) : handleRequest(request, env);
 }
 

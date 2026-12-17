@@ -81,6 +81,10 @@
     <!-- Support shows two codes side by side, so each is smaller. Its URLs
          encode at 29 modules, about 6dp a module here. -->
     <dimen name="cb_support_qr">220dp</dimen>
+    <!-- Send feedback: the text column beside the QR (what it does, the
+         form's address, the two lines to type), fixed so the one-press
+         topics take the rest of the width. -->
+    <dimen name="cb_feedback_side">240dp</dimen>
 
     <!-- Stacked action buttons share a minimum width so they align as a column
          instead of jagging to their text length. -->

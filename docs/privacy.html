@@ -42,7 +42,7 @@ and <code>tv.corebuilds.iconpack.glyphs.play</code>, which have no network code
 and send nothing) and Core Builds Glyphs (<code>tv.corebuilds.glyphs</code>, the
 icon pack drawn in glyph art, covered wherever this page says "the app").</p>
 
-<p><strong>Effective:</strong> 30 October 2026.</p>
+<p><strong>Effective:</strong> 2 December 2026.</p>
 
 <h2>There is no account, and no profile</h2>
 <p>The app has no sign-in, no user identifier and no analytics, advertising or
@@ -108,6 +108,18 @@ described below. Nothing is collected in the background.</p>
         for that day under the token's SHA-256 hash for at most 24 hours and 10
         minutes.</td>
     <td>The Core Builds broker, which checks the token with Google</td>
+  </tr>
+  <tr>
+    <td>Google Play build: you press a topic under <em>Send feedback</em></td>
+    <td>The topic you pressed, one of a fixed list such as <em>It works</em> or
+        <em>Wallpapers and live loops</em>; this build's version and build
+        number; and the TV's model and Android version. No identifier, and no
+        words of your own: there is no field to type in. The broker files it
+        straight away as a public GitHub issue for that topic, or adds it to
+        that topic's open issue as a comment, with no step to review it first.
+        The QR code on the same screen opens the GitHub feedback form on your
+        phone instead, for anything in your own words.</td>
+    <td>The Core Builds broker, which files the issue on your behalf</td>
   </tr>
   <tr>
     <td>Google Play build, with Core Premium or its trial: you open <em>My requests</em></td>
@@ -213,7 +225,7 @@ from anyone, including children.</p>
 <p>On the TV, clearing the app's data removes its settings, cache, request list
 and Premium token, and the record of a trial (so clearing it offers the trial
 again). Off the TV, only three things can exist, and only after you
-press <em>Request icon</em>:</p>
+press <em>Request icon</em> or a <em>Send feedback</em> topic:</p>
 <ul>
   <li><strong>The public issue.</strong> Filed from your browser, it is yours:
       you can edit it from your GitHub account, but GitHub lets only the

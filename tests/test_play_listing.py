@@ -443,7 +443,9 @@ class StoreTruth(unittest.TestCase):
         self.assertTrue(all(c["optional"] and not c["shared"] for c in safety["collected"]))
         types = {c["type"] for c in safety["collected"]}
         self.assertEqual(types, {"App activity > Installed apps",
-                                 "Financial info > Purchase history"})
+                                 "Financial info > Purchase history",
+                                 # Send feedback's one-press topic (FeedbackSender).
+                                 "App activity > Other user-generated content"})
         # The device note's model and Android version fit no listed type
         # (they identify no one); they are named, not filed under the wrong one.
         self.assertFalse(any("performance" in t.lower() for t in types))

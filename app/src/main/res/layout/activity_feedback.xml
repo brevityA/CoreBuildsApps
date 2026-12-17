@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  About -> Send feedback (Google Play build). The feedback form as a QR for a
-  phone, beside what it does and, for a phone with no camera, the form's
-  short address and the two lines the QR would have filled in. Same chrome grammar as FAQ: pinned header with the back button.
-  Nothing in the body is focusable: there is nothing to press but Back.
+  About -> Send feedback (Google Play build). Left: one-press topics
+  (item_feedback_topic, inflated into feedback_rows), each sending one topic
+  id to the request broker with no GitHub account and no typing. Right: the
+  GitHub form as a QR for anything in the tester's own words, and, for a phone
+  with no camera, the form's short address and the two lines the QR fills in.
+  Same chrome grammar as FAQ: pinned header with the back button. The rows are
+  the only focus targets besides Back; with no request service in the build
+  the left column is gone and the QR is the whole screen, as before.
   The QR is drawn on a light card (bg_section), as Support's codes are, so the
   dark night behind it cannot eat a module.
 -->
@@ -70,46 +74,96 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:layout_marginTop="@dimen/cb_space_md"
         android:orientation="horizontal">
 
+        <!-- ONE PRESS: hidden when the build carries no request service. -->
+        <LinearLayout
+            android:id="@+id/feedback_press_column"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginEnd="@dimen/cb_space_lg"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/CoreBuilds.Section"
+                android:text="@string/feedback_press_title" />
+
+            <TextView
+                style="@style/CoreBuilds.Lede"
+                android:layout_marginTop="@dimen/cb_space_xs"
+                android:text="@string/feedback_press_lede" />
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="@dimen/cb_space_xs"
+                android:clipToPadding="false"
+                android:paddingTop="4dp"
+                android:paddingBottom="8dp"
+                android:fadingEdgeLength="24dp"
+                android:requiresFadingEdge="vertical">
+
+                <LinearLayout
+                    android:id="@+id/feedback_rows"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp" />
+            </ScrollView>
+        </LinearLayout>
+
+        <!-- IN YOUR OWN WORDS: the GitHub form as a QR, for a phone. -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_section"
-            android:orientation="vertical"
-            android:padding="@dimen/cb_card_padding">
-
-            <ImageView
-                android:id="@+id/feedback_qr"
-                android:layout_width="@dimen/cb_support_qr"
-                android:layout_height="@dimen/cb_support_qr"
-                android:contentDescription="@string/feedback_qr_cd"
-                android:focusable="false"
-                android:scaleType="fitCenter" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="@dimen/cb_space_md"
             android:orientation="vertical">
 
             <TextView
                 style="@style/CoreBuilds.Section"
                 android:text="@string/feedback_scan" />
 
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/cb_space_xs"
+                android:background="@drawable/bg_section"
+                android:orientation="vertical"
+                android:padding="@dimen/cb_card_padding">
+
+                <ImageView
+                    android:id="@+id/feedback_qr"
+                    android:layout_width="@dimen/cb_support_qr"
+                    android:layout_height="@dimen/cb_support_qr"
+                    android:contentDescription="@string/feedback_qr_cd"
+                    android:focusable="false"
+                    android:scaleType="fitCenter" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ...and beside it, what it does and, for a phone with no camera,
+             the form's short address and the two lines the QR fills in. A
+             fixed width, as before the topics: stacked under the code, this
+             text ran off the bottom at the largest text size. -->
+        <LinearLayout
+            android:layout_width="@dimen/cb_feedback_side"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/cb_space_md"
+            android:orientation="vertical">
+
             <TextView
                 style="@style/CoreBuilds.Lede"
-                android:layout_marginTop="@dimen/cb_space_xs"
                 android:text="@string/feedback_lede" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/cb_space_md"
+                android:layout_marginTop="@dimen/cb_space_xs"
                 android:text="@string/feedback_type_it"
                 android:textColor="@color/cb_slate"
                 android:textSize="@dimen/cb_text_data" />
