@@ -1,36 +1,93 @@
 {
-  "versionCode": 17,
-  "versionName": "0.9.1",
-  "releaseDate": "2026-12-15",
+  "versionCode": 19,
+  "versionName": "0.10.1",
+  "releaseDate": "2026-12-17",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "ade40ede45fb4c0cc3d064da7b1262e4cedd380adf0737d9e5a9d86e62427559",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.9.1",
+  "apkSha256": "b6ac101cdccac456771d9b8122df76c1dbb8252228650a856dfaa2a161bae578",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.10.1",
   "minSdk": 30,
   "addon": {
-    "versionCode": 17,
-    "versionName": "0.9.1",
+    "versionCode": 19,
+    "versionName": "0.10.1",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "77ca05440a74ea0f28a19cf403d67a349438012722fe897c45a84d81953b1257"
+    "apkSha256": "42f36939c44ad2715d66e5645a009b85633b3701c8dfe7841cf3ea95fee9fda3"
   },
   "highlights": [
-    "Hold OK on Scores to change it.",
-    "Scores shows only games near today.",
-    "Down from the clock reaches the widget under it."
+    "Honeycomb switch.",
+    "Core Builds logo: Adaptive, Classic or Off.",
+    "Built-in adb, faster and self-repairing.",
+    "What the TV is outputting.",
+    "Core in its own language.",
+    "On TV now.",
+    "Media app libraries.",
+    "Android widgets."
   ],
   "new": [
     {
-      "title": "Hold OK on Scores to change it",
-      "detail": "On the Scores widget or a score row, hold OK for Leagues, Rows on Home and All Scores settings, ahead of the usual move, style and remove options."
+      "title": "Honeycomb switch",
+      "detail": "Customise \u203a Background \u203a Honeycomb turns the faint hexagon pattern over the background off."
+    },
+    {
+      "title": "Core Builds logo: Adaptive, Classic or Off",
+      "detail": "Customise \u203a Top bar \u203a Core Builds logo."
+    },
+    {
+      "title": "Built-in adb, faster and self-repairing",
+      "detail": "Core remembers the Wireless debugging port that worked and tries it first instead of searching each time; when that port no longer lets Core in, it searches\u2026"
+    },
+    {
+      "title": "What the TV is outputting",
+      "detail": "The This TV widget shows the screen mode (for example 3840\u00d72160 \u00b7 60 Hz \u00b7 HDR10, HLG), says when the box sends less than the TV can show, and warns when\u2026"
+    },
+    {
+      "title": "Core in its own language",
+      "detail": "On Android 13 and later, System \u203a Language sets Core apart from the TV: English, Deutsch, Espa\u00f1ol, Fran\u00e7ais or Portugu\u00eas."
+    },
+    {
+      "title": "On TV now",
+      "detail": "A row of what is airing on the TV's own channels (antenna, vendor and app channels written to Android TV's guide); OK tunes the channel."
+    },
+    {
+      "title": "Media app libraries",
+      "detail": "Apps that share their library with launchers (music, podcasts, audiobooks) get a row; OK plays the item and opens the app."
+    },
+    {
+      "title": "Android widgets",
+      "detail": "Customise \u203a Widgets \u203a Add an Android widget puts another app's widget on Home, in a corner or the centre at three sizes."
     }
   ],
   "fixed": [
     {
-      "title": "Scores shows only games near today",
-      "detail": "The widget and rows listed every game ESPN returned, some weeks ahead (66 games on one test)."
+      "title": "Restore settings, Use a look and font picking no longer loop on Google TV",
+      "detail": "With no backup of Core's own in Downloads, Restore settings asked Android for a file; Android's photo picker took the request although it only returns photos,\u2026"
     },
     {
-      "title": "Down from the clock reaches the widget under it",
-      "detail": "With free widgets on two lines, Down skipped the lower widget and went to the first row."
+      "title": "Logos fill their tiles in Control Room, Now Line and Hive",
+      "detail": "The source tiles, Now Line's app dock and Hive's cells drew each app's art at a fixed small size with its empty margins, so an icon-pack banner's logo came\u2026"
+    },
+    {
+      "title": "Logos adapt to their tile",
+      "detail": "Every logo in a row covers about the same area, so a square icon no longer dwarfs a wide wordmark beside it."
+    },
+    {
+      "title": "Adaptive icons on Core's own plate",
+      "detail": "For an app with no banner, Core keeps its adaptive icon's logo layer and background colour, and the layouts draw the logo on a hex-cut plate of that colour\u2026"
+    },
+    {
+      "title": "Live TV finds more players",
+      "detail": "Channels with .m3u8 links now go out as application/vnd.apple.mpegurl, the type VLC and most players declare, so the Open with list and the chosen player match."
+    },
+    {
+      "title": "After an update, Core comes back",
+      "detail": "Updating Core used to leave the TV on Google TV's Home."
+    },
+    {
+      "title": "Every app channel shows",
+      "detail": "Home showed at most 8 rows from apps, Live TV and Scores together, so with a few leagues followed an app's own channels (Stadium Sync's leagues) never appeared."
+    },
+    {
+      "title": "Cards show which app they are from",
+      "detail": "Control Room's Preview cards and Now Line's timeline cards showed a blurred copy of the app's banner where its logo belonged."
     }
   ]
 }
