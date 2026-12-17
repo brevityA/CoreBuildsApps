@@ -1,0 +1,29 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://play.google.com/store/apps/details?id=com.cinaura.tv",
+  "captured": "2026-12-10",
+  "references": [
+    {
+      "path": "play-icon-320.png",
+      "sha256": "07b01bdce9c93593da2ca191db3dfe80268df3d579d1c563b0a6175d4a1de06c",
+      "size": [
+        320,
+        320
+      ],
+      "note": "the Google Play listing's icon at 320 px: a white C on orange"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the orange ground",
+      "box": [
+        0,
+        0,
+        12,
+        12
+      ],
+      "path": "play-icon-320.png",
+      "color": "#F83C03"
+    }
+  ]
+}

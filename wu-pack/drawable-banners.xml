@@ -15,11 +15,13 @@
     <item drawable="aiostreams_banner" />
     <item drawable="arrowfilms_banner" />
     <item drawable="arvio_banner" />
+    <item drawable="backwhen_tv_banner" />
     <item drawable="begin_banner" />
     <item drawable="binged_banner" />
     <item drawable="bit_tv_banner" />
     <item drawable="boosteroidtv_banner" />
     <item drawable="chillio_banner" />
+    <item drawable="cinema_hq_banner" />
     <item drawable="cloudstream_banner" />
     <item drawable="watchcorridortv_banner" />
     <item drawable="dodostream_banner" />
@@ -72,6 +74,7 @@
     <item drawable="wuplay_banner" />
     <item drawable="yangoplay_banner" />
     <category title="Wu Banners · Media centres" />
+    <item drawable="cinaura_banner" />
     <item drawable="dsvideo_banner" />
     <item drawable="emby_banner" />
     <item drawable="jellyfin_banner" />
@@ -129,6 +132,7 @@
     <item drawable="visionplus_banner" />
     <category title="Wu Banners · Live TV" />
     <item drawable="xtreamplayeranddownloader_banner" />
+    <item drawable="alaraby_plus_banner" />
     <item drawable="aquaplay_banner" />
     <item drawable="buzztv6_banner" />
     <item drawable="deltatv_nl_banner" />
@@ -162,6 +166,7 @@
     <item drawable="ott_navigator_banner" />
     <item drawable="ottnavigator_banner" />
     <item drawable="owntv_banner" />
+    <item drawable="rts_planeta_banner" />
     <item drawable="siptv_banner" />
     <item drawable="snrt_live_banner" />
     <item drawable="sparkletv_banner" />
@@ -230,6 +235,7 @@
     <item drawable="tvunplugged_banner" />
     <category title="Wu Banners · Music" />
     <item drawable="amazon_banner" />
+    <item drawable="anis_fm_banner" />
     <item drawable="ard_sounds_banner" />
     <item drawable="audiomack_banner" />
     <item drawable="launchsounds_banner" />
@@ -337,6 +343,7 @@
     <item drawable="mvas_banner" />
     <item drawable="steam_link_banner" />
     <item drawable="xbox_banner" />
+    <item drawable="xbplayer_banner" />
     <category title="Wu Banners · Debrid" />
     <item drawable="alldebrid_banner" />
     <item drawable="debridstream_banner" />
@@ -419,6 +426,7 @@
     <item drawable="tduk_app_killer_banner" />
     <item drawable="tduk_screensaver_manager_banner" />
     <item drawable="termux_banner" />
+    <item drawable="tinycam_pro_banner" />
     <item drawable="tvcalibration_banner" />
     <item drawable="tv_manager_banner" />
     <item drawable="tvquickactions_banner" />
@@ -875,6 +883,7 @@
     <item drawable="reddish_banner" />
     <item drawable="refreshrate_banner" />
     <item drawable="replaio_banner" />
+    <item drawable="retro_weather_banner" />
     <item drawable="rezka_banner" />
     <item drawable="riks_tv_banner" />
     <item drawable="combo3403_banner" />

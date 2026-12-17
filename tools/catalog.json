@@ -2,11 +2,11 @@
   "$schema": "./catalog.schema.json",
   "meta": {
     "pack": "Core Builds Icon Pack",
-    "version": "2.7.1",
+    "version": "2.7.2",
     "grid": 512,
     "safe_area": 432,
     "note": "Core Builds-authored geometric icons on a shared 512 grid. Reviewed brand glyphs use rounded monoline strokes and one accent, not imported vendor silhouettes. Common Outfit/category/rail banners; artwork is reference-only. Canonical brand colours and the dark-card contrast policy remain shared.",
-    "count": 1045
+    "count": 1054
   },
   "icons": [
     {
@@ -4249,10 +4249,11 @@
       "color": "#76B900",
       "glyph": "nvidia_eye",
       "components": [
-        "com.nvidia.tegrazone3/com.nvidia.geforcenow.LaunchActivity"
+        "com.nvidia.tegrazone3/com.nvidia.geforcenow.LaunchActivity",
+        "com.nvidia.geforcenow/com.nvidia.geforcenow.LaunchActivity"
       ],
       "category": "APP",
-      "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"geforce_now\"",
+      "mapping_source": "Projectivy Icon Pack 1.1.9 (com.nvidia.tegrazone3/com.nvidia.geforcenow.LaunchActivity), as drawable \"geforce_now\"; issue #531 (device-reported via the pack's Missing icons scanner on Google TV Streamer, Android 14, pack 2.7.1, 2026-12-05): com.nvidia.geforcenow/com.nvidia.geforcenow.LaunchActivity, the package of NVIDIA's current Google Play listing (\"GeForce NOW Cloud Gaming\", com.nvidia.geforcenow, read 2026-12-10)",
       "color_source": "brand reference (pre-provenance, unverified)",
       "color_reviewed": null
     },
@@ -15435,6 +15436,173 @@
           2
         ],
         "source": "the violet at the foot of the logo's triangle, sampled in tools/reference/nuvio-reseq/visual-references.json (2026-11-27)"
+      }
+    },
+    {
+      "name": "Cinaura",
+      "drawable": "cinaura",
+      "color": "#F83C03",
+      "glyph": "cinaura_c",
+      "style": "core_monoline",
+      "components": [
+        "com.cinaura.tv/com.cinaura.tv.MainActivity"
+      ],
+      "category": "MEDIA",
+      "mapping_source": "issue #535 (device-reported via the pack's Missing icons scanner on MiTV-AFMU0, Android 14, pack 2.7.1, 2026-12-08): com.cinaura.tv/com.cinaura.tv.MainActivity",
+      "color_source": "sampled from the Google Play icon (com.cinaura.tv): the orange ground, #F83C03 at 320 px. Pixel sample and hashed reference in tools/reference/cinaura/visual-references.json (2026-12-10)",
+      "color_reviewed": "2026-12-10",
+      "glyph_source": "original Core rounded-monoline outline of the icon's heavy 'C': outer arc, inner arc and the two cuts between them. Not a trace. Hashed visual reference in tools/reference/cinaura/ (2026-12-10)",
+      "name_source": "request #535 and the Google Play listing ('Cinaura: Media Library for TV', developer Cinaura) (2026-12-10)"
+    },
+    {
+      "name": "XBPlayer",
+      "drawable": "xbplayer",
+      "color": "#B3F318",
+      "glyph": "xbplayer_pad",
+      "style": "core_monoline",
+      "components": [
+        "eu.hetko.xbplayer/eu.hetko.xbplayer.MainActivity"
+      ],
+      "category": "GAMING",
+      "mapping_source": "issue #532 (device-reported via the pack's Missing icons scanner on Google TV Streamer, Android 14, pack 2.7.1, 2026-12-05): eu.hetko.xbplayer/eu.hetko.xbplayer.MainActivity",
+      "color_source": "sampled from the Google Play icon (eu.hetko.xbplayer): the lime top of the left grip, #B3F318 at 320 px. Pixel sample and hashed reference in tools/reference/xbplayer/visual-references.json (2026-12-10)",
+      "color_reviewed": "2026-12-10",
+      "glyph_source": "original Core rounded-monoline gamepad outline cut by a large X, with a stick ring on the left grip and the four buttons as one diamond, after the Google Play icon. Not a trace. Hashed visual reference in tools/reference/xbplayer/ (2026-12-10)",
+      "name_source": "request #532 and the Google Play listing ('XBPlayer: Remote Play & Cloud', Hetko Apps) (2026-12-10)"
+    },
+    {
+      "name": "Alaraby Plus",
+      "drawable": "alaraby_plus",
+      "color": "#0073FF",
+      "glyph": "alarabyplus_canopy",
+      "style": "core_monoline",
+      "components": [
+        "com.fadaatmediagroup.live.tv/com.eurisko.tv.ui.splashscreen.SplashActivity"
+      ],
+      "category": "LIVE",
+      "mapping_source": "issue #533 (device-reported via the pack's Missing icons scanner on Smart TV Pro, Android 11, pack 2.7.1, 2026-12-06): com.fadaatmediagroup.live.tv/com.eurisko.tv.ui.splashscreen.SplashActivity; #534 was the same report, closed as its duplicate",
+      "color_source": "sampled from the Google Play icon (com.fadaatmediagroup.live.tv): the blue plus, #0073FF at 320 px. Pixel sample and hashed reference in tools/reference/alaraby-plus/visual-references.json (2026-12-10)",
+      "color_reviewed": "2026-12-10",
+      "glyph_source": "original Core rounded-monoline canopy with the logo's plus set into it, dropping at the right into the first letter, over a baseline with two teeth, a closing swash and two dots that suggests the Arabic name العربي without drawing its letters. Not a trace. Hashed visual reference in tools/reference/alaraby-plus/ (2026-12-10)",
+      "name_source": "request #533 and the Google Play listing ('Alaraby Plus for Android TV', Fadaat Media) (2026-12-10)",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [
+          1,
+          2
+        ],
+        "source": "the white of the logo's canopy and letters, drawn as the Brand Guide off-white (tools/reference/alaraby-plus/, 2026-12-10)"
+      }
+    },
+    {
+      "name": "RTS Planeta",
+      "drawable": "rts_planeta",
+      "color": "#ED2724",
+      "glyph": "rtsplaneta_ring",
+      "style": "core_monoline",
+      "components": [
+        "com.morescreens.atv.rts/com.morescreens.cw.launcher.MainActivity"
+      ],
+      "category": "LIVE",
+      "mapping_source": "issue #525 (device-reported via the pack's Missing icons scanner on MiTV-AFKR0, Android 14, pack 2.7.1, 2026-12-02): com.morescreens.atv.rts/com.morescreens.cw.launcher.MainActivity. The TV app has its own Google Play listing (com.morescreens.atv.rts); the phone app is com.morescreens.rts",
+      "color_source": "sampled from the TV app's Google Play icon (com.morescreens.atv.rts): the bright red top of the ring, #ED2724 at 320 px. Pixel sample and hashed reference in tools/reference/rts-planeta/visual-references.json (2026-12-10)",
+      "color_reviewed": "2026-12-10",
+      "glyph_source": "original Core rounded-monoline leaning oval with its hole set high and to the left, after the TV app's red ring. Not a trace. Hashed visual reference in tools/reference/rts-planeta/ (2026-12-10)",
+      "name_source": "request #525 and the TV app's Google Play listing ('RTS Planeta', RTS (Radio-televizija Srbije)) (2026-12-10)"
+    },
+    {
+      "name": "Anis FM",
+      "drawable": "anis_fm",
+      "color": "#0285FD",
+      "glyph": "anisfm_mic",
+      "style": "core_monoline",
+      "components": [
+        "com.anisfm.radio/com.anisfm.MainActivity"
+      ],
+      "category": "MUSIC",
+      "mapping_source": "issue #521 (device-reported via the pack's Missing icons scanner on Smart TV Pro, Android 14, Projectivy Launcher, pack 2.7.1, 2026-12-01): com.anisfm.radio/com.anisfm.MainActivity; #522 was the same report, closed as its duplicate",
+      "color_source": "sampled from the app icon anisfm.pp.ua publishes (apple-touch-icon.png, 180 px, the largest it offers): the bright blue of the microphone, #0285FD. The art is a gradient throughout, so the sample box's most common pixel holds only 4 of its 36. Hashed reference in tools/reference/anis-fm/visual-references.json (2026-12-10)",
+      "color_reviewed": "2026-12-10",
+      "glyph_source": "original Core rounded-monoline studio microphone on its cradle and stand with two broadcast arcs either side, after the site's app icon. Not a trace. Hashed visual reference in tools/reference/anis-fm/ (2026-12-10)",
+      "name_source": "request #521 and anisfm.pp.ua ('Anis FM | راديو أنيس') (2026-12-10)"
+    },
+    {
+      "name": "tinyCam PRO",
+      "drawable": "tinycam_pro",
+      "color": "#CA2117",
+      "glyph": "tinycam_cctv",
+      "style": "core_monoline",
+      "components": [
+        "com.alexvas.dvr.pro/com.alexvas.dvr.activity.TvMainActivity"
+      ],
+      "category": "TOOL",
+      "mapping_source": "issue #516 (device-reported via the pack's Missing icons scanner on V6-Plus, Android 14, pack 2.7.1, 2026-11-27): com.alexvas.dvr.pro/com.alexvas.dvr.activity.TvMainActivity",
+      "color_source": "sampled from the Google Play icon (com.alexvas.dvr.pro): the red PRO tab, #CA2117 at 320 px. Pixel sample and hashed reference in tools/reference/tinycam-pro/visual-references.json (2026-12-10)",
+      "color_reviewed": "2026-12-10",
+      "glyph_source": "original Core rounded-monoline security camera tilted down to the right, its lens ring at the front, on a bracket arm to a wall plate, after the Google Play icon. Not a trace. Hashed visual reference in tools/reference/tinycam-pro/ (2026-12-10)",
+      "name_source": "request #516; the Google Play listing reads 'tinyCam Monitor PRO for IP Cam' (Tiny Solutions LLC) (2026-12-10)"
+    },
+    {
+      "name": "Cinema HQ",
+      "drawable": "cinema_hq",
+      "color": "#3973A2",
+      "glyph": "cinemahq_wm",
+      "style": "core_monoline",
+      "components": [
+        "com.app.mlounge/com.app.mlounge.MainActivity"
+      ],
+      "category": "STREAM",
+      "mapping_source": "issue #515 (device-reported via the pack's Missing icons scanner on V6-Plus, Android 14, pack 2.7.1, 2026-11-27): com.app.mlounge/com.app.mlounge.MainActivity. The request links github.com/Inside4ndroid/Cinema-HQ, whose release.apk is a Git LFS pointer, so no APK was read",
+      "color_source": "sampled from the main logo image cinemahq.app publishes (public/SectionImages/mainlogo.png, the README's header): the blue band left of the CHQ disc, #3973A2 at 640 px wide. Pixel sample and hashed reference in tools/reference/cinema-hq/visual-references.json (2026-12-10)",
+      "color_reviewed": "2026-12-10",
+      "glyph_source": "the pack's stroke-letter wordmark CHQ: the launcher icon cinemahq.app publishes is the letters CHQ, white on black. Hashed visual reference in tools/reference/cinema-hq/ (2026-12-10)",
+      "name_source": "request #515 spells CinemaHQ; cinemahq.app and its README spell Cinema HQ (2026-12-10)"
+    },
+    {
+      "name": "Retro Weather",
+      "drawable": "retro_weather",
+      "color": "#FFD700",
+      "glyph": "retroweather_cloud",
+      "style": "core_monoline",
+      "components": [
+        "com.weatherstartv/com.weatherstartv.MainActivity"
+      ],
+      "category": "APP",
+      "mapping_source": "issue #514 (device-reported via the pack's Missing icons scanner on V6-Plus, Android 14, pack 2.7.1, 2026-11-27): com.weatherstartv/com.weatherstartv.MainActivity; also the only launcher in the app's source manifest (github.com/cyberbalsa/retroweather at 0ce6715: applicationId com.weatherstartv, .MainActivity), read statically",
+      "color_source": "sampled from the repo's store icon (store/icon-512.png at 0ce6715): the yellow of RETRO, #FFD700 at 320 px. Pixel samples and hashed reference in tools/reference/retro-weather/visual-references.json (2026-12-10)",
+      "color_reviewed": "2026-12-10",
+      "glyph_source": "original Core rounded-monoline sun arc and rays behind a rain cloud with slanted rain, after the repo's pixel-art store icon. Not a trace. Hashed visual reference in tools/reference/retro-weather/ (2026-12-10)",
+      "name_source": "request #514 and the repo's store banner ('Retro Weather') (2026-12-10)",
+      "secondary": {
+        "color": "#6897CA",
+        "parts": [
+          1,
+          2
+        ],
+        "source": "the blue rain streak of the store icon, sampled at 320 px in tools/reference/retro-weather/visual-references.json (2026-12-10)"
+      }
+    },
+    {
+      "name": "BackWhenTV",
+      "drawable": "backwhen_tv",
+      "color": "#FE0AFE",
+      "glyph": "backwhentv_set",
+      "style": "core_monoline",
+      "components": [
+        "stream.backwhen/stream.backwhen.MainActivity"
+      ],
+      "category": "STREAM",
+      "mapping_source": "issue #513 (device-reported via the pack's Missing icons scanner on V6-Plus, Android 14, pack 2.7.1, 2026-11-27): stream.backwhen/stream.backwhen.MainActivity",
+      "color_source": "sampled from the share image backwhentv.com publishes (img/og.png): the magenta of 'Back', #FE0AFE at 640 px wide. Pixel samples and hashed reference in tools/reference/backwhen-tv/visual-references.json (2026-12-10)",
+      "color_reviewed": "2026-12-10",
+      "glyph_source": "original Core rounded-monoline 1970s cabinet television with a rounded screen, two dials and a V of antennas, after the site's logo. Not a trace. Hashed visual reference in tools/reference/backwhen-tv/ (2026-12-10)",
+      "name_source": "request #513 spells BackWhenTV; the site's logo sets BackWhen TV (2026-12-10)",
+      "secondary": {
+        "color": "#FEF301",
+        "parts": [
+          1
+        ],
+        "source": "the yellow of the logo's TV badge, sampled at 640 px wide in tools/reference/backwhen-tv/visual-references.json (2026-12-10)"
       }
     }
   ],

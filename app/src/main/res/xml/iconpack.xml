@@ -29,6 +29,7 @@
     <item drawable="airscreen" />
     <item drawable="ak47sports" />
     <item drawable="al_jazeera" />
+    <item drawable="alaraby_plus" />
     <item drawable="liverpoolfc" />
     <item drawable="alldebrid" />
     <item drawable="canaldigital" />
@@ -48,6 +49,7 @@
     <item drawable="anime_cast" />
     <item drawable="anime" />
     <item drawable="animetv" />
+    <item drawable="anis_fm" />
     <item drawable="ant1" />
     <item drawable="antentv" />
     <item drawable="anvandarmanual" />
@@ -83,6 +85,7 @@
     <item drawable="babyeinstein" />
     <item drawable="background_apps_processes" />
     <item drawable="background_apps_and_process_list" />
+    <item drawable="backwhen_tv" />
     <item drawable="ballyscorp" />
     <item drawable="basis" />
     <item drawable="iplayer" />
@@ -134,6 +137,8 @@
     <item drawable="chebut" />
     <item drawable="chillhub" />
     <item drawable="chillio" />
+    <item drawable="cinaura" />
+    <item drawable="cinema_hq" />
     <item drawable="cinemaghar_tv" />
     <item drawable="danielkorgel" />
     <item drawable="cinemahd_stable" />
@@ -691,6 +696,7 @@
     <item drawable="dinhlap" />
     <item drawable="remote_starter_for_yatse" />
     <item drawable="replaio" />
+    <item drawable="retro_weather" />
     <item drawable="retroarch" />
     <item drawable="archain" />
     <item drawable="rezka" />
@@ -707,6 +713,7 @@
     <item drawable="rtl" />
     <item drawable="rtl_play" />
     <item drawable="rtp_play" />
+    <item drawable="rts_planeta" />
     <item drawable="rtve_play" />
     <item drawable="rbmain" />
     <item drawable="rugbypass_tv" />
@@ -863,6 +870,7 @@
     <item drawable="thundertv" />
     <item drawable="aspiro" />
     <item drawable="timvision" />
+    <item drawable="tinycam_pro" />
     <item drawable="tivideck" />
     <item drawable="tivify" />
     <item drawable="tvplayer" />
@@ -1010,6 +1018,7 @@
     <item drawable="x_tv" />
     <item drawable="lonelycatgames" />
     <item drawable="xbox" />
+    <item drawable="xbplayer" />
     <item drawable="nathnetwork_2" />
     <item drawable="xiaomi_media_player" />
     <item drawable="mitvplus" />

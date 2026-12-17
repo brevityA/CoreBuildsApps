@@ -1,15 +1,14 @@
 {
-  "versionCode": 65,
-  "versionName": "2.7.1",
-  "iconCount": 1045,
-  "componentCount": 1309,
-  "releaseDate": "2026-11-27",
+  "versionCode": 66,
+  "versionName": "2.7.2",
+  "iconCount": 1054,
+  "componentCount": 1319,
+  "releaseDate": "2026-12-10",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/iconpack/iconpack-release.apk",
   "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases",
   "minSdk": 21,
   "highlights": [
-    "Eight new icons from your requests",
-    "Nuvio Legacy takes Nuvio TV's icon",
-    "Nine apps that had stopped taking their icon take it again"
+    "Nine new icons from your requests",
+    "GeForce NOW's current app takes its icon"
   ]
 }
