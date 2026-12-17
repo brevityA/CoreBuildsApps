@@ -64,14 +64,16 @@ internal object HomeCache {
         val root = JSONObject(File(d, "index.json").readText())
         if (root.optInt("v") != VERSION) emptyList() else {
             val list = root.getJSONArray("apps")
-            // Decoding is most of the time a cold start waits for: spread it over the cores.
-            val pool = java.util.concurrent.Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
-            try { pool.invokeAll((0 until list.length()).map { i -> java.util.concurrent.Callable {
+            var readAFile = false
+            fun entry(i: Int): LaunchableApp {
                 val o = list.getJSONObject(i)
-                fun bmp(key: String): Bitmap? = o.optString(key).takeIf { it.isNotEmpty() }?.let { BitmapFactory.decodeFile(File(d, it).path) }
+                fun bmp(key: String): Bitmap? = o.optString(key).takeIf { it.isNotEmpty() }?.let {
+                    readAFile = true
+                    BitmapFactory.decodeFile(File(d, it).path)
+                }
                 // The card art goes straight to graphics memory; the tiny backdrop stays readable for the blur.
                 fun gpu(key: String): Bitmap? = GpuBitmaps.of(bmp(key))
-                LaunchableApp(
+                return LaunchableApp(
                     packageName = o.getString("pkg"),
                     activityName = o.getString("activity"),
                     label = o.getString("label"),
@@ -84,7 +86,19 @@ internal object HomeCache {
                     utility = o.optBoolean("utility"),
                     artCacheKey = o.optString("ck"),
                 )
-            } }).map { it.get() } } finally { pool.shutdown() }
+            }
+            // Read on this thread until one picture has come off the disk: decoding a file runs a
+            // one-time native setup, and the first time must not happen on four threads at once
+            // (Robolectric's desktop graphics aborts the whole test JVM when it does).
+            val apps = ArrayList<LaunchableApp>(list.length())
+            while (apps.size < list.length() && !readAFile) apps += entry(apps.size)
+            // Decoding is most of the time a cold start waits for: spread the rest over the cores.
+            val rest = apps.size until list.length()
+            if (!rest.isEmpty()) {
+                val pool = java.util.concurrent.Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
+                try { pool.invokeAll(rest.map { i -> java.util.concurrent.Callable { entry(i) } }).mapTo(apps) { it.get() } } finally { pool.shutdown() }
+            }
+            apps
         }
     } catch (_: Exception) {
         emptyList()
