@@ -110,6 +110,7 @@
     <string name="custom_art_body">Apps mit einem Bild, das du gewählt hast. OK setzt eine App auf ihr Standardbild zurück.</string>
     <string name="custom_art_empty">Keine eigenen Bilder. Wähle welche unter Bilder › Bild einer App ändern oder halte OK auf einer App.</string>
     <string name="custom_art_state">Eigenes</string>
+    <string name="artwork_own">Das Bild der App selbst</string>
     <string name="artwork_section_apps">Einzelne Apps</string>
     <string name="artwork_every_app">Bild einer App ändern</string>
     <string name="artwork_every_app_meta">Alle Apps von A bis Z, mit dem Bild, das sie gerade zeigen</string>

@@ -11,7 +11,7 @@ first sentence after a lead is its detail line.
 
 - **Watch in Janky.** With Janky installed, Customise › Live TV › Watching gains Watch in Janky, which opens it (a PIN on Janky still applies). Janky takes no stream link from another app, so Core cannot hand it the channel: add the same playlist under Janky's Manage IPTV and pick the channel there. Janky's link handling was checked on the Android TV emulator against Janky 0.95.61; the shortcut itself has not been tried on a TV.
 
-- **Artwork for each app, from one list.** Customise › Apps › Artwork › Change an app's artwork lists every app A to Z with the art it shows now, apps in folders or hidden from Home included. OK opens the same picker as holding OK on an app, and after a pick you are back on the list for the next one.
+- **Artwork for each app, from one list.** Customise › Apps › Artwork › Change an app's artwork lists every app A to Z with the art it shows now and, under its name, where that art comes from (the pack in use, Custom, or the app's own), apps in folders or hidden from Home included. Long names stay whole. OK opens the same picker as holding OK on an app, and after a pick you are back on the list for the next one.
 - **Apps your icon pack misses.** With an icon pack in use, Artwork shows how many apps it has no art for (Not in Core Builds banners, say) and lists them, so you can pick art for each.
 - **Copy art from a pack.** Artwork › Copy art from a pack gives every app a second pack covers that pack's art in one press. Apps it has nothing for, and apps with artwork you picked, stay as they are. Each copied app shows under Custom artwork.
 - **Put every app back.** Custom artwork gains Put every app back, which returns every app to its default artwork after a confirm.

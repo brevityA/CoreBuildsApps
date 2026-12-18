@@ -110,6 +110,7 @@
     <string name="custom_art_body">Apps con una imagen que elegiste. OK devuelve una app a la predeterminada.</string>
     <string name="custom_art_empty">No hay imágenes personalizadas. Elige alguna en Imágenes › Cambiar la imagen de una app, o mantén OK en una app.</string>
     <string name="custom_art_state">Personalizada</string>
+    <string name="artwork_own">La imagen de la propia app</string>
     <string name="artwork_section_apps">Cada app</string>
     <string name="artwork_every_app">Cambiar la imagen de una app</string>
     <string name="artwork_every_app_meta">Todas las apps de la A a la Z, con la imagen que muestran ahora</string>

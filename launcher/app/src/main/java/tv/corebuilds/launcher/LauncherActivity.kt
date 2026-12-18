@@ -6704,11 +6704,12 @@ class LauncherActivity : Activity() {
             val letter = java.text.Normalizer.normalize(app.label.trim().take(1), java.text.Normalizer.Form.NFD).firstOrNull()?.uppercaseChar()
                 ?.takeIf { it in 'A'..'Z' } ?: '#'
             val custom = app.packageName in state.customArt
+            // Where the art comes from sits under the name, so a long name keeps the row's width.
             PanelItem(app.label, art = app.art, letter = letter, section = if (letter != last) letter.toString() else null,
-                value = when {
+                meta = when {
                     custom -> getString(R.string.custom_art_state)
                     app.art.source == ArtSource.PACK && pack != null -> pack
-                    else -> null
+                    else -> getString(R.string.artwork_own)
                 }) { openArtworkPicker(app, fromList = true) }
                 .also { last = letter }
         }

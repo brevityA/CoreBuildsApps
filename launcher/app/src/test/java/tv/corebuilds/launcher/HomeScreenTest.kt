@@ -514,6 +514,28 @@ class HomeScreenTest {
     }
 
     @Test
+    fun artworkListKeepsEachNameWholeAndSaysWhereItsArtComesFrom() {
+        LauncherPreferences.setCustomArt(context, "org.example.atlas", CustomArt.PackResource("org.example.pack", "art_atlas"))
+        home { activity ->
+            openCustomise(activity)
+            clickRow(activity, R.string.group_apps)
+            clickRow(activity, R.string.setting_artwork)
+            clickRow(activity, R.string.artwork_every_app)
+            val panel = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SidePanel>().single()
+            val texts = HomeHarness.descendants(panel).filterIsInstance<android.widget.TextView>().filter { it.isShown }.toList()
+            // The source is the line under the name, not a value squeezing the name from the right.
+            assertTrue(texts.any { it.text.toString() == context.getString(R.string.custom_art_state) })
+            assertTrue(texts.any { it.text.toString() == context.getString(R.string.artwork_own) })
+            val names = texts.filter { t -> HomeHarness.CORE_APPS.any { it.label == t.text.toString() } }
+            assertTrue(names.any { it.text.toString() == "Core Builds Icon Pack" })
+            names.forEach { name ->
+                val layout = name.layout ?: return@forEach
+                assertTrue("${name.text} is cut short", (0 until layout.lineCount).all { layout.getEllipsisCount(it) == 0 })
+            }
+        }
+    }
+
+    @Test
     fun putEveryAppBackClearsTheArtworkYouPicked() {
         listOf("org.example.atlas", "tv.corebuilds.eq").forEach { LauncherPreferences.setCustomArt(context, it, CustomArt.PackResource("org.example.pack", "art_$it")) }
         home { activity ->

@@ -131,6 +131,7 @@
     <string name="custom_art_body">Apps with artwork you picked. OK puts an app back to its default.</string>
     <string name="custom_art_empty">No custom artwork. Pick some under Artwork › Change an app\'s artwork, or hold OK on an app.</string>
     <string name="custom_art_state">Custom</string>
+    <string name="artwork_own">The app\'s own art</string>
     <string name="artwork_section_apps">Each app</string>
     <string name="artwork_every_app">Change an app\'s artwork</string>
     <string name="artwork_every_app_meta">Every app A to Z, with the art it shows now</string>
