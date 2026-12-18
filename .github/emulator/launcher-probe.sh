@@ -72,11 +72,43 @@ adb logcat -d -b crash > "$OUT/crashes.txt" 2>&1
 adb logcat -d > "$OUT/logcat.txt" 2>&1
 crashes=$(grep -c "FATAL EXCEPTION" "$OUT/crashes.txt" || true)
 
+# Hand the extra app a stream link on its own launcher screen, even though it declares no
+# VIEW filter: if it plays, Core could special-case it. Each try starts it cold, waits,
+# screenshots, and keeps what its process logged.
+direct_results=""
+if [ -n "$extra_pkg" ]; then
+  STREAM_URL="${STREAM_URL:-https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8}"
+  main="$(adb shell cmd package resolve-activity --brief -c android.intent.category.LEANBACK_LAUNCHER "$extra_pkg" | tr -d '\r' | tail -1)"
+  echo "stream: $STREAM_URL, main screen: $main" | tee "$OUT/direct.txt"
+  try_direct() {  # name, then am start arguments
+    local name="$1"; shift
+    adb shell am force-stop "$extra_pkg"; adb logcat -c
+    adb shell am start -W -n "$main" "$@" >> "$OUT/direct.txt" 2>&1
+    sleep 20
+    shot "direct-$name"
+    local pid; pid="$(adb shell pidof "$extra_pkg" | tr -d '\r')"
+    if [ -n "$pid" ]; then adb logcat -d --pid="$pid" > "$OUT/direct-$name-logcat.txt"; else : > "$OUT/direct-$name-logcat.txt"; fi
+    local top; top="$(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | tr -d '\r' | sed 's/^ *//')"
+    local codec; codec=$(grep -ciE 'MediaCodec|ExoPlayer|c2\.android|Codec2|media3' "$OUT/direct-$name-logcat.txt" || true)
+    local fetched; fetched=$(grep -ci 'mux.dev' "$OUT/direct-$name-logcat.txt" || true)
+    local died; died=$(adb logcat -d -b crash | grep -c "$extra_pkg" || true)
+    direct_results+="$name: running=$([ -n "$pid" ] && echo yes || echo no), decoder log lines=$codec, stream host in log=$fetched, crash lines=$died | $top"$'\n'
+  }
+  try_direct hls  -a android.intent.action.VIEW -d "$STREAM_URL" -t application/vnd.apple.mpegurl --es title "Core test" --es android.intent.extra.TITLE "Core test"
+  try_direct notype -a android.intent.action.VIEW -d "$STREAM_URL"
+  try_direct extras -a android.intent.action.MAIN --es url "$STREAM_URL" --es uri "$STREAM_URL" --es stream "$STREAM_URL"
+  printf '%s' "$direct_results" | tee -a "$OUT/direct.txt"
+fi
+
 summary "### Core Launcher on the Android TV emulator"
 summary "Emulator run, not a TV: no HDMI inputs, no box hardware."
 summary '```'; summary "$(cat "$OUT/device.txt")"; summary '```'
 summary "Crashes in the crash log: $crashes"
 [ -n "$extra_pkg" ] && summary "Extra APK \`$extra_pkg\` $extra_verdict."
+if [ -n "$direct_results" ]; then
+  summary "Link sent straight to \`$extra_pkg\`'s main screen (screenshots direct-*.png):"
+  summary '```'; summary "$direct_results"; summary '```'
+fi
 summary "Apps answering Play with's links:"
 summary '```'; summary "$(cat "$OUT/players.txt")"; summary '```'
 
