@@ -938,8 +938,12 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
             "android.permission.WRITE_SECURE_SETTINGS",
         })
         receivers = self.manifest.findall("application/receiver")
-        self.assertEqual([r.get(f"{{{self.ANDROID}}}name") for r in receivers], [".BootRepair", ".Updates$ResultReceiver"])
-        self.assertEqual(receivers[1].get(f"{{{self.ANDROID}}}exported"), "false")
+        self.assertEqual([r.get(f"{{{self.ANDROID}}}name") for r in receivers], [".BootRepair", ".LiveReminders$Receiver", ".Updates$ResultReceiver"])
+        # Live TV reminders' fallback alarm and the installer's answer: reached only through
+        # Core's own PendingIntents, so not exported and with no filter anything could match.
+        for r in receivers[1:]:
+            self.assertEqual(r.get(f"{{{self.ANDROID}}}exported"), "false")
+            self.assertEqual(r.findall("intent-filter"), [])
         # BootRepair is exported only because BOOT_COMPLETED is a system broadcast; it
         # listens for that and for Core's own update (MY_PACKAGE_REPLACED, which only
         # Android sends, and only to the updated app), and ignores anything else sent to it.

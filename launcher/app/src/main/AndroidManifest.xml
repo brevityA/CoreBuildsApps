@@ -193,6 +193,10 @@
             android:name=".CoreRefresh"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Live TV reminders' fallback alarm (LiveReminders.kt); only Core's own PendingIntent reaches it. -->
+        <receiver
+            android:name=".LiveReminders$Receiver"
+            android:exported="false" />
         <!-- The system installer's answer to an update (Updates.kt); only Android can send it. -->
         <receiver
             android:name=".Updates$ResultReceiver"

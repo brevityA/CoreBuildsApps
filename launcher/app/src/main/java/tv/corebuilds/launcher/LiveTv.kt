@@ -38,6 +38,7 @@ internal object LiveTv {
     const val ALL = "\u0000all"
     const val FAVOURITES = "\u0000fav"
     const val RECENT = "\u0000recent"
+    const val SEARCH = "\u0000search"
 
     /** Lineups older than this are read again when the guide opens or Home loads. */
     const val LINEUP_STALE_MS = 12 * 60 * 60_000L
@@ -74,13 +75,16 @@ internal object LiveTv {
         /** The guide's channel id (tvg-id / epg_channel_id); empty when the provider gives none. */
         val epgId: String,
         val url: String,
+        /** Days of past programmes the provider keeps to watch again (Xtream tv_archive); 0 for none. */
+        val archiveDays: Int = 0,
     )
 
     data class Programme(val start: Long, val stop: Long, val title: String, val desc: String) {
         fun on(now: Long) = now in start until stop
     }
 
-    class Lineup(val categories: List<Category>, val channels: List<Channel>, val fetchedAt: Long) {
+    /** [zone]: the Xtream server's time zone (its catch-up links name local times); empty when it gave none. */
+    class Lineup(val categories: List<Category>, val channels: List<Channel>, val fetchedAt: Long, val zone: String = "") {
         private val byCategory: Map<String, List<Channel>> by lazy { channels.groupBy { it.categoryId } }
         private val byId: Map<String, Channel> by lazy { channels.associateBy { it.id } }
         fun inCategory(id: String): List<Channel> = if (id == ALL) channels else byCategory[id].orEmpty()
@@ -158,7 +162,9 @@ internal object LiveTv {
         lineup = null
         guide.clear(); shortEpgAt.clear()
         dir(context).listFiles()?.forEach { it.delete() }
-        prefs(context).edit().remove("fetched").remove("guide_fetched").remove("tvg_url").remove("favourites").remove("recent").remove("home_rows").apply()
+        prefs(context).edit().remove("fetched").remove("guide_fetched").remove("tvg_url").remove("favourites").remove("recent").remove("home_rows").remove(LiveReminders.KEY).apply()
+        archive.clear(); archiveAt.clear()
+        LiveReminders.arm(context)
     }
 
     data class XtreamLogin(val server: String, val user: String, val pass: String)
@@ -256,27 +262,147 @@ internal object LiveTv {
         if (url.substringBefore('?').endsWith(".m3u8", true)) "application/vnd.apple.mpegurl" else "video/*"
 
     /** Hands [channel] to the chosen player, or Android's chooser. False when nothing can play it. */
-    fun play(context: Context, channel: Channel): Boolean {
-        val uri = Uri.parse(channel.url)
-        val base = Intent(Intent.ACTION_VIEW).setDataAndTypeAndNormalize(uri, streamType(channel.url))
-            .putExtra("title", channel.name)
-            .putExtra(Intent.EXTRA_TITLE, channel.name)
+    fun play(context: Context, channel: Channel): Boolean = open(context, channel, channel.url, channel.name)
+
+    /**
+     * [programme] from its start, from the provider's catch-up. False when the channel keeps
+     * none for that time, or nothing can play it.
+     */
+    fun playCatchUp(context: Context, channel: Channel, programme: Programme, now: Long = System.currentTimeMillis()): Boolean {
+        if (!canCatchUp(channel, programme, now)) return false
+        val zone = lineup?.zone.orEmpty().let { if (it.isEmpty()) java.util.TimeZone.getDefault() else java.util.TimeZone.getTimeZone(it) }
+        val url = catchUpUrl(channel, programme, zone) ?: return false
+        return open(context, channel, url, "${channel.name} · ${programme.title}")
+    }
+
+    private fun open(context: Context, channel: Channel, url: String, title: String): Boolean {
+        val uri = Uri.parse(url)
+        val base = Intent(Intent.ACTION_VIEW).setDataAndTypeAndNormalize(uri, streamType(url))
+            .putExtra("title", title)
+            .putExtra(Intent.EXTRA_TITLE, title)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val pkg = player(context)
         val started = try {
             if (pkg.isNotEmpty()) {
                 context.startActivity(Intent(base).setPackage(pkg))
             } else {
-                context.startActivity(Intent.createChooser(base, channel.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                context.startActivity(Intent.createChooser(base, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             true
         } catch (_: ActivityNotFoundException) {
             // The chosen player was removed: ask instead.
-            try { context.startActivity(Intent.createChooser(base, channel.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (_: ActivityNotFoundException) { false }
+            try { context.startActivity(Intent.createChooser(base, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (_: ActivityNotFoundException) { false }
         }
         if (started) { markWatched(context, channel.id); notifyChanged() }
         return started
     }
+
+    /** The channel watched before the last one (Last channel, or 0 on its own), else the last one. */
+    fun previous(context: Context, lu: Lineup, allowed: (Channel) -> Boolean = { true }): Channel? =
+        recent(context).mapNotNull { lu.channel(it) }.filter(allowed).let { it.getOrNull(1) ?: it.firstOrNull() }
+
+    // ------------------------------------------------------------ catch-up
+
+    private const val DAY_MS = 24 * 60 * 60_000L
+    private val XTREAM_LIVE = Regex("""^(.+)/live/([^/]+)/([^/]+)/([^/.]+)\.(\w+)$""")
+
+    /** True when [p] has started and is still inside the days [channel]'s provider keeps. */
+    internal fun canCatchUp(channel: Channel, p: Programme, now: Long) =
+        channel.archiveDays > 0 && p.start < now && p.start >= now - channel.archiveDays * DAY_MS
+
+    /**
+     * Xtream's catch-up link: /timeshift/user/pass/minutes/yyyy-MM-dd:HH-mm/id.ext, the start in
+     * the server's own time. Null for a link that isn't an Xtream live link.
+     */
+    internal fun catchUpUrl(channel: Channel, p: Programme, zone: java.util.TimeZone): String? {
+        val m = XTREAM_LIVE.matchEntire(channel.url) ?: return null
+        val (base, user, pass, id, ext) = m.destructured
+        val minutes = ((p.stop - p.start + 59_999) / 60_000).coerceAtLeast(1)
+        val start = java.text.SimpleDateFormat("yyyy-MM-dd:HH-mm", java.util.Locale.US).apply { timeZone = zone }.format(java.util.Date(p.start))
+        return "$base/timeshift/$user/$pass/$minutes/$start/$id.$ext"
+    }
+
+    /** Past programmes kept for catch-up, by channel id (Xtream's full table for that channel). */
+    private val archive = java.util.concurrent.ConcurrentHashMap<String, List<Programme>>()
+    private val archiveAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** Xtream: asks once in a while for [channel]'s past programmes, when it keeps catch-up. */
+    fun wantArchive(context: Context, channel: Channel) {
+        val src = source(context)
+        if (src.kind != Kind.XTREAM || !src.configured || channel.archiveDays <= 0) return
+        val now = System.currentTimeMillis()
+        if (now - (archiveAt[channel.id] ?: 0L) < SHORT_EPG_TTL_MS) return
+        archiveAt[channel.id] = now
+        epgIo.execute {
+            try {
+                archive[channel.id] = Xtream.table(src, channel.id)
+                notifyChanged()
+            } catch (e: Exception) {
+                Log.w(TAG, "catch-up list failed: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    /**
+     * What the guide's programme list shows for [channel]: the past ones its provider keeps
+     * (none without catch-up), then what is on and next. Oldest first, one per start time.
+     */
+    fun timeline(channel: Channel, now: Long = System.currentTimeMillis()): List<Programme> =
+        timeline(archive[channel.id].orEmpty(), programmes(channel), now, channel.archiveDays)
+
+    internal fun timeline(past: List<Programme>, ahead: List<Programme>, now: Long, archiveDays: Int): List<Programme> {
+        val from = now - archiveDays * DAY_MS
+        return (ahead + past)
+            .filter { it.stop > now || (archiveDays > 0 && it.start >= from) }
+            .distinctBy { it.start }
+            .sortedBy { it.start }
+    }
+
+    // ------------------------------------------------------------ search
+
+    /** Channels whose name holds [query], then those with a programme still to finish whose title does. */
+    internal fun search(channels: List<Channel>, query: String, now: Long, programmesOf: (Channel) -> List<Programme>): List<Channel> {
+        val q = fold(query)
+        if (q.isEmpty()) return emptyList()
+        val byName = channels.filter { fold(it.name).contains(q) }
+        val named = byName.mapTo(HashSet()) { it.id }
+        val byShow = channels.filter { ch -> ch.id !in named && programmesOf(ch).any { it.stop > now && fold(it.title).contains(q) } }
+        return byName + byShow
+    }
+
+    /** Lower case without accents: "Fútbol" finds "futbol". */
+    internal fun fold(s: String): String =
+        java.text.Normalizer.normalize(s.trim(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase(java.util.Locale.ROOT)
+
+    // ------------------------------------------------------------ locked groups
+
+    /** Groups named for adults: Adult, XXX, Porn, Erotic, 18+. */
+    private val ADULT = Regex("""(?i)\b(adults?|x{3,}|porn\w*|erotic\w*)\b|\b18\s*\+|\+\s*18\b""")
+
+    internal fun looksAdult(name: String) = ADULT.containsMatchIn(name)
+
+    /** Lock every group [looksAdult] matches, ones the provider adds later included. Off until turned on. */
+    fun lockAdult(context: Context) = prefs(context).getBoolean("lock_adult", false)
+    fun setLockAdult(context: Context, on: Boolean) { prefs(context).edit().putBoolean("lock_adult", on).apply(); notifyChanged() }
+
+    internal fun groupLocked(context: Context, c: Category): Boolean {
+        val p = prefs(context)
+        if (c.id in p.getStringSet("locked_groups", emptySet()).orEmpty()) return true
+        return lockAdult(context) && looksAdult(c.name) && c.id !in p.getStringSet("allowed_groups", emptySet()).orEmpty()
+    }
+
+    /** Locks or unlocks one group; unlocking one the adult rule matches keeps it unlocked. */
+    fun setGroupLocked(context: Context, c: Category, on: Boolean) {
+        val p = prefs(context)
+        val locked = p.getStringSet("locked_groups", emptySet()).orEmpty().toMutableSet()
+        val allowed = p.getStringSet("allowed_groups", emptySet()).orEmpty().toMutableSet()
+        if (on) { locked += c.id; allowed -= c.id } else { locked -= c.id; if (looksAdult(c.name)) allowed += c.id }
+        p.edit().putStringSet("locked_groups", locked).putStringSet("allowed_groups", allowed).apply()
+        notifyChanged()
+    }
+
+    /** Ids of [lu]'s locked groups. */
+    fun lockedGroups(context: Context, lu: Lineup): Set<String> = lu.categories.filter { groupLocked(context, it) }.mapTo(HashSet()) { it.id }
 
     /** Home row cards carry this link; Core opens the channel itself. */
     fun cardLink(channel: Channel) = "corelive:${Uri.encode(channel.id)}"
@@ -300,10 +426,13 @@ internal object LiveTv {
         if (lu == null) return emptyList()
         val now = System.currentTimeMillis()
         val shown = ArrayList<Channel>()
+        // Locked groups stay off Home: Home has no PIN to open them with.
+        val locked = lockedGroups(context, lu)
         val rows = homeRows(context).mapNotNull { id ->
+            if (id in locked) return@mapNotNull null
             val (name, list) = when (id) {
-                FAVOURITES -> context.getString(R.string.live_favourites) to favourites(context).mapNotNull { lu.channel(it) }.sortedBy { it.number }
-                RECENT -> context.getString(R.string.live_recent) to recent(context).mapNotNull { lu.channel(it) }
+                FAVOURITES -> context.getString(R.string.live_favourites) to favourites(context).mapNotNull { lu.channel(it) }.filter { it.categoryId !in locked }.sortedBy { it.number }
+                RECENT -> context.getString(R.string.live_recent) to recent(context).mapNotNull { lu.channel(it) }.filter { it.categoryId !in locked }
                 else -> (lu.categories.firstOrNull { it.id == id }?.name ?: return@mapNotNull null) to lu.inCategory(id)
             }
             val chans = list.take(ROW_CARDS)
@@ -531,9 +660,10 @@ internal object LiveTv {
             val j = android.util.JsonWriter(w)
             j.beginObject()
             j.name("at").value(lu.fetchedAt)
+            j.name("tz").value(lu.zone)
             j.name("cats").beginArray(); for (c in lu.categories) { j.beginArray().value(c.id).value(c.name).endArray() }; j.endArray()
             j.name("chs").beginArray()
-            for (c in lu.channels) j.beginArray().value(c.id).value(c.number.toLong()).value(c.name).value(c.categoryId).value(c.logo).value(c.epgId).value(c.url).endArray()
+            for (c in lu.channels) j.beginArray().value(c.id).value(c.number.toLong()).value(c.name).value(c.categoryId).value(c.logo).value(c.epgId).value(c.url).value(c.archiveDays.toLong()).endArray()
             j.endArray()
             j.endObject()
             j.flush()
@@ -544,17 +674,22 @@ internal object LiveTv {
     internal fun readLineup(input: InputStream): Lineup {
         val r = JsonReader(InputStreamReader(input, Charsets.UTF_8))
         var at = 0L
+        var zone = ""
         val cats = ArrayList<Category>()
         val chs = ArrayList<Channel>()
         r.beginObject()
         while (r.hasNext()) when (r.nextName()) {
             "at" -> at = r.nextLong()
+            "tz" -> zone = r.nextString()
             "cats" -> { r.beginArray(); while (r.hasNext()) { r.beginArray(); cats += Category(r.nextString(), r.nextString()); r.endArray() }; r.endArray() }
             "chs" -> {
                 r.beginArray()
                 while (r.hasNext()) {
                     r.beginArray()
-                    chs += Channel(r.nextString(), r.nextInt(), r.nextString(), r.nextString(), r.nextString(), r.nextString(), r.nextString())
+                    chs += Channel(r.nextString(), r.nextInt(), r.nextString(), r.nextString(), r.nextString(), r.nextString(), r.nextString(),
+                        // Lineups saved before catch-up have seven fields.
+                        archiveDays = if (r.hasNext()) r.nextInt() else 0)
+                    while (r.hasNext()) r.skipValue()
                     r.endArray()
                 }
                 r.endArray()
@@ -562,7 +697,7 @@ internal object LiveTv {
             else -> r.skipValue()
         }
         r.endObject()
-        return Lineup(cats, chs, at)
+        return Lineup(cats, chs, at, zone)
     }
 
     // ------------------------------------------------------------ Xtream Codes
@@ -577,7 +712,7 @@ internal object LiveTv {
         }
 
         fun lineup(src: Source): Lineup {
-            val formats = login(src)
+            val (formats, zone) = login(src)
             val cats = ArrayList<Category>()
             Net.open(api(src, "get_live_categories"), MAX_API_BYTES).use { readCategories(it, cats) }
             val ext = if ("ts" in formats || formats.isEmpty()) "ts" else "m3u8"
@@ -587,20 +722,28 @@ internal object LiveTv {
             val used = chs.mapTo(HashSet()) { it.categoryId }
             val kept = cats.filter { it.id in used }.toMutableList()
             if (chs.any { c -> kept.none { it.id == c.categoryId } }) kept += Category("", "Other")
-            return Lineup(kept, chs, System.currentTimeMillis())
+            return Lineup(kept, chs, System.currentTimeMillis(), zone)
         }
 
-        /** Checks the login; returns the stream formats the account may use. */
-        private fun login(src: Source): List<String> {
+        /** Checks the login; returns the stream formats the account may use and the server's time zone. */
+        private fun login(src: Source): Pair<List<String>, String> {
             val formats = ArrayList<String>()
             var auth: Int? = null
             var state = ""
+            var zone = ""
             Net.open(api(src), 1L * 1024 * 1024).use { input ->
                 val r = JsonReader(InputStreamReader(Net.gunzip(input), Charsets.UTF_8))
                 if (r.peek() != JsonToken.BEGIN_OBJECT) throw LiveError("That server isn't an Xtream Codes panel.")
                 r.beginObject()
                 while (r.hasNext()) {
-                    if (r.nextName() != "user_info" || r.peek() != JsonToken.BEGIN_OBJECT) { r.skipValue(); continue }
+                    val section = r.nextName()
+                    if (section == "server_info" && r.peek() == JsonToken.BEGIN_OBJECT) {
+                        r.beginObject()
+                        while (r.hasNext()) if (r.nextName() == "timezone") zone = optString(r).orEmpty().trim().take(64) else r.skipValue()
+                        r.endObject()
+                        continue
+                    }
+                    if (section != "user_info" || r.peek() != JsonToken.BEGIN_OBJECT) { r.skipValue(); continue }
                     r.beginObject()
                     while (r.hasNext()) when (r.nextName()) {
                         "auth" -> auth = optString(r)?.toIntOrNull()
@@ -613,7 +756,7 @@ internal object LiveTv {
             }
             if (auth != 1) throw LiveError("The provider didn't accept that username and password.")
             if (state.isNotEmpty() && !state.equals("Active", true)) throw LiveError("The provider says this account is $state.")
-            return formats
+            return formats to zone
         }
 
         internal fun readCategories(input: InputStream, out: MutableList<Category>) {
@@ -641,6 +784,7 @@ internal object LiveTv {
             var n = 0
             while (r.hasNext()) {
                 var id = ""; var name = ""; var cat = ""; var icon = ""; var epg = ""; var num = 0; var type = "live"
+                var archive = 0; var archiveDays = 0
                 r.beginObject()
                 while (r.hasNext()) when (r.nextName()) {
                     "stream_id" -> id = optString(r).orEmpty()
@@ -650,6 +794,8 @@ internal object LiveTv {
                     "epg_channel_id" -> epg = optString(r).orEmpty()
                     "num" -> num = optString(r)?.toIntOrNull() ?: 0
                     "stream_type" -> type = optString(r).orEmpty()
+                    "tv_archive" -> archive = optString(r)?.toIntOrNull() ?: 0
+                    "tv_archive_duration" -> archiveDays = optString(r)?.toIntOrNull() ?: 0
                     else -> r.skipValue()
                 }
                 r.endObject()
@@ -663,6 +809,7 @@ internal object LiveTv {
                     logo = icon.takeIf { it.startsWith("http", true) }.orEmpty(),
                     epgId = epg.trim().take(128),
                     url = "$base/live/${enc(user)}/${enc(pass)}/$id.$ext",
+                    archiveDays = if (archive == 1) archiveDays.coerceIn(1, 31) else 0,
                 )
             }
             r.endArray()
@@ -671,6 +818,13 @@ internal object LiveTv {
         fun shortEpg(src: Source, streamId: String): List<Programme> {
             val out = ArrayList<Programme>()
             Net.open(api(src, "get_short_epg", "&stream_id=${enc(streamId)}&limit=8"), 2L * 1024 * 1024).use { readShortEpg(it, out) }
+            return out.sortedBy { it.start }
+        }
+
+        /** The channel's whole listing, past programmes included (the catch-up list). */
+        fun table(src: Source, streamId: String): List<Programme> {
+            val out = ArrayList<Programme>()
+            Net.open(api(src, "get_simple_data_table", "&stream_id=${enc(streamId)}"), 8L * 1024 * 1024).use { readShortEpg(it, out) }
             return out.sortedBy { it.start }
         }
 

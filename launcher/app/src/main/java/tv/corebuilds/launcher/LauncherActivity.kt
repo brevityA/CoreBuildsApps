@@ -228,6 +228,7 @@ class LauncherActivity : Activity() {
         if (intent?.getBooleanExtra(EXTRA_OPEN_CUSTOMISE, false) == true) customiseButton.post { openCustomiseAt(intent) }
         if (intent?.getBooleanExtra(EXTRA_OPEN_SWITCHER, false) == true) { intent.removeExtra(EXTRA_OPEN_SWITCHER); customiseButton.post { openSwitcher() } }
         if (intent?.getBooleanExtra(EXTRA_OPEN_LIVE, false) == true) { intent.removeExtra(EXTRA_OPEN_LIVE); customiseButton.post { openLiveGuide() } }
+        intent?.getStringExtra(LiveReminders.EXTRA_PLAY)?.let { id -> intent.removeExtra(LiveReminders.EXTRA_PLAY); customiseButton.post { playLive(id) } }
         if (intent?.getBooleanExtra(RepairNotice.EXTRA_OPEN_STATUS, false) == true) customiseButton.post { openPanel { statusPage() } }
     }
 
@@ -258,6 +259,7 @@ class LauncherActivity : Activity() {
         android.util.Log.i("CoreStart", "resume at ${since()}ms")
         // Core is in front again: whatever the repair notice was about has been seen.
         RepairNotice.clear(this)
+        LiveReminders.onDue = { r -> showReminder(r); true }
         pairOnResume()
         // What the adb commands look like now: one turned off in the TV's settings since the last
         // look leaves Core's record, so the repair after a restart does not put it back.
@@ -467,6 +469,7 @@ class LauncherActivity : Activity() {
     }
 
     override fun onPause() {
+        LiveReminders.onDue = null
         Updates.listener = null
         CoreApps.listener = null
         AppUpdates.listener = null
@@ -536,6 +539,7 @@ class LauncherActivity : Activity() {
         if (intent.getBooleanExtra(EXTRA_OPEN_CUSTOMISE, false)) openCustomiseAt(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_SWITCHER, false)) { intent.removeExtra(EXTRA_OPEN_SWITCHER); openSwitcher() }
         if (intent.getBooleanExtra(EXTRA_OPEN_LIVE, false)) { intent.removeExtra(EXTRA_OPEN_LIVE); openLiveGuide() }
+        intent.getStringExtra(LiveReminders.EXTRA_PLAY)?.let { id -> intent.removeExtra(LiveReminders.EXTRA_PLAY); playLive(id) }
         if (intent.getBooleanExtra(RepairNotice.EXTRA_OPEN_STATUS, false)) openPanel { statusPage() }
     }
 
@@ -954,6 +958,9 @@ class LauncherActivity : Activity() {
         root.addView(searchSheet, root.indexOfChild(updatePrompt), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         liveGuide = LiveGuide(this).apply {
             onPlay = { ch -> if (!LiveTv.play(this@LauncherActivity, ch)) toast(getString(R.string.live_no_player)) }
+            onCatchUp = { ch, p -> if (!LiveTv.playCatchUp(this@LauncherActivity, ch, p)) toast(getString(R.string.live_no_player)) }
+            onSearch = { current, done -> askLiveText(R.string.live_search_title, R.string.live_search_meta, current, secret = false, plain = true, done = done) }
+            onAskPin = { then -> askPin(message = getString(R.string.live_locked_pin), then = then) }
             onSettings = { close(); openLiveSettings() }
             onClosed = {
                 hiddenUnderGuide.forEach { it.visibility = View.VISIBLE }
@@ -966,6 +973,8 @@ class LauncherActivity : Activity() {
         }
         LiveTv.listeners += liveChanged
         Scores.listeners += scoresChanged
+        // Reminders set before Core last stopped: time them again.
+        LiveReminders.arm(this)
         root.addView(liveGuide, root.indexOfChild(updatePrompt), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         stackTray = StackTray(this).apply { onLaunch = { launchApp(it) } }
         folderOverlay = FolderOverlay(this).apply {
@@ -5609,6 +5618,10 @@ class LauncherActivity : Activity() {
             val rows = LiveTv.homeRows(this)
             items += PanelItem(getString(R.string.live_home_rows), value = resources.getQuantityString(R.plurals.rows_count, rows.size, rows.size),
                 meta = getString(R.string.live_home_rows_meta), kind = ItemKind.NAV) { panel.push { liveRowsPage() } }
+            val lockedCount = LiveTv.cachedLineup()?.let { LiveTv.lockedGroups(this, it).size } ?: 0
+            // Behind the PIN when there is one: a child must not be able to open the groups from here.
+            items += PanelItem(getString(R.string.live_locks), value = resources.getQuantityString(R.plurals.live_locked_count, lockedCount, lockedCount),
+                meta = getString(R.string.live_locks_meta), kind = ItemKind.NAV, section = getString(R.string.live_section_family)) { withPin { panel.push { liveLocksPage() } } }
             items += PanelItem(getString(R.string.live_remove), meta = getString(R.string.live_remove_meta), section = getString(R.string.live_section_remove)) {
                 showCut(android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle(R.string.live_remove)
@@ -5660,14 +5673,54 @@ class LauncherActivity : Activity() {
         return page(getString(R.string.live_home_rows), items, body = getString(R.string.live_home_rows_body, LiveTv.MAX_HOME_ROWS))
     }
 
+    /** Customise › Live TV › Locked groups: the adult rule, then every group. */
+    private fun liveLocksPage(): PanelPage {
+        val lu = LiveTv.cachedLineup()
+        val items = mutableListOf(toggle(getString(R.string.live_lock_adult), LiveTv.lockAdult(this), getString(R.string.live_lock_adult_meta)) { v ->
+            LiveTv.setLockAdult(this, v); panel.refresh()
+        })
+        lu?.categories?.forEachIndexed { i, c ->
+            items += toggle(c.name, LiveTv.groupLocked(this, c), meta = if (LiveTv.looksAdult(c.name)) getString(R.string.live_lock_adult_match) else null) { v ->
+                LiveTv.setGroupLocked(this, c, v); panel.refresh()
+            }.let { if (i == 0) it.copy(section = getString(R.string.live_locks_groups)) else it }
+        }
+        return page(getString(R.string.live_locks), items, body = getString(R.string.live_locks_body))
+    }
+
+    /** Starts the channel a reminder named; a locked group's channel asks for the PIN first. */
+    private fun playLive(id: String) {
+        Thread {
+            val lu = LiveTv.lineup(applicationContext)
+            val ch = lu?.channel(id)
+            val isLocked = ch != null && lu != null && ch.categoryId in LiveTv.lockedGroups(applicationContext, lu)
+            runOnUiThread {
+                fun go() { if (ch == null) toast(getString(R.string.live_gone)) else if (!LiveTv.play(this, ch)) toast(getString(R.string.live_no_player)) }
+                if (isLocked && AppLock.hasPin(this)) askPin(message = getString(R.string.live_locked_pin)) { go() } else go()
+            }
+        }.start()
+    }
+
+    /** A reminder while Home is in front: Watch starts the channel. */
+    private fun showReminder(r: LiveReminders.Reminder) {
+        showCut(android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(R.string.live_reminder_title)
+            .setMessage(getString(R.string.live_reminder_now, r.title, r.channelName))
+            .setPositiveButton(R.string.live_reminder_watch) { _, _ -> playLive(r.channelId) }
+            .setNegativeButton(R.string.live_reminder_later, null)
+            .create())
+    }
+
     /** One line of text for Live TV's settings; [secret] hides it as it is typed and never shows the saved one. */
-    private fun askLiveText(title: Int, message: Int?, initial: String, secret: Boolean, done: (String) -> Unit) {
+    private fun askLiveText(title: Int, message: Int?, initial: String, secret: Boolean, plain: Boolean = false, done: (String) -> Unit) {
         val field = android.widget.EditText(this).apply {
             setText(initial)
             setSelection(text.length)
             isSingleLine = true
-            inputType = if (secret) android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-                else android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            inputType = when {
+                secret -> android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                plain -> android.text.InputType.TYPE_CLASS_TEXT
+                else -> android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            }
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
         }
         val box = FrameLayout(this).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(field) }
