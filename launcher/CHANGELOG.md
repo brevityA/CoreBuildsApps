@@ -11,8 +11,15 @@ first sentence after a lead is its detail line.
 
 - **Watch in Janky.** With Janky installed, Customise › Live TV › Watching gains Watch in Janky, which opens it (a PIN on Janky still applies). Janky takes no stream link from another app, so Core cannot hand it the channel: add the same playlist under Janky's Manage IPTV and pick the channel there. Janky's link handling was checked on the Android TV emulator against Janky 0.95.61; the shortcut itself has not been tried on a TV.
 
+- **Artwork for each app, from one list.** Customise › Apps › Artwork › Change an app's artwork lists every app A to Z with the art it shows now, apps in folders or hidden from Home included. OK opens the same picker as holding OK on an app, and after a pick you are back on the list for the next one.
+- **Apps your icon pack misses.** With an icon pack in use, Artwork shows how many apps it has no art for (Not in Core Builds banners, say) and lists them, so you can pick art for each.
+- **Copy art from a pack.** Artwork › Copy art from a pack gives every app a second pack covers that pack's art in one press. Apps it has nothing for, and apps with artwork you picked, stay as they are. Each copied app shows under Custom artwork.
+- **Put every app back.** Custom artwork gains Put every app back, which returns every app to its default artwork after a confirm.
+
 ### Fixed
 
+- **Transparent and Glass reach icon-pack banners.** In Rows, Behind icons set to Glass, Transparent or Logo + glow still drew every banner on the solid night plate. An icon pack's banner is mostly clear (Core Builds banners are 7% opaque), so the plate showed as a dark box. Pack banners now follow Behind icons like icons do; an app's own TV banner, which fills its card, is unchanged, as is Solid.
+- **Behind icons and Card opacity work in Control Room, Now Line and Hive.** Both settings only reached Rows, so in the other three layouts (Control Room is the default for new installs) changing them did nothing. The layouts' app tiles and Hive's app cells now take their resting fill from Behind icons (Solid: slate, as before; Glass: frosted; Transparent and Logo + glow: none) and their resting opacity from Card opacity. A focused tile still fills with the focus colour, and widget cells stay whole.
 - **Live TV's tile no longer turns black in focus.** In Control Room and the other layouts' tiles, a logo too close to the focus colour is redrawn in the tile's ink. That treatment also hit Android TV's Live TV banner, an opaque blue card, and painted all of it black. Pictures that carry their own background now keep their colours; only logos on a clear background are redrawn. Seen and measured on the Android TV emulator (API 34); not yet checked on a TV.
 
 ## [0.10.1] — 2026-12-17

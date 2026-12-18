@@ -129,8 +129,40 @@
 
     <string name="custom_art_title">Custom artwork</string>
     <string name="custom_art_body">Apps with artwork you picked. OK puts an app back to its default.</string>
-    <string name="custom_art_empty">No custom artwork. Hold OK on an app and choose Change artwork.</string>
+    <string name="custom_art_empty">No custom artwork. Pick some under Artwork › Change an app\'s artwork, or hold OK on an app.</string>
     <string name="custom_art_state">Custom</string>
+    <string name="artwork_section_apps">Each app</string>
+    <string name="artwork_every_app">Change an app\'s artwork</string>
+    <string name="artwork_every_app_meta">Every app A to Z, with the art it shows now</string>
+    <string name="artwork_not_in">Not in %1$s</string>
+    <string name="artwork_not_in_meta">Apps this icon pack has no art for</string>
+    <string name="artwork_not_in_body">These apps show their own art because %1$s has none for them. OK picks art for one, then comes back here.</string>
+    <string name="artwork_not_in_empty">%1$s has art for every app on this TV.</string>
+    <string name="artwork_apps_title">Artwork for each app</string>
+    <string name="artwork_apps_body">OK picks an app\'s art, then comes back here for the next one.</string>
+    <string name="artwork_copy">Copy art from a pack</string>
+    <string name="artwork_copy_meta">Gives the apps a pack covers its art. The rest stay as they are</string>
+    <string name="artwork_copy_body">Apps with artwork you picked keep it. Each copied app is listed under Custom artwork, where Put every app back undoes them all.</string>
+    <string name="artwork_copy_empty">No other icon pack is installed.</string>
+    <string name="artwork_copied_none">%1$s has no art for the apps left to copy to.</string>
+    <string name="custom_art_reset_all">Put every app back</string>
+    <string name="custom_art_reset_all_ok">Put back</string>
+    <plurals name="artwork_copied">
+        <item quantity="one">%2$s art on %1$d app</item>
+        <item quantity="other">%2$s art on %1$d apps</item>
+    </plurals>
+    <plurals name="custom_art_reset_all_meta">
+        <item quantity="one">The artwork you picked for %1$d app goes</item>
+        <item quantity="other">The artwork you picked for %1$d apps goes</item>
+    </plurals>
+    <plurals name="custom_art_reset_all_confirm">
+        <item quantity="one">%1$d app goes back to its default artwork.</item>
+        <item quantity="other">%1$d apps go back to their default artwork.</item>
+    </plurals>
+    <plurals name="custom_art_reset_done">
+        <item quantity="one">%1$d app is back to its default artwork</item>
+        <item quantity="other">%1$d apps are back to their default artwork</item>
+    </plurals>
 
     <string name="hidden_title">Hidden apps</string>
     <string name="hidden_body">Hidden apps are left out of All apps and Recently opened. OK shows an app again.</string>

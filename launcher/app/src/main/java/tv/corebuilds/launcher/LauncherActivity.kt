@@ -1461,9 +1461,11 @@ class LauncherActivity : Activity() {
         }
         Look.current = Look.of(settings.theme).withShape(settings.style.cardShape).withFeel(settings.style.feel)
         previewFrame?.look = themeLabel(settings.theme)
+        // Before the layouts draw: their tiles read both.
+        FocusCard.restOpacity = settings.cardOpacity / 100f
+        HomeStage.plate = settings.iconPlate
         applyLayout(settings)
         applyHomeLayout(settings)
-        FocusCard.restOpacity = settings.cardOpacity / 100f
         if (::infoTitle.isInitialized) {
             // A headline font the user chose wins over the theme's own.
             val serif = Look.current.serif || settings.style.headlineFont != FontChoice.CORE_SERIF
@@ -1745,7 +1747,8 @@ class LauncherActivity : Activity() {
         // The clock's minute is left out: the cells carry it but a rebuild each minute would jolt the focus.
         val key = listOf(m.sources.joinToString { it.key + it.app?.renderKey },
             m.now?.title, m.past.joinToString { it.title + it.progress }, m.next.joinToString { it.title + it.timeMs + it.live },
-            m.opened.joinToString { it.packageName + it.timeMs }, m.scores != null).joinToString("|")
+            m.opened.joinToString { it.packageName + it.timeMs }, m.scores != null,
+            state.settings.iconPlate, state.settings.cardOpacity).joinToString("|")
         if (key != stageKey) {
             stageKey = key
             st.bind(m)
@@ -6656,12 +6659,106 @@ class LauncherActivity : Activity() {
             updateSettings { it.copy(artwork = ArtworkChoice.AppArtwork) }
         }
         val missing = (state.settings.artwork as? ArtworkChoice.IconPack)?.takeIf { choice -> packs.none { it.packageName == choice.packageName } }
+        val section = getString(R.string.artwork_section_apps)
+        val each = buildList {
+            add(PanelItem(getString(R.string.artwork_every_app), meta = getString(R.string.artwork_every_app_meta), kind = ItemKind.NAV, section = section) {
+                panel.push { artworkAppsPage(missingOnly = false) }
+            })
+            activePack?.let { pack ->
+                val n = artworkGaps().size
+                add(PanelItem(getString(R.string.artwork_not_in, packLabel(pack)), meta = getString(R.string.artwork_not_in_meta), kind = ItemKind.NAV,
+                    value = if (n == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.setting_favourites_value, n, n)) {
+                    panel.push { artworkAppsPage(missingOnly = true) }
+                })
+            }
+            add(PanelItem(getString(R.string.artwork_copy), meta = getString(R.string.artwork_copy_meta), kind = ItemKind.NAV) { panel.push { artworkCopyPage() } })
+        }
         return PanelPage(
             eyebrow = getString(R.string.customise_eyebrow),
             title = getString(R.string.artwork_title),
             body = missing?.let { getString(R.string.artwork_missing, it.packageName) } ?: getString(R.string.artwork_body),
-            items = items,
+            items = items + each,
         )
+    }
+
+    /** Apps the icon pack in use has no art for: they show their own. Apps given art of your own are not gaps. */
+    private fun artworkGaps(): List<LaunchableApp> =
+        if (activePack == null) emptyList()
+        else artworkApps().filter { it.art.source == ArtSource.APP && it.packageName !in state.customArt }
+
+    /** The apps Artwork's lists show: every app, less the TV's own tools when they are hidden. */
+    private fun artworkApps(): List<LaunchableApp> {
+        val collator = java.text.Collator.getInstance(Locale.getDefault()).apply { strength = java.text.Collator.PRIMARY }
+        return apps.filterNot { state.settings.hideSystem && it.utility }.sortedWith { a, b -> collator.compare(a.label, b.label) }
+    }
+
+    /**
+     * Every app A to Z with the art it shows now (or only the ones [missingOnly] the pack in use
+     * misses), under a letter rail. OK opens the app's artwork picker, which comes back here.
+     */
+    private fun artworkAppsPage(missingOnly: Boolean): PanelPage {
+        val list = if (missingOnly) artworkGaps() else artworkApps()
+        val pack = activePack?.let { packLabel(it) }
+        var last: Char? = null
+        val items = list.map { app ->
+            val letter = java.text.Normalizer.normalize(app.label.trim().take(1), java.text.Normalizer.Form.NFD).firstOrNull()?.uppercaseChar()
+                ?.takeIf { it in 'A'..'Z' } ?: '#'
+            val custom = app.packageName in state.customArt
+            PanelItem(app.label, art = app.art, letter = letter, section = if (letter != last) letter.toString() else null,
+                value = when {
+                    custom -> getString(R.string.custom_art_state)
+                    app.art.source == ArtSource.PACK && pack != null -> pack
+                    else -> null
+                }) { openArtworkPicker(app, fromList = true) }
+                .also { last = letter }
+        }
+        return PanelPage(
+            eyebrow = getString(R.string.artwork_title),
+            title = if (missingOnly && pack != null) getString(R.string.artwork_not_in, pack) else getString(R.string.artwork_apps_title),
+            body = if (missingOnly && pack != null) getString(R.string.artwork_not_in_body, pack) else getString(R.string.artwork_apps_body),
+            items = items,
+            rail = items.size > 12,
+            empty = pack?.let { getString(R.string.artwork_not_in_empty, it) },
+        )
+    }
+
+    /** The installed packs other than the one in use: OK gives the apps a pack covers its art. */
+    private fun artworkCopyPage(): PanelPage {
+        val others = packs.filter { it.packageName != activePack?.packageName }
+        return PanelPage(
+            eyebrow = getString(R.string.artwork_title),
+            title = getString(R.string.artwork_copy),
+            body = getString(R.string.artwork_copy_body),
+            items = others.map { info -> PanelItem(packLabel(info), meta = getString(R.string.artwork_pack_meta)) { copyPackArt(info) } },
+            empty = getString(R.string.artwork_copy_empty),
+        )
+    }
+
+    /**
+     * Gives every app [info] has art for that art, as custom artwork. Apps with artwork you picked
+     * keep it, and the rest are left alone. Custom artwork lists each one; Put every app back undoes them.
+     */
+    private fun copyPackArt(info: IconPackInfo) {
+        val targets = artworkApps().map { it.packageName }.filter { it !in state.customArt }
+        try {
+            appLoader.execute {
+                val pack = IconPacks.load(applicationContext, info.packageName)
+                val picks = if (pack == null) emptyMap() else CustomArtStore.packPicks(info.packageName, targets, pack::namesFor) { pack.drawable(it) != null }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    // A pick made meanwhile wins over the copy.
+                    val fresh = picks.filterKeys { it !in state.customArt }
+                    fresh.forEach { (pkg, art) -> LauncherPreferences.setCustomArt(applicationContext, pkg, art) }
+                    state = state.copy(customArt = state.customArt + fresh)
+                    toast(if (fresh.isEmpty()) getString(R.string.artwork_copied_none, packLabel(info))
+                        else resources.getQuantityString(R.plurals.artwork_copied, fresh.size, fresh.size, packLabel(info)))
+                    if (panel.isOpen) panel.close()
+                    if (fresh.isNotEmpty()) refreshApps()
+                }
+            }
+        } catch (_: RejectedExecutionException) {
+            // Finishing; nothing to copy.
+        }
     }
 
     private fun backgroundPage(): PanelPage = choicePage(
@@ -8217,7 +8314,7 @@ class LauncherActivity : Activity() {
      * browser; an image comes from the TV's storage; Default undoes the pick.
      * Packs are read off the main thread before the page opens.
      */
-    private fun openArtworkPicker(app: LaunchableApp) {
+    private fun openArtworkPicker(app: LaunchableApp, fromList: Boolean = false) {
         val spec = artSpec(state.settings)
         try {
             appLoader.execute {
@@ -8233,7 +8330,7 @@ class LauncherActivity : Activity() {
                 }
                 runOnUiThread {
                     if (isFinishing || isDestroyed || !panel.isOpen) return@runOnUiThread
-                    panel.push { artworkPickerPage(app, choices) }
+                    panel.push { artworkPickerPage(app, choices, fromList) }
                 }
             }
         } catch (_: RejectedExecutionException) {
@@ -8244,17 +8341,18 @@ class LauncherActivity : Activity() {
     private fun artworkPickerPage(
         app: LaunchableApp,
         choices: List<Triple<IconPackInfo, List<Triple<IconPackInfo, String, CardArt>>, Boolean>>,
+        fromList: Boolean = false,
     ): PanelPage {
         val current = state.customArt[app.packageName]
         val items = ArrayList<PanelItem>()
         items += PanelItem(getString(R.string.art_default), meta = getString(R.string.art_default_meta), selected = current == null) {
-            setCustomArt(app, null)
+            setCustomArt(app, null, stay = fromList)
         }
         for ((info, suggestions, _) in choices) {
             for ((pack, name, art) in suggestions) {
                 val choice = CustomArt.PackResource(pack.packageName, name)
                 items += PanelItem(packLabel(info), meta = getString(R.string.art_suggestion_meta), art = art, selected = current == choice) {
-                    setCustomArt(app, choice)
+                    setCustomArt(app, choice, stay = fromList)
                 }
             }
         }
@@ -8391,15 +8489,17 @@ class LauncherActivity : Activity() {
     }
 
     /** Saves (or with null, clears) [app]'s artwork, deletes an image it replaced, and redraws. */
-    private fun setCustomArt(app: LaunchableApp, art: CustomArt?) {
+    /** [stay]: picked from Artwork's list of apps, so the panel goes back to that list for the next one. */
+    private fun setCustomArt(app: LaunchableApp, art: CustomArt?, stay: Boolean = false) {
+        fun leave() { if (panel.isOpen) { if (stay) { panel.back(); panel.refresh() } else panel.close() } }
         val previous = LauncherPreferences.setCustomArt(applicationContext, app.packageName, art)
         if (previous == art) {
-            if (panel.isOpen) panel.close()
+            leave()
             return
         }
         CustomArtStore.discard(applicationContext, previous)
         state = state.copy(customArt = if (art == null) state.customArt - app.packageName else state.customArt + (app.packageName to art))
-        if (panel.isOpen) panel.close()
+        leave()
         toast(getString(if (art == null) R.string.toast_artwork_default else R.string.toast_artwork_custom, app.label))
         refreshApps()
     }
@@ -8411,7 +8511,16 @@ class LauncherActivity : Activity() {
             eyebrow = getString(R.string.customise_eyebrow),
             title = getString(R.string.custom_art_title),
             body = getString(R.string.custom_art_body),
-            items = inputs.map { input ->
+            items = (if (custom.size < 2) emptyList() else listOf(
+                PanelItem(getString(R.string.custom_art_reset_all), meta = resources.getQuantityString(R.plurals.custom_art_reset_all_meta, custom.size, custom.size)) {
+                    showCut(android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle(R.string.custom_art_reset_all)
+                        .setMessage(resources.getQuantityString(R.plurals.custom_art_reset_all_confirm, custom.size, custom.size))
+                        .setPositiveButton(R.string.custom_art_reset_all_ok) { _, _ -> resetAppArt(custom) }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .create())
+                },
+            )) + inputs.map { input ->
                 PanelItem(input.label, value = getString(R.string.custom_art_state)) { setInputArt(input, null); panel.push { customArtPage() } }
             } + custom.map { app ->
                 PanelItem(app.label, value = getString(R.string.custom_art_state), art = app.art) {
@@ -8424,6 +8533,15 @@ class LauncherActivity : Activity() {
             },
             empty = getString(R.string.custom_art_empty),
         )
+    }
+
+    /** Every app in [list] back to its default artwork, in one go. */
+    private fun resetAppArt(list: List<LaunchableApp>) {
+        for (app in list) LauncherPreferences.setCustomArt(applicationContext, app.packageName, null)?.let { CustomArtStore.discard(applicationContext, it) }
+        state = state.copy(customArt = state.customArt - list.map { it.packageName }.toSet())
+        toast(resources.getQuantityString(R.plurals.custom_art_reset_done, list.size, list.size))
+        if (panel.isOpen) panel.refresh()
+        refreshApps()
     }
 
     private fun hiddenPage(): PanelPage {

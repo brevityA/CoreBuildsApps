@@ -108,8 +108,40 @@
     <string name="art_nothing_returned">Der Icon-Browser hat kein Symbol zurückgegeben.</string>
     <string name="custom_art_title">Eigene Bilder</string>
     <string name="custom_art_body">Apps mit einem Bild, das du gewählt hast. OK setzt eine App auf ihr Standardbild zurück.</string>
-    <string name="custom_art_empty">Keine eigenen Bilder. Halte OK auf einer App und wähle Bild ändern.</string>
+    <string name="custom_art_empty">Keine eigenen Bilder. Wähle welche unter Bilder › Bild einer App ändern oder halte OK auf einer App.</string>
     <string name="custom_art_state">Eigenes</string>
+    <string name="artwork_section_apps">Einzelne Apps</string>
+    <string name="artwork_every_app">Bild einer App ändern</string>
+    <string name="artwork_every_app_meta">Alle Apps von A bis Z, mit dem Bild, das sie gerade zeigen</string>
+    <string name="artwork_not_in">Nicht in %1$s</string>
+    <string name="artwork_not_in_meta">Apps, für die dieses Icon-Paket kein Bild hat</string>
+    <string name="artwork_not_in_body">Diese Apps zeigen ihr eigenes Bild, weil %1$s keines für sie hat. OK wählt ein Bild und kehrt dann hierher zurück.</string>
+    <string name="artwork_not_in_empty">%1$s hat Bilder für alle Apps auf diesem Fernseher.</string>
+    <string name="artwork_apps_title">Bilder für jede App</string>
+    <string name="artwork_apps_body">OK wählt das Bild einer App und kehrt dann für die nächste hierher zurück.</string>
+    <string name="artwork_copy">Bilder aus einem Paket übernehmen</string>
+    <string name="artwork_copy_meta">Apps, die ein Paket abdeckt, bekommen sein Bild. Die übrigen bleiben, wie sie sind</string>
+    <string name="artwork_copy_body">Apps mit einem selbst gewählten Bild behalten es. Jede übernommene App steht unter Eigene Bilder, wo Alle Apps zurücksetzen alles rückgängig macht.</string>
+    <string name="artwork_copy_empty">Kein weiteres Icon-Paket installiert.</string>
+    <string name="artwork_copied_none">%1$s hat keine Bilder für die übrigen Apps.</string>
+    <string name="custom_art_reset_all">Alle Apps zurücksetzen</string>
+    <string name="custom_art_reset_all_ok">Zurücksetzen</string>
+    <plurals name="artwork_copied">
+        <item quantity="one">Bild von %2$s für %1$d App</item>
+        <item quantity="other">Bilder von %2$s für %1$d Apps</item>
+    </plurals>
+    <plurals name="custom_art_reset_all_meta">
+        <item quantity="one">Das gewählte Bild für %1$d App wird entfernt</item>
+        <item quantity="other">Die gewählten Bilder für %1$d Apps werden entfernt</item>
+    </plurals>
+    <plurals name="custom_art_reset_all_confirm">
+        <item quantity="one">%1$d App bekommt wieder ihr Standardbild.</item>
+        <item quantity="other">%1$d Apps bekommen wieder ihr Standardbild.</item>
+    </plurals>
+    <plurals name="custom_art_reset_done">
+        <item quantity="one">%1$d App zeigt wieder ihr Standardbild</item>
+        <item quantity="other">%1$d Apps zeigen wieder ihr Standardbild</item>
+    </plurals>
     <string name="hidden_title">Ausgeblendete Apps</string>
     <string name="hidden_body">Ausgeblendete Apps fehlen in Alle Apps und Zuletzt geöffnet. OK zeigt eine App wieder an.</string>
     <string name="hidden_empty">Keine ausgeblendeten Apps. Halte OK auf einer App und wähle Ausblenden.</string>

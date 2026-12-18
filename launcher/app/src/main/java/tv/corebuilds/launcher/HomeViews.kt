@@ -450,16 +450,23 @@ internal class AppCard(
         else -> chosenPlate
     }
 
+    /**
+     * A banner drawn as a logo on a clear ground (an icon pack's, such as Core Builds'), not edge to
+     * edge like an app's own TV banner: it sits on the chosen plate the way an icon does. Solid draws
+     * every banner on the night plate as before, so its pixels are only read for the other plates.
+     */
+    private val clearBanner = plate != IconPlate.SOLID && app.art.banner?.let { !ArtBounds.of(it).filled } == true
+
     /** The edge light in the app's own colour, lifted until it reads on the night canvas. */
     override val edgeAccent: Int get() = Palette.readable(app.art.tint, context.getColor(R.color.cb_night), 3.0)
 
     override val castsShadow: Boolean get() = plate == IconPlate.SOLID && super.castsShadow
-    override val showsEdge: Boolean get() = app.art.banner != null || (plate != IconPlate.NONE && plate != IconPlate.LOGO)
+    override val showsEdge: Boolean get() = (app.art.banner != null && !clearBanner) || (plate != IconPlate.NONE && plate != IconPlate.LOGO)
 
     /** Logo + glow: the logo floats with no plate, and focus blooms a soft accent light behind it instead of a ring. */
-    private val glows = plate == IconPlate.LOGO && app.art.banner == null
+    private val glows = plate == IconPlate.LOGO && (app.art.banner == null || clearBanner)
     /** A banner (its own art, edge to edge) glows from outside instead: an accent halo under the lifted card. */
-    private val halo = plate == IconPlate.LOGO && app.art.banner != null
+    private val halo = plate == IconPlate.LOGO && app.art.banner != null && !clearBanner
     override val showsRing: Boolean get() = !glows && !halo
     private var glow = 0f
     private var glowAnim: android.animation.ValueAnimator? = null
@@ -501,29 +508,15 @@ internal class AppCard(
         tag = app.packageName
         val art = app.art
         if (art.banner != null) {
-            background = roundedBackground(context.getColor(R.color.cb_night))
+            // Solid keeps the night plate a pack's banner was drawn for; the other plates show the wallpaper.
+            background = if (clearBanner) plateBackground(art.tint) else roundedBackground(context.getColor(R.color.cb_night))
             addView(ImageView(context).apply {
                 setImageBitmap(art.banner)
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         } else {
-            background = when (plate) {
-                // Core Signal keeps the plate Panel Ink: the app's colour arrives as the edge light instead.
-                IconPlate.SOLID -> GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    if (Look.current.edgeLight) intArrayOf(Palette.plateTop(PANEL_INK), Palette.plateBottom(PANEL_INK))
-                    else intArrayOf(Palette.plateTop(art.tint), Palette.plateBottom(art.tint)),
-                ).apply { cornerRadius = radius }
-                // Frosted: the configurator's card colour at half strength, the wallpaper shows through.
-                IconPlate.GLASS -> roundedBackground(Palette.glass(0x8C))
-                // Nothing behind the icon: it floats on the wallpaper; a faint fill appears only on focus.
-                IconPlate.LOGO -> null
-                IconPlate.NONE -> android.graphics.drawable.StateListDrawable().apply {
-                    addState(intArrayOf(android.R.attr.state_focused), roundedBackground(0x4D11161B))
-                    addState(intArrayOf(), roundedBackground(Color.TRANSPARENT))
-                }
-            }
+            background = plateBackground(art.tint)
             val column = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -551,6 +544,24 @@ internal class AppCard(
     }
 
     private var iconView: ImageView? = null
+
+    /** What sits behind an icon, or a pack's clear banner, for the chosen plate. */
+    private fun plateBackground(tint: Int): android.graphics.drawable.Drawable? = when (plate) {
+        // Core Signal keeps the plate Panel Ink: the app's colour arrives as the edge light instead.
+        IconPlate.SOLID -> GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            if (Look.current.edgeLight) intArrayOf(Palette.plateTop(PANEL_INK), Palette.plateBottom(PANEL_INK))
+            else intArrayOf(Palette.plateTop(tint), Palette.plateBottom(tint)),
+        ).apply { cornerRadius = radius }
+        // Frosted: the configurator's card colour at half strength, the wallpaper shows through.
+        IconPlate.GLASS -> roundedBackground(Palette.glass(0x8C))
+        // Nothing behind the icon: it floats on the wallpaper; a faint fill appears only on focus.
+        IconPlate.LOGO -> null
+        IconPlate.NONE -> android.graphics.drawable.StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_focused), roundedBackground(0x4D11161B))
+            addState(intArrayOf(), roundedBackground(Color.TRANSPARENT))
+        }
+    }
 
     /** Rows have their own sizes now: the icon keeps the share of the card it was drawn for (42% of its height). */
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {

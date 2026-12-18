@@ -39,6 +39,14 @@ internal sealed class CustomArt {
 }
 
 internal object CustomArtStore {
+    /**
+     * Copy art from a pack: for each of [targets] (package names), the first drawable [pack] maps
+     * to it that it can actually draw. Apps the pack has nothing for are left out, so they keep
+     * whatever they show now.
+     */
+    fun packPicks(pack: String, targets: List<String>, namesFor: (String) -> List<String>, draws: (String) -> Boolean): Map<String, CustomArt> =
+        targets.mapNotNull { pkg -> namesFor(pkg).firstOrNull(draws)?.let { pkg to CustomArt.PackResource(pack, it) } }.toMap()
+
     /** The open icon-pack contract for "pick one icon", which the Core Builds Icon Pack answers. */
     const val PICK_ICON_ACTION = "org.adw.launcher.icons.ACTION_PICK_ICON"
 

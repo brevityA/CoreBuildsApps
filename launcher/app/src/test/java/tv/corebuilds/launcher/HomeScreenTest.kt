@@ -474,6 +474,60 @@ class HomeScreenTest {
         }
     }
 
+    private fun panelShows(activity: LauncherActivity, text: Int): Boolean {
+        val panel = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SidePanel>().single()
+        val want = context.getString(text)
+        return HomeHarness.descendants(panel).filterIsInstance<android.widget.TextView>().any { it.isShown && it.text.toString() == want }
+    }
+
+    /** Settles until [text] is on the panel: some pages open after a read on a background thread. */
+    private fun waitForPanel(activity: LauncherActivity, text: String) {
+        val deadline = System.currentTimeMillis() + 5_000
+        val panel = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SidePanel>().single()
+        while (System.currentTimeMillis() < deadline) {
+            if (HomeHarness.descendants(panel).filterIsInstance<android.widget.TextView>().any { it.isShown && it.text.toString() == text }) return
+            Thread.sleep(25)
+            HomeHarness.settle()
+        }
+        throw AssertionError("the panel never showed \"$text\"")
+    }
+
+    @Test
+    fun artworkListsEveryAppAndComesBackAfterEachPick() = home { activity ->
+        openCustomise(activity)
+        clickRow(activity, R.string.group_apps)
+        clickRow(activity, R.string.setting_artwork)
+        clickRow(activity, R.string.artwork_every_app)
+        assertTrue(panelShows(activity, R.string.artwork_apps_title))
+        // Every app is a row, including ones not on Home.
+        val rows = HomeHarness.descendants(HomeHarness.descendants(activity.window.decorView).filterIsInstance<SidePanel>().single())
+            .filter { it.isFocusable }.mapNotNull { it.contentDescription?.toString() }
+        assertTrue(rows.any { it.startsWith("Atlas Video") })
+
+        val panel = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SidePanel>().single()
+        val atlas = HomeHarness.descendants(panel).first { it.isFocusable && it.contentDescription?.startsWith("Atlas Video") == true }
+        atlas.requestFocus(); atlas.performClick()
+        waitForPanel(activity, context.getString(R.string.art_title, "Atlas Video"))
+        clickRow(activity, R.string.art_default)
+        // Back on the list for the next app, not dropped back on Home.
+        assertTrue(panelShows(activity, R.string.artwork_apps_title))
+    }
+
+    @Test
+    fun putEveryAppBackClearsTheArtworkYouPicked() {
+        listOf("org.example.atlas", "tv.corebuilds.eq").forEach { LauncherPreferences.setCustomArt(context, it, CustomArt.PackResource("org.example.pack", "art_$it")) }
+        home { activity ->
+            openCustomise(activity)
+            clickRow(activity, R.string.group_apps)
+            clickRow(activity, R.string.setting_custom_art)
+            clickRow(activity, R.string.custom_art_reset_all)
+            val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog() as android.app.AlertDialog
+            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+            HomeHarness.settle()
+            assertTrue(LauncherPreferences.readCustomArt(context).isEmpty())
+        }
+    }
+
     private fun openCustomise(activity: LauncherActivity) {
         val button = HomeHarness.descendants(activity.window.decorView)
             .first { it.contentDescription == context.getString(R.string.customise_description) }

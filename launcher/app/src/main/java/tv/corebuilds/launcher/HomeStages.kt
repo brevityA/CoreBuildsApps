@@ -186,6 +186,19 @@ internal abstract class HomeStage(context: Context, protected val host: StageHos
         /** A child [arrange] left out: measured and laid out at nothing. */
         private val NOWHERE = Rect()
         const val SLATE = 0xFF141B24.toInt()
+
+        /** Customise › Look › Behind icons, as the layouts' app tiles and cells draw it. */
+        var plate = IconPlate.SOLID
+
+        /** A resting tile's fill: slate when Solid, frosted when Glass, none when Transparent or Logo + glow. */
+        fun restFill(): Int? = when (plate) {
+            IconPlate.SOLID -> SLATE
+            IconPlate.GLASS -> Palette.glass(0x8C)
+            IconPlate.NONE, IconPlate.LOGO -> null
+        }
+
+        /** Customise › Look › Card opacity: how solid a resting tile is; a focused one is always whole. */
+        val restAlpha: Float get() = FocusCard.restOpacity
         const val SLATE_LINE = 0xFF22303A.toInt()
         const val TEXT = 0xFFE6EDF3.toInt()
         const val TEXT2 = 0xFF8B949E.toInt()
@@ -406,16 +419,19 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         isClickable = true
         isLongClickable = true
         contentDescription = source.label
-        setOnFocusChangeListener { _, has -> invalidate(); focusLift(if (has) 1.06f else 1f, 160) }
+        alpha = HomeStage.restAlpha
+        setOnFocusChangeListener { _, has -> invalidate(); lift(has) }
     }
+
+    /** The focus lift, and Card opacity: see-through at rest, whole in focus. */
+    fun lift(has: Boolean) = focusLift(if (has) 1.06f else 1f, 160, alphaTo = if (has) 1f else HomeStage.restAlpha)
 
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
         val focused = isFocused
         cutPath(path, 0f, 0f, w, h, min(context.dp(10).toFloat(), w * 0.12f))
-        fill.color = if (focused) Accent.primary else HomeStage.SLATE
-        canvas.drawPath(path, fill)
+        (if (focused) Accent.primary else HomeStage.restFill())?.let { fill.color = it; canvas.drawPath(path, fill) }
         val ink = if (focused) inkOnAccent() else 0xFFC9D1D9.toInt()
         val pad = h * 0.13f
         val box = h * 0.36f
@@ -631,8 +647,8 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
             tile.setOnLongClickListener { host.sourceOptions(s); true }
             tile.setOnFocusChangeListener { v, has ->
                 v.invalidate()
-                v.focusLift(if (has) 1.06f else 1f, 160)
-                if (has) { lastTile = v as SourceTile; show(s) }
+                (v as SourceTile).lift(has)
+                if (has) { lastTile = v; show(s) }
                 // Focus gone from the bus (to the Preview column, the top bar, Customise): the input
                 // goes too. Posted, so a step from one tile to the next does not stop it in between.
                 else post { if (bus.tiles.none { it.isFocused }) livePreview(null) }
@@ -1064,7 +1080,7 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
             tile.setOnLongClickListener { host.sourceOptions(s); true }
             tile.setOnFocusChangeListener { v, has ->
                 v.invalidate()
-                v.focusLift(if (has) 1.06f else 1f, 160)
+                (v as SourceTile).lift(has)
                 if (has) { host.sourceFocused(s); host.programFor(s)?.let { hero(it) } ?: heroSource(s) }
             }
             dock.strip.addView(tile, LinearLayout.LayoutParams(tileW, dpi(56)).apply { marginEnd = dpi(10) })
@@ -1528,6 +1544,11 @@ internal object HiveGeometry {
 internal class HexCell(context: Context, val source: StageSource?, val widget: Widget?) : View(context), HomeStage.Keyed {
     class Widget(var big: String, val label: String, val fill: Int, val kind: WidgetKind)
 
+    private companion object {
+        /** Rows' Transparent cards show the same faint fill in focus. */
+        const val FOCUS_VEIL = 0x4D11161B
+    }
+
     override val key get() = source?.key ?: "w:" + widget?.kind
     var onFocused: ((HexCell) -> Unit)? = null
     private val path = Path()
@@ -1541,10 +1562,12 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
         isClickable = true
         isLongClickable = source != null
         contentDescription = source?.label ?: widget?.let { "${it.label}: ${it.big}" }
+        // Card opacity is for apps: a widget cell stays whole.
+        if (source != null) alpha = HomeStage.restAlpha
         setOnFocusChangeListener { _, has ->
             invalidate()
             translationZ = if (has) 8f else 0f
-            focusLift(if (has) 1.14f else 1f, 180)
+            focusLift(if (has) 1.14f else 1f, 180, alphaTo = if (has || source == null) 1f else HomeStage.restAlpha)
             if (has) onFocused?.invoke(this)
         }
     }
@@ -1570,8 +1593,8 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
         val stroke = context.dp(if (focused) 3f else 1.5f).toFloat()
         hex(stroke)
         paint.style = Paint.Style.FILL
-        paint.color = widget?.fill ?: HomeStage.SLATE
-        canvas.drawPath(path, paint)
+        // An app's cell follows Behind icons; with no plate, a faint fill marks the focused one.
+        (widget?.fill ?: HomeStage.restFill() ?: if (focused) FOCUS_VEIL else null)?.let { paint.color = it; canvas.drawPath(path, paint) }
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = stroke
         paint.color = if (focused) Accent.primary else HomeStage.SLATE_LINE

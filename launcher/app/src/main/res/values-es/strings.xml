@@ -108,8 +108,44 @@
     <string name="art_nothing_returned">El explorador de iconos no devolvió ningún icono.</string>
     <string name="custom_art_title">Imágenes personalizadas</string>
     <string name="custom_art_body">Apps con una imagen que elegiste. OK devuelve una app a la predeterminada.</string>
-    <string name="custom_art_empty">No hay imágenes personalizadas. Mantén OK en una app y elige Cambiar imagen.</string>
+    <string name="custom_art_empty">No hay imágenes personalizadas. Elige alguna en Imágenes › Cambiar la imagen de una app, o mantén OK en una app.</string>
     <string name="custom_art_state">Personalizada</string>
+    <string name="artwork_section_apps">Cada app</string>
+    <string name="artwork_every_app">Cambiar la imagen de una app</string>
+    <string name="artwork_every_app_meta">Todas las apps de la A a la Z, con la imagen que muestran ahora</string>
+    <string name="artwork_not_in">No está en %1$s</string>
+    <string name="artwork_not_in_meta">Apps para las que este paquete de iconos no tiene imagen</string>
+    <string name="artwork_not_in_body">Estas apps muestran su propia imagen porque %1$s no tiene ninguna para ellas. OK elige una imagen y luego vuelve aquí.</string>
+    <string name="artwork_not_in_empty">%1$s tiene imagen para todas las apps de esta TV.</string>
+    <string name="artwork_apps_title">Imagen de cada app</string>
+    <string name="artwork_apps_body">OK elige la imagen de una app y luego vuelve aquí para la siguiente.</string>
+    <string name="artwork_copy">Copiar imágenes de un paquete</string>
+    <string name="artwork_copy_meta">Las apps que cubre un paquete reciben su imagen. Las demás se quedan como están</string>
+    <string name="artwork_copy_body">Las apps con una imagen elegida por ti la conservan. Cada app copiada aparece en Imágenes personalizadas, donde Restaurar todas las apps lo deshace todo.</string>
+    <string name="artwork_copy_empty">No hay otro paquete de iconos instalado.</string>
+    <string name="artwork_copied_none">%1$s no tiene imágenes para las apps que quedan.</string>
+    <string name="custom_art_reset_all">Restaurar todas las apps</string>
+    <string name="custom_art_reset_all_ok">Restaurar</string>
+    <plurals name="artwork_copied">
+        <item quantity="one">Imagen de %2$s en %1$d app</item>
+        <item quantity="many">Imágenes de %2$s en %1$d apps</item>
+        <item quantity="other">Imágenes de %2$s en %1$d apps</item>
+    </plurals>
+    <plurals name="custom_art_reset_all_meta">
+        <item quantity="one">Se quita la imagen que elegiste para %1$d app</item>
+        <item quantity="many">Se quitan las imágenes que elegiste para %1$d apps</item>
+        <item quantity="other">Se quitan las imágenes que elegiste para %1$d apps</item>
+    </plurals>
+    <plurals name="custom_art_reset_all_confirm">
+        <item quantity="one">%1$d app vuelve a su imagen predeterminada.</item>
+        <item quantity="many">%1$d apps vuelven a su imagen predeterminada.</item>
+        <item quantity="other">%1$d apps vuelven a su imagen predeterminada.</item>
+    </plurals>
+    <plurals name="custom_art_reset_done">
+        <item quantity="one">%1$d app vuelve a su imagen predeterminada</item>
+        <item quantity="many">%1$d apps vuelven a su imagen predeterminada</item>
+        <item quantity="other">%1$d apps vuelven a su imagen predeterminada</item>
+    </plurals>
     <string name="hidden_title">Apps ocultas</string>
     <string name="hidden_body">Las apps ocultas no salen en Todas las apps ni en Abiertas hace poco. OK vuelve a mostrar una app.</string>
     <string name="hidden_empty">No hay apps ocultas. Mantén OK en una app y elige Ocultar.</string>

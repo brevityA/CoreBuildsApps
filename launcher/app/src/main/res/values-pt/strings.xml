@@ -108,8 +108,44 @@
     <string name="art_nothing_returned">O navegador de ícones não devolveu nenhum ícone.</string>
     <string name="custom_art_title">Imagens personalizadas</string>
     <string name="custom_art_body">Apps com uma imagem que você escolheu. OK volta um app para a imagem padrão.</string>
-    <string name="custom_art_empty">Nenhuma imagem personalizada. Segure OK em um app e escolha Trocar imagem.</string>
+    <string name="custom_art_empty">Nenhuma imagem personalizada. Escolha em Imagens › Trocar a imagem de um app, ou segure OK em um app.</string>
     <string name="custom_art_state">Personalizada</string>
+    <string name="artwork_section_apps">Cada app</string>
+    <string name="artwork_every_app">Trocar a imagem de um app</string>
+    <string name="artwork_every_app_meta">Todos os apps em ordem alfabética, com a imagem que mostram agora</string>
+    <string name="artwork_not_in">Fora de %1$s</string>
+    <string name="artwork_not_in_meta">Apps para os quais este pacote de ícones não tem imagem</string>
+    <string name="artwork_not_in_body">Estes apps mostram a própria imagem porque %1$s não tem nenhuma para eles. OK escolhe uma imagem e depois volta aqui.</string>
+    <string name="artwork_not_in_empty">%1$s tem imagem para todos os apps desta TV.</string>
+    <string name="artwork_apps_title">Imagem de cada app</string>
+    <string name="artwork_apps_body">OK escolhe a imagem de um app e depois volta aqui para o próximo.</string>
+    <string name="artwork_copy">Copiar imagens de um pacote</string>
+    <string name="artwork_copy_meta">Os apps que um pacote cobre recebem a imagem dele. Os outros ficam como estão</string>
+    <string name="artwork_copy_body">Apps com uma imagem escolhida por você a mantêm. Cada app copiado aparece em Imagens personalizadas, onde Restaurar todos os apps desfaz tudo.</string>
+    <string name="artwork_copy_empty">Nenhum outro pacote de ícones está instalado.</string>
+    <string name="artwork_copied_none">%1$s não tem imagens para os apps restantes.</string>
+    <string name="custom_art_reset_all">Restaurar todos os apps</string>
+    <string name="custom_art_reset_all_ok">Restaurar</string>
+    <plurals name="artwork_copied">
+        <item quantity="one">Imagem de %2$s em %1$d app</item>
+        <item quantity="many">Imagens de %2$s em %1$d apps</item>
+        <item quantity="other">Imagens de %2$s em %1$d apps</item>
+    </plurals>
+    <plurals name="custom_art_reset_all_meta">
+        <item quantity="one">A imagem escolhida para %1$d app é removida</item>
+        <item quantity="many">As imagens escolhidas para %1$d apps são removidas</item>
+        <item quantity="other">As imagens escolhidas para %1$d apps são removidas</item>
+    </plurals>
+    <plurals name="custom_art_reset_all_confirm">
+        <item quantity="one">%1$d app volta à imagem padrão.</item>
+        <item quantity="many">%1$d apps voltam à imagem padrão.</item>
+        <item quantity="other">%1$d apps voltam à imagem padrão.</item>
+    </plurals>
+    <plurals name="custom_art_reset_done">
+        <item quantity="one">%1$d app voltou à imagem padrão</item>
+        <item quantity="many">%1$d apps voltaram à imagem padrão</item>
+        <item quantity="other">%1$d apps voltaram à imagem padrão</item>
+    </plurals>
     <string name="hidden_title">Apps ocultos</string>
     <string name="hidden_body">Apps ocultos ficam fora de Todos os apps e Abertos recentemente. OK mostra um app de novo.</string>
     <string name="hidden_empty">Nenhum app oculto. Segure OK em um app e escolha Ocultar.</string>
