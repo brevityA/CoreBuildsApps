@@ -56,7 +56,12 @@ jobs:
           base=https://github.com/brevityA/CoreBuildsApps/releases/download/launcher
           curl -fsSL --retry 3 -o launcher.apk "$base/core-builds-launcher.apk"
           curl -fsSL --retry 3 -o keys.apk "$base/core-keys.apk"
+          # A push run has no inputs: it takes the link from extra-apk-url.txt (first line, blank = none).
+          if [ -z "$EXTRA_APK_URL" ] && [ -f .github/emulator/extra-apk-url.txt ]; then
+            EXTRA_APK_URL="$(head -1 .github/emulator/extra-apk-url.txt | tr -d '[:space:]')"
+          fi
           if [ -n "$EXTRA_APK_URL" ]; then
+            echo "extra APK: $EXTRA_APK_URL"
             curl -fsSL --retry 3 -o extra.apk "$EXTRA_APK_URL"
           fi
           sha256sum *.apk
