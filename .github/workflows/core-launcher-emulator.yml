@@ -97,6 +97,14 @@ jobs:
           if [ -z "$EXTRA_APK_URL" ] && [ -f .github/emulator/extra-apk-url.txt ]; then
             EXTRA_APK_URL="$(head -1 .github/emulator/extra-apk-url.txt | tr -d '[:space:]')"
           fi
+          # Icon packs to install alongside, one link per line (lines starting with # are skipped).
+          if [ -f .github/emulator/pack-apk-urls.txt ]; then
+            n=0
+            grep -v '^[[:space:]]*\(#\|$\)' .github/emulator/pack-apk-urls.txt | while read -r url; do
+              n=$((n+1)); echo "icon pack $n: $url"
+              curl -fsSL --retry 3 -o "pack-$n.apk" "$url"
+            done
+          fi
           if [ -n "$EXTRA_APK_URL" ]; then
             echo "extra APK: $EXTRA_APK_URL"
             curl -fsSL --retry 3 -o extra.apk "$EXTRA_APK_URL"

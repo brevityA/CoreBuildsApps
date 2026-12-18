@@ -30,6 +30,8 @@ install() {
 }
 install launcher.apk launcher
 [ -f keys.apk ] && install keys.apk core-keys
+# Icon packs from pack-apk-urls.txt, installed before Core first looks for packs.
+for p in pack-*.apk; do [ -f "$p" ] && install "$p" "${p%.apk}"; done
 
 extra_pkg=""
 if [ -f extra.apk ]; then
@@ -68,6 +70,8 @@ if [[ "$activity" == */* ]]; then
   sleep 15; shot 1-setup
   adb shell input keyevent KEYCODE_DPAD_DOWN; adb shell input keyevent KEYCODE_DPAD_CENTER
   sleep 8; shot 2-home
+  # Behind icons, Card opacity and Artwork (needs the debug build).
+  [ -f .github/emulator/launcher-looks.sh ] && source .github/emulator/launcher-looks.sh
 else
   echo "::error::no TV launcher activity for $LAUNCHER (got: $activity)"; failed=1
 fi

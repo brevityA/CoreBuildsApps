@@ -1,0 +1,3 @@
+# Icon packs the emulator run installs (v2.7.1 release): Core Builds banners, Core Builds glyphs.
+https://github.com/brevityA/CoreBuildsApps/releases/download/v2.7.1/app-release.apk
+https://github.com/brevityA/CoreBuildsApps/releases/download/v2.7.1/corebuilds-glyphs-release.apk
