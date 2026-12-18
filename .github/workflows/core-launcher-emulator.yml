@@ -1,7 +1,8 @@
 name: Core Launcher emulator check
 
 # Boots an Android TV emulator, installs the published launcher beta (the
-# floating `launcher` release), optionally an extra APK from a link, and
+# floating `launcher` release) or the debug APK a launcher CI run uploaded,
+# optionally an extra APK from a link, and
 # records which apps answer Live TV's Play with links plus screenshots of
 # setup and Home. Results land in the run summary and the artifact.
 #
@@ -18,6 +19,10 @@ on:
         description: 'Optional direct link to another APK to install and probe (for example a player)'
         type: string
         default: ''
+      launcher_run_id:
+        description: 'Optional launcher CI run id: install its debug APK instead of the published beta'
+        type: string
+        default: ''
       api_level:
         description: 'Android TV image API level'
         type: choice
@@ -31,6 +36,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # the debug APK artifact of a launcher CI run
 
 jobs:
   emulator:
@@ -40,6 +46,7 @@ jobs:
     env:
       API_LEVEL: ${{ inputs.api_level || '34' }}
       EXTRA_APK_URL: ${{ inputs.extra_apk_url }}
+      LAUNCHER_RUN_ID: ${{ inputs.launcher_run_id }}
     steps:
       - uses: actions/checkout@v7
 
@@ -49,13 +56,43 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Download the launcher beta and any extra APK
+      # A push run has no inputs: it takes the CI run from launcher-run-id.txt (first line, blank = the beta).
+      - name: Pick the launcher build
+        id: build
         shell: bash
         run: |
+          run="$LAUNCHER_RUN_ID"
+          if [ -z "$run" ] && [ -f .github/emulator/launcher-run-id.txt ]; then
+            run="$(head -1 .github/emulator/launcher-run-id.txt | tr -d '[:space:]')"
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "launcher build: ${run:+debug APK from CI run $run}${run:-published beta}"
+
+      - name: Download the debug APK from that CI run
+        if: steps.build.outputs.run != ''
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ steps.build.outputs.run }}
+          github-token: ${{ github.token }}
+          pattern: core-builds-launcher-debug-*
+          merge-multiple: true
+          path: ci-build
+
+      - name: Download the launcher beta and any extra APK
+        shell: bash
+        env:
+          RUN: ${{ steps.build.outputs.run }}
+        run: |
           set -euo pipefail
-          base=https://github.com/brevityA/CoreBuildsApps/releases/download/launcher
-          curl -fsSL --retry 3 -o launcher.apk "$base/core-builds-launcher.apk"
-          curl -fsSL --retry 3 -o keys.apk "$base/core-keys.apk"
+          if [ -n "$RUN" ]; then
+            # The debug build has its own package and key, so the beta's Core Keys add-on is left out.
+            cp ci-build/app-debug.apk launcher.apk
+            echo "debug APK built from $(cat ci-build/BUILD_COMMIT.txt)"
+          else
+            base=https://github.com/brevityA/CoreBuildsApps/releases/download/launcher
+            curl -fsSL --retry 3 -o launcher.apk "$base/core-builds-launcher.apk"
+            curl -fsSL --retry 3 -o keys.apk "$base/core-keys.apk"
+          fi
           # A push run has no inputs: it takes the link from extra-apk-url.txt (first line, blank = none).
           if [ -z "$EXTRA_APK_URL" ] && [ -f .github/emulator/extra-apk-url.txt ]; then
             EXTRA_APK_URL="$(head -1 .github/emulator/extra-apk-url.txt | tr -d '[:space:]')"

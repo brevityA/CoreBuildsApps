@@ -1,1 +1,2 @@
+
 https://github.com/jankyapp/jankyapp/releases/download/v0.95.61/app-tv-release.apk

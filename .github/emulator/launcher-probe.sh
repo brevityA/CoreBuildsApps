@@ -6,7 +6,10 @@
 set -uo pipefail
 
 OUT="${OUT:-emulator-results}"
-LAUNCHER=tv.corebuilds.launcher.prototype.beta
+aapt2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2"
+# The beta, or a CI run's debug build (its own package): read it off the APK.
+LAUNCHER="$("$aapt2" dump packagename launcher.apk 2>/dev/null | tr -d '\r')"
+LAUNCHER="${LAUNCHER:-tv.corebuilds.launcher.prototype.beta}"
 mkdir -p "$OUT"
 summary() { printf '%s\n' "$*" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png" && echo "screenshot $1.png"; }
@@ -17,6 +20,7 @@ adb wait-for-device
   echo "sdk: $(adb shell getprop ro.build.version.sdk | tr -d '\r')"
   echo "characteristics: $(adb shell getprop ro.build.characteristics | tr -d '\r')"
   echo "leanback: $(adb shell pm has-feature android.software.leanback | tr -d '\r')"
+  echo "launcher: $LAUNCHER"
 } | tee "$OUT/device.txt"
 
 failed=0
@@ -30,7 +34,6 @@ install launcher.apk launcher
 extra_pkg=""
 if [ -f extra.apk ]; then
   install extra.apk extra
-  aapt2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2"
   extra_pkg="$("$aapt2" dump packagename extra.apk 2>/dev/null | tr -d '\r')"
   echo "extra package: ${extra_pkg:-unknown}" | tee -a "$OUT/device.txt"
 fi
