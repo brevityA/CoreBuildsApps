@@ -376,6 +376,11 @@ class Manifest(unittest.TestCase):
             if name == ".GlyphsHomeActivity":
                 self.assertEqual(len(filters), 1)
                 continue
+            if name == ".GlyphsPickerActivity":
+                # Started only by the carrier: no filters, not exported.
+                self.assertEqual(filters, [])
+                self.assertEqual(activity.get(f"{ANDROID}exported"), "false")
+                continue
             self.assertEqual(name, ".GlyphsActivity")
             self.assertEqual(activity.get(f"{ANDROID}theme"),
                              "@android:style/Theme.Translucent.NoTitleBar")
@@ -413,6 +418,52 @@ class Manifest(unittest.TestCase):
 
 
 class Contracts(unittest.TestCase):
+    def test_a_pick_falls_back_then_answers_itself(self):
+        # A hand-installed twin can sit beside the other build of the icon
+        # pack, or alone. The pick tries both builds, and with neither it is
+        # answered by the twin's own picker, never closed on nothing.
+        java = read(ACTIVITY_JAVA)
+        pick = java.split("if (isPickRequest(in))", 1)[1].split("} else {\n                // Not a pick", 1)[0]
+        self.assertIn("firstPicker(forward, iconPacksFor(getPackageName()))", pick)
+        fallback = pick.split("} else {", 1)[1]
+        self.assertIn("new ComponentName(this, GlyphsPickerActivity.class)", fallback)
+        # The answer goes straight to the launcher that asked.
+        self.assertIn("Intent.FLAG_ACTIVITY_FORWARD_RESULT", fallback)
+        self.assertNotIn("EXTRA_PICK_NEEDS_PACK", java)
+        self.assertNotIn("home_notice",
+                         read(PACK_MANIFEST.parent / "res" / "layout" / "glyphs_home.xml"))
+        # The fallback must be visible to the twin on Android 11+.
+        self.assertIn('<package android:name="${otherIconPackId}" />', read(PACK_MANIFEST))
+        gradle = read(PACK_GRADLE)
+        self.assertIn('manifestPlaceholders["otherIconPackId"] = "tv.corebuilds.iconpack.play"', gradle)
+        self.assertIn('manifestPlaceholders["otherIconPackId"] = "tv.corebuilds.iconpack"\n', gradle)
+
+    def test_its_picker_answers_the_adw_contract(self):
+        # The same answer the icon pack's IconPicker.deliver sends: the
+        # resource, plus a bitmap for launchers that only read that. The
+        # bitmap is capped by one pixel budget in both pickers: it goes twice
+        # in one binder transaction, and full-size art threw
+        # TransactionTooLargeException (2,098,048 bytes for a 512px glyph:
+        # the icon pack crashed; 528,580 at 256px: Core was not resumed).
+        picker = read(ACTIVITY_JAVA.with_name("GlyphsPickerActivity.java"))
+        for extra in ("Intent.EXTRA_SHORTCUT_ICON_RESOURCE", "Intent.EXTRA_SHORTCUT_ICON",
+                      'putExtra("icon", bitmap)', "setResult(RESULT_OK, result)"):
+            self.assertIn(extra, picker)
+        self.assertIn("static final int RESULT_BITMAP_PIXELS = 256 * 144;", picker)
+        # Back answers too: a cancel is set before anything can be chosen.
+        on_create = picker.split("protected void onCreate(", 1)[1]
+        self.assertLess(on_create.index("setResult(RESULT_CANCELED)"),
+                        on_create.index("setContentView("))
+        # It lists what launchers' icon browsers list, from the shipped XML.
+        self.assertIn("getXml(R.xml.drawable)", picker)
+        kt = read(ROOT / "app/src/main/java/tv/corebuilds/iconpack/IconPicker.kt")
+        self.assertIn("Intent.EXTRA_SHORTCUT_ICON_RESOURCE", kt)
+        self.assertIn('result.putExtra("icon", bitmap)', kt)
+        self.assertIn("const val RESULT_BITMAP_PIXELS = 256 * 144", kt)
+        self.assertIn("if (pixels > RESULT_BITMAP_PIXELS)", kt)
+        # Never the drawable's own full-size bitmap.
+        self.assertNotIn("?.bitmap?.let { return it }", kt)
+
     def test_package_name_agrees_everywhere(self):
         pack_id = re.search(r'applicationId = "([^"]+)"', read(PACK_GRADLE)).group(1)
         self.assertEqual(pack_id, "tv.corebuilds.iconpack.glyphs")
@@ -425,12 +476,16 @@ class Contracts(unittest.TestCase):
         pack_id = re.search(r'applicationId = "([^"]+)"', read(PACK_GRADLE)).group(1)
         java = read(ACTIVITY_JAVA)
         self.assertIn('return ownPackage.replace(".glyphs", "");', java)
-        self.assertIn("iconPackFor(getPackageName())", java)
+        self.assertIn("iconPacksFor(getPackageName())", java)
         self.assertNotIn("ICON_PACK", java)
+        # Its own icon pack first; the other build only as a fallback.
+        packs = java.split("static String[] iconPacksFor(", 1)[1].split("\n    }", 1)[0]
+        self.assertIn("String own = iconPackFor(ownPackage);", packs)
+        self.assertIn("return new String[] {own, other};", packs)
         # The home screen's Open button too: a hard-coded sideload id would
         # send the Play companion's user to an app Play never installed.
         home = read(ACTIVITY_JAVA.with_name("GlyphsHomeActivity.java"))
-        self.assertIn("GlyphsActivity.iconPackFor(getPackageName())", home)
+        self.assertIn("GlyphsActivity.iconPacksFor(getPackageName())", home)
         self.assertNotIn("GlyphsActivity.ICON_PACK", home)
         self.assertEqual(pack_id.replace(".glyphs", ""), app_id)
         self.assertEqual((pack_id + ".play").replace(".glyphs", ""), app_id + ".play")
