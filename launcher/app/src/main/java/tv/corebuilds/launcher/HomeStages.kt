@@ -287,8 +287,8 @@ internal fun Canvas.drawMark(art: CardArt, box: RectF, paint: Paint, left: Boole
 
 /** The part of a picture that is not transparent, found once per bitmap. */
 internal object ArtBounds {
-    /** Where a picture's drawn part is, and its main colour (null when unknown). */
-    class Info(val rect: android.graphics.Rect, val color: Int?)
+    /** Where a picture's drawn part is, its main colour (null when unknown), and whether it fills that part. */
+    class Info(val rect: android.graphics.Rect, val color: Int?, val filled: Boolean = false)
 
     private val known = java.util.WeakHashMap<Bitmap, Info>()
 
@@ -296,9 +296,15 @@ internal object ArtBounds {
         known.getOrPut(bitmap) { find(bitmap) }
     }
 
-    /** True when [bitmap]'s main colour would hardly show on [ground]. */
+    /**
+     * True when [bitmap] is a logo on a clear ground whose main colour would hardly show on [ground].
+     * A picture that fills its own box, such as a banner with its own background, shows on any
+     * ground: drawing it in one ink would leave a solid block (Android TV's Live TV banner went black).
+     */
     fun lostOn(bitmap: Bitmap, ground: Int): Boolean {
-        val c = of(bitmap).color ?: return false
+        val info = of(bitmap)
+        if (info.filled) return false
+        val c = info.color ?: return false
         return Palette.contrast(c or 0xFF000000.toInt(), ground or 0xFF000000.toInt()) < LOST_CONTRAST
     }
 
@@ -320,8 +326,27 @@ internal object ArtBounds {
         try { readable.getPixels(px, 0, b.width, 0, 0, b.width, b.height) } catch (_: RuntimeException) { return Info(whole, null) }
         finally { if (readable !== b) readable.recycle() }
         val box = if (b.hasAlpha()) trimmed(px, b.width, b.height) else null
-        return Info(box?.let { android.graphics.Rect(it[0], it[1], it[2], it[3]) } ?: whole, mainColor(px))
+        val rect = box?.let { android.graphics.Rect(it[0], it[1], it[2], it[3]) } ?: whole
+        return Info(rect, mainColor(px), !b.hasAlpha() || filled(px, b.width, rect.left, rect.top, rect.right, rect.bottom))
     }
+
+    /** True when nearly every pixel in the box (left, top, right, bottom) is opaque: a picture with its own ground, not a logo on a clear one. */
+    internal fun filled(px: IntArray, w: Int, left: Int, top: Int, right: Int, bottom: Int): Boolean {
+        val area = (right - left).toLong() * (bottom - top)
+        if (area <= 0) return false
+        val step = maxOf(1, kotlin.math.sqrt(area / 4096.0).toInt())
+        var seen = 0; var solid = 0
+        var y = top
+        while (y < bottom) {
+            var x = left
+            while (x < right) { seen++; if ((px[y * w + x] ushr 24) > 200) solid++; x += step }
+            y += step
+        }
+        return solid >= seen * FILLED
+    }
+
+    /** Rounded corners and a soft edge leave a banner well above this; a logo's own shape leaves it well below. */
+    const val FILLED = 0.85f
 
     /** The mean colour of the clearly visible pixels, sampled; null when there are none. */
     internal fun mainColor(px: IntArray): Int? {

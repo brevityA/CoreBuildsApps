@@ -1,6 +1,7 @@
 package tv.corebuilds.launcher
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -20,6 +21,19 @@ class ArtBoundsTest {
         px[0] = 0x10FFFFFF // a faint speck in the corner
         val box = ArtBounds.trimmed(px, 40, 40)!!
         assertEquals(9, box[0])
+    }
+
+    @Test fun aBannerWithItsOwnGroundIsFilledAndALogoIsNot() {
+        // Android TV's Live TV banner: an opaque blue card. Inking it on a focused tile drew a black block.
+        assertTrue(ArtBounds.filled(picture(80, 40) { _, _ -> true }, 80, 0, 0, 80, 40))
+        // An opaque card with rounded corners, inside clear margins: filled within its trimmed box.
+        val card = picture(80, 40) { x, y -> x in 10..69 && y in 5..34 && !((x == 10 || x == 69) && (y == 5 || y == 34)) }
+        val box = ArtBounds.trimmed(card, 80, 40)!!
+        assertTrue(ArtBounds.filled(card, 80, box[0], box[1], box[2], box[3]))
+        // A ring logo on a clear ground: most of its box is clear, so it may still be inked.
+        val ring = picture(40, 40) { x, y -> val d = (x - 20) * (x - 20) + (y - 20) * (y - 20); d in 144..324 }
+        val ringBox = ArtBounds.trimmed(ring, 40, 40)!!
+        assertFalse(ArtBounds.filled(ring, 40, ringBox[0], ringBox[1], ringBox[2], ringBox[3]))
     }
 
     @Test fun aFullPictureOrAnEmptyOneIsLeftAlone() {
@@ -95,5 +109,42 @@ class MediaRowsTest {
         val link = MediaRows.link(service, "album/42|x", playable = true)
         assertTrue(MediaRows.isCardLink(link))
         assertEquals(MediaRows.Link(service, true, "album/42|x"), MediaRows.parse(link))
+    }
+}
+
+/** A focused tile draws its app's mark on the accent: a banner keeps its colours, only a logo on a clear ground is inked. */
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [35])
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class FocusedMarkTest {
+    private val accent = 0xFF4FACFE.toInt() // the focus fill seen on the Android TV emulator
+    private val blue = 0xFF2893D3.toInt()   // Live TV's banner, close to that fill
+
+    private fun drawFocused(picture: android.graphics.Bitmap): android.graphics.Bitmap {
+        val out = android.graphics.Bitmap.createBitmap(200, 120, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(out)
+        canvas.drawColor(Accent.primary)
+        val art = CardArt(picture, null, blue, null, ArtSource.APP)
+        canvas.drawMark(art, android.graphics.RectF(20f, 15f, 180f, 105f), android.graphics.Paint(), onAccent = true, balance = false)
+        return out
+    }
+
+    @Test fun anOpaqueBannerKeepsItsColoursAndALogoOnAClearGroundIsInked() {
+        Accent.useTheme(accent, Accent.CORE_SECONDARY)
+        Accent.reset()
+        try {
+            val banner = android.graphics.Bitmap.createBitmap(160, 90, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(blue) }
+            android.graphics.Canvas(banner).drawRect(60f, 30f, 100f, 60f, android.graphics.Paint().apply { color = android.graphics.Color.WHITE })
+            val drawn = drawFocused(banner)
+            assertEquals(blue, drawn.getPixel(30, 25))                         // the banner's own blue, not a black block
+            assertEquals(android.graphics.Color.WHITE, drawn.getPixel(100, 60)) // and its white mark
+
+            val logo = android.graphics.Bitmap.createBitmap(160, 90, android.graphics.Bitmap.Config.ARGB_8888)
+            android.graphics.Canvas(logo).drawCircle(80f, 45f, 30f, android.graphics.Paint().apply { color = blue })
+            assertEquals(inkOnAccent(), drawFocused(logo).getPixel(100, 60))
+        } finally {
+            Accent.useTheme(Accent.CORE_PRIMARY, Accent.CORE_SECONDARY)
+            Accent.reset()
+        }
     }
 }
