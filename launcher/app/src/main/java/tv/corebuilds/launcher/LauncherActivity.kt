@@ -5599,6 +5599,10 @@ class LauncherActivity : Activity() {
             val chosen = LiveTv.player(this)
             items += PanelItem(getString(R.string.live_player), value = players.firstOrNull { it.first == chosen }?.second ?: getString(R.string.live_player_ask),
                 meta = getString(R.string.live_player_meta), kind = ItemKind.NAV, section = getString(R.string.live_section_watch)) { panel.push { livePlayerPage() } }
+            // Through launchApp, so a PIN on Janky still holds.
+            apps.firstOrNull { it.packageName == LiveTv.JANKY }?.let { janky ->
+                items += PanelItem(getString(R.string.live_janky), meta = getString(R.string.live_janky_meta)) { panel.close(); launchApp(janky) }
+            }
             val rows = LiveTv.homeRows(this)
             items += PanelItem(getString(R.string.live_home_rows), value = resources.getQuantityString(R.plurals.rows_count, rows.size, rows.size),
                 meta = getString(R.string.live_home_rows_meta), kind = ItemKind.NAV) { panel.push { liveRowsPage() } }

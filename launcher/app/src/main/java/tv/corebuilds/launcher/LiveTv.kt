@@ -225,6 +225,10 @@ internal object LiveTv {
     fun player(context: Context): String = prefs(context).getString("player", "").orEmpty()
     fun setPlayer(context: Context, pkg: String) = prefs(context).edit().putString("player", pkg).apply()
 
+    /** Janky plays IPTV from its own Manage IPTV list and takes no stream link from another app (its 0.95.61
+     *  TV build has one activity, with only a launcher filter), so Core can open it but not hand it a channel. */
+    const val JANKY = "com.player.janky"
+
     /** Apps that open a video stream link, for the Play with setting. */
     fun players(context: Context): List<Pair<String, String>> {
         val pm = context.packageManager

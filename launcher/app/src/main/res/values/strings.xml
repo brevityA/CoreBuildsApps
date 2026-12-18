@@ -1360,6 +1360,8 @@
     <string name="live_player_ask">Ask each time</string>
     <string name="live_player_ask_meta">Android lists the apps that can play it</string>
     <string name="live_player_body">Core shows the guide and hands the channel\'s stream link to this app. Any app that opens video links works, Stadium Sync included once it accepts them.</string>
+    <string name="live_janky">Watch in Janky</string>
+    <string name="live_janky_meta">Opens Janky. It can\'t take a channel from Core: add this playlist under its Manage IPTV, then pick the channel there</string>
     <string name="live_no_player">No app on this TV can play that channel. Install a player such as VLC, then pick it under Customise › Live TV › Play with</string>
     <string name="live_gone">That channel isn\'t in your provider\'s list any more</string>
     <string name="live_home_rows">Rows on Home</string>

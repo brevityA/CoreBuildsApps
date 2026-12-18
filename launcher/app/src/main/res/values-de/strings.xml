@@ -1316,6 +1316,8 @@
     <string name="live_player_ask">Jedes Mal fragen</string>
     <string name="live_player_ask_meta">Android zeigt die Apps, die ihn abspielen können</string>
     <string name="live_player_body">Core zeigt das Programm und übergibt den Stream-Link des Senders an diese App. Jede App, die Video-Links öffnet, funktioniert, auch Stadium Sync, sobald es sie annimmt.</string>
+    <string name="live_janky">In Janky ansehen</string>
+    <string name="live_janky_meta">Öffnet Janky. Janky kann keinen Sender von Core übernehmen: Füge diese Playlist dort unter Manage IPTV hinzu und wähle den Sender in Janky</string>
     <string name="live_no_player">Keine App auf diesem Fernseher kann diesen Sender abspielen. Installiere einen Player wie VLC und wähle ihn unter Anpassen › Live TV › Abspielen mit</string>
     <string name="live_gone">Dieser Sender ist nicht mehr in der Liste deines Anbieters</string>
     <string name="live_home_rows">Reihen auf Home</string>

@@ -1334,6 +1334,8 @@
     <string name="live_player_ask">Perguntar sempre</string>
     <string name="live_player_ask_meta">O Android lista os apps que podem reproduzi-lo</string>
     <string name="live_player_body">O Core mostra o guia e passa o link do canal para este app. Qualquer app que abra links de vídeo serve, incluindo o Stadium Sync quando aceitá-los.</string>
+    <string name="live_janky">Assistir no Janky</string>
+    <string name="live_janky_meta">Abre o Janky. Ele não recebe canais do Core: adicione esta playlist em Manage IPTV no Janky e escolha o canal lá</string>
     <string name="live_no_player">Nenhum app desta TV reproduz esse canal. Instale um player como o VLC e escolha-o em Personalizar › Live TV › Assistir com</string>
     <string name="live_gone">Esse canal não está mais na lista do seu provedor</string>
     <string name="live_home_rows">Fileiras no Início</string>

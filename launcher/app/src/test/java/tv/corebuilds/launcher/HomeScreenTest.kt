@@ -451,6 +451,29 @@ class HomeScreenTest {
         return all.filter { it.parent === all.first().parent }
     }
 
+    @Test
+    fun watchInJankyShowsOnlyWithJankyAndOpensIt() {
+        LiveTv.saveSource(context, LiveTv.Source(kind = LiveTv.Kind.M3U, playlist = "http://example.invalid/list.m3u"))
+        fun liveRows(activity: LauncherActivity): List<String> {
+            openCustomise(activity)
+            clickRow(activity, R.string.live_title)
+            val panel = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SidePanel>().single()
+            return HomeHarness.descendants(panel).filter { it.isFocusable }.mapNotNull { it.contentDescription?.toString() }.toList()
+        }
+        val janky = context.getString(R.string.live_janky)
+        home { activity -> assertTrue(liveRows(activity).none { it.startsWith(janky) }) }
+
+        HomeHarness.install(HomeHarness.FakeApp(LiveTv.JANKY, "Janky", tv = true, banner = false, color = 0xFF7C3AED.toInt()))
+        home { activity ->
+            assertTrue(liveRows(activity).any { it.startsWith(janky) })
+            clickRow(activity, R.string.live_janky)
+            val started = shadowOf(activity).nextStartedActivity
+            assertNotNull(started)
+            assertEquals(LiveTv.JANKY, started.component?.packageName)
+            assertTrue(started.hasCategory(Intent.CATEGORY_LEANBACK_LAUNCHER))
+        }
+    }
+
     private fun openCustomise(activity: LauncherActivity) {
         val button = HomeHarness.descendants(activity.window.decorView)
             .first { it.contentDescription == context.getString(R.string.customise_description) }

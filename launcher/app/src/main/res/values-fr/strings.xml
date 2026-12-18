@@ -1334,6 +1334,8 @@
     <string name="live_player_ask">Demander à chaque fois</string>
     <string name="live_player_ask_meta">Android liste les applis qui peuvent la lire</string>
     <string name="live_player_body">Core affiche le guide et confie le lien de la chaîne à cette appli. Toute appli qui ouvre les liens vidéo convient, Stadium Sync compris dès qu\'il les accepte.</string>
+    <string name="live_janky">Regarder dans Janky</string>
+    <string name="live_janky_meta">Ouvre Janky. Janky ne peut pas recevoir une chaîne de Core : ajoutez cette playlist dans son Manage IPTV, puis choisissez la chaîne là-bas</string>
     <string name="live_no_player">Aucune appli de ce téléviseur ne peut lire cette chaîne. Installez un lecteur comme VLC, puis choisissez-le dans Personnaliser › Live TV › Lire avec</string>
     <string name="live_gone">Cette chaîne n\'est plus dans la liste de votre fournisseur</string>
     <string name="live_home_rows">Rangées sur l\'accueil</string>
