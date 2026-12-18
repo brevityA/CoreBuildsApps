@@ -1,0 +1,83 @@
+name: Core Launcher emulator check
+
+# Boots an Android TV emulator, installs the published launcher beta (the
+# floating `launcher` release), optionally an extra APK from a link, and
+# records which apps answer Live TV's Play with links plus screenshots of
+# setup and Home. Results land in the run summary and the artifact.
+#
+# An emulator is not a TV: no HDMI inputs and no box hardware. Nothing this
+# workflow reports counts toward launcher/README.md's hardware checklist.
+#
+# Push to a claude/** branch touching these files runs it with the defaults
+# (workflow_dispatch only becomes available once the file is on main).
+
+on:
+  workflow_dispatch:
+    inputs:
+      extra_apk_url:
+        description: 'Optional direct link to another APK to install and probe (for example a player)'
+        type: string
+        default: ''
+      api_level:
+        description: 'Android TV image API level'
+        type: choice
+        options: ['34', '33', '31', '30']
+        default: '34'
+  push:
+    branches: ['claude/**']
+    paths:
+      - '.github/workflows/core-launcher-emulator.yml'
+      - '.github/emulator/**'
+
+permissions:
+  contents: read
+
+jobs:
+  emulator:
+    name: Launcher on the Android TV emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      API_LEVEL: ${{ inputs.api_level || '34' }}
+      EXTRA_APK_URL: ${{ inputs.extra_apk_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Download the launcher beta and any extra APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://github.com/brevityA/CoreBuildsApps/releases/download/launcher
+          curl -fsSL --retry 3 -o launcher.apk "$base/core-builds-launcher.apk"
+          curl -fsSL --retry 3 -o keys.apk "$base/core-keys.apk"
+          if [ -n "$EXTRA_APK_URL" ]; then
+            curl -fsSL --retry 3 -o extra.apk "$EXTRA_APK_URL"
+          fi
+          sha256sum *.apk
+
+      - name: Run the probe on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          script: bash .github/emulator/launcher-probe.sh
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-launcher-emulator-api${{ env.API_LEVEL }}
+          path: emulator-results/
+          if-no-files-found: warn
+          retention-days: 14
