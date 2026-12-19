@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Core Drive</string>
+    <string name="no_app">No app on this phone opens that</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="toggle_shade">Day or night</string>
+
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_mph">mph</string>
+    <string name="speed_allow">Show speed</string>
+    <string name="speed_title">Speed</string>
+    <string name="speed_access_meta">GPS speed in the top bar, only while Core Drive is open</string>
+
+    <string name="media_title">Now playing</string>
+    <string name="media_allow">Allow</string>
+    <string name="media_allow_body">Allow notification access so Core Drive can show what\'s playing and control it. It reads media controls only.</string>
+    <string name="media_none">Nothing playing</string>
+    <string name="media_none_body">Start music or a podcast in any app and it shows here.</string>
+    <string name="media_access_meta">Notification access, for what\'s playing and its controls</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="play_pause">Play or pause</string>
+
+    <string name="tile_navigate">Navigate</string>
+    <string name="tile_home">Home</string>
+    <string name="tile_work">Work</string>
+    <string name="tile_add">Add app</string>
+    <string name="tile_set_up">Tap to set up</string>
+
+    <string name="section_maps">Maps</string>
+    <string name="maps_app">Maps app</string>
+    <string name="maps_app_meta">Navigate, Home and Work open here. Tap to change</string>
+    <string name="maps_google">Google Maps</string>
+    <string name="maps_waze">Waze</string>
+    <string name="maps_osmand">OsmAnd</string>
+    <string name="maps_osmand_plus">OsmAnd+</string>
+    <string name="maps_any">Ask each time</string>
+    <string name="place_hint">An address or place name</string>
+
+    <string name="section_screen">Screen</string>
+    <string name="speed_units">Speed units</string>
+    <string name="shade">Day and night</string>
+    <string name="shade_meta">Auto is night from 19:00 to 07:00</string>
+    <string name="shade_auto">Auto</string>
+    <string name="shade_day">Day</string>
+    <string name="shade_night">Night</string>
+    <string name="favourites">Favourite apps</string>
+    <string name="favourites_meta">Tap up to %1$d apps for big tiles on Home, in the order you pick them</string>
+
+    <string name="section_car">Car</string>
+    <string name="car_choose">Choose your car</string>
+    <string name="car_choose_meta">Pick the car\'s Bluetooth so Core Drive can open when you get in</string>
+    <string name="car_change_meta">Your car\'s Bluetooth. Tap to choose another</string>
+    <string name="open_with_car">Open when the car connects</string>
+    <string name="close_with_car">Close when the car disconnects</string>
+    <string name="car_forget">Forget this car</string>
+
+    <string name="section_access">Access</string>
+</resources>

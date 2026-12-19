@@ -188,7 +188,7 @@ class GradleParsing(unittest.TestCase):
     def test_finds_every_gradle_root_in_the_repository(self):
         self.assertEqual(
             set(self.roots),
-            {"", "ticker/android", "shift", "motion-plugin", "doctor", "coreeq", "launcher"},
+            {"", "ticker/android", "shift", "motion-plugin", "doctor", "coreeq", "launcher", "drive"},
         )
 
     def test_root_build_file_maps_to_two_modules(self):
@@ -293,7 +293,7 @@ class DependabotParsing(unittest.TestCase):
     def test_reads_every_directory(self):
         self.assertEqual(
             set(self.gradle),
-            {"/", "/ticker/android", "/shift", "/motion-plugin", "/doctor", "/coreeq", "/launcher"},
+            {"/", "/ticker/android", "/shift", "/motion-plugin", "/doctor", "/coreeq", "/launcher", "/drive"},
         )
 
     def test_non_gradle_ecosystems_survive(self):
@@ -450,14 +450,16 @@ class RepoIsInsideItsEnvelope(unittest.TestCase):
         )
         self.assertEqual(at_21, ["app"])
 
-    def test_doctor_is_the_only_compose_module(self):
+    def test_doctor_and_drive_are_the_only_compose_modules(self):
+        # Core Drive (the phone driving-screen prototype) uses Compose on Doctor's
+        # pinned BOM, so both move together when the Compose ceiling is raised.
         composing = [
             m.path.relative_to(ROOT).as_posix()
             for r in gate.discover_roots()
             for m in r.modules
             if m.compose_enabled
         ]
-        self.assertEqual(composing, ["doctor/app"])
+        self.assertEqual(sorted(composing), ["doctor/app", "drive/app"])
 
 
 # ---------------------------------------------------------------------------

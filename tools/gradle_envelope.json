@@ -62,7 +62,8 @@
         "/shift": "9.4.0",
         "/motion-plugin": "9.4.0",
         "/doctor": "9.4.0",
-        "/launcher": "9.4.0"
+        "/launcher": "9.4.0",
+        "/drive": "9.4.0"
       },
       "reasonByDirectory": {
         "/": "Suite-wide API 37 toolchain: AGP 9.4.0 / Gradle 9.7.0 / built-in Kotlin.",
@@ -71,7 +72,8 @@
         "/shift": "Suite-wide API 37 toolchain: AGP 9.4.0 / Gradle 9.7.0 / built-in Kotlin.",
         "/motion-plugin": "Suite-wide API 37 toolchain: AGP 9.4.0 / Gradle 9.7.0 / KGP 2.4.10; built-in Kotlin is opted out for frozen Parcelize compatibility.",
         "/doctor": "Suite-wide API 37 toolchain: AGP 9.4.0 / Gradle 9.7.0 / built-in Kotlin.",
-        "/launcher": "Private-use Core Builds Launcher prototype; follows the shared API 37 / AGP 9.4.0 / Gradle 9.7.0 ceiling. Revisit with the next suite-wide Android toolchain migration, not independently."
+        "/launcher": "Private-use Core Builds Launcher prototype; follows the shared API 37 / AGP 9.4.0 / Gradle 9.7.0 ceiling. Revisit with the next suite-wide Android toolchain migration, not independently.",
+        "/drive": "Core Drive prototype (phone driving screen, not yet a suite app); follows the shared API 37 / AGP 9.4.0 / Gradle 9.7.0 / built-in Kotlin ceiling. Revisit with the next suite-wide Android toolchain migration, not independently."
       }
     },
     {

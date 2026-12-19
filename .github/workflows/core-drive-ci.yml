@@ -1,0 +1,56 @@
+name: Core Drive prototype CI
+
+# Build, unit tests and lint for the Core Drive prototype (drive/). It is not a
+# suite app yet: no suite.json entry, no tag, no release. This workflow never
+# publishes; the debug and release APKs are kept as artifacts for phone testing.
+on:
+  pull_request:
+    paths:
+      - 'drive/**'
+      - '.github/workflows/core-drive-ci.yml'
+      - 'tools/gradle_envelope.json'
+  push:
+    branches: [main]
+    paths:
+      - 'drive/**'
+      - '.github/workflows/core-drive-ci.yml'
+      - 'tools/gradle_envelope.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drive:
+    name: Build, test and lint Core Drive
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android platform 37
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.0" "build-tools;36.0.0" \
+            || bash tools/install_android_platform.sh 37.0 36.0.0
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Unit tests, lint, debug and release builds
+        working-directory: drive
+        # The release build runs R8: a rule it needs shows up here, not on a phone.
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Upload APKs for phone testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-drive-${{ github.sha }}
+          path: |
+            drive/app/build/outputs/apk/debug/app-debug.apk
+            drive/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 14

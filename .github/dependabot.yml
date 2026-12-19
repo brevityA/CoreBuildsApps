@@ -224,6 +224,34 @@ updates:
       core-eq:
         patterns: ["*"]
 
+  # drive — drive/
+  - package-ecosystem: "gradle"
+    directory: "/drive"
+    schedule:
+      interval: "weekly"
+    ignore:
+      # Carried over from #121 — read the note in the header before trusting it.
+      - dependency-name: "gradle-wrapper"
+        versions: [">=9.6"]
+      # The same wrapper under the other name Dependabot sometimes reports.
+      - dependency-name: "org.gradle"
+        versions: [">=9.6"]
+      # com.android.application <= 9.4.0
+      - dependency-name: "com.android.application"
+        update-types: ["version-update:semver-patch", "version-update:semver-minor", "version-update:semver-major"]
+      # androidx.compose:compose-bom <= 2024.06.00 — declared by app
+      - dependency-name: "androidx.compose:compose-bom"
+        update-types: ["version-update:semver-patch", "version-update:semver-minor", "version-update:semver-major"]
+      # androidx.activity:activity-compose <= 1.9.0 — declared by app
+      - dependency-name: "androidx.activity:activity-compose"
+        update-types: ["version-update:semver-patch", "version-update:semver-minor", "version-update:semver-major"]
+      # org.jetbrains.kotlin.plugin.compose <= 2.2.10
+      - dependency-name: "org.jetbrains.kotlin.plugin.compose"
+        update-types: ["version-update:semver-patch", "version-update:semver-minor", "version-update:semver-major"]
+    groups:
+      drive:
+        patterns: ["*"]
+
   # launcher — launcher/
   - package-ecosystem: "gradle"
     directory: "/launcher"
