@@ -114,7 +114,9 @@ internal object LiveReminders {
             val open = Intent(context, LauncherActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(EXTRA_PLAY, r.channelId)
-            val tap = PendingIntent.getActivity(context, "${r.channelId}/${r.start}".hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            // Tagged per programme: two reminders in the same minute both stay in the shade.
+            val tag = "${r.channelId}/${r.start}"
+            val tap = PendingIntent.getActivity(context, tag.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val n = Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.qs_input)
                 .setContentTitle(r.title)
@@ -122,7 +124,7 @@ internal object LiveReminders {
                 .setContentIntent(tap)
                 .setAutoCancel(true)
                 .build()
-            nm.notify(NOTE_ID, n)
+            nm.notify(tag, NOTE_ID, n)
         } catch (_: RuntimeException) {
         }
     }

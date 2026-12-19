@@ -161,6 +161,79 @@ class AppFeedsTest {
     }
 
     @Test
+    fun aRowShowsOnlyTheKindsOfGameSwitchedOnAndNeverNone() {
+        register()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val base = AppFeeds.load(context, NOW)[0].feedBase
+        FeedFilters.setKind(context, base, AppFeeds.Kind.LIVE, false)
+        assertEquals(listOf("Early game", "Late game", "TV Guide"), AppFeeds.load(context, NOW)[0].items.map { it.title })
+        FeedFilters.setKind(context, base, AppFeeds.Kind.RESULT, false)
+        FeedFilters.setKind(context, base, AppFeeds.Kind.REPLAY, false)
+        // Upcoming is the last kind on: it stays.
+        FeedFilters.setKind(context, base, AppFeeds.Kind.UPCOMING, false)
+        assertEquals(setOf(AppFeeds.Kind.UPCOMING), FeedFilters.options(context, base).kinds)
+        // Settings belong to their row: Results is untouched.
+        assertEquals(listOf("Old game"), AppFeeds.load(context, NOW)[1].items.map { it.title })
+    }
+
+    @Test
+    fun cardsAreSortedIntoKindsAndTheUpcomingWindow() {
+        val hour = 3_600_000L
+        assertEquals(AppFeeds.Kind.LIVE, AppFeeds.kindOf("upcoming", live = true, start = 0, end = 0, now = NOW))
+        assertEquals(AppFeeds.Kind.RESULT, AppFeeds.kindOf("final", false, NOW - 3 * hour, NOW - hour, NOW))
+        assertEquals(AppFeeds.Kind.REPLAY, AppFeeds.kindOf("vod", false, 0, 0, NOW))
+        assertEquals(AppFeeds.Kind.UPCOMING, AppFeeds.kindOf(null, false, NOW + hour, 0, NOW))
+        assertEquals(AppFeeds.Kind.RESULT, AppFeeds.kindOf(null, false, NOW - 3 * hour, NOW - hour, NOW))
+        // Today ends at midnight; 3 days is three midnights on.
+        val noon = java.util.Calendar.getInstance().apply { set(2026, 11, 19, 12, 0, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis
+        val midnight = java.util.Calendar.getInstance().apply { set(2026, 11, 20, 0, 0, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis
+        assertEquals(midnight, FeedFilters.windowEnd(noon, 1))
+        assertEquals(midnight + 2 * 24 * hour, FeedFilters.windowEnd(noon, 3))
+        fun card(start: Long) = AppFeeds.Card(1, WatchItem(1, "Game", null, null, null, 0, 0, PKG, null, null, startMs = start), "NBA", AppFeeds.Kind.UPCOMING)
+        val today = FeedFilters.Options(windowDays = 1)
+        assertTrue(AppFeeds.keep(card(noon + 6 * hour), today, noon))
+        assertFalse(AppFeeds.keep(card(noon + 13 * hour), today, noon))
+        assertTrue(AppFeeds.keep(card(noon + 13 * hour), FeedFilters.Options(), noon))
+    }
+
+    @Test
+    fun favouriteTeamsGoFirstWithAStarAndCanBeTheOnlyOnes() {
+        register()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        FeedFilters.setTeams(context, listOf("late", " "))
+        val row = AppFeeds.load(context, NOW)[0]
+        assertEquals("Late game", row.items[0].title)
+        assertEquals("\u2605", row.items[0].badge)
+        FeedFilters.setFavouritesOnly(context, row.feedBase, true)
+        assertEquals(listOf("Late game", "TV Guide"), AppFeeds.load(context, NOW)[0].items.map { it.title })
+        // Whole words only, accents and case ignored.
+        assertTrue(FeedFilters.isFavourite("Celtics at Heat", listOf("heat")))
+        assertFalse(FeedFilters.isFavourite("Heathrow Derby", listOf("Heat")))
+        assertTrue(FeedFilters.isFavourite("Atlético Madrid v Sevilla", listOf("atletico madrid")))
+    }
+
+    @Test
+    fun aRowCanBeRenamedCappedAndItsLeagueRowsOrdered() {
+        register()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val base = AppFeeds.load(context, NOW)[0].feedBase
+        FeedFilters.setName(context, base, "  Tonight  ")
+        FeedFilters.setMaxCards(context, base, 10)
+        assertEquals("Tonight", AppFeeds.load(context, NOW)[0].label)
+        assertEquals(10, FeedFilters.options(context, base).maxCards)
+        FeedFilters.setSplit(context, base, true)
+        FeedFilters.setLeagueOrder(context, base, FeedFilters.LeagueOrder.NAME)
+        val rows = AppFeeds.load(context, NOW)
+        assertEquals(listOf("Tonight \u00B7 NBA", "Tonight \u00B7 NHL", "Tonight"), rows.take(3).map { it.label })
+        FeedFilters.setName(context, base, "")
+        assertEquals(null, AppFeeds.load(context, NOW)[0].label)
+        val cards = listOf("NBA", "NHL", "NHL").mapIndexed { i, cat ->
+            AppFeeds.Card(0, WatchItem(i.toLong(), "g", null, null, null, 0, 0, PKG, null, null), cat, if (cat == "NHL") AppFeeds.Kind.LIVE else AppFeeds.Kind.UPCOMING)
+        }
+        assertEquals(listOf("NHL", "NBA"), AppFeeds.leagueOrder(listOf("NBA", "NHL"), cards, FeedFilters.LeagueOrder.LIVE))
+    }
+
+    @Test
     fun switchingLeaguesNeverLeavesNone() {
         val all = listOf("NBA", "NHL", "NCAAB")
         assertEquals(setOf("NHL", "NCAAB"), FeedFilters.toggled(emptySet(), all, "NBA"))
@@ -174,6 +247,36 @@ class AppFeedsTest {
     @Test
     fun aTvHasNoRecentsScreenOfItsOwn() {
         assertFalse(KeyRemap.systemRecents(ApplicationProvider.getApplicationContext()))
+    }
+
+    @Test
+    fun gamesAreInAFeedRowsSettings() {
+        register()
+        ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                HomeHarness.waitForApps(activity)
+                activity.showChannels(AppFeeds.load(activity, NOW))
+                HomeHarness.settle()
+                val card = HomeHarness.descendants(activity.window.decorView).filterIsInstance<WatchCard>().first { it.item.title == "Late game" }
+                card.performLongClick()
+                HomeHarness.settle()
+                val panel = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SidePanel>().single()
+                fun click(label: String) {
+                    HomeHarness.descendants(panel).first { it.contentDescription?.toString().orEmpty().startsWith(label) }.performClick()
+                    HomeHarness.settle()
+                }
+                click(activity.getString(R.string.feed_games))
+                val shown = HomeHarness.descendants(panel).mapNotNull { it.contentDescription?.toString() }
+                listOf(R.string.feed_show_live, R.string.feed_show_upcoming, R.string.feed_show_results, R.string.feed_show_replays,
+                    R.string.feed_window, R.string.feed_teams, R.string.feed_favourites_only, R.string.feed_cards, R.string.feed_rename).forEach { id ->
+                    assertTrue("${activity.getString(id)} in $shown", shown.any { it.startsWith(activity.getString(id)) })
+                }
+                click(activity.getString(R.string.feed_show_results))
+                val base = AppFeeds.load(activity, NOW)[0].feedBase
+                assertFalse(AppFeeds.Kind.RESULT in FeedFilters.options(activity, base).kinds)
+                HomeHarness.render(activity, "feed-3-games")
+            }
+        }
     }
 
     @Test

@@ -99,6 +99,16 @@ internal object IconPacks {
     }
 
     /**
+     * The pack the cards actually draw from: [chosen], except that a look drawing only square icons
+     * (Line) cannot use Core Builds banners, so it takes the Core Builds Glyphs Pack when one is
+     * installed. Without it, the apps show their own icons as before.
+     */
+    fun forLook(chosen: IconPackInfo?, installed: List<IconPackInfo>, iconsOnly: Boolean): IconPackInfo? {
+        if (!iconsOnly || chosen == null || chosen.packageName !in CORE_BUILDS_BANNERS) return chosen
+        return CORE_BUILDS_GLYPHS.firstNotNullOfOrNull { pkg -> installed.firstOrNull { it.packageName == pkg } } ?: chosen
+    }
+
+    /**
      * Loads [packageName]'s appfilter once per installed version; later calls reuse it.
      * The pack's resources are looked up by name: that is the icon-pack contract.
      */

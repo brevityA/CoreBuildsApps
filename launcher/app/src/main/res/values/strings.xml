@@ -1356,6 +1356,39 @@
     <string name="feed_split_meta">Each league gets its own row on Home, to move or remove like any other</string>
     <string name="feed_leagues_show">Show</string>
     <string name="feed_leagues_body">The app labels each game with its league. A league you switch off leaves this row; switch them all back on and new leagues show as the app adds them.</string>
+    <string name="feed_games">Games</string>
+    <string name="feed_games_meta">What this row shows, how far ahead, your teams first</string>
+    <string name="feed_games_body">Settings for this row from the app\'s home feed. A setting changes only this row; favourite teams count in every feed row.</string>
+    <string name="feed_show">Show</string>
+    <string name="feed_show_live">Live</string>
+    <string name="feed_show_upcoming">Upcoming</string>
+    <string name="feed_show_results">Results</string>
+    <string name="feed_show_replays">Replays</string>
+    <string name="feed_window">Upcoming window</string>
+    <string name="feed_window_meta">How far ahead upcoming games show</string>
+    <string name="feed_window_any">Any time</string>
+    <string name="feed_window_today">Today</string>
+    <string name="feed_teams_section">Your teams</string>
+    <string name="feed_teams">Favourite teams</string>
+    <string name="feed_teams_meta">Their games go first in every feed row, marked ★</string>
+    <string name="feed_teams_none">None</string>
+    <string name="feed_teams_ask">Team names, separated by commas. A card naming one as a whole word counts.</string>
+    <string name="feed_favourites_only">Favourites only</string>
+    <string name="feed_favourites_only_meta">Only your teams\' games in this row</string>
+    <string name="feed_row_section">Row</string>
+    <string name="feed_cards">Cards in this row</string>
+    <string name="feed_rename">Rename row</string>
+    <string name="feed_rename_meta">Your own title for this row</string>
+    <string name="feed_rename_ask">Leave it empty for the app\'s own name.</string>
+    <string name="feed_order">League row order</string>
+    <string name="feed_order_meta">With a row per league: the app\'s order, A to Z, or most live games first</string>
+    <string name="feed_order_app">App\'s order</string>
+    <string name="feed_order_name">A to Z</string>
+    <string name="feed_order_live">Live first</string>
+    <plurals name="feed_window_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
 
     <!-- Live TV -->
     <string name="live_title">Live TV</string>
@@ -1470,6 +1503,10 @@
     <string name="scores_leagues_meta">Which leagues to follow</string>
     <string name="scores_rows">Rows on Home</string>
     <string name="scores_rows_meta">One row per league with games today, up to %1$d</string>
+    <string name="scores_opener">Score cards open</string>
+    <string name="scores_opener_meta">With no Live TV channel for the game: this app, or the other if it is not installed</string>
+    <string name="scores_opener_stadium" translatable="false">Stadium Sync</string>
+    <string name="scores_opener_line" translatable="false">Core Line</string>
     <string name="scores_widget">Scores widget</string>
     <string name="scores_widget_meta">Steps through the games in progress, a new one every few seconds</string>
     <string name="scores_row_name">Scores · %1$s</string>

@@ -118,6 +118,20 @@ internal object Scores {
         notifyChanged(rows = true)
     }
 
+    /** Which sports app OK on a score card opens when the game has no Live TV channel to play. */
+    enum class Opener(val packageName: String) { STADIUM("com.sportio.tv"), LINE("dev.corebuilds.line") }
+
+    fun opener(context: Context): Opener =
+        prefs(context).getString("opener", null)?.let { name -> Opener.entries.firstOrNull { it.name == name } } ?: Opener.STADIUM
+
+    fun setOpener(context: Context, opener: Opener) {
+        prefs(context).edit().putString("opener", opener.name).apply()
+    }
+
+    /** The app to open: the chosen one if installed, else the other; null when neither is. */
+    fun openerPackage(chosen: Opener, installed: Set<String>): String? =
+        (listOf(chosen) + Opener.entries.filter { it != chosen }).firstOrNull { it.packageName in installed }?.packageName
+
     // ------------------------------------------------------------ state
 
     private val games = ConcurrentHashMap<String, List<Game>>()

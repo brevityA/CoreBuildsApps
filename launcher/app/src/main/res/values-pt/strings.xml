@@ -1334,6 +1334,40 @@
     <string name="feed_split_meta">Cada liga ganha a sua fileira no Início, para mover ou remover como qualquer outra</string>
     <string name="feed_leagues_show">Mostrar</string>
     <string name="feed_leagues_body">O app marca cada jogo com a sua liga. Uma liga desligada sai desta fileira; ligue todas de novo e as ligas novas aparecem quando o app as adiciona.</string>
+    <string name="feed_games">Jogos</string>
+    <string name="feed_games_meta">O que esta fileira mostra, com quanta antecedência, os seus times primeiro</string>
+    <string name="feed_games_body">Ajustes desta fileira do feed de início do app. Cada ajuste muda só esta fileira; os times favoritos valem em todas as fileiras de feed.</string>
+    <string name="feed_show">Mostrar</string>
+    <string name="feed_show_live">Ao vivo</string>
+    <string name="feed_show_upcoming">Próximos</string>
+    <string name="feed_show_results">Resultados</string>
+    <string name="feed_show_replays">Reprises</string>
+    <string name="feed_window">Janela de próximos</string>
+    <string name="feed_window_meta">Com quanta antecedência os próximos jogos aparecem</string>
+    <string name="feed_window_any">Sempre</string>
+    <string name="feed_window_today">Hoje</string>
+    <string name="feed_teams_section">Seus times</string>
+    <string name="feed_teams">Times favoritos</string>
+    <string name="feed_teams_meta">Os jogos deles vêm primeiro em cada fileira de feed, marcados com ★</string>
+    <string name="feed_teams_none">Nenhum</string>
+    <string name="feed_teams_ask">Nomes de times separados por vírgulas. Conta um cartão que cite um como palavra inteira.</string>
+    <string name="feed_favourites_only">Só favoritos</string>
+    <string name="feed_favourites_only_meta">Só os jogos dos seus times nesta fileira</string>
+    <string name="feed_row_section">Fileira</string>
+    <string name="feed_cards">Cartões nesta fileira</string>
+    <string name="feed_rename">Renomear fileira</string>
+    <string name="feed_rename_meta">Seu próprio título para esta fileira</string>
+    <string name="feed_rename_ask">Deixe vazio para usar o nome do app.</string>
+    <string name="feed_order">Ordem das fileiras de ligas</string>
+    <string name="feed_order_meta">Com uma fileira por liga: a ordem do app, alfabética ou mais jogos ao vivo primeiro</string>
+    <string name="feed_order_app">Ordem do app</string>
+    <string name="feed_order_name">Alfabética</string>
+    <string name="feed_order_live">Ao vivo primeiro</string>
+    <plurals name="feed_window_days">
+        <item quantity="one">%d dia</item>
+        <item quantity="many">%d dias</item>
+        <item quantity="other">%d dias</item>
+    </plurals>
 
     <!-- Live TV -->
     <string name="live_title">Live TV</string>
@@ -1449,6 +1483,8 @@
     <string name="scores_leagues_meta">Quais ligas seguir</string>
     <string name="scores_rows">Fileiras no Início</string>
     <string name="scores_rows_meta">Uma fileira por liga com jogos hoje, até %1$d</string>
+    <string name="scores_opener">Placares abrem</string>
+    <string name="scores_opener_meta">Sem canal de TV ao vivo para o jogo: este app, ou o outro se não estiver instalado</string>
     <string name="scores_widget">Widget de placares</string>
     <string name="scores_widget_meta">Passa pelos jogos em andamento, um novo a cada poucos segundos</string>
     <string name="scores_row_name">Placares · %1$s</string>

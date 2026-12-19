@@ -1312,6 +1312,39 @@
     <string name="feed_split_meta">Jede Liga bekommt eine eigene Reihe auf dem Startbildschirm, zum Verschieben oder Entfernen wie jede andere</string>
     <string name="feed_leagues_show">Anzeigen</string>
     <string name="feed_leagues_body">Die App versieht jedes Spiel mit seiner Liga. Eine ausgeschaltete Liga verschwindet aus dieser Reihe; sind alle wieder an, erscheinen neue Ligen, sobald die App sie hinzufügt.</string>
+    <string name="feed_games">Spiele</string>
+    <string name="feed_games_meta">Was diese Reihe zeigt, wie weit voraus, deine Teams zuerst</string>
+    <string name="feed_games_body">Einstellungen für diese Reihe aus dem Home-Feed der App. Eine Einstellung ändert nur diese Reihe; Lieblingsteams gelten in jeder Feed-Reihe.</string>
+    <string name="feed_show">Zeigen</string>
+    <string name="feed_show_live">Live</string>
+    <string name="feed_show_upcoming">Demnächst</string>
+    <string name="feed_show_results">Ergebnisse</string>
+    <string name="feed_show_replays">Wiederholungen</string>
+    <string name="feed_window">Zeitraum für Demnächst</string>
+    <string name="feed_window_meta">Wie weit im Voraus kommende Spiele erscheinen</string>
+    <string name="feed_window_any">Jederzeit</string>
+    <string name="feed_window_today">Heute</string>
+    <string name="feed_teams_section">Deine Teams</string>
+    <string name="feed_teams">Lieblingsteams</string>
+    <string name="feed_teams_meta">Ihre Spiele stehen in jeder Feed-Reihe vorne, mit ★</string>
+    <string name="feed_teams_none">Keine</string>
+    <string name="feed_teams_ask">Teamnamen, durch Kommas getrennt. Eine Karte zählt, wenn sie einen als ganzes Wort nennt.</string>
+    <string name="feed_favourites_only">Nur Lieblingsteams</string>
+    <string name="feed_favourites_only_meta">Nur die Spiele deiner Teams in dieser Reihe</string>
+    <string name="feed_row_section">Reihe</string>
+    <string name="feed_cards">Karten in dieser Reihe</string>
+    <string name="feed_rename">Reihe umbenennen</string>
+    <string name="feed_rename_meta">Ein eigener Titel für diese Reihe</string>
+    <string name="feed_rename_ask">Leer lassen für den Namen der App.</string>
+    <string name="feed_order">Reihenfolge der Liga-Reihen</string>
+    <string name="feed_order_meta">Mit einer Reihe pro Liga: Reihenfolge der App, A bis Z oder meiste Live-Spiele zuerst</string>
+    <string name="feed_order_app">Wie die App</string>
+    <string name="feed_order_name">A bis Z</string>
+    <string name="feed_order_live">Live zuerst</string>
+    <plurals name="feed_window_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
 
     <!-- Live TV -->
     <string name="live_title">Live TV</string>
@@ -1426,6 +1459,8 @@
     <string name="scores_leagues_meta">Welchen Ligen du folgst</string>
     <string name="scores_rows">Reihen auf Home</string>
     <string name="scores_rows_meta">Eine Reihe pro Liga mit Spielen heute, bis zu %1$d</string>
+    <string name="scores_opener">Spielstände öffnen</string>
+    <string name="scores_opener_meta">Ohne Live-TV-Sender für das Spiel: diese App, oder die andere, wenn sie fehlt</string>
     <string name="scores_widget">Ergebnis-Widget</string>
     <string name="scores_widget_meta">Zeigt die laufenden Spiele nacheinander, alle paar Sekunden ein neues</string>
     <string name="scores_row_name">Ergebnisse · %1$s</string>

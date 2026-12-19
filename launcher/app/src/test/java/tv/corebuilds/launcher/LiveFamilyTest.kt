@@ -141,6 +141,22 @@ class LiveFamilyTest {
     }
 
     @Test
+    fun aChannelIsLockedWithItsGroup() {
+        // Home's score cards and Live TV cards ask isLocked before playing, as the guide does.
+        val news = LiveTv.Category("1", "News")
+        val sport = LiveTv.Category("2", "Sport")
+        val bbc = LiveTv.Channel("101", 1, "BBC News", "1", "", "", "http://h/101.ts")
+        val sky = LiveTv.Channel("202", 2, "Sky Sports", "2", "", "", "http://h/202.ts")
+        val lu = LiveTv.Lineup(listOf(news, sport), listOf(bbc, sky), 0)
+        assertFalse(LiveTv.isLocked(context, lu, sky))
+        LiveTv.setGroupLocked(context, sport, true)
+        assertTrue(LiveTv.isLocked(context, lu, sky))
+        assertFalse(LiveTv.isLocked(context, lu, bbc))
+        LiveTv.setGroupLocked(context, sport, false)
+        assertFalse(LiveTv.isLocked(context, lu, sky))
+    }
+
+    @Test
     fun remindersAreTimedSaidOnceAndDroppedWhenTooLate() {
         val now = System.currentTimeMillis()
         val ch = LiveTv.Channel("101", 1, "BBC One", "1", "", "", "http://h/live/u/p/101.ts")

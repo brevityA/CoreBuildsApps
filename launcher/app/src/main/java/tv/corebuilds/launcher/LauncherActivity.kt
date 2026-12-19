@@ -1054,7 +1054,7 @@ class LauncherActivity : Activity() {
                 val settings = LauncherPreferences.readSettings(applicationContext)
                 val spec = artSpec(settings)
                 val installedPacks = IconPacks.installed(applicationContext)
-                val chosenPack = IconPacks.resolve(settings.artwork, installedPacks)
+                val chosenPack = IconPacks.forLook(IconPacks.resolve(settings.artwork, installedPacks), installedPacks, spec.iconsOnly)
                 val pack = chosenPack?.let { IconPacks.load(applicationContext, it.packageName) }
                 val customArt = LauncherPreferences.readCustomArt(applicationContext)
                 // Most returns to Home change nothing: no app installed, updated or removed
@@ -4436,6 +4436,10 @@ class LauncherActivity : Activity() {
             add(PanelItem(getString(R.string.row_space), meta = getString(R.string.row_space_meta),
                 value = (state.settings.rowGaps[kind] ?: 0).takeIf { it > 0 }?.let { "+$it dp" }) { startGapPlacing(kind) })
             add(removeRowItem(kind, channel))
+            if (channel != null && channel.fromFeed) {
+                add(PanelItem(getString(R.string.feed_games), meta = getString(R.string.feed_games_meta), kind = ItemKind.NAV,
+                    value = feedGamesValue(channel.feedBase)) { panel.push { feedGamesPage(channel) } })
+            }
             if (channel != null && channel.categories.size >= 2) {
                 add(PanelItem(getString(R.string.feed_leagues), meta = getString(R.string.feed_leagues_meta), kind = ItemKind.NAV,
                     value = leaguesValue(channel.feedBase, channel.categories)) { panel.push { leaguesPage(channel.feedBase, channel.categories) } })
@@ -5509,9 +5513,14 @@ class LauncherActivity : Activity() {
     private fun openGame(game: Scores.Game) {
         val lineup = LiveTv.cachedLineup()
         val channel = lineup?.let { Scores.liveChannel(game, it.channels) }
-        if (channel != null && LiveTv.play(this, channel)) return
-        val line = apps.firstOrNull { it.packageName == CORE_LINE_PACKAGE }
-        if (line != null) { tapCard(line); return }
+        if (channel != null && lineup != null && LiveTv.isLocked(this, lineup, channel)) {
+            // A locked group's channel opens only with the PIN; without one it stays hidden, as in the guide.
+            if (AppLock.hasPin(this)) { askPin(message = getString(R.string.live_locked_pin)) { if (!LiveTv.play(this, channel)) toast(getString(R.string.live_no_player)) }; return }
+        } else if (channel != null && LiveTv.play(this, channel)) return
+        // No channel to play: the sports app the viewer chose (Stadium Sync by default), else the other one.
+        val sports = Scores.openerPackage(Scores.opener(this), apps.map { it.packageName }.toSet())
+        val app = sports?.let { pkg -> apps.firstOrNull { it.packageName == pkg } }
+        if (app != null) { tapCard(app); return }
         toast(if (game.networks.isNotEmpty()) getString(R.string.scores_on, game.networks.take(2).joinToString(", ")) else getString(R.string.scores_no_channel))
     }
 
@@ -5528,6 +5537,8 @@ class LauncherActivity : Activity() {
         if (on) {
             items += PanelItem(getString(R.string.scores_leagues_title), value = scoresStatusLabel(), meta = getString(R.string.scores_leagues_meta), kind = ItemKind.NAV) { panel.push { scoresLeaguesPage() } }
             items += toggle(getString(R.string.scores_rows), Scores.rowsOn(this), meta = getString(R.string.scores_rows_meta, Scores.MAX_ROWS)) { v -> Scores.setRowsOn(this, v); panel.refresh() }
+            items += cycle(getString(R.string.scores_opener), Scores.Opener.entries, Scores.opener(this), ::scoresOpenerLabel,
+                meta = getString(R.string.scores_opener_meta), default = Scores.Opener.STADIUM) { v -> Scores.setOpener(this, v); panel.refresh() }
             items += toggle(getString(R.string.scores_widget), s.showWidgets && WidgetKind.SCORES in s.widgets, meta = getString(R.string.scores_widget_meta)) { v ->
                 updateSettings { st -> st.copy(showWidgets = st.showWidgets || v, widgets = if (v) (st.widgets + WidgetKind.SCORES).distinct() else st.widgets - WidgetKind.SCORES) }
                 panel.refresh()
@@ -5535,6 +5546,11 @@ class LauncherActivity : Activity() {
         }
         return page(getString(R.string.scores_title), items, body = getString(R.string.scores_body))
     }
+
+    private fun scoresOpenerLabel(opener: Scores.Opener) = getString(when (opener) {
+        Scores.Opener.STADIUM -> R.string.scores_opener_stadium
+        Scores.Opener.LINE -> R.string.scores_opener_line
+    })
 
     /** What holding OK on the Scores widget or a score row offers: its leagues, its rows, and the rest of Scores. */
     private fun scoresItems(): List<PanelItem> = listOf(
@@ -5692,7 +5708,7 @@ class LauncherActivity : Activity() {
         Thread {
             val lu = LiveTv.lineup(applicationContext)
             val ch = lu?.channel(id)
-            val isLocked = ch != null && lu != null && ch.categoryId in LiveTv.lockedGroups(applicationContext, lu)
+            val isLocked = ch != null && lu != null && LiveTv.isLocked(applicationContext, lu, ch)
             runOnUiThread {
                 fun go() { if (ch == null) toast(getString(R.string.live_gone)) else if (!LiveTv.play(this, ch)) toast(getString(R.string.live_no_player)) }
                 if (isLocked && AppLock.hasPin(this)) askPin(message = getString(R.string.live_locked_pin)) { go() } else go()
@@ -6950,6 +6966,7 @@ class LauncherActivity : Activity() {
 
     /** "YouTube · Recommended": the app, then the channel's own name when it adds something. */
     private fun channelTitle(ch: AppChannel): String {
+        ch.label?.let { return it }
         val app = apps.firstOrNull { it.packageName == ch.packageName }?.label
         return when {
             app == null -> ch.name
@@ -6964,6 +6981,80 @@ class LauncherActivity : Activity() {
     /** The channels page's list, read once per Customise visit. */
     private var channelList: List<Triple<Long, String, String>>? = null
     private var channelListLoading = false
+
+    private fun feedKindLabel(k: AppFeeds.Kind) = getString(when (k) {
+        AppFeeds.Kind.LIVE -> R.string.feed_show_live
+        AppFeeds.Kind.UPCOMING -> R.string.feed_show_upcoming
+        AppFeeds.Kind.RESULT -> R.string.feed_show_results
+        AppFeeds.Kind.REPLAY -> R.string.feed_show_replays
+    })
+
+    private fun feedWindowLabel(days: Int) = when (days) {
+        0 -> getString(R.string.feed_window_any)
+        1 -> getString(R.string.feed_window_today)
+        else -> resources.getQuantityString(R.plurals.feed_window_days, days, days)
+    }
+
+    private fun leagueOrderLabel(o: FeedFilters.LeagueOrder) = getString(when (o) {
+        FeedFilters.LeagueOrder.APP -> R.string.feed_order_app
+        FeedFilters.LeagueOrder.NAME -> R.string.feed_order_name
+        FeedFilters.LeagueOrder.LIVE -> R.string.feed_order_live
+    })
+
+    /** "All" or "Live, Upcoming": the cards a feed row shows. */
+    private fun feedGamesValue(base: Long): String {
+        val kinds = FeedFilters.options(this, base).kinds
+        return if (kinds.size == AppFeeds.Kind.entries.size) getString(R.string.feed_leagues_all)
+            else AppFeeds.Kind.entries.filter { it in kinds }.joinToString(", ") { feedKindLabel(it) }
+    }
+
+    /**
+     * A feed row's Games settings: which cards it shows, how far ahead, favourite teams first,
+     * how many cards, its name, and the league rows' order. Home reloads the feed after each change.
+     */
+    private fun feedGamesPage(channel: AppChannel): PanelPage {
+        val base = channel.feedBase
+        val o = FeedFilters.options(this, base)
+        val d = FeedFilters.Options()
+        fun changed() { loadChannels(); panel.refresh() }
+        val teams = FeedFilters.teams(this)
+        val items = buildList {
+            AppFeeds.Kind.entries.forEachIndexed { i, k ->
+                add(toggle(feedKindLabel(k), k in o.kinds, default = true) { v ->
+                    FeedFilters.setKind(this@LauncherActivity, base, k, v); changed()
+                }.copy(section = getString(R.string.feed_show).takeIf { i == 0 }))
+            }
+            add(cycle(getString(R.string.feed_window), FeedFilters.WINDOWS, o.windowDays, ::feedWindowLabel, getString(R.string.feed_window_meta), default = d.windowDays) { v ->
+                FeedFilters.setWindow(this@LauncherActivity, base, v); changed()
+            })
+            add(PanelItem(getString(R.string.feed_teams), meta = getString(R.string.feed_teams_meta), section = getString(R.string.feed_teams_section),
+                value = if (teams.isEmpty()) getString(R.string.feed_teams_none) else teams.joinToString(", ")) {
+                askLiveText(R.string.feed_teams, R.string.feed_teams_ask, teams.joinToString(", "), secret = false, plain = true) { typed ->
+                    FeedFilters.setTeams(this@LauncherActivity, typed.split(',', '\n'))
+                    changed()
+                }
+            })
+            add(toggle(getString(R.string.feed_favourites_only), o.favouritesOnly, getString(R.string.feed_favourites_only_meta), default = d.favouritesOnly) { v ->
+                FeedFilters.setFavouritesOnly(this@LauncherActivity, base, v); changed()
+            })
+            add(cycle(getString(R.string.feed_cards), FeedFilters.CARD_COUNTS, o.maxCards, { it.toString() }, default = d.maxCards) { v ->
+                FeedFilters.setMaxCards(this@LauncherActivity, base, v); changed()
+            }.copy(section = getString(R.string.feed_row_section)))
+            add(PanelItem(getString(R.string.feed_rename), meta = getString(R.string.feed_rename_meta), value = o.name ?: channelTitle(channel.copy(label = null))) {
+                askLiveText(R.string.feed_rename, R.string.feed_rename_ask, o.name.orEmpty(), secret = false, plain = true) { typed ->
+                    FeedFilters.setName(this@LauncherActivity, base, typed)
+                    changed()
+                }
+            })
+            if (channel.categories.size >= 2 && FeedFilters.split(this@LauncherActivity, base)) {
+                add(cycle(getString(R.string.feed_order), FeedFilters.LeagueOrder.entries, o.leagueOrder, ::leagueOrderLabel, getString(R.string.feed_order_meta), default = d.leagueOrder) { v ->
+                    FeedFilters.setLeagueOrder(this@LauncherActivity, base, v); changed()
+                })
+            }
+        }
+        return PanelPage(eyebrow = getString(R.string.customise_eyebrow), title = getString(R.string.feed_games),
+            body = getString(R.string.feed_games_body), items = items)
+    }
 
     /** "All", "NCAAB" or "3 of 9": the leagues a feed row keeps. */
     private fun leaguesValue(base: Long, all: List<String>): String {
@@ -7114,8 +7205,9 @@ class LauncherActivity : Activity() {
             return
         }
         if (LiveTv.isCardLink(item.intentUri)) {
+            // Through playLive, so a channel whose group was locked after the card was made asks for the PIN.
             val ch = LiveTv.channelForLink(item.intentUri!!)
-            if (ch == null || !LiveTv.play(this, ch)) toast(getString(if (ch == null) R.string.live_gone else R.string.live_no_player))
+            if (ch == null) toast(getString(R.string.live_gone)) else playLive(ch.id)
             return
         }
         val intent = item.intent() ?: item.packageName?.let { packageManager.getLeanbackLaunchIntentForPackage(it) ?: packageManager.getLaunchIntentForPackage(it) }
@@ -8679,7 +8771,6 @@ class LauncherActivity : Activity() {
         const val EXTRA_OPEN_SWITCHER = "tv.corebuilds.launcher.OPEN_SWITCHER"
         const val EXTRA_OPEN_LIVE = "tv.corebuilds.launcher.OPEN_LIVE"
         /** Core Line: OK on a game Live TV cannot play opens its full board. */
-        const val CORE_LINE_PACKAGE = "dev.corebuilds.line"
         const val EXTRA_PANEL_PATH = "tv.corebuilds.launcher.PANEL_PATH"
         const val EXTRA_PANEL_TITLES = "tv.corebuilds.launcher.PANEL_TITLES"
         const val EXTRA_SETUP_STEP = "tv.corebuilds.launcher.SETUP_STEP"

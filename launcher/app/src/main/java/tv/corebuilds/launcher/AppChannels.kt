@@ -14,6 +14,10 @@ internal data class AppChannel(
     val feedBase: Long = id,
     /** Every category (league) the feed row's cards carry, when it has two or more: what Leagues offers. */
     val categories: List<String> = emptyList(),
+    /** The row's title as the user renamed it, shown as it is (no app name before it). */
+    val label: String? = null,
+    /** A row an app's home feed gave (Stadium Sync's, say): the ones with Games settings. */
+    val fromFeed: Boolean = false,
 )
 
 /**

@@ -1334,6 +1334,40 @@
     <string name="feed_split_meta">Chaque ligue a sa rangée sur l\'accueil, à déplacer ou retirer comme les autres</string>
     <string name="feed_leagues_show">Afficher</string>
     <string name="feed_leagues_body">L\'appli indique la ligue de chaque match. Une ligue désactivée quitte cette rangée ; réactivez-les toutes et les nouvelles ligues s\'affichent quand l\'appli les ajoute.</string>
+    <string name="feed_games">Matchs</string>
+    <string name="feed_games_meta">Ce que montre cette rangée, jusqu\'à quand, vos équipes d\'abord</string>
+    <string name="feed_games_body">Réglages de cette rangée issue du flux d\'accueil de l\'appli. Un réglage ne change que cette rangée ; les équipes favorites valent pour toutes les rangées de flux.</string>
+    <string name="feed_show">Afficher</string>
+    <string name="feed_show_live">En direct</string>
+    <string name="feed_show_upcoming">À venir</string>
+    <string name="feed_show_results">Résultats</string>
+    <string name="feed_show_replays">Rediffusions</string>
+    <string name="feed_window">Période à venir</string>
+    <string name="feed_window_meta">Jusqu\'à quand les matchs à venir s\'affichent</string>
+    <string name="feed_window_any">Toujours</string>
+    <string name="feed_window_today">Aujourd\'hui</string>
+    <string name="feed_teams_section">Vos équipes</string>
+    <string name="feed_teams">Équipes favorites</string>
+    <string name="feed_teams_meta">Leurs matchs passent en premier dans chaque rangée de flux, marqués ★</string>
+    <string name="feed_teams_none">Aucune</string>
+    <string name="feed_teams_ask">Noms d\'équipes séparés par des virgules. Une carte compte si elle en nomme une en mot entier.</string>
+    <string name="feed_favourites_only">Favorites seulement</string>
+    <string name="feed_favourites_only_meta">Seulement les matchs de vos équipes dans cette rangée</string>
+    <string name="feed_row_section">Rangée</string>
+    <string name="feed_cards">Cartes dans cette rangée</string>
+    <string name="feed_rename">Renommer la rangée</string>
+    <string name="feed_rename_meta">Votre propre titre pour cette rangée</string>
+    <string name="feed_rename_ask">Laissez vide pour le nom de l\'appli.</string>
+    <string name="feed_order">Ordre des rangées de ligues</string>
+    <string name="feed_order_meta">Avec une rangée par ligue : l\'ordre de l\'appli, de A à Z ou le plus de matchs en direct d\'abord</string>
+    <string name="feed_order_app">Ordre de l\'appli</string>
+    <string name="feed_order_name">De A à Z</string>
+    <string name="feed_order_live">En direct d\'abord</string>
+    <plurals name="feed_window_days">
+        <item quantity="one">%d jour</item>
+        <item quantity="many">%d jours</item>
+        <item quantity="other">%d jours</item>
+    </plurals>
 
     <!-- Live TV -->
     <string name="live_title">Live TV</string>
@@ -1449,6 +1483,8 @@
     <string name="scores_leagues_meta">Les ligues à suivre</string>
     <string name="scores_rows">Rangées sur l\'accueil</string>
     <string name="scores_rows_meta">Une rangée par ligue qui joue aujourd\'hui, jusqu\'à %1$d</string>
+    <string name="scores_opener">Les scores ouvrent</string>
+    <string name="scores_opener_meta">Sans chaîne TV en direct pour le match : cette app, ou l’autre si elle n’est pas installée</string>
     <string name="scores_widget">Widget des scores</string>
     <string name="scores_widget_meta">Fait défiler les matchs en cours, un nouveau toutes les quelques secondes</string>
     <string name="scores_row_name">Scores · %1$s</string>

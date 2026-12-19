@@ -53,6 +53,21 @@ class ModelTest {
     }
 
     @Test
+    fun anIconsOnlyLookDrawsCoreBuildsGlyphsInsteadOfBanners() {
+        val banners = IconPackInfo("tv.corebuilds.iconpack", "Core Builds Icon Pack")
+        val glyphs = IconPackInfo("tv.corebuilds.iconpack.glyphs", "Core Builds Glyphs")
+        val other = IconPackInfo("com.example.pack", "Another pack")
+        // Line can't show banners: the glyphs companion stands in for the banner pack.
+        assertEquals(glyphs, IconPacks.forLook(banners, listOf(banners, glyphs), iconsOnly = true))
+        // Every other look keeps the banners, and without the companion Line keeps them (apps show their own icons).
+        assertEquals(banners, IconPacks.forLook(banners, listOf(banners, glyphs), iconsOnly = false))
+        assertEquals(banners, IconPacks.forLook(banners, listOf(banners), iconsOnly = true))
+        // Another pack, or app artwork, is never swapped.
+        assertEquals(other, IconPacks.forLook(other, listOf(banners, glyphs, other), iconsOnly = true))
+        assertEquals(null, IconPacks.forLook(null, listOf(banners, glyphs), iconsOnly = true))
+    }
+
+    @Test
     fun a01FavouriteSetMigratesInTheOrder01ShowedItAndKeepsUninstalledOnes() {
         prefs.edit().putStringSet("pinned_packages", setOf("z.app", "b.app", "gone.app")).commit()
         val installed = listOf("b.app", "m.app", "z.app") // A-Z by label

@@ -48,6 +48,21 @@ class ScoresTest {
     private fun games() = Scores.parse(ByteArrayInputStream(board.toByteArray()), "NCAAB")
 
     @Test
+    fun aScoreCardOpensStadiumSyncFirstThenCoreLine() {
+        val stadium = "com.sportio.tv"
+        val line = "dev.corebuilds.line"
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        assertEquals(Scores.Opener.STADIUM, Scores.opener(context))
+        assertEquals(stadium, Scores.openerPackage(Scores.Opener.STADIUM, setOf(stadium, line)))
+        assertEquals(line, Scores.openerPackage(Scores.Opener.STADIUM, setOf(line)))
+        assertEquals(line, Scores.openerPackage(Scores.Opener.LINE, setOf(stadium, line)))
+        assertEquals(stadium, Scores.openerPackage(Scores.Opener.LINE, setOf(stadium)))
+        assertNull(Scores.openerPackage(Scores.Opener.STADIUM, setOf("com.example")))
+        Scores.setOpener(context, Scores.Opener.LINE)
+        assertEquals(Scores.Opener.LINE, Scores.opener(context))
+    }
+
+    @Test
     fun espnScoreboardBecomesGames() {
         val g = games()
         // A slot with no teams yet (404) is dropped.

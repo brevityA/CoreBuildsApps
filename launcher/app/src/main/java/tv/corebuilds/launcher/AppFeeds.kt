@@ -74,8 +74,8 @@ internal object AppFeeds {
         } catch (_: Exception) {
             // A feed may have no info.
         }
-        // Each card with its rank and its category (a league, say): what Leagues filters and splits by.
-        val rows = LinkedHashMap<String, MutableList<Triple<Int, WatchItem, String?>>>()
+        // Each card with its rank, its category (a league, say) and its kind: what a row's settings filter and split by.
+        val rows = LinkedHashMap<String, MutableList<Card>>()
         try {
             context.contentResolver.query(base.buildUpon().appendPath("items").build(), null, null, null, null)?.use { c ->
                 var index = 0
@@ -119,7 +119,9 @@ internal object AppFeeds {
                         start > now -> 1
                         else -> 2
                     }
-                    rows.getOrPut(row) { ArrayList() } += Triple(rank, item.copy(startMs = start, endMs = end), category(c.text("category"), c.text("subtitle")))
+                    val kind = kindOf(state, live, start, end, now)
+                    rows.getOrPut(row) { ArrayList() } += Card(rank, item.copy(startMs = start, endMs = end), category(c.text("category"), c.text("subtitle")), kind,
+                        listOfNotNull(title, c.text("subtitle")).joinToString(" "))
                     index++
                 }
             }
@@ -141,23 +143,29 @@ internal object AppFeeds {
                 }
             }
         }
-        val out = rows.entries.take(MAX_ROWS).flatMap { (name, items) ->
+        val teams = FeedFilters.teams(context)
+        val out = rows.entries.take(MAX_ROWS).flatMap { (name, all) ->
             val base = rowId(source.authority, name)
-            // The filter and the split run on every card the app sent, before the cap: a row kept to
-            // one league still fills with that league's next games.
-            fun channel(id: Long, title: String, cards: List<Triple<Int, WatchItem, String?>>, categories: List<String>) =
-                AppChannel(id, source.packageName, title, cards.sortedWith(compareBy<Triple<Int, WatchItem, String?>> { it.first }
-                    .thenBy { if (it.first == 1) it.second.startMs else 0L })
-                    .map { it.second }.take(MAX_ITEMS), feedBase = base, categories = categories)
-            val categories = items.mapNotNull { it.third }.distinct()
-            if (categories.size < 2) return@flatMap listOf(channel(base, name, items, emptyList()))
+            val opts = FeedFilters.options(context, base)
+            // The row's own settings run on every card the app sent, before the cap: a row kept to
+            // one league, or to live games, still fills with what is left.
+            val items = all.filter { card -> keep(card, opts, now) }.map { card ->
+                val fav = FeedFilters.isFavourite(card.text, teams)
+                if (fav) card.copy(item = card.item.copy(badge = card.item.badge?.let { "\u2605 $it" } ?: "\u2605"), favourite = true) else card
+            }.filter { !opts.favouritesOnly || it.favourite }
+            val label = opts.name
+            fun channel(id: Long, title: String, cards: List<Card>, categories: List<String>, custom: String?) =
+                AppChannel(id, source.packageName, title, order(cards).map { it.item }.take(opts.maxCards), feedBase = base, categories = categories, label = custom, fromFeed = true)
+            val categories = all.mapNotNull { it.category }.distinct()
+            if (categories.size < 2) return@flatMap listOf(channel(base, name, items, emptyList(), label))
             val only = FeedFilters.only(context, base).filter { it in categories }.toSet()
             val kept = categories.filter { only.isEmpty() || it in only }
             if (FeedFilters.split(context, base)) {
                 // A row per league; cards with no league (a live game showing its score, say) stay under the row's own name.
-                kept.map { cat -> channel(rowId(source.authority, "$name\u0000$cat"), "$name \u00B7 $cat", items.filter { it.third == cat }, categories) } +
-                    (if (only.isEmpty()) listOf(channel(base, name, items.filter { it.third == null }, categories)) else emptyList())
-            } else listOf(channel(base, name, if (only.isEmpty()) items else items.filter { it.third in only }, categories))
+                leagueOrder(kept, items, opts.leagueOrder).map { cat ->
+                    channel(rowId(source.authority, "$name\u0000$cat"), "$name \u00B7 $cat", items.filter { it.category == cat }, categories, label?.let { "$it \u00B7 $cat" })
+                } + (if (only.isEmpty()) listOf(channel(base, name, items.filter { it.category == null }, categories, label)) else emptyList())
+            } else listOf(channel(base, name, if (only.isEmpty()) items else items.filter { it.category in only }, categories, label))
         }.filter { it.items.isNotEmpty() }.toMutableList()
         if (out.isNotEmpty()) synchronized(lastGood) { lastGood[source.authority] = now to out.toList() }
         return withGuide(context, out, source, infoTitle, guideTitle, guideUri)
@@ -170,6 +178,40 @@ internal object AppFeeds {
     internal fun category(column: String?, subtitle: String?): String? =
         column?.trim()?.takeIf { it.isNotEmpty() }
             ?: subtitle?.trim()?.takeIf { it.length in 2..16 && it.none(Char::isDigit) }
+
+    /** What a card is, for a row's Show switches. */
+    enum class Kind { LIVE, UPCOMING, RESULT, REPLAY }
+
+    /** One card as read, before a row's settings pick and order the cards it shows. */
+    internal data class Card(val rank: Int, val item: WatchItem, val category: String?, val kind: Kind, val text: String = item.title, val favourite: Boolean = false)
+
+    /** Live by the feed's word or its times; final is a result, vod a replay; one with no state goes by its times. */
+    internal fun kindOf(state: String?, live: Boolean, start: Long, end: Long, now: Long): Kind = when {
+        live -> Kind.LIVE
+        state == "final" -> Kind.RESULT
+        state == "vod" -> Kind.REPLAY
+        start > now -> Kind.UPCOMING
+        end in 1..now -> Kind.RESULT
+        else -> Kind.REPLAY
+    }
+
+    /** A card a row's Show switches and Upcoming window let through. */
+    internal fun keep(card: Card, opts: FeedFilters.Options, now: Long): Boolean {
+        if (card.kind !in opts.kinds) return false
+        if (card.kind == Kind.UPCOMING && opts.windowDays > 0) return card.item.startMs < FeedFilters.windowEnd(now, opts.windowDays)
+        return true
+    }
+
+    /** Favourite teams' games first; then live, then what starts soonest; finished and on-demand keep the app's order after. */
+    internal fun order(cards: List<Card>): List<Card> = cards.sortedWith(
+        compareBy<Card> { if (it.favourite) 0 else 1 }.thenBy { it.rank }.thenBy { if (it.rank == 1) it.item.startMs else 0L })
+
+    /** The league rows' order when each league has a row: the app's, A to Z, or most live games first. */
+    internal fun leagueOrder(leagues: List<String>, cards: List<Card>, order: FeedFilters.LeagueOrder): List<String> = when (order) {
+        FeedFilters.LeagueOrder.APP -> leagues
+        FeedFilters.LeagueOrder.NAME -> leagues.sortedWith(String.CASE_INSENSITIVE_ORDER)
+        FeedFilters.LeagueOrder.LIVE -> leagues.sortedByDescending { cat -> cards.count { it.category == cat && it.kind == Kind.LIVE } }
+    }
 
     /** The last rows each feed gave, and when: what an empty answer falls back to. */
     private val lastGood = HashMap<String, Pair<Long, List<AppChannel>>>()
@@ -275,6 +317,73 @@ internal object FeedFilters {
 
     fun setSplit(context: Context, row: Long, on: Boolean) {
         prefs(context).edit().putBoolean("split:$row", on).apply()
+    }
+
+    enum class LeagueOrder { APP, NAME, LIVE }
+
+    /** Days ahead the Upcoming window offers; 0 is any time. */
+    val WINDOWS = listOf(0, 1, 3, 7)
+    /** Cards per row offered; the feed's own cap is the last. */
+    val CARD_COUNTS = listOf(10, 15, 20)
+
+    /** One feed row's settings beyond its leagues. Every default is what Core showed before they existed. */
+    data class Options(
+        val kinds: Set<AppFeeds.Kind> = AppFeeds.Kind.entries.toSet(),
+        val windowDays: Int = 0,
+        val favouritesOnly: Boolean = false,
+        val maxCards: Int = CARD_COUNTS.last(),
+        val name: String? = null,
+        val leagueOrder: LeagueOrder = LeagueOrder.APP,
+    )
+
+    fun options(context: Context, row: Long): Options {
+        val p = prefs(context)
+        val d = Options()
+        return Options(
+            kinds = p.getStringSet("kinds:$row", null)?.mapNotNull { k -> AppFeeds.Kind.entries.firstOrNull { it.name == k } }?.toSet() ?: d.kinds,
+            windowDays = p.getInt("window:$row", d.windowDays).takeIf { it in WINDOWS } ?: d.windowDays,
+            favouritesOnly = p.getBoolean("favs_only:$row", d.favouritesOnly),
+            maxCards = p.getInt("max:$row", d.maxCards).takeIf { it in CARD_COUNTS } ?: d.maxCards,
+            name = p.getString("name:$row", null)?.trim()?.takeIf { it.isNotEmpty() },
+            leagueOrder = p.getString("order:$row", null)?.let { o -> LeagueOrder.entries.firstOrNull { it.name == o } } ?: d.leagueOrder,
+        )
+    }
+
+    /** Shows or hides one kind of card; the last kind shown stays, as a row with none would just disappear. */
+    fun setKind(context: Context, row: Long, kind: AppFeeds.Kind, on: Boolean) {
+        val now = options(context, row).kinds
+        val next = if (on) now + kind else now - kind
+        if (next.isEmpty()) return
+        prefs(context).edit().apply { if (next.size == AppFeeds.Kind.entries.size) remove("kinds:$row") else putStringSet("kinds:$row", next.mapTo(HashSet()) { it.name }) }.apply()
+    }
+
+    fun setWindow(context: Context, row: Long, days: Int) { prefs(context).edit().putInt("window:$row", days).apply() }
+    fun setFavouritesOnly(context: Context, row: Long, on: Boolean) { prefs(context).edit().putBoolean("favs_only:$row", on).apply() }
+    fun setMaxCards(context: Context, row: Long, n: Int) { prefs(context).edit().putInt("max:$row", n).apply() }
+    fun setLeagueOrder(context: Context, row: Long, order: LeagueOrder) { prefs(context).edit().putString("order:$row", order.name).apply() }
+    fun setName(context: Context, row: Long, name: String) {
+        prefs(context).edit().apply { if (name.isBlank()) remove("name:$row") else putString("name:$row", name.trim().take(40)) }.apply()
+    }
+
+    /** The end of the Upcoming window: midnight after today for 1 day, then whole days on from that. */
+    fun windowEnd(now: Long, days: Int): Long = Calendar.getInstance().apply {
+        timeInMillis = now
+        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        add(Calendar.DAY_OF_YEAR, days)
+    }.timeInMillis
+
+    /** Favourite teams, for every feed row: names typed in Customise, one per line. */
+    fun teams(context: Context): List<String> = prefs(context).getString("teams", "").orEmpty().split('\n').map { it.trim() }.filter { it.length >= 2 }
+
+    fun setTeams(context: Context, teams: List<String>) {
+        prefs(context).edit().putString("teams", teams.map { it.trim() }.filter { it.length >= 2 }.distinct().take(20).joinToString("\n")).apply()
+    }
+
+    /** A card naming one of [teams] as a whole word ("Celtics" in "Celtics at Heat"), ignoring case and accents. */
+    fun isFavourite(text: String, teams: List<String>): Boolean {
+        if (teams.isEmpty()) return false
+        val t = LiveTv.fold(text)
+        return teams.any { team -> Regex("(^|[^\\p{L}\\p{N}])" + Regex.escape(LiveTv.fold(team)) + "($|[^\\p{L}\\p{N}])").containsMatchIn(t) }
     }
 
     /**

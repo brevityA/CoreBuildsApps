@@ -401,6 +401,9 @@ internal object LiveTv {
         notifyChanged()
     }
 
+    /** True when [ch] is in one of [lu]'s locked groups. */
+    fun isLocked(context: Context, lu: Lineup, ch: Channel): Boolean = lu.categories.any { it.id == ch.categoryId && groupLocked(context, it) }
+
     /** Ids of [lu]'s locked groups. */
     fun lockedGroups(context: Context, lu: Lineup): Set<String> = lu.categories.filter { groupLocked(context, it) }.mapTo(HashSet()) { it.id }
 
