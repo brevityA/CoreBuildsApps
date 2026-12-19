@@ -1,15 +1,15 @@
 {
-  "versionCode": 65,
-  "versionName": "2.7.1",
+  "versionCode": 66,
+  "versionName": "2.7.2",
   "iconCount": 1045,
   "componentCount": 1309,
-  "releaseDate": "2026-11-27",
+  "releaseDate": "2026-12-18",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/iconpack/iconpack-release.apk",
   "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases",
   "minSdk": 21,
   "highlights": [
-    "Eight new icons from your requests",
-    "Nuvio Legacy takes Nuvio TV's icon",
-    "Nine apps that had stopped taking their icon take it again"
+    "The Glyphs Pack has its own icon picker",
+    "Choosing a glyph no longer crashes the icon pack",
+    "Choosing one icon through the Glyphs Pack no longer closes on nothing"
   ]
 }
