@@ -1,93 +1,41 @@
 {
-  "versionCode": 19,
-  "versionName": "0.10.1",
-  "releaseDate": "2026-12-17",
+  "versionCode": 22,
+  "versionName": "0.11.2",
+  "releaseDate": "2026-12-19",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "b6ac101cdccac456771d9b8122df76c1dbb8252228650a856dfaa2a161bae578",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.10.1",
+  "apkSha256": "54ebacca631b78695ed8f5496624af101aa3ba7d227ef31a33e352c95de27f30",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.11.2",
   "minSdk": 30,
   "addon": {
-    "versionCode": 19,
-    "versionName": "0.10.1",
+    "versionCode": 22,
+    "versionName": "0.11.2",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "42f36939c44ad2715d66e5645a009b85633b3701c8dfe7841cf3ea95fee9fda3"
+    "apkSha256": "7d35c0e87e22dd3d92a5b3f0a5ec2de49daa1fe0f127aac61b3138f629fc8862"
   },
   "highlights": [
-    "Honeycomb switch.",
-    "Core Builds logo: Adaptive, Classic or Off.",
-    "Built-in adb, faster and self-repairing.",
-    "What the TV is outputting.",
-    "Core in its own language.",
-    "On TV now.",
-    "Media app libraries.",
-    "Android widgets."
+    "Core Keys switches itself off when nothing uses it.",
+    "Control Room paints its program panel once.",
+    "No TV listings prompt after setup.",
+    "HDMI auto-switch no longer keeps Core Keys on for nothing."
   ],
   "new": [
     {
-      "title": "Honeycomb switch",
-      "detail": "Customise \u203a Background \u203a Honeycomb turns the faint hexagon pattern over the background off."
+      "title": "Core Keys switches itself off when nothing uses it",
+      "detail": "While any accessibility service is on, apps built with Jetpack Compose (Stadium Sync among them) do extra accessibility work: on a Google TV emulator Stadium\u2026"
     },
     {
-      "title": "Core Builds logo: Adaptive, Classic or Off",
-      "detail": "Customise \u203a Top bar \u203a Core Builds logo."
-    },
-    {
-      "title": "Built-in adb, faster and self-repairing",
-      "detail": "Core remembers the Wireless debugging port that worked and tries it first instead of searching each time; when that port no longer lets Core in, it searches\u2026"
-    },
-    {
-      "title": "What the TV is outputting",
-      "detail": "The This TV widget shows the screen mode (for example 3840\u00d72160 \u00b7 60 Hz \u00b7 HDR10, HLG), says when the box sends less than the TV can show, and warns when\u2026"
-    },
-    {
-      "title": "Core in its own language",
-      "detail": "On Android 13 and later, System \u203a Language sets Core apart from the TV: English, Deutsch, Espa\u00f1ol, Fran\u00e7ais or Portugu\u00eas."
-    },
-    {
-      "title": "On TV now",
-      "detail": "A row of what is airing on the TV's own channels (antenna, vendor and app channels written to Android TV's guide); OK tunes the channel."
-    },
-    {
-      "title": "Media app libraries",
-      "detail": "Apps that share their library with launchers (music, podcasts, audiobooks) get a row; OK plays the item and opens the app."
-    },
-    {
-      "title": "Android widgets",
-      "detail": "Customise \u203a Widgets \u203a Add an Android widget puts another app's widget on Home, in a corner or the centre at three sizes."
+      "title": "Control Room paints its program panel once",
+      "detail": "The big panel in Control Room (the default layout for new installs) filled itself with the accent colour and a dark base before drawing the picture over both,\u2026"
     }
   ],
   "fixed": [
     {
-      "title": "Restore settings, Use a look and font picking no longer loop on Google TV",
-      "detail": "With no backup of Core's own in Downloads, Restore settings asked Android for a file; Android's photo picker took the request although it only returns photos,\u2026"
+      "title": "No TV listings prompt after setup",
+      "detail": "Finishing or skipping first-run setup could still bring up Android's TV listings permission prompt on Home, even when Continue watching's listings choice was\u2026"
     },
     {
-      "title": "Logos fill their tiles in Control Room, Now Line and Hive",
-      "detail": "The source tiles, Now Line's app dock and Hive's cells drew each app's art at a fixed small size with its empty margins, so an icon-pack banner's logo came\u2026"
-    },
-    {
-      "title": "Logos adapt to their tile",
-      "detail": "Every logo in a row covers about the same area, so a square icon no longer dwarfs a wide wordmark beside it."
-    },
-    {
-      "title": "Adaptive icons on Core's own plate",
-      "detail": "For an app with no banner, Core keeps its adaptive icon's logo layer and background colour, and the layouts draw the logo on a hex-cut plate of that colour\u2026"
-    },
-    {
-      "title": "Live TV finds more players",
-      "detail": "Channels with .m3u8 links now go out as application/vnd.apple.mpegurl, the type VLC and most players declare, so the Open with list and the chosen player match."
-    },
-    {
-      "title": "After an update, Core comes back",
-      "detail": "Updating Core used to leave the TV on Google TV's Home."
-    },
-    {
-      "title": "Every app channel shows",
-      "detail": "Home showed at most 8 rows from apps, Live TV and Scores together, so with a few leagues followed an app's own channels (Stadium Sync's leagues) never appeared."
-    },
-    {
-      "title": "Cards show which app they are from",
-      "detail": "Control Room's Preview cards and Now Line's timeline cards showed a blurred copy of the app's banner where its logo belonged."
+      "title": "HDMI auto-switch no longer keeps Core Keys on for nothing",
+      "detail": "Auto-switch is on by default (Consoles), so it now counts as in use only with a console plugged in and named over HDMI-CEC, or once it has switched; Any\u2026"
     }
   ]
 }
