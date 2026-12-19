@@ -641,6 +641,15 @@
     <string name="motion_full">Full</string>
     <string name="motion_reduced">Reduced</string>
     <string name="motion_off">Off</string>
+    <string name="setting_launch">App opening</string>
+    <string name="setting_launch_meta">How an app comes onto the screen from its card. Cover is drawn by Core, so it plays on every TV, and shows the app\'s name while a slow app starts</string>
+    <string name="launch_grow">Grow</string>
+    <string name="launch_card">Card zoom</string>
+    <string name="launch_reveal">Reveal</string>
+    <string name="launch_zoom">Zoom</string>
+    <string name="launch_slide">Slide up</string>
+    <string name="launch_cover">Cover</string>
+    <string name="launch_fade">Fade</string>
     <string name="setting_motion_feel">Motion feel</string>
     <string name="setting_motion_feel_meta">How focus moves and rows rise in. The look\'s own, or one feel for every look. Rows rise again to show it</string>
     <string name="feel_look">The look\'s own</string>

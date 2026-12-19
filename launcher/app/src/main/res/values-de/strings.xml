@@ -615,6 +615,15 @@
     <string name="motion_full">Voll</string>
     <string name="motion_reduced">Reduziert</string>
     <string name="motion_off">Aus</string>
+    <string name="setting_launch">App-Öffnung</string>
+    <string name="setting_launch_meta">Wie eine App aus ihrer Karte auf den Bildschirm kommt. Abdecken zeichnet Core selbst, so läuft es auf jedem Fernseher und zeigt den Namen, während eine langsame App startet</string>
+    <string name="launch_grow">Wachsen</string>
+    <string name="launch_card">Karten-Zoom</string>
+    <string name="launch_reveal">Aufdecken</string>
+    <string name="launch_zoom">Zoom</string>
+    <string name="launch_slide">Von unten</string>
+    <string name="launch_cover">Abdecken</string>
+    <string name="launch_fade">Überblenden</string>
     <string name="setting_motion_feel">Bewegungsgefühl</string>
     <string name="setting_motion_feel_meta">Wie sich der Fokus bewegt und die Reihen einfahren. Das des Aussehens, oder eines für alle. Die Reihen fahren zur Vorschau erneut ein</string>
     <string name="feel_look">Wie das Aussehen</string>

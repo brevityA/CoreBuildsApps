@@ -626,6 +626,15 @@
     <string name="motion_full">Complètes</string>
     <string name="motion_reduced">Réduites</string>
     <string name="motion_off">Désactivées</string>
+    <string name="setting_launch">Ouverture des apps</string>
+    <string name="setting_launch_meta">Comment une app arrive à l\'écran depuis sa carte. Couvrir est dessiné par Core : il marche sur toutes les TV et affiche le nom pendant qu\'une app lente démarre</string>
+    <string name="launch_grow">Agrandir</string>
+    <string name="launch_card">Zoom de carte</string>
+    <string name="launch_reveal">Dévoiler</string>
+    <string name="launch_zoom">Zoom</string>
+    <string name="launch_slide">Par le bas</string>
+    <string name="launch_cover">Couvrir</string>
+    <string name="launch_fade">Fondu</string>
     <string name="setting_motion_feel">Style de mouvement</string>
     <string name="setting_motion_feel_meta">Comment la sélection bouge et les rangées apparaissent. Celui de l\'apparence, ou un seul pour toutes. Les rangées réapparaissent pour le montrer</string>
     <string name="feel_look">Celui de l\'apparence</string>

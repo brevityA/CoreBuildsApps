@@ -256,6 +256,9 @@ class LauncherActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        paused = false
+        // Back from an app, or it never came up: Home is uncovered again.
+        dropCover()
         android.util.Log.i("CoreStart", "resume at ${since()}ms")
         // Core is in front again: whatever the repair notice was about has been seen.
         RepairNotice.clear(this)
@@ -463,6 +466,7 @@ class LauncherActivity : Activity() {
     })
 
     override fun onStop() {
+        dropCover()
         if (::widgetHost.isInitialized) try { widgetHost.stopListening() } catch (_: RuntimeException) {}
         // Home has left: Customise and the PIN lock page ask for the PIN again.
         AppLock.unlocked = false
@@ -471,6 +475,7 @@ class LauncherActivity : Activity() {
     }
 
     override fun onPause() {
+        paused = true
         LiveReminders.onDue = null
         Updates.listener = null
         CoreApps.listener = null
@@ -1443,6 +1448,7 @@ class LauncherActivity : Activity() {
     private fun applyStyle(s: StyleSettings) {
         Motion.level = Performance.motion(s.motion)
         Motion.feel = s.feel
+        Motion.launch = s.launch
         if (::backdrop.isInitialized) backdrop.drift = Motion.full && Performance.drift
         Fonts.use(this, s.headlineFont, s.bodyFont)
         val before = Palette.highContrast
@@ -2910,7 +2916,7 @@ class LauncherActivity : Activity() {
 
     private fun openInput(input: HdmiInput) {
         try {
-            startActivity(TvInputs.intent(this, input.id), growFrom())
+            startActivity(TvInputs.intent(this, input.id), launchOptions())
             returningFromApp = true
         } catch (_: ActivityNotFoundException) {
             toast(getString(R.string.qs_unavailable))
@@ -2944,11 +2950,18 @@ class LauncherActivity : Activity() {
         }
     }
 
-    /** The scale-up from the focused card, unless animations are off. */
-    private fun growFrom(): android.os.Bundle? {
-        if (Motion.off) return null
-        val from = window.currentFocus as? FocusCard ?: return null
-        return android.app.ActivityOptions.makeScaleUpAnimation(from, 0, 0, from.width, from.height).toBundle()
+    /** Customise › Look › App opening, from the focused card; nothing when animations are off. */
+    private fun launchOptions(): android.os.Bundle? = LaunchMotion.options(this, window.currentFocus as? FocusCard)
+
+    /** Cover, while it is on screen: taken away once Home is out of sight or back in front. */
+    private var launchCover: View? = null
+
+    /** Between onPause and onResume: something else is in front of Home. */
+    private var paused = false
+
+    private fun dropCover() {
+        launchCover?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        launchCover = null
     }
 
     /** Google TV search (katniss): typed, or straight to the microphone on a hold. */
@@ -2962,7 +2975,7 @@ class LauncherActivity : Activity() {
         )
         for (intent in tries) {
             try {
-                startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), growFrom())
+                startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), launchOptions())
                 returningFromApp = true
                 return
             } catch (_: ActivityNotFoundException) {
@@ -2982,15 +2995,31 @@ class LauncherActivity : Activity() {
             .addCategory(if (app.tvOptimized) Intent.CATEGORY_LEANBACK_LAUNCHER else Intent.CATEGORY_LAUNCHER)
             .setComponent(ComponentName(app.packageName, app.activityName))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val card = window.currentFocus as? FocusCard
+        if (card != null && LaunchMotion.drawsCover()) {
+            // Cover: Core grows the card to the whole screen, then the app fades in over it.
+            dropCover()
+            launchCover = LaunchMotion.cover(this, card, app.label) { startApp(app, intent, null) }
+            // An app that never shows leaves Home in front: uncover it after a while either way.
+            // Once the app starts Home pauses, and the cover stays until Home is out of sight, however
+            // slowly the app comes up. If nothing took over, Home is uncovered after a while.
+            launchCover?.let { c -> c.postDelayed({ if (launchCover === c && !paused) dropCover() }, COVER_GIVE_UP_MS) }
+            return
+        }
+        startApp(app, intent, card)
+    }
+
+    private fun startApp(app: LaunchableApp, intent: Intent, card: FocusCard?) {
         try {
-            // The app grows out of its card.
-            startActivity(intent, growFrom())
+            startActivity(intent, LaunchMotion.options(this, card))
             returningFromApp = true
             LauncherPreferences.recordLaunch(applicationContext, app.packageName)
         } catch (_: ActivityNotFoundException) {
+            dropCover()
             toast(getString(R.string.app_no_longer_available, app.label))
             refreshApps()
         } catch (_: SecurityException) {
+            dropCover()
             toast(getString(R.string.app_launch_blocked, app.label))
         }
     }
@@ -3891,6 +3920,7 @@ class LauncherActivity : Activity() {
             slider(getString(R.string.cards_opacity), s.cardOpacity, OPACITY_MIN, 100, 10, getString(R.string.cards_opacity_meta)) { v -> updateSettings { it.copy(cardOpacity = v) } },
             toggle(getString(R.string.rows_card_names), s.showNames, default = HomeSettings().showNames) { v -> updateSettings { it.copy(showNames = v) } },
             cycle(getString(R.string.setting_motion), MotionLevel.entries, s.style.motion, ::motionLabel, getString(R.string.setting_motion_meta), default = StyleSettings().motion) { v -> updateStyle { it.copy(motion = v) } },
+            cycle(getString(R.string.setting_launch), LaunchStyle.entries, s.style.launch, ::launchLabel, getString(R.string.setting_launch_meta), default = StyleSettings().launch) { v -> updateStyle { it.copy(launch = v) } },
             cycle(getString(R.string.setting_motion_feel), MotionFeel.entries, s.style.feel, ::feelLabel, getString(R.string.setting_motion_feel_meta), default = StyleSettings().feel) { v ->
                 updateStyle { it.copy(feel = v) }
                 // Show it at once: the rows rise again in the new feel behind the panel.
@@ -3899,6 +3929,16 @@ class LauncherActivity : Activity() {
             toggle(getString(R.string.setting_boot_intro), s.bootIntro, getString(R.string.setting_boot_intro_meta), default = HomeSettings().bootIntro) { v -> updateSettings { it.copy(bootIntro = v) } },
         ))
     }
+
+    private fun launchLabel(l: LaunchStyle) = getString(when (l) {
+        LaunchStyle.GROW -> R.string.launch_grow
+        LaunchStyle.CARD -> R.string.launch_card
+        LaunchStyle.REVEAL -> R.string.launch_reveal
+        LaunchStyle.ZOOM -> R.string.launch_zoom
+        LaunchStyle.SLIDE -> R.string.launch_slide
+        LaunchStyle.COVER -> R.string.launch_cover
+        LaunchStyle.FADE -> R.string.launch_fade
+    })
 
     private fun feelLabel(f: MotionFeel) = getString(when (f) {
         MotionFeel.LOOK -> R.string.feel_look
@@ -8768,6 +8808,8 @@ class LauncherActivity : Activity() {
     })
 
     internal companion object {
+        /** Cover comes away by itself after this, in case the app never shows. */
+        const val COVER_GIVE_UP_MS = 4000L
         /** A poster that did not arrive is asked for again after this long. */
         const val ART_RETRY_MS = 30_000L
         /** Card art is rendered at no more than 1080p's pixels per dp. */

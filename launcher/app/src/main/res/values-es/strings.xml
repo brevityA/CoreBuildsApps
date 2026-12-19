@@ -626,6 +626,15 @@
     <string name="motion_full">Completas</string>
     <string name="motion_reduced">Reducidas</string>
     <string name="motion_off">No</string>
+    <string name="setting_launch">Apertura de apps</string>
+    <string name="setting_launch_meta">Cómo llega una app a la pantalla desde su tarjeta. Cubrir lo dibuja Core, así funciona en cualquier TV y muestra el nombre mientras arranca una app lenta</string>
+    <string name="launch_grow">Crecer</string>
+    <string name="launch_card">Zoom de tarjeta</string>
+    <string name="launch_reveal">Revelar</string>
+    <string name="launch_zoom">Zoom</string>
+    <string name="launch_slide">Desde abajo</string>
+    <string name="launch_cover">Cubrir</string>
+    <string name="launch_fade">Fundido</string>
     <string name="setting_motion_feel">Sensación del movimiento</string>
     <string name="setting_motion_feel_meta">Cómo se mueve el enfoque y cómo suben las filas. La del aspecto, o una para todos. Las filas vuelven a subir para mostrarlo</string>
     <string name="feel_look">La del aspecto</string>

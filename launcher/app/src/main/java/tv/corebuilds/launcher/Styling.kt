@@ -205,6 +205,14 @@ internal val ACCENT_SWATCHES = listOf(
 /** Customise › Look › Diamonds: the mark's diamond in Ember, in the focus colour, or none. */
 internal enum class DiamondStyle { EMBER, FOCUS, OFF }
 
+/**
+ * Customise › Look › App opening: how an app comes onto the screen from its card.
+ * GROW is Android's scale-up from the card (the launcher's way before 0.12);
+ * CARD scales a picture of the card itself; COVER is drawn by Core, so it plays
+ * on any TV, and covers a slow app's start in its own colour.
+ */
+internal enum class LaunchStyle { GROW, CARD, REVEAL, ZOOM, SLIDE, COVER, FADE }
+
 /** The diamonds Home draws (row titles, the rail, the layouts), set from [StyleSettings.diamonds]. */
 internal object Diamonds {
     var style = DiamondStyle.EMBER
@@ -367,6 +375,7 @@ internal data class StyleSettings(
     /** Customise › Look › Card shape: the look's own, or one shape for every look. */
     val cardShape: CardShape = CardShape.LOOK,
     val diamonds: DiamondStyle = DiamondStyle.EMBER,
+    val launch: LaunchStyle = LaunchStyle.GROW,
 ) {
     fun row(kind: RowKind) = rows[kind] ?: RowStyle()
 
@@ -390,6 +399,7 @@ internal data class StyleSettings(
             .putString(KEY_FEEL, feel.name)
             .putString(KEY_DIAMONDS, diamonds.name)
             .putString(KEY_CARD_SHAPE, cardShape.name)
+            .putString(KEY_LAUNCH, launch.name)
     }
 
     companion object {
@@ -411,6 +421,7 @@ internal data class StyleSettings(
         private const val KEY_FEEL = "motion_feel"
         const val KEY_CARD_SHAPE = "card_shape"
         private const val KEY_DIAMONDS = "diamonds"
+        const val KEY_LAUNCH = "launch_style"
 
         fun read(p: SharedPreferences): StyleSettings {
             val d = StyleSettings()
@@ -435,6 +446,7 @@ internal data class StyleSettings(
                 feel = MotionFeel.entries.firstOrNull { it.name == p.getString(KEY_FEEL, null) } ?: d.feel,
                 cardShape = CardShape.entries.firstOrNull { it.name == p.getString(KEY_CARD_SHAPE, null) } ?: d.cardShape,
                 diamonds = DiamondStyle.entries.firstOrNull { it.name == p.getString(KEY_DIAMONDS, null) } ?: d.diamonds,
+                launch = LaunchStyle.entries.firstOrNull { it.name == p.getString(KEY_LAUNCH, null) } ?: d.launch,
             )
         }
     }
