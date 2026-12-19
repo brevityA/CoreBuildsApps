@@ -1069,14 +1069,15 @@ class LauncherActivity : Activity() {
                 val chosenPack = IconPacks.forLook(IconPacks.resolve(settings.artwork, installedPacks), installedPacks, spec.iconsOnly)
                 val pack = chosenPack?.let { IconPacks.load(applicationContext, it.packageName) }
                 val customArt = LauncherPreferences.readCustomArt(applicationContext)
+                val names = AppTweaks.names(applicationContext)
                 // Most returns to Home change nothing: no app installed, updated or removed
                 // (Android's own counter says so) and the same art settings. Then the last
                 // list stands, and only the settings snapshot below is read again.
-                val scanKey = "$spec:${pack?.packageName}:${customArt.hashCode()}"
+                val scanKey = "$spec:${pack?.packageName}:${customArt.hashCode()}:${names.hashCode()}"
                 val (packagesChanged, sequence) = packagesChangedSince(scannedSequence)
                 val reuse = onReturn && !packagesChanged && scanKey == scannedKey && previous.isNotEmpty()
                 val loadedApps = if (reuse) previous
-                    else traced("Core.scanApps") { LauncherAppCatalog.load(applicationContext, spec.copy(source = pack?.packageName ?: "app"), pack, customArt) }
+                    else traced("Core.scanApps") { LauncherAppCatalog.load(applicationContext, spec.copy(source = pack?.packageName ?: "app"), pack, customArt, names) }
                 scannedSequence = sequence
                 scannedKey = scanKey
                 val snapshot = LauncherPreferences.snapshot(applicationContext, loadedApps.map { it.packageName })
@@ -2954,7 +2955,10 @@ class LauncherActivity : Activity() {
     }
 
     /** Customise › Look › App opening, from the focused card; nothing when animations are off. */
-    private fun launchOptions(): android.os.Bundle? = LaunchMotion.options(this, window.currentFocus as? FocusCard)
+    private fun launchOptions(): android.os.Bundle? = LaunchMotion.options(this, launchFrom())
+
+    /** What an app opens from: the focused Home card, or a source tile in Control Room, Now Line or Hive. Never a menu row. */
+    private fun launchFrom(): View? = window.currentFocus?.takeIf { it is FocusCard || it is SourceTile }
 
     /** Cover, while it is on screen: taken away once Home is out of sight or back in front. */
     private var launchCover: View? = null
@@ -2998,23 +3002,25 @@ class LauncherActivity : Activity() {
             .addCategory(if (app.tvOptimized) Intent.CATEGORY_LEANBACK_LAUNCHER else Intent.CATEGORY_LAUNCHER)
             .setComponent(ComponentName(app.packageName, app.activityName))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val card = window.currentFocus as? FocusCard
-        if (card != null && LaunchMotion.drawsCover()) {
+        val card = launchFrom()
+        // The app's own page can pick its opening; otherwise Look's.
+        val style = AppTweaks.launch(this, app.packageName) ?: Motion.launch
+        if (card != null && LaunchMotion.drawsCover(style)) {
             // Cover: Core grows the card to the whole screen, then the app fades in over it.
             dropCover()
-            launchCover = LaunchMotion.cover(this, card, app.label) { startApp(app, intent, null) }
+            launchCover = LaunchMotion.cover(this, card, app.label) { startApp(app, intent, null, style) }
             // An app that never shows leaves Home in front: uncover it after a while either way.
             // Once the app starts Home pauses, and the cover stays until Home is out of sight, however
             // slowly the app comes up. If nothing took over, Home is uncovered after a while.
             launchCover?.let { c -> c.postDelayed({ if (launchCover === c && !paused) dropCover() }, COVER_GIVE_UP_MS) }
             return
         }
-        startApp(app, intent, card)
+        startApp(app, intent, card, style)
     }
 
-    private fun startApp(app: LaunchableApp, intent: Intent, card: FocusCard?) {
+    private fun startApp(app: LaunchableApp, intent: Intent, card: View?, style: LaunchStyle) {
         try {
-            startActivity(intent, LaunchMotion.options(this, card))
+            startActivity(intent, LaunchMotion.options(this, card, style))
             returningFromApp = true
             LauncherPreferences.recordLaunch(applicationContext, app.packageName)
         } catch (_: ActivityNotFoundException) {
@@ -3534,83 +3540,143 @@ class LauncherActivity : Activity() {
 
     private fun openAppOptions(card: AppCard) = openAppOptions(card.app, card.kind)
 
-    /** An app's options from any Home layout: a row card, or a source in Control Room, Now Line or Hive. */
+    /**
+     * An app's own page, from any Home layout (a row card, or a source in Control Room,
+     * Now Line or Hive): what this app is called, looks like and does first, then the row
+     * it sits in, then the style every card shares.
+     */
     private fun openAppOptions(app: LaunchableApp, kind: RowKind) {
         lastCard = kind to app.packageName
-        openPanel {
-            val favourite = app.packageName in state.favourites
-            val hidden = app.packageName in state.hidden
-            val items = buildList {
-                add(PanelItem(getString(R.string.option_open)) { panel.close(); launchApp(app) })
-                // Hold OK on any card: this row's own size, title, carousel and style.
-                add(PanelItem(getString(R.string.row_settings), value = rowName(kind), meta = getString(R.string.option_row_settings_meta),
-                    kind = ItemKind.NAV) { panel.push { rowStylePage(kind) } })
-                add(PanelItem(getString(R.string.option_move_row), meta = getString(R.string.option_move_row_meta)) { startRowMove(kind) })
-                add(removeRowItem(kind))
-                if (favourite) {
-                    add(PanelItem(getString(R.string.option_remove_favourite)) { panel.close(); setFavourite(app, false, announce = true) })
-                } else {
-                    add(PanelItem(getString(R.string.option_add_favourite)) { panel.close(); setFavourite(app, true, announce = true) })
-                }
-                if (kind == RowKind.FAVOURITES && state.favourites.size > 1) {
-                    add(PanelItem(getString(R.string.option_move), meta = getString(
-                        if (state.settings.favOrder == AppOrder.CUSTOM) R.string.option_move_meta else R.string.option_move_auto_meta)) {
-                        cardFor(RowKind.FAVOURITES to app.packageName)?.let { startMove(it as AppCard) }
-                    })
-                }
-                if (kind == RowKind.ALL_APPS) {
-                    add(PanelItem(getString(R.string.option_move), meta = getString(
-                        if (state.settings.appsOrder == AppOrder.CUSTOM) R.string.option_move_meta else R.string.option_move_auto_meta)) {
-                        cardFor(RowKind.ALL_APPS to app.packageName)?.let { startMove(it as AppCard) }
-                    })
-                }
-                if (kind == RowKind.FAVOURITES || kind == RowKind.ALL_APPS) {
-                    val current = if (kind == RowKind.FAVOURITES) state.settings.favOrder else state.settings.appsOrder
-                    add(PanelItem(getString(R.string.option_sort_row), value = orderLabel(current), meta = getString(R.string.option_sort_row_meta)) {
-                        val next = AppOrder.entries[(current.ordinal + 1) % AppOrder.entries.size]
-                        updateSettings { if (kind == RowKind.FAVOURITES) it.copy(favOrder = next) else it.copy(appsOrder = next) }
-                        renderedKey = null
-                        refreshApps()
-                    })
-                }
-                val inFolder = Folders.of(this@LauncherActivity, app.packageName)
-                add(PanelItem(getString(R.string.folder_option_add), value = inFolder?.name,
-                    meta = getString(R.string.folder_option_add_meta), kind = ItemKind.NAV) { folderPickFrom = kind to app.packageName; panel.push { folderPickPage(app) } })
-                add(lockItem(app.packageName, app.label))
-                if (hidden) {
-                    add(PanelItem(getString(R.string.option_unhide)) { panel.close(); setHidden(app, false, announce = true) })
-                } else {
-                    add(PanelItem(getString(R.string.option_hide), meta = getString(R.string.option_hide_meta)) {
-                        panel.close(); setHidden(app, true, announce = true)
-                    })
-                }
-                add(PanelItem(getString(R.string.option_double_press), value = actionLabel(CardShortcuts.find(this@LauncherActivity, app.packageName)).takeIf { CardShortcuts.find(this@LauncherActivity, app.packageName) != null } ?: getString(R.string.value_off),
-                    meta = getString(R.string.option_double_press_meta), kind = ItemKind.NAV) { panel.push { shortcutPage(app) } })
-                if (kind == RowKind.FAVOURITES) {
-                    val n = AppStacks.of(this@LauncherActivity, app.packageName).size
-                    add(PanelItem(getString(R.string.option_stack), value = if (n == 0) getString(R.string.value_off) else resources.getQuantityString(R.plurals.stack_apps, n, n),
-                        meta = getString(R.string.option_stack_meta), kind = ItemKind.NAV) { panel.push { stackPage(app) } })
-                }
-                add(PanelItem(getString(R.string.option_scene), value = if (Scenes.of(this@LauncherActivity, app.packageName).isEmpty) getString(R.string.value_off) else getString(R.string.value_on),
-                    meta = getString(R.string.option_scene_meta), kind = ItemKind.NAV) { panel.push { scenePage(app) } })
-                add(PanelItem(
-                    getString(R.string.option_change_artwork),
-                    meta = getString(if (app.packageName in state.customArt) R.string.option_artwork_custom else R.string.option_artwork_default),
-                ) { openArtworkPicker(app) })
-                add(PanelItem(getString(R.string.option_app_info), meta = getString(R.string.option_app_info_meta)) {
-                    panel.close(); openAppInfo(app)
+        openPanel { appPage(app.packageName, kind) ?: appPage(app, kind) }
+    }
+
+    /** The app's page as it is now: a rename or new art redraws the card, so the app is looked up again. */
+    private fun appPage(packageName: String, kind: RowKind): PanelPage? = apps.firstOrNull { it.packageName == packageName }?.let { appPage(it, kind) }
+
+    private fun appPage(app: LaunchableApp, kind: RowKind): PanelPage {
+        val pkg = app.packageName
+        val favourite = pkg in state.favourites
+        val hidden = pkg in state.hidden
+        val shortcut = CardShortcuts.find(this, pkg)
+        val stack = AppStacks.of(this, pkg)
+        val scene = Scenes.of(this, pkg)
+        val renamed = AppTweaks.names(this)[pkg] != null
+        val opening = AppTweaks.launch(this, pkg)
+        val customArt = pkg in state.customArt
+        val items = buildList {
+            add(PanelItem(getString(R.string.option_open)) { panel.close(); launchApp(app) })
+            // This app: its name, picture and opening, then where it lives and who may open it.
+            add(PanelItem(getString(R.string.app_name_title), value = app.label.takeIf { renamed }, meta = getString(R.string.app_name_meta),
+                section = getString(R.string.app_section_app), changed = renamed,
+                reset = if (renamed) ({ renameApp(app, "") }) else null) {
+                askLiveText(R.string.app_name_title, R.string.app_name_ask, app.label, secret = false, plain = true) { typed -> renameApp(app, typed) }
+            })
+            add(PanelItem(getString(R.string.option_change_artwork), value = getString(if (customArt) R.string.option_artwork_custom else R.string.option_artwork_default),
+                meta = getString(R.string.app_art_meta), changed = customArt) { openArtworkPicker(app) })
+            add(cycle(getString(R.string.app_launch_title), listOf<LaunchStyle?>(null) + LaunchStyle.entries, opening,
+                { st -> st?.let(::launchLabel) ?: getString(R.string.app_launch_follow, launchLabel(Motion.launch)) },
+                meta = getString(R.string.app_launch_meta)) { st ->
+                AppTweaks.setLaunch(applicationContext, pkg, st)
+                panel.refresh()
+            }.copy(
+                // Following Look is the default: a dot when the app has its own, and holding OK goes back to Look.
+                changed = opening != null,
+                reset = if (opening != null) ({ AppTweaks.setLaunch(applicationContext, pkg, null); panel.refresh() }) else null,
+            ))
+            add(PanelItem(getString(if (favourite) R.string.option_remove_favourite else R.string.option_add_favourite)) {
+                panel.close(); setFavourite(app, !favourite, announce = true)
+            })
+            val inFolder = Folders.of(this@LauncherActivity, pkg)
+            add(PanelItem(getString(R.string.folder_option_add), value = inFolder?.name,
+                meta = getString(R.string.folder_option_add_meta), kind = ItemKind.NAV) { folderPickFrom = kind to pkg; panel.push { folderPickPage(app) } })
+            add(lockItem(pkg, app.label))
+            if (hidden) {
+                add(PanelItem(getString(R.string.option_unhide)) { panel.close(); setHidden(app, false, announce = true) })
+            } else {
+                add(PanelItem(getString(R.string.option_hide), meta = getString(R.string.option_hide_meta)) {
+                    panel.close(); setHidden(app, true, announce = true)
                 })
-                // Monet's shortcut: from a card to the settings that shape it.
-                add(PanelItem(getString(R.string.option_style_cards), meta = getString(R.string.option_style_cards_meta), kind = ItemKind.NAV) { panel.push { cardsPage() } })
-                add(PanelItem(getString(R.string.option_style_rows), meta = getString(R.string.option_style_rows_meta), kind = ItemKind.NAV) { panel.push { rowsPage() } })
             }
-            PanelPage(
-                eyebrow = getString(R.string.options_eyebrow),
-                title = app.label,
-                body = getString(if (app.tvOptimized) R.string.info_tv_app else R.string.info_app),
-                items = items,
-            )
+            add(PanelItem(getString(R.string.option_double_press), value = shortcut?.let(::actionLabel) ?: getString(R.string.value_off),
+                meta = getString(R.string.option_double_press_meta), kind = ItemKind.NAV, changed = shortcut != null) { panel.push { shortcutPage(app) } })
+            if (kind == RowKind.FAVOURITES) {
+                add(PanelItem(getString(R.string.option_stack), value = if (stack.isEmpty()) getString(R.string.value_off) else resources.getQuantityString(R.plurals.stack_apps, stack.size, stack.size),
+                    meta = getString(R.string.option_stack_meta), kind = ItemKind.NAV, changed = stack.isNotEmpty()) { panel.push { stackPage(app) } })
+            }
+            add(PanelItem(getString(R.string.option_scene), value = getString(if (scene.isEmpty) R.string.value_off else R.string.value_on),
+                meta = getString(R.string.option_scene_meta), kind = ItemKind.NAV, changed = !scene.isEmpty) { panel.push { scenePage(app) } })
+            add(PanelItem(getString(R.string.option_app_info), meta = getString(R.string.option_app_info_meta)) {
+                panel.close(); openAppInfo(app)
+            })
+            // Everything above that is this app's alone, back to how the app comes.
+            val made = listOf(renamed, customArt, opening != null, shortcut != null, stack.isNotEmpty(), !scene.isEmpty).count { it }
+            if (made > 0) add(PanelItem(getString(R.string.app_reset_title), meta = resources.getQuantityString(R.plurals.app_reset_meta, made, made)) {
+                resetApp(app)
+            })
+            // The row this card sits in.
+            add(PanelItem(getString(R.string.row_settings), value = rowName(kind), meta = getString(R.string.option_row_settings_meta),
+                kind = ItemKind.NAV, section = getString(R.string.app_section_row)) { panel.push { rowStylePage(kind) } })
+            if ((kind == RowKind.FAVOURITES && state.favourites.size > 1) || kind == RowKind.ALL_APPS) {
+                val order = if (kind == RowKind.FAVOURITES) state.settings.favOrder else state.settings.appsOrder
+                add(PanelItem(getString(R.string.option_move), meta = getString(
+                    if (order == AppOrder.CUSTOM) R.string.option_move_meta else R.string.option_move_auto_meta)) {
+                    cardFor(kind to pkg)?.let { startMove(it as AppCard) }
+                })
+            }
+            if (kind == RowKind.FAVOURITES || kind == RowKind.ALL_APPS) {
+                val current = if (kind == RowKind.FAVOURITES) state.settings.favOrder else state.settings.appsOrder
+                add(PanelItem(getString(R.string.option_sort_row), value = orderLabel(current), meta = getString(R.string.option_sort_row_meta)) {
+                    val next = AppOrder.entries[(current.ordinal + 1) % AppOrder.entries.size]
+                    updateSettings { if (kind == RowKind.FAVOURITES) it.copy(favOrder = next) else it.copy(appsOrder = next) }
+                    renderedKey = null
+                    refreshApps()
+                })
+            }
+            add(PanelItem(getString(R.string.option_move_row), meta = getString(R.string.option_move_row_meta)) { startRowMove(kind) })
+            add(removeRowItem(kind))
+            // From a card to the settings that shape every card.
+            add(PanelItem(getString(R.string.option_style_cards), meta = getString(R.string.option_style_cards_meta), kind = ItemKind.NAV,
+                section = getString(R.string.app_section_every)) { panel.push { cardsPage() } })
+            add(PanelItem(getString(R.string.option_style_rows), meta = getString(R.string.option_style_rows_meta), kind = ItemKind.NAV) { panel.push { rowsPage() } })
         }
+        return PanelPage(
+            eyebrow = getString(R.string.options_eyebrow),
+            title = app.label,
+            body = getString(if (app.tvOptimized) R.string.info_tv_app else R.string.info_app),
+            items = items,
+        )
+    }
+
+    /** Gives [app] the name [typed]; blank puts its own back. Home and the open page redraw with it. */
+    private fun renameApp(app: LaunchableApp, typed: String) {
+        val own = ownLabel(app)
+        AppTweaks.setName(applicationContext, app.packageName, typed, own)
+        val shown = AppTweaks.names(this)[app.packageName] ?: own
+        toast(if (shown == own) getString(R.string.app_name_reset, own) else getString(R.string.app_name_done, shown))
+        renderedKey = null
+        refreshApps()
+    }
+
+    /** The name the app gives itself, before any rename. */
+    private fun ownLabel(app: LaunchableApp): String = try {
+        packageManager.getActivityInfo(ComponentName(app.packageName, app.activityName), 0).loadLabel(packageManager).toString().trim().ifEmpty { app.label }
+    } catch (_: Exception) {
+        app.label
+    }
+
+    /** Puts back what the app's page set for this app alone: name, art, opening, double press, stack and scene. */
+    private fun resetApp(app: LaunchableApp) {
+        val pkg = app.packageName
+        AppTweaks.setName(applicationContext, pkg, "", "")
+        AppTweaks.setLaunch(applicationContext, pkg, null)
+        LauncherPreferences.setCustomArt(applicationContext, pkg, null)
+        CardShortcuts.set(this, pkg, null)
+        AppStacks.set(this, pkg, emptyList())
+        Scenes.set(this, pkg, Scene())
+        toast(getString(R.string.app_reset_done, ownLabel(app)))
+        renderedKey = null
+        refreshApps()
+        panel.refresh()
     }
 
     private var quickOpenedFromButton = true

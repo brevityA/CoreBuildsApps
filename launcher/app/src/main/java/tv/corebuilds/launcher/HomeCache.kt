@@ -112,7 +112,8 @@ internal object HomeCache {
  */
 internal object LauncherBackup {
     const val FILE_NAME = "core-launcher-backup.json"
-    private val FILES = listOf("launcher_private_preferences", QuickSettings.PREFS, "key_remap", "folders")
+    // card_extras: each app's own page (name, opening, double press, stack, scene).
+    private val FILES = listOf("launcher_private_preferences", QuickSettings.PREFS, "key_remap", "folders", "card_extras")
 
     fun toJson(context: Context): String {
         val root = JSONObject().put("app", "core-launcher").put("v", 1)
@@ -151,6 +152,7 @@ internal object LauncherBackup {
             }
             if (!ok) write(context, before)
             Folders.reset()
+            AppTweaks.reset()
             ok
         }
     } catch (_: Exception) {

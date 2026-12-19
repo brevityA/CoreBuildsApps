@@ -1610,4 +1610,24 @@
         <item quantity="one">Carpeta %1$s, %2$d app</item>
         <item quantity="other">Carpeta %1$s, %2$d apps</item>
     </plurals>
+    <!-- An app's own page -->
+    <string name="app_section_app">Esta app</string>
+    <string name="app_section_row">Su fila</string>
+    <string name="app_section_every">Todas las tarjetas</string>
+    <string name="app_name_title">Nombre</string>
+    <string name="app_name_meta">Cómo la llaman su tarjeta y la búsqueda</string>
+    <string name="app_name_ask">Déjalo vacío para usar el nombre propio de la app.</string>
+    <string name="app_name_done">Ahora se llama %s</string>
+    <string name="app_name_reset">Otra vez %s</string>
+    <string name="app_art_meta">La imagen de su tarjeta</string>
+    <string name="app_launch_title">Apertura</string>
+    <string name="app_launch_meta">Cómo llega esta app a la pantalla. Aspecto › Apertura de apps decide el resto</string>
+    <string name="app_launch_follow">Como Aspecto (%s)</string>
+    <string name="app_reset_title">Restablecer esta app</string>
+    <string name="app_reset_done">%s vuelve a estar como venía</string>
+    <plurals name="app_reset_meta">
+        <item quantity="one">Deshace %d ajuste solo de esta app. Favorito, carpeta, bloqueo y oculta se mantienen</item>
+        <item quantity="many">Deshace %d ajustes solo de esta app. Favorito, carpeta, bloqueo y oculta se mantienen</item>
+        <item quantity="other">Deshace %d ajustes solo de esta app. Favorito, carpeta, bloqueo y oculta se mantienen</item>
+    </plurals>
 </resources>

@@ -58,7 +58,7 @@ internal object LauncherAppCatalog {
      */
     private val artCache = HashMap<String, CardArt>()
 
-    fun load(context: Context, spec: ArtSpec, pack: IconPack?, custom: Map<String, CustomArt> = emptyMap()): List<LaunchableApp> {
+    fun load(context: Context, spec: ArtSpec, pack: IconPack?, custom: Map<String, CustomArt> = emptyMap(), names: Map<String, String> = emptyMap()): List<LaunchableApp> {
         val pm = context.packageManager
         val chosen = linkedMapOf<String, Pair<ResolveInfo, Boolean>>()
         val queries = listOf(
@@ -104,7 +104,8 @@ internal object LauncherAppCatalog {
                     appIcon = { loadSafely { resolved.loadIcon(pm) } ?: pm.defaultActivityIcon },
                 )
             }.also { synchronized(artCache) { artCache[cacheKey] = it } }
-            LaunchableApp(packageName, activity.name, label, tvOptimized, updated, art, pick?.stored().orEmpty(),
+            // A name the user gave the app shows everywhere (card, search, A-Z); its own name still decides what is a TV tool.
+            LaunchableApp(packageName, activity.name, names[packageName] ?: label, tvOptimized, updated, art, pick?.stored().orEmpty(),
                 utility = SystemApps.isUtility(packageName, label, activity.applicationInfo?.flags ?: 0), artCacheKey = cacheKey)
         }
         synchronized(artCache) { artCache.keys.retainAll(liveKeys) }

@@ -1610,4 +1610,24 @@
         <item quantity="one">Dossier %1$s, %2$d app</item>
         <item quantity="other">Dossier %1$s, %2$d apps</item>
     </plurals>
+    <!-- An app's own page -->
+    <string name="app_section_app">Cette appli</string>
+    <string name="app_section_row">Sa rangée</string>
+    <string name="app_section_every">Toutes les cartes</string>
+    <string name="app_name_title">Nom</string>
+    <string name="app_name_meta">Le nom sur sa carte et dans la recherche</string>
+    <string name="app_name_ask">Laissez vide pour utiliser le nom de l\'appli.</string>
+    <string name="app_name_done">S\'appelle maintenant %s</string>
+    <string name="app_name_reset">De nouveau %s</string>
+    <string name="app_art_meta">L\'image de sa carte</string>
+    <string name="app_launch_title">Ouverture</string>
+    <string name="app_launch_meta">Comment cette appli arrive à l\'écran. Apparence › Ouverture des apps règle les autres</string>
+    <string name="app_launch_follow">Comme Apparence (%s)</string>
+    <string name="app_reset_title">Réinitialiser cette appli</string>
+    <string name="app_reset_done">%s est revenue à l\'origine</string>
+    <plurals name="app_reset_meta">
+        <item quantity="one">Rétablit %d réglage propre à cette appli. Favori, dossier, verrou et masquage restent</item>
+        <item quantity="many">Rétablit %d réglages propres à cette appli. Favori, dossier, verrou et masquage restent</item>
+        <item quantity="other">Rétablit %d réglages propres à cette appli. Favori, dossier, verrou et masquage restent</item>
+    </plurals>
 </resources>

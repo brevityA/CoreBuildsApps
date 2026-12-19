@@ -164,3 +164,60 @@ internal object Scenes {
         }
     }
 }
+
+/**
+ * An app's own page: the name its card shows and how it opens. Both are
+ * per package; an app with neither follows Home's settings.
+ */
+internal object AppTweaks {
+    private const val FILE = "card_extras"
+    private const val KEY_NAMES = "names"
+    private const val KEY_LAUNCH = "launch"
+    const val NAME_MAX = 40
+
+    private fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    private fun read(context: Context, key: String): Map<String, String> = try {
+        val o = JSONObject(prefs(context).getString(key, null) ?: "{}")
+        o.keys().asSequence().associateWith { o.getString(it) }.filterValues { it.isNotBlank() }
+    } catch (_: Exception) {
+        emptyMap()
+    }
+
+    private fun write(context: Context, key: String, packageName: String, value: String?) {
+        val o = JSONObject()
+        read(context, key).forEach { (k, v) -> if (k != packageName) o.put(k, v) }
+        if (!value.isNullOrBlank()) o.put(packageName, value)
+        prefs(context).edit().putString(key, o.toString()).apply()
+    }
+
+    /** Names the user gave apps, by package. */
+    fun names(context: Context): Map<String, String> = read(context, KEY_NAMES)
+
+    /** A name as typed: one line, spaces tidied, at most [NAME_MAX] characters; blank means the app's own. */
+    fun cleanName(typed: String): String = typed.replace(Regex("\\s+"), " ").trim().take(NAME_MAX).trim()
+
+    /** Sets [packageName]'s name; blank, or the app's own [original], clears it. */
+    fun setName(context: Context, packageName: String, typed: String, original: String) {
+        val name = cleanName(typed)
+        write(context, KEY_NAMES, packageName, name.takeIf { it.isNotEmpty() && it != original })
+    }
+
+    /** Opening styles chosen per app; an app not here opens the way Look says. */
+    fun launches(context: Context): Map<String, LaunchStyle> =
+        read(context, KEY_LAUNCH).mapNotNull { (k, v) -> LaunchStyle.entries.firstOrNull { it.name == v }?.let { k to it } }.toMap()
+
+    @Volatile private var launchCache: Map<String, LaunchStyle>? = null
+
+    /** [packageName]'s own opening style, or null to follow Look; read once, then kept. */
+    fun launch(context: Context, packageName: String): LaunchStyle? =
+        (launchCache ?: launches(context).also { launchCache = it })[packageName]
+
+    fun setLaunch(context: Context, packageName: String, style: LaunchStyle?) {
+        write(context, KEY_LAUNCH, packageName, style?.name)
+        launchCache = null
+    }
+
+    /** After a restore: read the openings again. */
+    fun reset() { launchCache = null }
+}

@@ -1610,4 +1610,24 @@
         <item quantity="one">Pasta %1$s, %2$d app</item>
         <item quantity="other">Pasta %1$s, %2$d apps</item>
     </plurals>
+    <!-- An app's own page -->
+    <string name="app_section_app">Este app</string>
+    <string name="app_section_row">Sua fileira</string>
+    <string name="app_section_every">Todos os cards</string>
+    <string name="app_name_title">Nome</string>
+    <string name="app_name_meta">Como o card e a busca o chamam</string>
+    <string name="app_name_ask">Deixe vazio para usar o nome do próprio app.</string>
+    <string name="app_name_done">Agora se chama %s</string>
+    <string name="app_name_reset">De volta a %s</string>
+    <string name="app_art_meta">A imagem do card</string>
+    <string name="app_launch_title">Abertura</string>
+    <string name="app_launch_meta">Como este app entra na tela. Visual › Abertura de apps define os demais</string>
+    <string name="app_launch_follow">Como Visual (%s)</string>
+    <string name="app_reset_title">Redefinir este app</string>
+    <string name="app_reset_done">%s voltou ao original</string>
+    <plurals name="app_reset_meta">
+        <item quantity="one">Desfaz %d ajuste só deste app. Favorito, pasta, bloqueio e oculto continuam</item>
+        <item quantity="many">Desfaz %d ajustes só deste app. Favorito, pasta, bloqueio e oculto continuam</item>
+        <item quantity="other">Desfaz %d ajustes só deste app. Favorito, pasta, bloqueio e oculto continuam</item>
+    </plurals>
 </resources>

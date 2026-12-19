@@ -49,6 +49,9 @@ internal object LaunchMotion {
         return (o ?: ActivityOptions.makeCustomAnimation(activity, R.anim.launch_fade, R.anim.launch_home_out)).toBundle()
     }
 
+    /** A Home card's corner, or the Look's for a tile in Control Room, Now Line or Hive. */
+    private fun radiusOf(v: View): Float = (v as? FocusCard)?.radius ?: (Look.current.radiusDp * v.resources.displayMetrics.density)
+
     /** The card as drawn now, for Card zoom and Cover's colour. */
     fun snapshot(v: View): Bitmap? = try {
         Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888).also { v.draw(Canvas(it)) }
@@ -69,7 +72,7 @@ internal object LaunchMotion {
      * (which starts the app). Returns the cover, for the caller to take away
      * once Home is out of sight.
      */
-    fun cover(activity: Activity, card: FocusCard, label: String, then: () -> Unit): View? {
+    fun cover(activity: Activity, card: View, label: String, then: () -> Unit): View? {
         val root = activity.window.decorView as? ViewGroup ?: return null.also { then() }
         val at = IntArray(2)
         card.getLocationInWindow(at)
@@ -78,7 +81,7 @@ internal object LaunchMotion {
         val h = card.height * card.scaleY
         val left = at[0].toFloat()
         val top = at[1].toFloat()
-        val cover = LaunchCover(activity, RectF(left, top, left + w, top + h), card.radius * card.scaleX, coverColour(card), label)
+        val cover = LaunchCover(activity, RectF(left, top, left + w, top + h), radiusOf(card) * card.scaleX, coverColour(card), label)
         root.addView(cover, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         ValueAnimator.ofFloat(0f, 1f).apply {
             duration = coverMs()

@@ -1632,4 +1632,23 @@
         <item quantity="one">%1$s folder, %2$d app</item>
         <item quantity="other">%1$s folder, %2$d apps</item>
     </plurals>
+    <!-- An app's own page -->
+    <string name="app_section_app">This app</string>
+    <string name="app_section_row">Its row</string>
+    <string name="app_section_every">Every card</string>
+    <string name="app_name_title">Name</string>
+    <string name="app_name_meta">What its card and search call it</string>
+    <string name="app_name_ask">Leave it empty to use the app\'s own name.</string>
+    <string name="app_name_done">Now called %s</string>
+    <string name="app_name_reset">Back to %s</string>
+    <string name="app_art_meta">The picture on its card</string>
+    <string name="app_launch_title">Opening</string>
+    <string name="app_launch_meta">How this app comes onto the screen. Look › App opening sets every other app</string>
+    <string name="app_launch_follow">Like Look (%s)</string>
+    <string name="app_reset_title">Reset this app</string>
+    <string name="app_reset_done">%s is back to how it comes</string>
+    <plurals name="app_reset_meta">
+        <item quantity="one">Puts back %d thing set for this app only. Favourite, folder, lock and hidden stay</item>
+        <item quantity="other">Puts back %d things set for this app only. Favourite, folder, lock and hidden stay</item>
+    </plurals>
 </resources>

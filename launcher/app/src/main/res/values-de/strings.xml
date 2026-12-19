@@ -1586,4 +1586,23 @@
         <item quantity="one">Ordner %1$s, %2$d App</item>
         <item quantity="other">Ordner %1$s, %2$d Apps</item>
     </plurals>
+    <!-- An app's own page -->
+    <string name="app_section_app">Diese App</string>
+    <string name="app_section_row">Ihre Reihe</string>
+    <string name="app_section_every">Alle Karten</string>
+    <string name="app_name_title">Name</string>
+    <string name="app_name_meta">So heißt sie auf ihrer Karte und in der Suche</string>
+    <string name="app_name_ask">Leer lassen, um den eigenen Namen der App zu verwenden.</string>
+    <string name="app_name_done">Heißt jetzt %s</string>
+    <string name="app_name_reset">Wieder %s</string>
+    <string name="app_art_meta">Das Bild auf ihrer Karte</string>
+    <string name="app_launch_title">Öffnen</string>
+    <string name="app_launch_meta">Wie diese App auf den Bildschirm kommt. Aussehen › App-Öffnung gilt für alle anderen Apps</string>
+    <string name="app_launch_follow">Wie Aussehen (%s)</string>
+    <string name="app_reset_title">Diese App zurücksetzen</string>
+    <string name="app_reset_done">%s ist wieder wie ab Werk</string>
+    <plurals name="app_reset_meta">
+        <item quantity="one">Setzt %d Einstellung nur dieser App zurück. Favorit, Ordner, Sperre und Ausblenden bleiben</item>
+        <item quantity="other">Setzt %d Einstellungen nur dieser App zurück. Favorit, Ordner, Sperre und Ausblenden bleiben</item>
+    </plurals>
 </resources>
