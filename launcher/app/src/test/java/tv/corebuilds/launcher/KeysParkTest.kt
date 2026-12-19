@@ -44,6 +44,25 @@ class KeysParkTest {
     }
 
     @Test
+    fun autoSwitchIsAJobOnlyWithSomethingToSwitchTo() {
+        val bare = listOf(HdmiInput("hdmi1", "HDMI 1", null), HdmiInput("hdmi2", "HDMI 2", null))
+        val console = bare + HdmiInput("hdmi3", "HDMI 3", "PlayStation 5")
+        val consoles = AutoInputSettings(mode = AutoSwitch.CONSOLES)
+        // The default, on a projector with empty HDMI ports: idle.
+        assertFalse(KeysPark.autoSwitchJob(consoles, { bare }, switched = false))
+        // A console plugged in, or a switch already made: in use.
+        assertTrue(KeysPark.autoSwitchJob(consoles, { console }, switched = false))
+        assertTrue(KeysPark.autoSwitchJob(consoles, { bare }, switched = true))
+        // Off is never a job, even after switching; a box with no HDMI input never reads them.
+        assertFalse(KeysPark.autoSwitchJob(AutoInputSettings(mode = AutoSwitch.OFF), { error("not read") }, switched = true))
+        assertFalse(KeysPark.autoSwitchJob(AutoInputSettings(mode = AutoSwitch.ANY), { emptyList() }, false))
+        // Chosen on purpose: any device, or a chosen port that is still there.
+        assertTrue(KeysPark.autoSwitchJob(AutoInputSettings(mode = AutoSwitch.ANY), { bare }, false))
+        assertTrue(KeysPark.autoSwitchJob(AutoInputSettings(mode = AutoSwitch.CHOSEN, chosen = setOf("hdmi2")), { bare }, false))
+        assertFalse(KeysPark.autoSwitchJob(AutoInputSettings(mode = AutoSwitch.CHOSEN, chosen = setOf("hdmi9")), { bare }, false))
+    }
+
+    @Test
     fun theHomeButtonCountsOnlyWhileItRedirects() {
         // Core is the TV's own Home: the Home key reaches it without Core Keys.
         assertFalse(KeysPark.Job.HOME_BUTTON in KeysPark.jobs(context))

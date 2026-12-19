@@ -46,6 +46,8 @@ class CoreKeysService : AccessibilityService() {
         inputs = AutoInput.Watcher(this, { front }) { input ->
             try {
                 startActivity(TvInputs.intent(this, input.id))
+                // Auto-switch is in use on this TV: Core Keys is not idle.
+                pairPrefs?.takeIf { !it.getBoolean(KeysPark.KEY_SWITCHED, false) }?.edit()?.putBoolean(KeysPark.KEY_SWITCHED, true)?.apply()
             } catch (e: Exception) {
                 Log.w(TAG, "could not switch to ${input.label}", e)
             }
@@ -120,7 +122,7 @@ class CoreKeysService : AccessibilityService() {
             handler.post { try { disableSelf() } catch (e: RuntimeException) { Log.w(TAG, "could not step aside", e) } }
             return@OnSharedPreferenceChangeListener
         }
-        if (key != KeysPark.KEY_SETTINGS_SEEN && key != KeysPark.KEY_ON_SINCE) pairChanged()
+        if (key != KeysPark.KEY_SETTINGS_SEEN && key != KeysPark.KEY_ON_SINCE && key != KeysPark.KEY_SWITCHED) pairChanged()
     }
     private val pairClose = Runnable { removePairBox() }
 

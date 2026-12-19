@@ -28,6 +28,8 @@ internal object KeysPark {
     const val KEY_ON_SINCE = "keys_on_since"
     /** The remote has sent a Settings key the service caught: Quick settings over apps is in use. */
     const val KEY_SETTINGS_SEEN = "keys_settings_seen"
+    /** Auto-switch has switched to an input at least once, from the add-on. */
+    const val KEY_SWITCHED = "keys_auto_switched"
     /** Customise › Remote buttons › Switch Core Keys off when unused. */
     const val KEY_AUTO = "keys_auto_park"
     /** On a day before it steps aside: time to set up a remap after switching it on. */
@@ -53,8 +55,9 @@ internal object KeysPark {
                 OnlyHome.otherHome(context, Bridge.launcherPackage(context)) == null) add(Job.HOME_BUTTON)
         } catch (_: RuntimeException) {}
         try { if (Startup.whenRuns(context) != StartupWhen.OFF && Startup.action(context) != null) add(Job.START_UP) } catch (_: RuntimeException) {}
-        // Auto-switch is on by default: it counts only where there is an HDMI input to switch to.
-        try { if (AutoInput.read(context).mode != AutoSwitch.OFF && TvInputs.hdmi(context).isNotEmpty()) add(Job.AUTO_SWITCH) } catch (_: RuntimeException) {}
+        try {
+            if (autoSwitchJob(AutoInput.read(context), { TvInputs.hdmi(context) }, p.getBoolean(KEY_SWITCHED, false))) add(Job.AUTO_SWITCH)
+        } catch (_: RuntimeException) {}
         try { if (Scenes.all(context).isNotEmpty()) add(Job.SCENES) } catch (_: RuntimeException) {}
         if (context.getSharedPreferences(QuickSettings.PREFS, Context.MODE_PRIVATE).getBoolean(QuickSettings.KEY_STATS, false)) add(Job.STATS_CARD)
     }
@@ -66,6 +69,18 @@ internal object KeysPark {
         )?.activityInfo?.packageName == Bridge.launcherPackage(context)
     } catch (_: RuntimeException) {
         false
+    }
+
+    /**
+     * Auto-switch is on by default ([AutoSwitch.CONSOLES]), so being on says little: under the
+     * default it is a job only with a console plugged in (named over HDMI-CEC) or once it has
+     * switched. A console plugged in while parked unparks it at the next return to Home.
+     */
+    fun autoSwitchJob(s: AutoInputSettings, inputs: () -> List<HdmiInput>, switched: Boolean): Boolean = when (s.mode) {
+        AutoSwitch.OFF -> false
+        AutoSwitch.CONSOLES -> switched || inputs().any { AutoInput.wants(s, it) }
+        AutoSwitch.ANY -> inputs().isNotEmpty()
+        AutoSwitch.CHOSEN -> inputs().any { it.id in s.chosen }
     }
 
     /** Park now? Pure: on, a day old, nothing to do, and not mid-way through learning a button or pairing. */

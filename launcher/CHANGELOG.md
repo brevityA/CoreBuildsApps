@@ -7,9 +7,18 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
-### Changed
+## [0.11.2] — 2026-12-19
 
-- Core Keys switches itself off when nothing uses it. While any accessibility service is on, apps built with Jetpack Compose (Stadium Sync among them) do extra accessibility work: on a Google TV emulator Stadium Sync started 38% slower and used 16% more main-thread time with Core Keys on. After a day with no remapped buttons, Home button takeover, start-up action, scene, stats card or Settings key press, Core asks it to step aside, and Remote buttons shows it as resting. Setting up any of those brings it back (at once with the adb grant). On by default; Customise › Remote buttons › Switch Core Keys off when unused.
+Core Keys stops slowing other apps when it has nothing to do, and setup no longer leads to an unasked TV listings prompt. Checked with 293 Robolectric tests and a fresh setup run on a Google TV emulator; not tried on a TV yet.
+
+### New
+
+- **Core Keys switches itself off when nothing uses it.** While any accessibility service is on, apps built with Jetpack Compose (Stadium Sync among them) do extra accessibility work: on a Google TV emulator Stadium Sync started 38% slower (578 → 795 ms) and used 16% more main-thread time with Core Keys on. After a day with no remapped buttons, Home button takeover (only while another Home app is the TV's own), start-up action, scene, stats card, Settings key press or HDMI auto-switch in use, Core asks it to step aside and Remote buttons shows it as resting. Setting up any of those brings it back, at once with the adb grant. On by default: Customise › Remote buttons › Switch Core Keys off when unused. Reported by Stadium Sync's developer.
+
+### Fixed
+
+- **No TV listings prompt after setup.** Finishing or skipping first-run setup could still bring up Android's TV listings permission prompt on Home, even when Continue watching's listings choice was left alone in setup. Setup is where it is offered; after that Core asks only when Continue watching is turned back on in Customise.
+- **HDMI auto-switch no longer keeps Core Keys on for nothing.** Auto-switch is on by default (Consoles), so it now counts as in use only with a console plugged in and named over HDMI-CEC, or once it has switched; Any device and Chosen inputs count while the TV has those inputs. A console plugged in while Core Keys is resting brings it back at the next return to Home.
 
 ## [0.11.1] — 2026-12-19
 

@@ -5075,6 +5075,9 @@ class LauncherActivity : Activity() {
 
     private fun setupFinished() {
         Setup.markDone(applicationContext)
+        // Setup offered TV listings as its own choice (or was skipped): Core does not ask again by itself.
+        // Turning Continue watching back on in Customise is the way to be asked.
+        getSharedPreferences(ASKED_FILE, MODE_PRIVATE).edit().putBoolean(KEY_LISTINGS_ASKED, true).apply()
         shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         if (favouritesAfterSetup) openFavouritesPicker(asRoot = true) else goToTop()
