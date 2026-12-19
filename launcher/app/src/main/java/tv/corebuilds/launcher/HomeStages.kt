@@ -840,6 +840,7 @@ internal class ProgramMonitor(context: Context) : View(context) {
     private var wiper: android.animation.ValueAnimator? = null
     private val path = Path()
     private val inner = Path()
+    private val ringHole = Path()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG)
     private val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Type.outfit(context, 700) }
@@ -893,16 +894,25 @@ internal class ProgramMonitor(context: Context) : View(context) {
         if (w <= 0f || h <= 0f) return
         val cut = min(context.dp(17).toFloat(), w * 0.04f)
         val stroke = context.dp(1.5f).toFloat()
+        // The accent frame as a ring, not a whole-panel fill the picture then covers. Its hole has
+        // the clip's corner cut a pixel further in, so the accent still meets the picture's edge.
         cutPath(path, 0f, 0f, w, h, cut)
+        val under = stroke + 1f
+        cutPath(ringHole, under, under, w - under, h - under, cut - stroke * 0.6f)
+        path.addPath(ringHole)
+        path.fillType = Path.FillType.EVEN_ODD
         paint.shader = null
         paint.color = Accent.primary
         canvas.drawPath(path, paint)
         cutPath(inner, stroke, stroke, w - stroke, h - stroke, cut - stroke * 0.6f)
         canvas.save()
         canvas.clipPath(inner)
-        paint.color = 0xFF07090C.toInt()
-        canvas.drawRect(0f, 0f, w, h, paint)
         val a = art
+        // The base only shows through a picture with transparency; the glow colours are opaque.
+        if (a != null && a.hasAlpha()) {
+            paint.color = 0xFF07090C.toInt()
+            canvas.drawRect(0f, 0f, w, h, paint)
+        }
         whole.set(0f, 0f, w, h)
         if (a != null) canvas.drawCover(a, whole, paint)
         else {
@@ -923,9 +933,9 @@ internal class ProgramMonitor(context: Context) : View(context) {
                 canvas.drawFit(m, logoBox, paint)
             }
         }
-        // Darken toward the lower third so the text reads on any art.
+        // Darken toward the lower third so the text reads on any art. Clear above 35%: not drawn there.
         paint.shader = shade.linear(0f, h * 0.35f, 0f, h, SHADE, null)
-        canvas.drawRect(0f, 0f, w, h, paint)
+        canvas.drawRect(0f, h * 0.35f, w, h, paint)
         paint.shader = null
         val pad = h * 0.07f
         // PROGRAM, top left, with the Ember diamond.

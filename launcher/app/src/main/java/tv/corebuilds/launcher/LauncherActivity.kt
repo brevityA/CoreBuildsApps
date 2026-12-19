@@ -1433,7 +1433,9 @@ class LauncherActivity : Activity() {
     private lateinit var railLine: View
 
     private fun styleKey(s: StyleSettings) = listOf(s.headlineFont, s.bodyFont, s.textScale, s.textTone, s.surface, s.highContrast, s.colourTheme,
-        Fonts.hasFile(this, FontRole.HEADLINE), Fonts.hasFile(this, FontRole.BODY), fontImports).joinToString()
+        // The font files only matter while a custom font is chosen: no disk read on the main thread otherwise.
+        s.headlineFont == FontChoice.CUSTOM && Fonts.hasFile(this, FontRole.HEADLINE),
+        s.bodyFont == FontChoice.CUSTOM && Fonts.hasFile(this, FontRole.BODY), fontImports).joinToString()
 
     /** Imported font files since start, so a new file of the same choice still rebuilds. */
     private var fontImports = 0

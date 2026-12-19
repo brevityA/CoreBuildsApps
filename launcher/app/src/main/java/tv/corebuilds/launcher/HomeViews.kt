@@ -1003,8 +1003,10 @@ internal class BackdropView(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        // Core Motion plays underneath: keep it visible.
-        if (mode != Backdrop.MOTION) canvas.drawColor(CardArtFactory.VOID)
+        // Core Motion plays underneath: keep it visible. An opaque wallpaper covers the whole
+        // view (cover fit; drift only enlarges it), so the base fill under it would be overdraw.
+        val opaqueWall = mode == Backdrop.WALLPAPER && (oldWallpaper ?: wallpaper)?.hasAlpha() == false
+        if (mode != Backdrop.MOTION && !opaqueWall) canvas.drawColor(CardArtFactory.VOID)
         when (mode) {
             Backdrop.MOTION -> canvas.drawColor(withAlpha(Color.BLACK, dim.scrimAlpha / 2))
             Backdrop.FOCUSED_APP -> {
