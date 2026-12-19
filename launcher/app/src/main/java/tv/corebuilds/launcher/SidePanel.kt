@@ -223,6 +223,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
 
     /** Opens on [page], replacing whatever was open. */
     fun open(page: () -> PanelPage) {
+        if (crawling) throw CrawlStop
         stack.clear()
         titles.clear()
         focusStack.clear()
@@ -240,6 +241,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     }
 
     fun push(page: () -> PanelPage) {
+        if (crawling) { captured = page; throw CrawlStop }
         focusStack += focusedIndex.coerceAtLeast(0)
         stack += page
         show(focus = 0)
@@ -288,12 +290,14 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     fun topTitle(): String? = if (isOpen) titles.lastOrNull() else null
 
     fun refresh(focus: Int = focusedIndex) {
+        if (crawling) throw CrawlStop
         if (!isOpen) return
         show(focus = focus.coerceAtLeast(0))
     }
 
     /** Back: the previous page, else close. Always handled while open. */
     fun back(): Boolean {
+        if (crawling) throw CrawlStop
         if (!isOpen) return false
         if (stack.size > 1) {
             onPop?.invoke()
@@ -308,6 +312,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     }
 
     fun close() {
+        if (crawling) throw CrawlStop
         if (!isOpen) return
         stack.clear()
         titles.clear()
@@ -320,6 +325,48 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         // Let the home take focus again before handing it back.
         onClosed?.invoke()
         returnFocus?.invoke()?.requestFocus()
+    }
+
+    /** One row found by [crawl]: its name, where it sits, and the [route] that leads back to it. */
+    class Found(val title: String, val meta: String?, val trail: List<String>, val path: IntArray, val names: Array<String>)
+
+    /** Thrown inside a row's action while [crawl] reads it: whatever came after opening a page does not run. */
+    object CrawlStop : RuntimeException(null, null, false, false) {
+        private fun readResolve(): Any = CrawlStop
+    }
+
+    /** Set while [crawl] reads pages: opening a page hands it back instead of showing it, and nothing else runs. */
+    var crawling = false
+        private set
+    private var captured: (() -> PanelPage)? = null
+
+    /**
+     * Every row under [root], read without showing anything: each page is built, and each
+     * NAV row's action runs only far enough to say which page it opens. A row that does
+     * anything else first is stopped by [CrawlStop] (the launcher throws it from its PIN,
+     * picker and settings-app steps). A–Z app lists are listed but not walked into.
+     */
+    fun crawl(root: () -> PanelPage, maxDepth: Int = 4, maxPages: Int = 160): List<Found> {
+        val out = ArrayList<Found>()
+        var pages = 0
+        fun walk(builder: () -> PanelPage, path: List<Int>, names: List<String>) {
+            if (pages >= maxPages) return
+            pages++
+            val page = try { builder() } catch (_: RuntimeException) { return }
+            val here = names + page.title
+            page.items.forEachIndexed { i, item ->
+                out += Found(item.title, item.meta, here, (path + i).toIntArray(), here.toTypedArray())
+                if (item.kind != ItemKind.NAV || page.rail || here.size > maxDepth) return@forEachIndexed
+                captured = null
+                try { item.onSelect() } catch (_: CrawlStop) { } catch (_: RuntimeException) { }
+                val next = captured ?: return@forEachIndexed
+                captured = null
+                walk(next, path + i, here)
+            }
+        }
+        crawling = true
+        try { walk(root, emptyList(), emptyList()) } finally { crawling = false; captured = null }
+        return out
     }
 
     /** Up and Down walk the rows and stop at the ends; Left and Right do nothing in a panel. */

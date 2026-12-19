@@ -977,9 +977,11 @@
     <string name="feat_move">Alles verschieben</string>
     <string name="feat_move_where">Widgets, Reihen und die obere Leiste kommen, wohin du willst</string>
     <string name="search_sheet_eyebrow">SUCHE</string>
+    <string name="customise_search">Einstellungen suchen</string>
+    <string name="customise_search_meta">Den Namen einer Einstellung tippen, etwa „Kartengröße“ oder „Uhr“, und direkt hinspringen</string>
     <string name="search_sheet_hint">Apps, Einstellungen, Eingänge, Rechnungen, Codes</string>
     <string name="search_sheet_recent">ZULETZT</string>
-    <string name="search_sheet_tips">Versuche „blu“ für Bluetooth, „hdmi 2“, „tune“, „12*4+3“ oder einen Downloader-Code wie 8497529.\nDas letzte Ergebnis sucht immer in Google TV.</string>
+    <string name="search_sheet_tips">Versuche „blu“ für Bluetooth, „hdmi 2“, „Kartengröße“, „tune“, „12*4+3“ oder einen Downloader-Code wie 8497529.\nDas letzte Ergebnis sucht immer in Google TV.</string>
     <string name="search_page_missing">Dieser TV hat keine Seite %1$s</string>
     <string name="search_downloader_type">Downloader ist offen: tippe %1$s</string>
     <string name="search_downloader_missing">Downloader ist nicht installiert</string>

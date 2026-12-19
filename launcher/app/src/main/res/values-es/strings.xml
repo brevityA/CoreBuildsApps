@@ -989,9 +989,11 @@
     <string name="feat_move">Mover lo que sea</string>
     <string name="feat_move_where">Widgets, filas y la barra superior van donde quieras</string>
     <string name="search_sheet_eyebrow">BUSCAR</string>
+    <string name="customise_search">Buscar ajustes</string>
+    <string name="customise_search_meta">Escribe el nombre de un ajuste, como “tamaño de tarjeta” o “reloj”, y ve directo a él</string>
     <string name="search_sheet_hint">Apps, ajustes, entradas, cuentas, códigos</string>
     <string name="search_sheet_recent">RECIENTES</string>
-    <string name="search_sheet_tips">Prueba “blu” para Bluetooth, “hdmi 2”, “tune”, “12*4+3” o un código de Downloader como 8497529.\nEl último resultado siempre busca en Google TV.</string>
+    <string name="search_sheet_tips">Prueba “blu” para Bluetooth, “hdmi 2”, “tamaño de tarjeta”, “tune”, “12*4+3” o un código de Downloader como 8497529.\nEl último resultado siempre busca en Google TV.</string>
     <string name="search_page_missing">Esta TV no tiene la página %1$s</string>
     <string name="search_downloader_type">Downloader abierto: escribe %1$s</string>
     <string name="search_downloader_missing">Downloader no está instalado</string>

@@ -916,6 +916,8 @@ class LauncherActivity : Activity() {
             onItemFocus = { item -> if (staged) showCaption(item.title) }
             onOpened = { if (::perfWatch.isInitialized) perfWatch.paused = true; if (state.settings.livePreview) stage(true) else recede(true); hideHero() }
             onClosed = {
+                // Customise may have changed what its pages hold: search reads them afresh next time.
+                settingIndex = null
                 if (::perfWatch.isInitialized) perfWatch.paused = false
                 stage(false)
                 recede(false)
@@ -956,6 +958,7 @@ class LauncherActivity : Activity() {
         root.addView(updatePrompt, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         searchSheet = SearchSheet(this).apply {
             source = { searchSource() }
+            settings = { settingRows() }
             artFor = { pkg -> apps.firstOrNull { it.packageName == pkg }?.art }
             onRun = { runSearchResult(it) }
             onClosed = {
@@ -3067,6 +3070,7 @@ class LauncherActivity : Activity() {
 
     /** Runs [then] at once when there is no PIN or it was given this visit; otherwise after the PIN. */
     private fun withPin(then: () -> Unit) {
+        if (panel.crawling) throw SidePanel.CrawlStop
         if (!AppLock.hasPin(this) || AppLock.unlocked) then() else askPin(message = getString(R.string.lock_enter_settings)) { AppLock.unlocked = true; then() }
     }
 
@@ -3279,6 +3283,7 @@ class LauncherActivity : Activity() {
     }
 
     private fun updateSettings(change: (HomeSettings) -> HomeSettings) {
+        settingIndex = null
         val saved = previewBase ?: state.settings
         previewBase = null
         val next = change(saved)
@@ -3846,6 +3851,8 @@ class LauncherActivity : Activity() {
             eyebrow = getString(R.string.customise_eyebrow),
             title = getString(R.string.customise_title),
             items = listOf(
+                // Not walked by the settings crawl (it is not a page), and leaves Customise for the search sheet.
+                PanelItem(getString(R.string.customise_search), meta = getString(R.string.customise_search_meta), icon = R.drawable.set_search) { openCoreSearch() },
                 PanelItem(getString(R.string.group_look), value = themeLabel(s.theme), meta = getString(R.string.group_look_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour, changed = SettingsGroup.LOOK.changed(s), section = getString(R.string.section_appearance)) { panel.push { lookPage() } },
                 PanelItem(getString(R.string.group_background), value = backgroundLabel(s.backdrop), meta = getString(R.string.group_background_meta), kind = ItemKind.NAV, icon = R.drawable.qs_picture, changed = SettingsGroup.BACKGROUND.changed(s)) { panel.push { backgroundGroupPage() } },
                 PanelItem(getString(R.string.group_layout), value = if (s.homeLayout == HomeLayout.ROWS) resources.getQuantityString(R.plurals.rows_count, rowsOn, rowsOn) else homeLayoutLabel(s.homeLayout), meta = getString(R.string.group_layout_meta), kind = ItemKind.NAV, icon = R.drawable.set_layout, changed = SettingsGroup.LAYOUT.changed(s)) { panel.push { rowsPage() } },
@@ -4587,7 +4594,7 @@ class LauncherActivity : Activity() {
             AppUpdates.updates(this).size.let { n ->
                 PanelItem(getString(R.string.appupdates_title), meta = getString(R.string.appupdates_meta), kind = ItemKind.NAV,
                     value = if (n == 0) getString(R.string.appupdates_count_none) else resources.getQuantityString(R.plurals.appupdates_count, n, n)) {
-                    sideloaded = null; panel.push { appUpdatesPage() }
+                    if (!panel.crawling) sideloaded = null; panel.push { appUpdatesPage() }
                 }
             },
             PanelItem(getString(R.string.setting_artwork), value = artworkLabel(), kind = ItemKind.NAV) { panel.push { artworkPage() } },
@@ -4895,7 +4902,8 @@ class LauncherActivity : Activity() {
 
     /** Apps › App updates: catalog apps with their version and an Update, then the rest installed from a file. */
     private fun appUpdatesPage(): PanelPage {
-        if (AppUpdates.releases.isEmpty() && !AppUpdates.checking && AppUpdates.lastChecked(this) == 0L) AppUpdates.check(this)
+        // Settings search reads this page too: only a page someone opens asks the network.
+        if (!panel.crawling && AppUpdates.releases.isEmpty() && !AppUpdates.checking && AppUpdates.lastChecked(this) == 0L) AppUpdates.check(this)
         val tracked = AppUpdates.tracked(this)
         val pending = tracked.filter { AppUpdates.update(it) != null }
         val items = buildList {
@@ -4981,7 +4989,7 @@ class LauncherActivity : Activity() {
 
     /** System › Core Builds apps: each app's version, and Install, Update or Open. */
     private fun coreAppsPage(): PanelPage {
-        if (!CoreApps.checked) CoreApps.check(this)
+        if (!CoreApps.checked && !panel.crawling) CoreApps.check(this)
         val missing = CoreApps.missing(this)
         val items = buildList {
             if (missing.isNotEmpty()) {
@@ -5859,6 +5867,30 @@ class LauncherActivity : Activity() {
         return shown to inputs
     }
 
+    /** Customise's rows as last read; dropped when a setting changes or Customise closes. */
+    private var settingIndex: List<SmartSearch.SettingRow>? = null
+
+    /** Every row of Customise for search, read from the pages themselves so it never goes stale. */
+    private fun settingRows(): List<SmartSearch.SettingRow> = settingIndex ?: readSettingRows().also { settingIndex = it }
+
+    private fun readSettingRows(): List<SmartSearch.SettingRow> {
+        val started = android.os.SystemClock.uptimeMillis()
+        val found = try { panel.crawl({ customisePage() }) } catch (_: RuntimeException) { emptyList() }
+        android.util.Log.i("CoreSearch", "read ${found.size} Customise rows in ${android.os.SystemClock.uptimeMillis() - started} ms")
+        val self = getString(R.string.customise_search)
+        return found.filter { it.title != self }.map { SmartSearch.SettingRow(it.title, it.meta, it.trail, it.path.toList(), it.names.toList()) }
+    }
+
+    /** Opens Customise at a row found by search, and puts focus on it. */
+    private fun openSettingAt(t: SmartSearch.Target.CoreSetting) {
+        if (AppLock.customiseLocked(this) && !AppLock.unlocked) {
+            askPin(getString(R.string.customise_title)) { AppLock.unlocked = true; openSettingAt(t) }
+            return
+        }
+        openCustomise()
+        panel.follow(t.path.toIntArray(), t.names.toTypedArray())
+    }
+
     private fun runSearchResult(r: SmartSearch.Result) {
         when (val t = r.target) {
             is SmartSearch.Target.App -> apps.firstOrNull { it.packageName == t.packageName }?.let { launchApp(it) }
@@ -5882,6 +5914,7 @@ class LauncherActivity : Activity() {
                 SmartSearch.CorePageId.STATUS -> openPanel { statusPage() }
                 SmartSearch.CorePageId.UPDATES -> openPanel { systemPage() }
             }
+            is SmartSearch.Target.CoreSetting -> openSettingAt(t)
             is SmartSearch.Target.Downloader -> {
                 // Downloader opens on its own code box; Core names the code and fetches nothing.
                 val launch = packageManager.getLeanbackLaunchIntentForPackage(SmartSearch.DOWNLOADER)
@@ -6599,9 +6632,12 @@ class LauncherActivity : Activity() {
     }
 
     /** Opens a system settings screen; false where the TV leaves it out. */
-    private fun openSettingsAction(action: String): Boolean = try {
-        startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
-    } catch (_: Exception) { false }
+    private fun openSettingsAction(action: String): Boolean {
+        if (panel.crawling) throw SidePanel.CrawlStop
+        return try {
+            startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
+        } catch (_: Exception) { false }
+    }
 
     private fun longToast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
@@ -7159,7 +7195,7 @@ class LauncherActivity : Activity() {
         val hidden = state.settings.hiddenChannels
         // Reading every feed app and the TV database can take seconds: never on the main thread.
         val all = channelList ?: run {
-            if (!channelListLoading) {
+            if (!channelListLoading && !panel.crawling) {
                 channelListLoading = true
                 runLocal {
                     val list = AppChannels.all(applicationContext)
@@ -7443,7 +7479,7 @@ class LauncherActivity : Activity() {
     private var motionLoading = false
 
     private fun motionPage(): PanelPage {
-        backdrop.preview = null
+        if (!panel.crawling) backdrop.preview = null
         val list = motionCatalog
         if (list == null && !motionLoading) {
             motionLoading = true
@@ -7606,7 +7642,7 @@ class LauncherActivity : Activity() {
             toggle(getString(R.string.row_inputs), s.showInputs, default = HomeSettings().showInputs) { v -> updateSettings { it.copy(showInputs = v) } },
             toggle(getString(R.string.row_recent), s.showRecents, default = HomeSettings().showRecents) { v -> updateSettings { it.copy(showRecents = v) } },
             toggle(getString(R.string.row_channels), s.showChannels, getString(R.string.row_channels_meta), default = HomeSettings().showChannels) { v -> updateSettings { it.copy(showChannels = v) } },
-            PanelItem(getString(R.string.channels_choose), meta = getString(R.string.channels_choose_meta), kind = ItemKind.NAV) { channelList = null; panel.push { channelsPage() } },
+            PanelItem(getString(R.string.channels_choose), meta = getString(R.string.channels_choose_meta), kind = ItemKind.NAV) { if (!panel.crawling) channelList = null; panel.push { channelsPage() } },
             toggle(getString(R.string.setting_media_rows), s.mediaRows, getString(R.string.setting_media_rows_meta), default = HomeSettings().mediaRows) { v -> updateSettings { it.copy(mediaRows = v) } },
             toggle(getString(R.string.row_all_apps), s.showAllApps, default = HomeSettings().showAllApps) { v -> updateSettings { it.copy(showAllApps = v) } },
             toggle(getString(R.string.setting_row_titles), RowKind.entries.any { s.style.row(it).title }, getString(R.string.setting_row_titles_meta)) { v ->
@@ -7924,6 +7960,7 @@ class LauncherActivity : Activity() {
 
     /** Default (the four-icon mosaic), each icon pack's browser, or a picture from the TV's storage. */
     private fun openFolderArtPicker(folder: Folder) {
+        if (panel.crawling) throw SidePanel.CrawlStop
         val key = Folders.key(folder)
         val current = state.customArt[key]
         try {
@@ -8449,6 +8486,7 @@ class LauncherActivity : Activity() {
 
     /** Core's own glyphs, then each icon pack's browser, then a picture from the TV's storage. */
     private fun openInputArtPicker(input: HdmiInput) {
+        if (panel.crawling) throw SidePanel.CrawlStop
         val key = inputArtKey(input)
         val current = state.customArt[key]
         val glyphs = listOf(

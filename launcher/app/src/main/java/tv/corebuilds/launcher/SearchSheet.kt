@@ -25,6 +25,9 @@ internal class SearchSheet(context: Context) : FrameLayout(context) {
     /** What the sheet searches: refreshed by the launcher each time it opens. */
     var source: () -> Pair<List<SmartSearch.AppEntry>, List<SmartSearch.InputEntry>> = { emptyList<SmartSearch.AppEntry>() to emptyList() }
     var artFor: (String) -> CardArt? = { null }
+    /** Customise's rows, read once per opening and only when something is typed. */
+    var settings: () -> List<SmartSearch.SettingRow> = { emptyList() }
+    private var settingRows: List<SmartSearch.SettingRow>? = null
     var onRun: (SmartSearch.Result) -> Unit = {}
     var onClosed: () -> Unit = {}
 
@@ -78,11 +81,14 @@ internal class SearchSheet(context: Context) : FrameLayout(context) {
     }
 
     fun open() {
+        settingRows = null
         visibility = VISIBLE
         field.setText("")
         render("")
         field.requestFocus()
         field.post { context.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, 0) }
+        // Read Customise while the keyboard comes up, not on the first letter typed.
+        postDelayed({ if (isOpen && settingRows == null) settingRows = settings() }, PREFETCH_MS)
     }
 
     fun close() {
@@ -105,6 +111,7 @@ internal class SearchSheet(context: Context) : FrameLayout(context) {
 
     private companion object {
         const val LINE = "\n"
+        const val PREFETCH_MS = 350L
     }
 
     fun forgetRecent() = prefs().edit().remove("recent").apply()
@@ -118,7 +125,8 @@ internal class SearchSheet(context: Context) : FrameLayout(context) {
 
     internal fun render(query: String) {
         val (apps, inputs) = source()
-        results = SmartSearch.search(context, query, apps, inputs)
+        val rows = if (query.isBlank()) emptyList() else settingRows ?: settings().also { settingRows = it }
+        results = SmartSearch.search(context, query, apps, inputs, rows)
         list.removeAllViews()
         if (query.isBlank()) {
             val recent = SmartSearch.stillThere(recent(), apps, inputs)

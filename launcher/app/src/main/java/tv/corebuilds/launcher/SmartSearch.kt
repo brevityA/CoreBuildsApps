@@ -19,6 +19,8 @@ internal object SmartSearch {
         data class Input(val id: String) : Target()
         data class SystemPage(val action: String) : Target()
         data class CorePage(val page: CorePageId) : Target()
+        /** One row inside Customise: the row picked on each page down to it ([SidePanel.route]). */
+        data class CoreSetting(val path: List<Int>, val names: List<String>) : Target()
         data class Downloader(val code: String) : Target()
         data class Web(val query: String) : Target()
         object None : Target()
@@ -34,6 +36,12 @@ internal object SmartSearch {
 
     /** A TV settings page, found by any of its words. */
     data class SettingEntry(val title: Int, val words: List<String>, val action: String)
+
+    /**
+     * A row of Customise, as read by [SidePanel.crawl]: its name and description in the
+     * TV's language, the pages above it ("Customise", "Look"), and the route back to it.
+     */
+    data class SettingRow(val title: String, val meta: String?, val trail: List<String>, val path: List<Int>, val names: List<String>)
 
     /** Core pages, found by any of their words. */
     data class CoreEntry(val title: Int, val words: List<String>, val page: CorePageId)
@@ -68,7 +76,13 @@ internal object SmartSearch {
     private const val MAX = 12
 
     /** Titles come from [context] in the TV's language; the English words still match too, so "blu" finds Bluetooth anywhere. */
-    fun search(context: android.content.Context, query: String, apps: List<AppEntry>, inputs: List<InputEntry>): List<Result> {
+    fun search(
+        context: android.content.Context,
+        query: String,
+        apps: List<AppEntry>,
+        inputs: List<InputEntry>,
+        settings: List<SettingRow> = emptyList(),
+    ): List<Result> {
         val q = normal(query)
         if (q.isEmpty()) return emptyList()
         val out = ArrayList<Result>()
@@ -97,10 +111,30 @@ internal object SmartSearch {
             val s = e.words.maxOf { score(q, it) }.coerceAtLeast(score(q, normal(title)))
             if (s > 0) out += Result(Kind.CORE, title, context.getString(R.string.search_meta_core), Target.CorePage(e.page), s - 3)
         }
+        out += settingResults(q, settings)
         val best = out.sortedWith(compareByDescending<Result> { it.score }.thenBy { it.title.lowercase(Locale.ROOT) })
             .distinctBy { it.kind to it.title }.take(MAX - 1)
         return best + Result(Kind.WEB, context.getString(R.string.search_web_title, query.trim()), context.getString(R.string.search_web_meta), Target.Web(query.trim()), 0)
     }
+
+    /**
+     * Customise's own rows: by name first, then by a word of the description ("clock" finds the
+     * row that mentions the clock). Below apps and TV pages of the same strength, one result per
+     * name and place, and a page's own row wins over the same name inside it.
+     */
+    internal fun settingResults(q: String, rows: List<SettingRow>): List<Result> {
+        if (q.length < 2) return emptyList()
+        return rows.mapNotNull { r ->
+            val byName = score(q, normal(r.title))
+            val byMeta = if (q.length >= 3 && r.meta != null && normal(r.meta).split(' ').any { it.startsWith(q) }) 40 else 0
+            val s = maxOf(byName, byMeta)
+            if (s == 0) return@mapNotNull null
+            Result(Kind.CORE, r.title, r.trail.joinToString(TRAIL), Target.CoreSetting(r.path, r.names), s - 4 - r.trail.size)
+        }.distinctBy { it.title.lowercase(Locale.ROOT) to it.meta }
+    }
+
+    /** "Customise › Look". */
+    const val TRAIL = "  \u203A  "
 
     /** 0 = no match. Whole word 90, starts with 80, a word starts with 70, initials 60, contains 50. */
     internal fun score(q: String, name: String): Int {
@@ -195,6 +229,7 @@ internal object SmartSearch {
             is Target.Input -> "input:${t.id}"
             is Target.SystemPage -> "sys:${t.action}"
             is Target.CorePage -> "core:${t.page.name}"
+            is Target.CoreSetting -> "set:" + t.path.joinToString(",") + ROUTE + t.names.joinToString(ROUTE)
             is Target.Downloader -> "dl:${t.code}"
             is Target.Web -> "web:${t.query}"
             Target.None -> return null
@@ -213,6 +248,13 @@ internal object SmartSearch {
             "input" -> Target.Input(value)
             "sys" -> Target.SystemPage(value)
             "core" -> CorePageId.entries.firstOrNull { it.name == value }?.let { Target.CorePage(it) } ?: return null
+            "set" -> {
+                val parts2 = value.split(ROUTE)
+                val path = parts2.first().split(",").map { it.toIntOrNull() ?: return null }
+                val names = parts2.drop(1)
+                if (path.isEmpty() || names.size != path.size) return null
+                Target.CoreSetting(path, names)
+            }
             "dl" -> Target.Downloader(value)
             "web" -> Target.Web(value)
             else -> return null
@@ -233,6 +275,9 @@ internal object SmartSearch {
             else -> true
         }
     }
+
+    /** Record separator, between the steps of a remembered Customise route. */
+    private const val ROUTE = "\u001E"
 
     /** Unit separator: no title, meta or package name contains it. */
     private const val SEP = "\u001F"

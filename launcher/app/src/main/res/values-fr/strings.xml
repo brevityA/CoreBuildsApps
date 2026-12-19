@@ -989,9 +989,11 @@
     <string name="feat_move">Tout déplacer</string>
     <string name="feat_move_where">Widgets, rangées et barre du haut vont où vous voulez</string>
     <string name="search_sheet_eyebrow">RECHERCHE</string>
+    <string name="customise_search">Chercher un réglage</string>
+    <string name="customise_search_meta">Tapez le nom d\'un réglage, comme « taille des cartes » ou « horloge », et allez-y directement</string>
     <string name="search_sheet_hint">Applis, paramètres, entrées, calculs, codes</string>
     <string name="search_sheet_recent">RÉCENT</string>
-    <string name="search_sheet_tips">Essayez « blu » pour Bluetooth, « hdmi 2 », « tune », « 12*4+3 » ou un code Downloader comme 8497529.\nLe dernier résultat cherche toujours dans Google TV.</string>
+    <string name="search_sheet_tips">Essayez « blu » pour Bluetooth, « hdmi 2 », « taille des cartes », « tune », « 12*4+3 » ou un code Downloader comme 8497529.\nLe dernier résultat cherche toujours dans Google TV.</string>
     <string name="search_page_missing">Ce téléviseur n\'a pas de page %1$s</string>
     <string name="search_downloader_type">Downloader ouvert : tapez %1$s</string>
     <string name="search_downloader_missing">Downloader n\'est pas installé</string>
