@@ -348,6 +348,11 @@
     <string name="remote_service_restricted_meta">Es wurde aus einer Datei installiert, und Google TV hat keinen Schalter, das zu erlauben. Deinstalliere Core Keys unter Einstellungen, Apps, und installiere es dann über Anpassen › System › Updates</string>
     <string name="remote_service_stopped">Android hat Core Keys ausgeschaltet</string>
     <string name="remote_service_stopped_meta">Ein Beenden erzwingen oder eine Aufräum-App tut das. Schalte es wieder ein unter Bedienungshilfen, Core Keys</string>
+    <string name="keys_parked">Ruht</string>
+    <string name="keys_parked_title">Core Keys ruht</string>
+    <string name="keys_parked_meta">Keine seiner Aufgaben ist eingerichtet, also hat Core es ausgeschaltet: Solange es an ist, erledigen Apps mit Jetpack Compose zusätzliche Bedienungshilfen-Arbeit und können sich langsamer anfühlen. Richte eine Taste, die Home-Taste oder eine Szene ein, dann kommt es zurück. OK öffnet Bedienungshilfen</string>
+    <string name="keys_auto_park">Core Keys ausschalten, wenn ungenutzt</string>
+    <string name="keys_auto_park_meta">Solange es an ist, laufen Apps mit Jetpack Compose langsamer. Aus nach einem Tag ohne Aufgabe</string>
     <string name="keep_keys_on">Core Keys eingeschaltet lassen</string>
     <string name="keep_keys_on_meta">Wenn Android Core Keys ausschaltet, schaltet Core es wieder ein. Schalte dies aus, bevor du Core Keys selbst ausschaltest</string>
     <string name="keep_keys_needs">Braucht einen Befehl von einem Computer</string>

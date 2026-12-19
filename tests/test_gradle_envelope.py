@@ -1086,7 +1086,8 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
             self.assertNotIn(forbidden, sources)
         # Secure settings, only ever with the user's own adb grant:
         # - Bridge.kt puts Core Keys back in the accessibility list after a
-        #   force-stop (Keep Core Keys on), and writes a per-app scene's two
+        #   force-stop (Keep Core Keys on), takes an idle one off and back on
+        #   for KeysPark (0.11.2), and writes a per-app scene's two
         #   settings for the add-on, which holds no settings permission itself;
         # - TuneBox.kt (0.4.1, Tune this box) changes the five settings its Knob
         #   enum names, each remembered for Undo;

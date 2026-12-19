@@ -60,6 +60,13 @@ class CoreKeysService : AccessibilityService() {
         registerReceiver(coreReplaced, android.content.IntentFilter(Intent.ACTION_PACKAGE_REPLACED).apply { addDataScheme("package") })
         pairPrefs = getSharedPreferences(Bridge.PREFS, MODE_PRIVATE).also { it.registerOnSharedPreferenceChangeListener(pairWatch) }
         pairChanged()
+        // Switched on (or back on): not parked. A connect at boot keeps the day counted so far;
+        // one mid-session is someone switching it on, who gets a fresh day to set up a remap.
+        pairPrefs?.let { p ->
+            val e = p.edit().putBoolean(KeysPark.KEY_PARKED, false).putBoolean(KeysPark.KEY_PARK, false)
+            if (p.getLong(KeysPark.KEY_ON_SINCE, 0L) == 0L || android.os.SystemClock.elapsedRealtime() > 10 * 60_000L) e.putLong(KeysPark.KEY_ON_SINCE, System.currentTimeMillis())
+            e.apply()
+        }
         statsPrefs = getSharedPreferences(QuickSettings.PREFS, MODE_PRIVATE).also { it.registerOnSharedPreferenceChangeListener(statsWatch) }
         statsChanged()
     }
@@ -106,7 +113,15 @@ class CoreKeysService : AccessibilityService() {
 
     private var pairPrefs: android.content.SharedPreferences? = null
     private var pairHost: PairCodeBox? = null
-    private val pairWatch = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> pairChanged() }
+    private val pairWatch = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        // Core found nothing for Core Keys to do: step aside, so other apps stop paying for a bound service.
+        if (pairPrefs?.getBoolean(KeysPark.KEY_PARK, false) == true) {
+            Log.i(TAG, "parked by Core: nothing to do")
+            handler.post { try { disableSelf() } catch (e: RuntimeException) { Log.w(TAG, "could not step aside", e) } }
+            return@OnSharedPreferenceChangeListener
+        }
+        if (key != KeysPark.KEY_SETTINGS_SEEN && key != KeysPark.KEY_ON_SINCE) pairChanged()
+    }
     private val pairClose = Runnable { removePairBox() }
 
     /**
@@ -223,7 +238,11 @@ class CoreKeysService : AccessibilityService() {
             return true
         }
         if (!isSettingsKey(event)) return false
-        if (event.action == KeyEvent.ACTION_UP && event.repeatCount == 0) toggle()
+        if (event.action == KeyEvent.ACTION_UP && event.repeatCount == 0) {
+            // Quick settings over apps is in use on this TV: Core Keys is not idle.
+            pairPrefs?.takeIf { !it.getBoolean(KeysPark.KEY_SETTINGS_SEEN, false) }?.edit()?.putBoolean(KeysPark.KEY_SETTINGS_SEEN, true)?.apply()
+            toggle()
+        }
         // Both halves are consumed, so the system dashboard never opens.
         return true
     }

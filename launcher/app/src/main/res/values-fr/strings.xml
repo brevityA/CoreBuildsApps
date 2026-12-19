@@ -359,6 +359,11 @@
     <string name="remote_service_restricted_meta">Il a été installé depuis un fichier, et Google TV n\'a pas d\'option pour l\'autoriser. Désinstallez Core Keys dans Paramètres, Applis, puis installez-le depuis Personnaliser › Système › Mises à jour</string>
     <string name="remote_service_stopped">Android a désactivé Core Keys</string>
     <string name="remote_service_stopped_meta">Un arrêt forcé ou une appli de nettoyage fait cela. Réactivez-le dans Accessibilité, Core Keys</string>
+    <string name="keys_parked">En veille</string>
+    <string name="keys_parked_title">Core Keys est en veille</string>
+    <string name="keys_parked_meta">Aucune de ses tâches n’est configurée, donc Core l’a désactivé : tant qu’il est actif, les apps faites avec Jetpack Compose font un travail d’accessibilité en plus et peuvent sembler plus lentes. Configurez un bouton, le bouton Accueil ou une scène et il revient. OK ouvre l’accessibilité</string>
+    <string name="keys_auto_park">Désactiver Core Keys s’il ne sert pas</string>
+    <string name="keys_auto_park_meta">Tant qu’il est actif, les apps Jetpack Compose sont plus lentes. Désactivé après un jour sans tâche</string>
     <string name="keep_keys_on">Garder Core Keys activé</string>
     <string name="keep_keys_on_meta">Quand Android désactive Core Keys, Core le réactive. Désactivez ceci avant de désactiver Core Keys vous-même</string>
     <string name="keep_keys_needs">Nécessite une commande depuis un ordinateur</string>

@@ -7,6 +7,10 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### Changed
+
+- Core Keys switches itself off when nothing uses it. While any accessibility service is on, apps built with Jetpack Compose (Stadium Sync among them) do extra accessibility work: on a Google TV emulator Stadium Sync started 38% slower and used 16% more main-thread time with Core Keys on. After a day with no remapped buttons, Home button takeover, start-up action, scene, stats card or Settings key press, Core asks it to step aside, and Remote buttons shows it as resting. Setting up any of those brings it back (at once with the adb grant). On by default; Customise › Remote buttons › Switch Core Keys off when unused.
+
 ## [0.11.1] — 2026-12-19
 
 Finished games play their replay in Stadium Sync. Checked with 288 Robolectric tests; not tried on a TV yet.

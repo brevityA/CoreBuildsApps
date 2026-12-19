@@ -295,6 +295,8 @@ class LauncherActivity : Activity() {
         }
         // Android switches an accessibility service off on a force-stop; with the user's grant, Core puts it back.
         Bridge.restoreKeys(this)
+        // Core Keys idle for a day steps aside (other apps' accessibility work stops); with work again it comes back.
+        runLocal { if (KeysPark.check(applicationContext)) runOnUiThread { if (panel.isOpen) panel.refresh() } }
         getSharedPreferences(Bridge.NOW_PLAYING, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(nowPlayingChanged)
         if (::statusIcons.isInitialized) statusIcons.start()
         if (::setup.isInitialized && setup.isOpen) setup.refresh()
@@ -921,6 +923,8 @@ class LauncherActivity : Activity() {
                 resetArmed = false
                 shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
                 topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+                // A remap or the Home button just set up brings a resting Core Keys back.
+                runLocal { KeysPark.check(applicationContext) }
             }
         }
         // A rebuilt home must not leave the last one's registration behind on the window.
@@ -4640,12 +4644,14 @@ class LauncherActivity : Activity() {
                 Bridge.Keys.OFF -> off
                 Bridge.Keys.STOPPED -> getString(R.string.setup_status_stopped)
                 Bridge.Keys.RESTRICTED -> getString(R.string.setup_status_blocked)
+                Bridge.Keys.PARKED -> getString(R.string.keys_parked)
                 Bridge.Keys.ON -> on
             }, meta = getString(when (keys) {
                 Bridge.Keys.MISSING -> R.string.addon_install_meta
                 Bridge.Keys.OFF -> R.string.remote_service_off_meta
                 Bridge.Keys.STOPPED -> R.string.remote_service_stopped_meta
                 Bridge.Keys.RESTRICTED -> R.string.remote_service_restricted_meta
+                Bridge.Keys.PARKED -> R.string.keys_parked_meta
                 Bridge.Keys.ON -> R.string.status_keys_on
             })) {
                 when (keys) {
@@ -5320,9 +5326,15 @@ class LauncherActivity : Activity() {
                     try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + Bridge.addonPackage(this@LauncherActivity)))) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
                 })
                 Bridge.Keys.STOPPED -> add(PanelItem(getString(R.string.remote_service_stopped), meta = getString(R.string.remote_service_stopped_meta)) { openAccessibility() })
+                Bridge.Keys.PARKED -> add(PanelItem(getString(R.string.keys_parked_title), meta = getString(R.string.keys_parked_meta)) { openAccessibility() })
                 Bridge.Keys.ON -> {}
             }
             if (keys != Bridge.Keys.MISSING) {
+                add(toggle(getString(R.string.keys_auto_park), KeysPark.auto(this@LauncherActivity), getString(R.string.keys_auto_park_meta)) { v ->
+                    KeysPark.setAuto(this@LauncherActivity, v)
+                    if (!v && KeysPark.parked(this@LauncherActivity)) KeysPark.unpark(this@LauncherActivity)
+                    panel.refresh()
+                })
                 if (Bridge.canWriteSecure(this@LauncherActivity)) {
                     add(toggle(getString(R.string.keep_keys_on), Bridge.keepKeysOn(this@LauncherActivity), getString(R.string.keep_keys_on_meta)) { v ->
                         Bridge.setKeepKeysOn(this@LauncherActivity, v); panel.refresh()

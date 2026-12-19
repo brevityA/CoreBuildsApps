@@ -73,6 +73,8 @@ internal object Bridge {
         RESTRICTED,
         /** It was on and Android switched it off: a force-stop or a cleaner app does this. */
         STOPPED,
+        /** Core switched it off while none of its jobs was set up ([KeysPark]); it comes back with one. */
+        PARKED,
         ON,
     }
 
@@ -88,6 +90,7 @@ internal object Bridge {
             return Keys.ON
         }
         return when {
+            KeysPark.parked(context) -> Keys.PARKED
             keysRestricted(context) -> Keys.RESTRICTED
             p.getBoolean(KEY_SEEN_ON, false) -> Keys.STOPPED
             else -> Keys.OFF
@@ -147,6 +150,22 @@ internal object Bridge {
             Log.w(TAG, "could not switch Core Keys back on", e)
             false
         }
+    }
+
+    /**
+     * Launcher side, with the adb grant: Core Keys on or off Android's accessibility list, other
+     * services kept. [KeysPark] takes an idle one off and puts it back when it has work again.
+     */
+    fun setKeysListed(context: Context, on: Boolean): Boolean = try {
+        val cr = context.contentResolver
+        val others = Settings.Secure.getString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+            ?.split(':')?.filter { it.isNotBlank() && !it.startsWith(addonPackage(context) + "/") }.orEmpty()
+        Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, (if (on) others + keysComponent(context) else others).joinToString(":"))
+        if (on) Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+        true
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "could not switch Core Keys ${if (on) "on" else "off"}", e)
+        false
     }
 
     /** The add-on's media listener is allowed in Notification access. */

@@ -34,9 +34,11 @@ ACTIVITY = "tv.corebuilds.launcher.LauncherActivity"
 SETUP_STEPS = [
     ("setup-welcome", [], 0),
     ("setup-look", ["DPAD_CENTER"], 2),
-    ("setup-extras", ["DPAD_DOWN"] * 4 + ["DPAD_CENTER"], 2),
-    ("setup-tour", ["DPAD_DOWN"] * 10 + ["DPAD_CENTER"], 2),
-    # With no favourites the tour leads with "Choose favourite apps", which opens the picker.
+    # Each page's Next sits under its list: Down past the end stays on Next.
+    ("setup-layout", ["DPAD_DOWN"] * 8 + ["DPAD_CENTER"], 2),
+    ("setup-extras", ["DPAD_DOWN"] * 8 + ["DPAD_CENTER"], 2),
+    ("setup-tour", ["DPAD_DOWN"] * 12 + ["DPAD_CENTER"], 2),
+    # With no favourites the tour's focus starts on "Choose favourite apps", which opens the picker.
     ("favourites-picker", ["DPAD_CENTER"], 4),
     ("home-first", ["DPAD_CENTER", "DPAD_DOWN", "DPAD_DOWN", "DPAD_CENTER", "BACK"], 3),
 ]
@@ -65,6 +67,22 @@ def adb(serial: str, *args: str, binary: bool = False, check: bool = True, timeo
 
 def is_emulator(serial: str) -> bool:
     return serial.startswith("emulator-") or adb(serial, "shell", "getprop", "ro.kernel.qemu", check=False).strip() == "1"
+
+
+def decline_permission(serial: str) -> bool:
+    """A system permission prompt in front gets "Don't allow", never Allow: the walkthrough grants nothing."""
+    focus = adb(serial, "shell", "dumpsys", "window", "displays", check=False)
+    if "permissioncontroller" not in focus.split("mCurrentFocus", 1)[-1].split("\n", 1)[0]:
+        return False
+    adb(serial, "shell", "uiautomator", "dump", "/sdcard/core-walk.xml", check=False)
+    xml = adb(serial, "shell", "cat", "/sdcard/core-walk.xml", check=False)
+    m = re.search(r'text="Don(?:\u2019|&apos;|\')t allow"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+    if not m:
+        raise SystemExit("a permission prompt is in front and its Don't allow button was not found: stopping rather than pressing keys at it")
+    x1, y1, x2, y2 = map(int, m.groups())
+    adb(serial, "shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+    time.sleep(2)
+    return True
 
 
 def keys(serial: str, names: list[str]) -> None:
@@ -136,8 +154,11 @@ def main() -> int:
     adb(a.serial, "shell", "dumpsys", "gfxinfo", a.package, "reset", check=False)
     rows = []
     for i, (name, presses, wait) in enumerate(steps, 1):
+        decline_permission(a.serial)
         keys(a.serial, presses)
         time.sleep(wait)
+        if decline_permission(a.serial):
+            time.sleep(1)
         png = out / f"{i:02d}-{name}.png"
         shot(a.serial, png)
         rows.append((i, name, " ".join(presses) or "-", png.name))

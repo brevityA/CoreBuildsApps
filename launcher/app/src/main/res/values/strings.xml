@@ -374,6 +374,11 @@
     <string name="remote_service_restricted_meta">It was installed from a file, and Google TV has no switch to allow that. Uninstall Core Keys in Settings, Apps, then install it from Customise › System › Updates</string>
     <string name="remote_service_stopped">Android switched Core Keys off</string>
     <string name="remote_service_stopped_meta">A force-stop or a cleaner app does this. Turn it back on in Accessibility, Core Keys</string>
+    <string name="keys_parked">Resting</string>
+    <string name="keys_parked_title">Core Keys is resting</string>
+    <string name="keys_parked_meta">None of its jobs is set up, so Core switched it off: while it is on, apps built with Jetpack Compose do extra accessibility work and can feel slower. Set up a button, the Home button or a scene and it comes back. OK opens Accessibility</string>
+    <string name="keys_auto_park">Switch Core Keys off when unused</string>
+    <string name="keys_auto_park_meta">While on, apps built with Jetpack Compose run slower. Off after a day with no job for it</string>
     <string name="keep_keys_on">Keep Core Keys on</string>
     <string name="keep_keys_on_meta">When Android switches Core Keys off, Core switches it back on. Turn this off before you turn Core Keys off yourself</string>
     <string name="keep_keys_needs">Needs one command from a computer</string>
