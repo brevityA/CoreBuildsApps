@@ -91,6 +91,11 @@ class MainActivity : ComponentActivity() {
     /** Offline speech pack for the phone's language: ready, missing, or unknown (null). */
     var offlineVoice by mutableStateOf<Boolean?>(null)
         private set
+    /** Sharing the screen (split screen with the maps app): Home becomes a slim panel. */
+    var multiWindow by mutableStateOf(false)
+        private set
+    var overlayAccess by mutableStateOf(false)
+        private set
 
     fun checkOfflineVoice() = voice.checkOffline { offlineVoice = it }
     fun downloadOfflineVoice() = voice.downloadOffline()
@@ -126,8 +131,39 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         settings = DrivePrefs.read(this)
         DriveSession.screen(this, true)
+        multiWindow = isInMultiWindowMode
+        handle(intent)
         lifecycleScope.launch { CarEvents.close.collect { finishAndRemoveTask() } }
         setContent { DriveApp(this) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    /** From the floating bar: come to the front, and maybe start listening. */
+    private fun handle(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_VOICE, false) == true) {
+            intent.removeExtra(EXTRA_VOICE)
+            window.decorView.post { listen() }
+        }
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        multiWindow = isInMultiWindowMode
+    }
+
+    override fun onStart() {
+        super.onStart()
+        FloatingBar.hide()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Out of sight during a drive (full-screen maps, another app): the floating bar takes over.
+        if (!isChangingConfigurations && !isFinishing) FloatingBar.showIfWanted(this)
     }
 
     override fun onResume() {
@@ -157,6 +193,7 @@ class MainActivity : ComponentActivity() {
         micAccess = granted(Manifest.permission.RECORD_AUDIO)
         callAccess = granted(Manifest.permission.CALL_PHONE)
         quietAccess = DriveSession.quietAllowed(this)
+        overlayAccess = Settings.canDrawOverlays(this)
     }
 
     private fun startSpeed() {
@@ -197,15 +234,31 @@ class MainActivity : ComponentActivity() {
 
     fun mapsApp() = Navigation.pick(settings.maps, installed())
 
+    /**
+     * Maps beside Core Drive (split screen) when that is the setting: Android 12L+ splits the
+     * screen for an adjacent launch from a full-screen app. Otherwise full screen.
+     */
+    private fun launchMaps(intent: Intent) {
+        if (settings.mapsSideBySide) intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
+        launch(intent)
+    }
+
     fun openMaps() {
         val app = mapsApp()
         val launchIntent = app.packageName?.let { packageManager.getLaunchIntentForPackage(it) }
-        launch(launchIntent ?: Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0")))
+        launchMaps(launchIntent ?: Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0")))
     }
 
     fun navigateTo(destination: String) {
         val t = Navigation.to(mapsApp(), destination)
-        launch(Intent(Intent.ACTION_VIEW, Uri.parse(t.uri)).apply { t.packageName?.let { setPackage(it) } })
+        launchMaps(Intent(Intent.ACTION_VIEW, Uri.parse(t.uri)).apply { t.packageName?.let { setPackage(it) } })
+    }
+
+    fun openOverlayAccess() = launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+
+    fun setFloatingBar(on: Boolean) {
+        if (on && !Settings.canDrawOverlays(this)) { openOverlayAccess(); return }
+        update { it.copy(floatingBar = on) }
     }
 
     fun openApp(packageName: String) {
@@ -222,7 +275,7 @@ class MainActivity : ComponentActivity() {
 
     fun findNearby(what: String) {
         val t = Navigation.search(mapsApp(), what)
-        launch(Intent(Intent.ACTION_VIEW, Uri.parse(t.uri)).apply { t.packageName?.let { setPackage(it) } })
+        launchMaps(Intent(Intent.ACTION_VIEW, Uri.parse(t.uri)).apply { t.packageName?.let { setPackage(it) } })
     }
 
     fun openQuietAccess() = launch(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
@@ -475,5 +528,6 @@ class MainActivity : ComponentActivity() {
         const val TAG = "CoreDrive"
         const val EXTRA_FROM_CAR = "from_car"
         const val SEND_SECONDS = 4
+        const val EXTRA_VOICE = "voice"
     }
 }

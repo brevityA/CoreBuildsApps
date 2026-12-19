@@ -4,7 +4,7 @@ A driving screen for Android phones in the Core Builds look: big tiles you can h
 with one thumb, what's playing with its controls, one-tap navigation, and Core Drive
 opening by itself when the phone connects to the car's Bluetooth.
 
-Prototype `0.2.0` (versionCode `2`), package `tv.corebuilds.drive`, Android 13+
+Prototype `0.2.1` (versionCode `3`), package `tv.corebuilds.drive`, Android 13+
 (`minSdk 33`). Not a suite app yet: no `suite.json` entry, no tag and no release.
 `core-drive-ci.yml` builds, unit-tests and lints it and keeps the APKs as artifacts.
 
@@ -21,6 +21,8 @@ Prototype `0.2.0` (versionCode `2`), package `tv.corebuilds.drive`, Android 13+
 | Auto-reply | Off by default. Once per person per drive, never to groups, per-app switches, wording editable |
 | Calls | Incoming calls fill the screen with Answer / Decline; in a call, a bar with the caller, a timer and Hang up. Works from the phone app's own call notification, so it also covers WhatsApp-style app calls. Up to 6 favourite contacts as call tiles |
 | Voice | Mic button: "navigate home", "take me to …", "find a petrol station", "play" / "pause" / "next", "call Sam", "read my messages", "reply", "open Spotify". Uses the phone's offline recogniser when its language pack is installed, otherwise the regular one |
+| Maps beside Core Drive | Navigate, Home, Work and voice directions open the maps app (Waze, Google Maps, OsmAnd) in split screen, with Core Drive as a slim panel beside it: clock, speed, mic, now playing, Home/Work/people/apps. Settings → Maps open → Full screen turns it off |
+| Floating bar | Off by default; needs "Display over other apps". During a drive, while Core Drive is out of sight, a bar on the left edge: back to Core Drive (red dot = new messages), play/pause, next, mic. Drag it by its handle |
 | Do Not Disturb | Off by default. Priority only from the start of a drive to its end, then back to what it was (unless you changed it meanwhile) |
 
 A drive is on while Core Drive is open (Back on Home keeps it running behind other apps) or the
@@ -42,6 +44,7 @@ Day/Night defaults to Auto: night from 19:00 to 07:00 by the phone's clock.
   number you pick. Answer, Decline and Hang up use the call notification's own
   buttons, so they need no permission either.
 - **Do Not Disturb**: notification access already allows it; the switch is off by default.
+- **Display over other apps** (optional): only for the floating bar, switched on in Android's settings.
 - **Companion device** (`REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE`): the car is
   picked in Android's own device picker. That link is also what lets Core Drive
   open itself from the background when the car connects, which Android otherwise
@@ -84,6 +87,16 @@ up, Decline; Do Not Disturb on when switched on mid-drive and back off when the 
 ended; the mic strip listening and falling back from the offline recogniser when its
 language pack is missing. Not checked: speech itself (the emulator has no voice input),
 real WhatsApp/Messages/Telegram notifications, and real phone calls.
+
+### v0.2.1 on the emulator
+
+Navigate from Home opened Google Maps beside Core Drive (Android logged "Enter split
+screen"); the slim panel and the message card fit the half screen. The floating bar
+showed over full-screen Maps and the home screen once Core Drive was out of sight; Next
+reached the player, the badge counted a new message, the bar dragged and stays on
+screen, its car button and mic brought Core Drive back (listening), and it went away
+when the drive ended. Waze itself is not on the emulator: side by side with Waze is
+unchecked until the car test.
 
 ## Next
 

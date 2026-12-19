@@ -76,6 +76,7 @@ object DriveSession {
         repliedThisDrive.clear()
         quiet(context, false)
         Speaker.stop()
+        FloatingBar.hide()
     }
 
     fun quietAllowed(context: Context): Boolean =

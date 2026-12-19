@@ -38,6 +38,13 @@
     <string name="maps_osmand">OsmAnd</string>
     <string name="maps_osmand_plus">OsmAnd+</string>
     <string name="maps_any">Ask each time</string>
+    <string name="maps_open">Maps open</string>
+    <string name="maps_open_side">Side by side</string>
+    <string name="maps_open_full">Full screen</string>
+    <string name="maps_open_meta">Side by side splits the screen: the map, and Core Drive beside it</string>
+    <string name="floating_bar">Floating bar over maps</string>
+    <string name="floating_bar_meta">While Core Drive is out of sight on a drive: back to Core Drive, play, next and the mic</string>
+    <string name="floating_bar_needs_access">Needs \u201CDisplay over other apps\u201D. Tap to allow</string>
     <string name="place_hint">An address or place name</string>
 
     <string name="section_screen">Screen</string>

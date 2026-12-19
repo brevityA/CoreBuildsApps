@@ -109,6 +109,7 @@ private fun style(size: Int, weight: FontWeight = FontWeight.Normal) =
 
 @Composable
 private fun Home(a: MainActivity, now: Long, hour: Int) {
+    if (a.multiWindow) { Panel(a, now, hour); return }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val gap = 14.dp
     Column(Modifier.fillMaxSize().padding(gap)) {
@@ -345,6 +346,12 @@ private fun SettingsScreen(a: MainActivity) {
         Place(stringResource(R.string.tile_home), s.home) { v -> a.update { it.copy(home = v) } }
         Place(stringResource(R.string.tile_work), s.work) { v -> a.update { it.copy(work = v) } }
 
+        Row2(stringResource(R.string.maps_open), stringResource(if (s.mapsSideBySide) R.string.maps_open_side else R.string.maps_open_full), stringResource(R.string.maps_open_meta)) {
+            a.update { it.copy(mapsSideBySide = !it.mapsSideBySide) }
+        }
+        Toggle(stringResource(R.string.floating_bar), s.floatingBar && a.overlayAccess,
+            stringResource(if (a.overlayAccess) R.string.floating_bar_meta else R.string.floating_bar_needs_access)) { v -> a.setFloatingBar(v) }
+
         Section(stringResource(R.string.section_screen))
         Row2(stringResource(R.string.speed_units), stringResource(if (s.unit == SpeedUnit.KMH) R.string.unit_kmh else R.string.unit_mph)) {
             a.update { it.copy(unit = if (it.unit == SpeedUnit.KMH) SpeedUnit.MPH else SpeedUnit.KMH) }
@@ -483,7 +490,7 @@ private fun Card(modifier: Modifier, content: @Composable () -> Unit) {
     val p = LocalPalette.current
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Box(
-        modifier.padding(14.dp).let { if (landscape) it.fillMaxWidth(0.62f) else it.fillMaxWidth() }
+        modifier.padding(14.dp).let { if (landscape && LocalConfiguration.current.screenWidthDp > 700) it.fillMaxWidth(0.62f) else it.fillMaxWidth() }
             .clip(RoundedCornerShape(24.dp)).background(p.raised).border(2.dp, p.accent, RoundedCornerShape(24.dp)).padding(18.dp),
     ) { content() }
 }
@@ -641,5 +648,86 @@ private fun ContactsScreen(a: MainActivity) {
             })
         }
         if (list.size < DriveSettings.MAX_CONTACTS) Row2(stringResource(R.string.contact_add), trailing = { GlyphIcon(Glyph.ADD, p.accent, 28.dp) }) { a.addContactPicker() }
+    }
+}
+
+// ---------------------------------------------------------------------- Side panel (split screen)
+
+/**
+ * Home while Core Drive shares the screen with the maps app: the clock and speed, what's
+ * playing with its controls, and a strip of one-tap places, people and apps.
+ */
+@Composable
+private fun Panel(a: MainActivity, now: Long, hour: Int) {
+    val p = LocalPalette.current
+    val s = a.settings
+    val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(now))
+    Column(Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState())) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(time, style = style(28, FontWeight.Bold), color = p.text, maxLines = 1, softWrap = false)
+            Spacer(Modifier.width(12.dp))
+            if (a.locationAccess) {
+                val unit = stringResource(if (s.unit == SpeedUnit.KMH) R.string.unit_kmh else R.string.unit_mph)
+                Text(Speed.text(a.speedMps, a.speedAgeMs(), s.unit), style = style(28, FontWeight.Bold), color = p.accent, maxLines = 1)
+                Text(" $unit", style = style(13, FontWeight.SemiBold), color = p.text2)
+            }
+            Spacer(Modifier.weight(1f))
+            RoundButton(Glyph.MIC, stringResource(R.string.voice), 48.dp, filled = true) { a.listen() }
+            Spacer(Modifier.width(8.dp))
+            RoundButton(if (p.night) Glyph.SUN else Glyph.MOON, stringResource(R.string.toggle_shade), 48.dp) {
+                a.update { it.copy(shade = DayNight.toggled(it.shade, hour)) }
+            }
+            Spacer(Modifier.width(8.dp))
+            RoundButton(Glyph.SETTINGS, stringResource(R.string.settings), 48.dp) { a.go(Screen.SETTINGS) }
+        }
+        Spacer(Modifier.height(12.dp))
+        MiniPlayer(a)
+        Spacer(Modifier.height(12.dp))
+        val chips = buildList {
+            add(Triple(stringResource(R.string.tile_home), Glyph.HOME) { if (s.home.isBlank()) a.go(Screen.SETTINGS) else a.navigateTo(s.home) })
+            add(Triple(stringResource(R.string.tile_work), Glyph.WORK) { if (s.work.isBlank()) a.go(Screen.SETTINGS) else a.navigateTo(s.work) })
+            s.contacts.forEach { c -> add(Triple(c.name.ifBlank { c.number }, Glyph.PERSON) { a.call(c) }) }
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            chips.forEach { (label, glyph, go) -> Pill(label, glyph = glyph, onClick = go) }
+            s.favourites.forEach { pkg ->
+                val app = a.app(pkg)
+                Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(p.surface).clickable { a.openApp(pkg) }, contentAlignment = Alignment.Center) {
+                    app.icon?.let { Image(it, app.label, Modifier.size(34.dp)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniPlayer(a: MainActivity) {
+    val p = LocalPalette.current
+    val np by MediaHub.state.collectAsState()
+    val playing = np
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.surface).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (!a.mediaAccess || playing == null) {
+            Text(stringResource(if (!a.mediaAccess) R.string.media_title else R.string.media_none), style = style(17, FontWeight.Bold), color = p.text, modifier = Modifier.weight(1f))
+            if (!a.mediaAccess) Pill(stringResource(R.string.media_allow), onCard = true) { a.openMediaAccess() }
+            return@Row
+        }
+        Box(Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(p.raised).clickable { a.openApp(playing.packageName) }, contentAlignment = Alignment.Center) {
+            val art = playing.art
+            if (art != null) Image(art.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else GlyphIcon(Glyph.MUSIC, p.text2, 28.dp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(playing.title.ifBlank { a.app(playing.packageName).label }, style = style(16, FontWeight.Bold), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(playing.artist, style = style(13), color = p.text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        RoundButton(Glyph.PREVIOUS, stringResource(R.string.previous), 44.dp, onCard = true) { MediaHub.previous() }
+        Spacer(Modifier.width(6.dp))
+        RoundButton(if (playing.playing) Glyph.PAUSE else Glyph.PLAY, stringResource(R.string.play_pause), 52.dp, filled = true) { MediaHub.playPause() }
+        Spacer(Modifier.width(6.dp))
+        RoundButton(Glyph.NEXT, stringResource(R.string.next), 44.dp, onCard = true) { MediaHub.next() }
     }
 }

@@ -25,6 +25,10 @@ data class DriveSettings(
     val autoReplyMuted: Set<String> = emptySet(),
     /** Do Not Disturb (priority only) while driving. Off until the driver turns it on. */
     val quietWhileDriving: Boolean = false,
+    /** Maps open beside Core Drive (split screen), like a car's dashboard. Off: full screen. */
+    val mapsSideBySide: Boolean = true,
+    /** A small Core Drive bar over full-screen apps during a drive. Needs "Display over other apps". */
+    val floatingBar: Boolean = false,
     /** One-tap people on Home, in order. */
     val contacts: List<Contact> = emptyList(),
 ) {
@@ -84,6 +88,8 @@ object DrivePrefs {
             autoReplyMuted = splitFavourites(p.getString("auto_reply_muted", null)).toSet(),
             quietWhileDriving = p.getBoolean("quiet_while_driving", d.quietWhileDriving),
             contacts = splitContacts(p.getString("contacts", null)),
+            mapsSideBySide = p.getBoolean("maps_side_by_side", d.mapsSideBySide),
+            floatingBar = p.getBoolean("floating_bar", d.floatingBar),
         )
     }
 
@@ -105,6 +111,8 @@ object DrivePrefs {
             .putString("auto_reply_muted", s.autoReplyMuted.joinToString(","))
             .putBoolean("quiet_while_driving", s.quietWhileDriving)
             .putString("contacts", joinContacts(s.contacts))
+            .putBoolean("maps_side_by_side", s.mapsSideBySide)
+            .putBoolean("floating_bar", s.floatingBar)
             .apply()
     }
 }
