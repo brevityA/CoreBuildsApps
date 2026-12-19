@@ -6,16 +6,16 @@ plugins {
 }
 
 android {
-    namespace = "dev.corebuilds.drive"
+    namespace = "tv.corebuilds.drive"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "dev.corebuilds.drive"
+        applicationId = "tv.corebuilds.drive"
         // Android 13: the companion-device callbacks Bluetooth auto start uses take their current form here.
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     signingConfigs {

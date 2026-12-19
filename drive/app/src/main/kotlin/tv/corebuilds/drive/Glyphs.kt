@@ -1,4 +1,4 @@
-package dev.corebuilds.drive
+package tv.corebuilds.drive
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
@@ -11,10 +11,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 
 /** Core Drive's own line glyphs, drawn rather than pulled from an icon library. */
-enum class Glyph { NAVIGATE, HOME, WORK, MUSIC, ADD, SETTINGS, SUN, MOON, PLAY, PAUSE, NEXT, PREVIOUS, BACK, CAR }
+enum class Glyph { NAVIGATE, HOME, WORK, MUSIC, ADD, SETTINGS, SUN, MOON, PLAY, PAUSE, NEXT, PREVIOUS, BACK, CAR, MIC, MESSAGE, PHONE, HANG_UP, PERSON, CLOSE, SPEAKER }
 
 @Composable
 fun GlyphIcon(glyph: Glyph, color: Color, size: Dp, modifier: Modifier = Modifier) {
@@ -84,6 +85,37 @@ private fun DrawScope.draw(glyph: Glyph, c: Color) {
             drawRoundRect(c, Offset(0.18f * w, 0.2f * w), Size(0.12f * w, 0.6f * w), androidx.compose.ui.geometry.CornerRadius(0.03f * w))
         }
         Glyph.BACK -> drawPath(p(0.62f, 0.16f, 0.28f, 0.5f, 0.62f, 0.84f), c, style = line)
+        Glyph.MIC -> {
+            drawRoundRect(c, Offset(0.36f * w, 0.1f * w), Size(0.28f * w, 0.48f * w), androidx.compose.ui.geometry.CornerRadius(0.14f * w))
+            drawArc(c, 0f, 180f, false, Offset(0.22f * w, 0.26f * w), Size(0.56f * w, 0.46f * w), style = line)
+            drawLine(c, Offset(0.5f * w, 0.72f * w), Offset(0.5f * w, 0.88f * w), sw, StrokeCap.Round)
+        }
+        Glyph.MESSAGE -> drawPath(p(0.14f, 0.2f, 0.86f, 0.2f, 0.86f, 0.68f, 0.44f, 0.68f, 0.24f, 0.86f, 0.26f, 0.68f, 0.14f, 0.68f, close = true), c, style = line)
+        Glyph.PHONE, Glyph.HANG_UP -> {
+            // A handset: two ear pieces joined by a curved grip. Hang up lies it down.
+            val handset = Path().apply {
+                moveTo(0.2f * w, 0.16f * w)
+                lineTo(0.36f * w, 0.14f * w); lineTo(0.42f * w, 0.32f * w); lineTo(0.33f * w, 0.4f * w)
+                quadraticBezierTo(0.42f * w, 0.58f * w, 0.6f * w, 0.67f * w)
+                lineTo(0.68f * w, 0.58f * w); lineTo(0.86f * w, 0.64f * w); lineTo(0.84f * w, 0.8f * w)
+                quadraticBezierTo(0.38f * w, 0.84f * w, 0.2f * w, 0.16f * w)
+                close()
+            }
+            if (glyph == Glyph.HANG_UP) rotate(135f, Offset(0.5f * w, 0.5f * w)) { drawPath(handset, c) } else drawPath(handset, c)
+        }
+        Glyph.PERSON -> {
+            drawCircle(c, 0.17f * w, Offset(0.5f * w, 0.32f * w), style = line)
+            drawArc(c, 180f, 180f, false, Offset(0.18f * w, 0.6f * w), Size(0.64f * w, 0.5f * w), style = line)
+        }
+        Glyph.CLOSE -> {
+            drawLine(c, Offset(0.24f * w, 0.24f * w), Offset(0.76f * w, 0.76f * w), sw, StrokeCap.Round)
+            drawLine(c, Offset(0.76f * w, 0.24f * w), Offset(0.24f * w, 0.76f * w), sw, StrokeCap.Round)
+        }
+        Glyph.SPEAKER -> {
+            drawPath(p(0.12f, 0.38f, 0.3f, 0.38f, 0.52f, 0.18f, 0.52f, 0.82f, 0.3f, 0.62f, 0.12f, 0.62f, close = true), c)
+            drawArc(c, -50f, 100f, false, Offset(0.42f * w, 0.32f * w), Size(0.3f * w, 0.36f * w), style = line)
+            drawArc(c, -50f, 100f, false, Offset(0.44f * w, 0.18f * w), Size(0.44f * w, 0.64f * w), style = line)
+        }
         Glyph.CAR -> {
             drawPath(p(0.1f, 0.62f, 0.2f, 0.36f, 0.8f, 0.36f, 0.9f, 0.62f, 0.9f, 0.76f, 0.1f, 0.76f, close = true), c, style = line)
             drawCircle(c, 0.08f * w, Offset(0.28f * w, 0.78f * w))

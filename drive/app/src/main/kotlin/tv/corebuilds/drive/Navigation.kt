@@ -1,4 +1,4 @@
-package dev.corebuilds.drive
+package tv.corebuilds.drive
 
 import java.net.URLEncoder
 
@@ -30,6 +30,12 @@ object Navigation {
         // OsmAnd takes geo: queries; it opens the search result to start from.
         MapsApp.OSMAND, MapsApp.OSMAND_PLUS -> NavTarget("geo:0,0?q=${enc(destination)}", app.packageName)
         MapsApp.ANY -> NavTarget("geo:0,0?q=${enc(destination)}", null)
+    }
+
+    /** Search near here ("petrol station", "coffee"): every maps app takes a geo: query. Waze searches too. */
+    fun search(app: MapsApp, what: String): NavTarget = when (app) {
+        MapsApp.WAZE -> NavTarget("https://waze.com/ul?q=${enc(what)}", app.packageName)
+        else -> NavTarget("geo:0,0?q=${enc(what)}", app.packageName)
     }
 
     /** The first of [preferred] then the others that is installed; ANY when none is. */

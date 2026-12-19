@@ -1,4 +1,4 @@
-package dev.corebuilds.drive
+package tv.corebuilds.drive
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,15 +74,32 @@ fun DriveApp(a: MainActivity) {
     val palette = if (DayNight.isNight(a.settings.shade, hour)) Looks.NIGHT else Looks.DAY
     SideEffect { a.lightBars(!palette.night) }
     CompositionLocalProvider(LocalPalette provides palette) {
+        val call by CallHub.call.collectAsState()
+        val messages by MessageHub.messages.collectAsState()
         Box(Modifier.fillMaxSize().background(palette.bg).safeDrawingPadding()) {
             when (a.screen) {
                 Screen.HOME -> Home(a, now, hour)
                 Screen.SETTINGS -> SettingsScreen(a)
                 Screen.FAVOURITES -> FavouritesScreen(a)
+                Screen.CONTACTS -> ContactsScreen(a)
             }
+            val c = call
+            val voice = a.voiceUi
+            when {
+                c != null && c.phase == CallPhase.RINGING -> RingingCard(a, c)
+                voice != VoiceUi.Idle -> VoiceStrip(a, voice, Modifier.align(Alignment.BottomCenter))
+                a.screen == Screen.HOME && messages.isNotEmpty() -> MessageCard(a, messages.first(), messages.size - 1, Modifier.align(Alignment.BottomCenter))
+            }
+            if (c != null && c.phase == CallPhase.ACTIVE) InCallBar(a, c, now, Modifier.align(Alignment.TopCenter))
         }
     }
-    BackHandler(enabled = a.screen != Screen.HOME) { a.back() }
+    BackHandler {
+        when {
+            a.voiceUi != VoiceUi.Idle -> a.stopVoice()
+            a.screen == Screen.HOME -> a.leaveHome()
+            else -> a.back()
+        }
+    }
 }
 
 private fun style(size: Int, weight: FontWeight = FontWeight.Normal) =
@@ -115,6 +133,8 @@ private fun TopBar(a: MainActivity, now: Long, hour: Int, compact: Boolean) {
     val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(now))
     val day = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(now))
     val buttons: @Composable () -> Unit = {
+        RoundButton(Glyph.MIC, stringResource(R.string.voice), filled = true) { a.listen() }
+        Spacer(Modifier.width(10.dp))
         RoundButton(if (p.night) Glyph.SUN else Glyph.MOON, stringResource(R.string.toggle_shade)) {
             a.update { it.copy(shade = DayNight.toggled(it.shade, hour)) }
         }
@@ -162,19 +182,24 @@ private fun SpeedReadout(a: MainActivity) {
 }
 
 @Composable
-private fun RoundButton(glyph: Glyph, label: String, size: Dp = 56.dp, filled: Boolean = false, onClick: () -> Unit) {
+private fun RoundButton(glyph: Glyph, label: String, size: Dp = 56.dp, filled: Boolean = false, onCard: Boolean = false, onClick: () -> Unit) {
     val p = LocalPalette.current
     Box(
-        Modifier.size(size).clip(CircleShape).background(if (filled) p.accent else p.raised).clickable(onClickLabel = label, onClick = onClick),
+        Modifier.size(size).clip(CircleShape).background(if (filled) p.accent else if (onCard) p.surface else p.raised).clickable(onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { GlyphIcon(glyph, if (filled) p.onAccent else p.text, size * 0.46f) }
 }
 
 @Composable
-private fun Pill(text: String, onClick: () -> Unit) {
+private fun Pill(text: String, filled: Boolean = false, glyph: Glyph? = null, onCard: Boolean = false, onClick: () -> Unit) {
     val p = LocalPalette.current
-    Box(Modifier.clip(RoundedCornerShape(28.dp)).background(p.raised).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp)) {
-        Text(text, style = style(15, FontWeight.SemiBold), color = p.accent)
+    val fg = if (filled) p.onAccent else p.accent
+    Row(
+        Modifier.clip(RoundedCornerShape(28.dp)).background(if (filled) p.accent else if (onCard) p.surface else p.raised).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        glyph?.let { GlyphIcon(it, fg, 20.dp); Spacer(Modifier.width(8.dp)) }
+        Text(text, style = style(15, FontWeight.SemiBold), color = fg, maxLines = 1)
     }
 }
 
@@ -237,6 +262,8 @@ private fun Tiles(a: MainActivity, columns: Int, modifier: Modifier) {
         add(TileSpec(stringResource(R.string.tile_work), s.work.ifBlank { setUp }, Glyph.WORK, null) {
             if (s.work.isBlank()) a.go(Screen.SETTINGS) else a.navigateTo(s.work)
         })
+        val callWord = stringResource(R.string.tile_call)
+        s.contacts.forEach { c -> add(TileSpec(c.name.ifBlank { c.number }, callWord, Glyph.PERSON, null) { a.call(c) }) }
         s.favourites.forEach { pkg -> val app = a.app(pkg); add(TileSpec(app.label, null, null, app) { a.openApp(pkg) }) }
         if (s.favourites.size < DriveSettings.MAX_FAVOURITES) add(TileSpec(stringResource(R.string.tile_add), null, Glyph.ADD, null) { a.go(Screen.FAVOURITES) })
     }
@@ -340,7 +367,41 @@ private fun SettingsScreen(a: MainActivity) {
             Row2(stringResource(R.string.car_forget)) { a.forgetCar() }
         }
 
+        Section(stringResource(R.string.section_messages))
+        Toggle(stringResource(R.string.read_aloud), s.readAloud, stringResource(R.string.read_aloud_meta)) { v -> a.update { it.copy(readAloud = v) } }
+        Toggle(stringResource(R.string.auto_reply), s.autoReply, stringResource(R.string.auto_reply_meta)) { v -> a.update { it.copy(autoReply = v) } }
+        if (s.autoReply) {
+            val defaultReply = stringResource(R.string.auto_reply_default)
+            // Shows the wording that is sent; clearing the field goes back to the built-in one.
+            TextSetting(stringResource(R.string.auto_reply_text), s.autoReplyText.ifBlank { defaultReply }, defaultReply) { v ->
+                a.update { it.copy(autoReplyText = if (v == defaultReply) "" else v) }
+            }
+            val apps = remember(s.autoReply) { a.messagingApps() }
+            if (apps.isEmpty()) Text(stringResource(R.string.auto_reply_apps_none), style = style(13), color = p.text2, modifier = Modifier.padding(4.dp))
+            apps.forEach { pkg ->
+                Toggle(stringResource(R.string.auto_reply_in, a.app(pkg).label), pkg !in s.autoReplyMuted) { on ->
+                    a.update { it.copy(autoReplyMuted = if (on) it.autoReplyMuted - pkg else it.autoReplyMuted + pkg) }
+                }
+            }
+        }
+
+        Section(stringResource(R.string.section_calls))
+        Row2(stringResource(R.string.contacts), "${s.contacts.size} / ${DriveSettings.MAX_CONTACTS}", stringResource(R.string.contacts_row_meta)) { a.go(Screen.CONTACTS) }
+
+        Section(stringResource(R.string.section_driving))
+        Toggle(stringResource(R.string.quiet), s.quietWhileDriving, stringResource(if (a.quietAccess) R.string.quiet_meta else R.string.quiet_needs_access)) { v ->
+            if (!a.quietAccess) a.openQuietAccess() else a.setQuiet(v)
+        }
+
         Section(stringResource(R.string.section_access))
+        Row2(stringResource(R.string.mic_title), if (a.micAccess) stringResource(R.string.on) else stringResource(R.string.off), stringResource(R.string.mic_meta)) { a.askForMic() }
+        LaunchedEffect(Unit) { a.checkOfflineVoice() }
+        when (a.offlineVoice) {
+            true -> Row2(stringResource(R.string.offline_voice), stringResource(R.string.offline_voice_ready), stringResource(R.string.offline_voice_meta))
+            false -> Row2(stringResource(R.string.offline_voice), stringResource(R.string.offline_voice_get), stringResource(R.string.offline_voice_meta)) { a.downloadOfflineVoice() }
+            null -> Unit
+        }
+        Row2(stringResource(R.string.calls_title), if (a.callAccess) stringResource(R.string.on) else stringResource(R.string.off), stringResource(R.string.calls_meta)) { a.askForCalls() }
         Row2(stringResource(R.string.media_title), if (a.mediaAccess) stringResource(R.string.on) else stringResource(R.string.off), stringResource(R.string.media_access_meta)) { a.openMediaAccess() }
         Row2(stringResource(R.string.speed_title), if (a.locationAccess) stringResource(R.string.on) else stringResource(R.string.off), stringResource(R.string.speed_access_meta)) { a.askForLocation() }
         Spacer(Modifier.height(24.dp))
@@ -348,22 +409,25 @@ private fun SettingsScreen(a: MainActivity) {
 }
 
 @Composable
-private fun Toggle(title: String, on: Boolean, onChange: (Boolean) -> Unit) {
+private fun Toggle(title: String, on: Boolean, meta: String? = null, onChange: (Boolean) -> Unit) {
     val p = LocalPalette.current
-    Row2(title, trailing = {
+    Row2(title, meta = meta, trailing = {
         Switch(on, onChange, colors = SwitchDefaults.colors(checkedTrackColor = p.accent, checkedThumbColor = p.onAccent))
     }) { onChange(!on) }
 }
 
 @Composable
-private fun Place(title: String, value: String, onSave: (String) -> Unit) {
+private fun TextSetting(title: String, value: String, hint: String, onSave: (String) -> Unit) = Place(title, value, hint, onSave)
+
+@Composable
+private fun Place(title: String, value: String, hint: String? = null, onSave: (String) -> Unit) {
     val p = LocalPalette.current
     var text by remember(value) { mutableStateOf(value) }
     OutlinedTextField(
         value = text,
         onValueChange = { text = it; onSave(it.trim()) },
         label = { Text(title, style = style(14)) },
-        placeholder = { Text(stringResource(R.string.place_hint), style = style(15)) },
+        placeholder = { Text(hint ?: stringResource(R.string.place_hint), style = style(15)) },
         singleLine = true,
         textStyle = style(17).copy(color = p.text),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -409,5 +473,173 @@ private fun FavouritesScreen(a: MainActivity) {
                 }
             }
         }
+    }
+}
+
+// ---------------------------------------------------------------------- Messages, voice, calls
+
+@Composable
+private fun Card(modifier: Modifier, content: @Composable () -> Unit) {
+    val p = LocalPalette.current
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    Box(
+        modifier.padding(14.dp).let { if (landscape) it.fillMaxWidth(0.62f) else it.fillMaxWidth() }
+            .clip(RoundedCornerShape(24.dp)).background(p.raised).border(2.dp, p.accent, RoundedCornerShape(24.dp)).padding(18.dp),
+    ) { content() }
+}
+
+@Composable
+private fun MessageCard(a: MainActivity, m: IncomingMessage, more: Int, modifier: Modifier) {
+    val p = LocalPalette.current
+    val app = a.app(m.packageName)
+    Card(modifier) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                app.icon?.let { Image(it, null, Modifier.size(36.dp)) } ?: GlyphIcon(Glyph.MESSAGE, p.accent, 32.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    val who = if (m.group && m.conversation != m.sender) "${m.sender} · ${m.conversation}" else m.sender
+                    Text(who, style = style(19, FontWeight.Bold), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val meta = buildString {
+                        append(app.label)
+                        if (m.answered) append(" · ").append(stringResource(R.string.message_answered))
+                        if (more > 0) append(" · ").append(stringResource(R.string.message_more, more))
+                    }
+                    Text(meta, style = style(13, FontWeight.SemiBold), color = p.accent, maxLines = 1)
+                }
+                RoundButton(Glyph.SPEAKER, stringResource(R.string.message_read), 48.dp, onCard = true) { a.readAloud(m) }
+                Spacer(Modifier.width(8.dp))
+                RoundButton(Glyph.CLOSE, stringResource(R.string.message_dismiss), 48.dp, onCard = true) { MessageHub.dismiss(m) }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(m.text, style = style(17), color = p.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (m.canReply) {
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                    Pill(stringResource(R.string.message_reply), filled = true, glyph = Glyph.MIC) { a.listen(m) }
+                    listOf(R.string.quick_on_my_way, R.string.quick_driving, R.string.quick_call_later).forEach { id ->
+                        val text = stringResource(id)
+                        Spacer(Modifier.width(8.dp))
+                        Pill(text, onCard = true) { a.quickReply(m, text) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceStrip(a: MainActivity, v: VoiceUi, modifier: Modifier) {
+    val p = LocalPalette.current
+    Card(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            when (v) {
+                is VoiceUi.Listening -> {
+                    GlyphIcon(Glyph.MIC, p.accent, 36.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        val title = v.replyTo?.let { stringResource(R.string.voice_reply_to, it.sender) } ?: stringResource(R.string.voice_listening)
+                        Text(title, style = style(14, FontWeight.SemiBold), color = p.accent)
+                        Text(v.partial.ifBlank { stringResource(R.string.voice_hint) }, style = style(20, FontWeight.Bold), color = if (v.partial.isBlank()) p.text2 else p.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    RoundButton(Glyph.CLOSE, stringResource(R.string.cancel), 52.dp, onCard = true) { a.stopVoice() }
+                }
+                is VoiceUi.Sending -> {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.voice_sending_to, v.to.sender, v.secondsLeft), style = style(14, FontWeight.SemiBold), color = p.accent)
+                        Text("\u201C${v.text}\u201D", style = style(20, FontWeight.Bold), color = p.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Pill(stringResource(R.string.cancel), onCard = true) { a.stopVoice() }
+                    Spacer(Modifier.width(8.dp))
+                    Pill(stringResource(R.string.send), filled = true) { a.sendNow() }
+                }
+                is VoiceUi.Said -> Text(v.text, style = style(19, FontWeight.SemiBold), color = p.text, modifier = Modifier.weight(1f))
+                VoiceUi.Idle -> Unit
+            }
+        }
+    }
+}
+
+@Composable
+private fun RingingCard(a: MainActivity, c: CallInfo) {
+    val p = LocalPalette.current
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val who: @Composable () -> Unit = {
+        GlyphIcon(Glyph.PHONE, p.accent, 48.dp)
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.call_incoming), style = style(18, FontWeight.SemiBold), color = p.text2)
+        Text(c.caller.ifBlank { stringResource(R.string.call_unknown) }, style = style(40, FontWeight.Bold), color = p.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(a.app(c.packageName).label, style = style(15, FontWeight.SemiBold), color = p.accent)
+    }
+    val buttons: @Composable () -> Unit = {
+        Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+            if (c.decline != null || c.hangUp != null) CallButton(Glyph.HANG_UP, stringResource(R.string.call_decline), p.ember) { a.declineCall() }
+            if (c.answer != null) CallButton(Glyph.PHONE, stringResource(R.string.call_answer), p.go) { a.answerCall() }
+            if (c.answer == null && c.decline == null) Pill(stringResource(R.string.call_open)) { a.openCall() }
+        }
+    }
+    val page = Modifier.fillMaxSize().background(p.bg).padding(24.dp)
+    if (landscape) {
+        Row(page, verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { who() }
+            buttons()
+        }
+    } else {
+        Column(page, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            who()
+            Spacer(Modifier.height(40.dp))
+            buttons()
+        }
+    }
+}
+
+@Composable
+private fun CallButton(glyph: Glyph, label: String, color: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(96.dp).clip(CircleShape).background(color).clickable(onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
+            GlyphIcon(glyph, androidx.compose.ui.graphics.Color.White, 44.dp)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(label, style = style(16, FontWeight.SemiBold), color = LocalPalette.current.text)
+    }
+}
+
+@Composable
+private fun InCallBar(a: MainActivity, c: CallInfo, now: Long, modifier: Modifier) {
+    val p = LocalPalette.current
+    Row(
+        modifier.padding(10.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.go).clickable { a.openCall() }.padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlyphIcon(Glyph.PHONE, androidx.compose.ui.graphics.Color.White, 26.dp)
+        Spacer(Modifier.width(12.dp))
+        Text(c.caller.ifBlank { stringResource(R.string.call_unknown) }, style = style(18, FontWeight.Bold), color = androidx.compose.ui.graphics.Color.White,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (c.since > 0) Text(CallRules.duration(now - c.since), style = style(17, FontWeight.SemiBold), color = androidx.compose.ui.graphics.Color.White)
+        Spacer(Modifier.width(12.dp))
+        if (c.hangUp != null || c.decline != null) {
+            Box(Modifier.size(52.dp).clip(CircleShape).background(p.ember).clickable(onClickLabel = stringResource(R.string.call_hang_up)) { a.hangUp() }, contentAlignment = Alignment.Center) {
+                GlyphIcon(Glyph.HANG_UP, androidx.compose.ui.graphics.Color.White, 28.dp)
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------- Contacts
+
+@Composable
+private fun ContactsScreen(a: MainActivity) {
+    val p = LocalPalette.current
+    val list = a.settings.contacts
+    Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
+        Header(stringResource(R.string.contacts)) { a.back() }
+        Text(stringResource(R.string.contacts_meta, DriveSettings.MAX_CONTACTS), style = style(14), color = p.text2, modifier = Modifier.padding(bottom = 8.dp))
+        list.forEach { c ->
+            Row2(c.name.ifBlank { c.number }, meta = c.number, trailing = {
+                RoundButton(Glyph.CLOSE, stringResource(R.string.contact_remove), 44.dp) { a.removeContact(c) }
+            })
+        }
+        if (list.size < DriveSettings.MAX_CONTACTS) Row2(stringResource(R.string.contact_add), trailing = { GlyphIcon(Glyph.ADD, p.accent, 28.dp) }) { a.addContactPicker() }
     }
 }

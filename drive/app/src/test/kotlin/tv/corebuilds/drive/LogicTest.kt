@@ -1,4 +1,4 @@
-package dev.corebuilds.drive
+package tv.corebuilds.drive
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,10 +70,10 @@ class MediaChoiceTest {
     @Test
     fun showsThePlayingSessionElseTheMostRecentButNeverItself() {
         val s = listOf(SessionInfo("com.spotify.music", false), SessionInfo("au.com.shiftyjelly.pocketcasts", true))
-        assertEquals(1, MediaChoice.choose(s, "dev.corebuilds.drive"))
-        assertEquals(0, MediaChoice.choose(s.map { it.copy(playing = false) }, "dev.corebuilds.drive"))
-        assertEquals(1, MediaChoice.choose(listOf(SessionInfo("dev.corebuilds.drive", true), SessionInfo("x", false)), "dev.corebuilds.drive"))
-        assertEquals(-1, MediaChoice.choose(emptyList(), "dev.corebuilds.drive"))
+        assertEquals(1, MediaChoice.choose(s, "tv.corebuilds.drive"))
+        assertEquals(0, MediaChoice.choose(s.map { it.copy(playing = false) }, "tv.corebuilds.drive"))
+        assertEquals(1, MediaChoice.choose(listOf(SessionInfo("tv.corebuilds.drive", true), SessionInfo("x", false)), "tv.corebuilds.drive"))
+        assertEquals(-1, MediaChoice.choose(emptyList(), "tv.corebuilds.drive"))
     }
 }
 

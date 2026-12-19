@@ -1,4 +1,4 @@
-package dev.corebuilds.drive
+package tv.corebuilds.drive
 
 import android.app.NotificationManager
 import android.content.ComponentName
@@ -11,6 +11,7 @@ import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
 import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
 import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,12 +36,61 @@ object MediaChoice {
 }
 
 /**
- * Must exist and be allowed in Notification access for Android to list media sessions to
- * Core Drive. It reads no notifications; it only wakes [MediaHub] when Android binds it.
+ * Notification access: Android lists media sessions only to an app with it, and it is how Core
+ * Drive sees messages and calls. Messages are acted on only during a drive ([DriveSession]);
+ * nothing is stored beyond the last few on Home, and nothing leaves the phone.
  */
 class DriveMediaListener : NotificationListenerService() {
     override fun onListenerConnected() {
         MediaHub.start(applicationContext)
+        DriveSession.changed(applicationContext)
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        sbn ?: return
+        if (sbn.packageName == packageName) return
+        if (CallHub.posted(sbn) != null) {
+            // The phone is ringing or in a call: stop talking over it.
+            Speaker.stop()
+            return
+        }
+        MessageHub.posted(this, sbn)?.let { Assistant.onMessage(this, it) }
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) {
+        sbn ?: return
+        CallHub.removed(sbn.key)
+        MessageHub.removed(sbn.key)
+    }
+}
+
+/** What Core Drive does with a new message during a drive. */
+object Assistant {
+    fun appLabel(context: Context, packageName: String): String = try {
+        val pm = context.packageManager
+        pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
+    } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
+        packageName
+    }
+
+    /** "Sam on WhatsApp: running late" / "Sam in Family, on WhatsApp: …". */
+    fun announce(context: Context, m: IncomingMessage): String {
+        val app = appLabel(context, m.packageName)
+        return if (m.group && m.conversation != m.sender) context.getString(R.string.say_message_group, m.sender, m.conversation, app, m.text)
+        else context.getString(R.string.say_message, m.sender, app, m.text)
+    }
+
+    fun autoReplyText(context: Context, s: DriveSettings) = s.autoReplyText.ifBlank { context.getString(R.string.auto_reply_default) }
+
+    fun onMessage(context: Context, m: IncomingMessage) {
+        val s = DrivePrefs.read(context)
+        if (s.readAloud && CallHub.call.value == null) Speaker.say(context, announce(context, m))
+        if (MessageRules.shouldAutoReply(s, m, DriveSession.isActive(context), DriveSession.repliedThisDrive) &&
+            MessageHub.reply(context, m, autoReplyText(context, s))
+        ) {
+            DriveSession.repliedThisDrive += m.thread
+            MessageHub.markAnswered(m)
+        }
     }
 }
 
@@ -116,6 +166,8 @@ object MediaHub {
         if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play()
     }
 
+    fun play() { current?.transportControls?.play() }
+    fun pause() { current?.transportControls?.pause() }
     fun next() { current?.transportControls?.skipToNext() }
     fun previous() { current?.transportControls?.skipToPrevious() }
 }

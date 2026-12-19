@@ -1,4 +1,4 @@
-package dev.corebuilds.drive
+package tv.corebuilds.drive
 
 import android.companion.AssociationInfo
 import android.companion.CompanionDeviceService
@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.SharedFlow
 
 object CarRules {
     private fun same(a: String?, b: String?) = a != null && b != null && a.equals(b, ignoreCase = true)
+
+    /** The device Android reported is the chosen car. */
+    fun isOurCar(s: DriveSettings, address: String?) = same(s.carAddress, address)
 
     /** Open Core Drive: the chosen car connected and the driver wants it opened. */
     fun openOnAppeared(s: DriveSettings, address: String?) = s.openWithCar && same(s.carAddress, address)
@@ -34,6 +37,7 @@ class CarPresenceService : CompanionDeviceService() {
         val address = associationInfo.deviceMacAddress?.toString()
         val s = DrivePrefs.read(this)
         Log.i(TAG, "car appeared")
+        if (CarRules.isOurCar(s, address)) DriveSession.car(this, true)
         if (!CarRules.openOnAppeared(s, address)) return
         try {
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(MainActivity.EXTRA_FROM_CAR, true))
@@ -44,7 +48,10 @@ class CarPresenceService : CompanionDeviceService() {
 
     override fun onDeviceDisappeared(associationInfo: AssociationInfo) {
         Log.i(TAG, "car gone")
-        if (CarRules.closeOnGone(DrivePrefs.read(this), associationInfo.deviceMacAddress?.toString())) CarEvents.closeNow()
+        val s = DrivePrefs.read(this)
+        val address = associationInfo.deviceMacAddress?.toString()
+        if (CarRules.isOurCar(s, address)) DriveSession.car(this, false)
+        if (CarRules.closeOnGone(s, address)) CarEvents.closeNow()
     }
 
     private companion object {

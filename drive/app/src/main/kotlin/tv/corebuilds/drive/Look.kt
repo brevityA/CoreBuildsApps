@@ -1,4 +1,4 @@
-package dev.corebuilds.drive
+package tv.corebuilds.drive
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -17,6 +17,8 @@ data class Palette(
     val accent: Color,
     val onAccent: Color,
     val ember: Color,
+    /** Answer a call. */
+    val go: Color,
 )
 
 object Looks {
@@ -24,13 +26,13 @@ object Looks {
         night = true,
         bg = Color(0xFF0A0D10), surface = Color(0xFF121820), raised = Color(0xFF1A222C),
         text = Color(0xFFE6EDF3), text2 = Color(0xFF8B949E),
-        accent = Color(0xFF22D3EE), onAccent = Color(0xFF051014), ember = Color(0xFFC03A20),
+        accent = Color(0xFF22D3EE), onAccent = Color(0xFF051014), ember = Color(0xFFC03A20), go = Color(0xFF16A34A),
     )
     val DAY = Palette(
         night = false,
         bg = Color(0xFFF2F5F8), surface = Color(0xFFFFFFFF), raised = Color(0xFFE3E9EF),
         text = Color(0xFF0D1117), text2 = Color(0xFF4B5563),
-        accent = Color(0xFF0E7490), onAccent = Color(0xFFFFFFFF), ember = Color(0xFFB42318),
+        accent = Color(0xFF0E7490), onAccent = Color(0xFFFFFFFF), ember = Color(0xFFB42318), go = Color(0xFF15803D),
     )
 
     val outfit = FontFamily(

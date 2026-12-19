@@ -16,10 +16,10 @@
 
     <string name="media_title">Now playing</string>
     <string name="media_allow">Allow</string>
-    <string name="media_allow_body">Allow notification access so Core Drive can show what\'s playing and control it. It reads media controls only.</string>
+    <string name="media_allow_body">Allow notification access so Core Drive can show what\'s playing, read new messages aloud and show calls. Only while driving, and nothing leaves the phone.</string>
     <string name="media_none">Nothing playing</string>
     <string name="media_none_body">Start music or a podcast in any app and it shows here.</string>
-    <string name="media_access_meta">Notification access, for what\'s playing and its controls</string>
+    <string name="media_access_meta">Notification access, for what\'s playing, messages and calls</string>
     <string name="previous">Previous</string>
     <string name="next">Next</string>
     <string name="play_pause">Play or pause</string>
@@ -59,4 +59,76 @@
     <string name="car_forget">Forget this car</string>
 
     <string name="section_access">Access</string>
+    <string name="cancel">Cancel</string>
+    <string name="send">Send</string>
+    <string name="tile_call">Call</string>
+
+    <!-- Voice -->
+    <string name="voice">Voice</string>
+    <string name="voice_listening">Listening</string>
+    <string name="voice_hint">Try \u201Cnavigate home\u201D, \u201Cnext\u201D, \u201Ccall Sam\u201D or \u201Cread my messages\u201D</string>
+    <string name="voice_reply_to">Reply to %1$s</string>
+    <string name="voice_sending_to">Sending to %1$s in %2$d</string>
+    <string name="voice_sent">Sent</string>
+    <string name="voice_unavailable">Speech recognition isn\'t available on this phone</string>
+    <string name="voice_no_language">Voice needs the phone\'s speech pack. Get it in Settings, Offline voice</string>
+    <string name="offline_voice">Offline voice</string>
+    <string name="offline_voice_meta">Android\'s speech pack, so voice works without mobile data</string>
+    <string name="offline_voice_ready">Ready</string>
+    <string name="offline_voice_get">Download</string>
+    <string name="voice_nothing">Didn\'t hear anything</string>
+    <string name="voice_no_home">Set Home in Settings first</string>
+    <string name="voice_no_work">Set Work in Settings first</string>
+    <string name="voice_no_contact">No favourite contact called %1$s</string>
+    <string name="voice_no_messages">No new messages</string>
+    <string name="voice_no_app">No app called %1$s</string>
+    <string name="voice_unknown">Didn\'t catch that: \u201C%1$s\u201D</string>
+    <string name="say_sending">Sending: %1$s</string>
+    <string name="say_reply_to">Reply to %1$s</string>
+    <string name="say_message">%1$s on %2$s: %3$s</string>
+    <string name="say_message_group">%1$s in %2$s, on %3$s: %4$s</string>
+
+    <!-- Messages -->
+    <string name="message_reply">Reply</string>
+    <string name="message_read">Read aloud</string>
+    <string name="message_dismiss">Dismiss</string>
+    <string name="message_answered">Replied</string>
+    <string name="message_more">%1$d more</string>
+    <string name="reply_failed">That app didn\'t take the reply</string>
+    <string name="quick_on_my_way">On my way</string>
+    <string name="quick_driving">Driving, I\'ll reply soon</string>
+    <string name="quick_call_later">Can\'t talk, I\'ll call you later</string>
+    <string name="section_messages">Messages</string>
+    <string name="read_aloud">Read messages aloud</string>
+    <string name="read_aloud_meta">New messages while driving, from any messaging app</string>
+    <string name="auto_reply">Auto-reply while driving</string>
+    <string name="auto_reply_meta">Once per person per drive. Not to groups</string>
+    <string name="auto_reply_text">Auto-reply message</string>
+    <string name="auto_reply_default">Driving right now, I\'ll reply when I can.</string>
+    <string name="auto_reply_in">Auto-reply in %1$s</string>
+    <string name="auto_reply_apps_none">Messaging apps appear here after their first message on a drive.</string>
+
+    <!-- Calls -->
+    <string name="section_calls">Calls</string>
+    <string name="contacts">Favourite contacts</string>
+    <string name="contacts_row_meta">Big call tiles on Home, and \u201Ccall …\u201D by voice</string>
+    <string name="contacts_meta">Up to %1$d people. Core Drive keeps only the name and number you pick</string>
+    <string name="contact_add">Add a contact</string>
+    <string name="contact_remove">Remove</string>
+    <string name="call_incoming">Incoming call</string>
+    <string name="call_unknown">Unknown caller</string>
+    <string name="call_answer">Answer</string>
+    <string name="call_decline">Decline</string>
+    <string name="call_hang_up">Hang up</string>
+    <string name="call_open">Open the call</string>
+    <string name="calls_title">One-tap calls</string>
+    <string name="calls_meta">Without it, a contact tile opens the dialler with the number in</string>
+
+    <!-- Driving -->
+    <string name="section_driving">Driving</string>
+    <string name="quiet">Do Not Disturb while driving</string>
+    <string name="quiet_meta">Priority only, from when the drive starts until it ends. Core Drive still reads messages</string>
+    <string name="quiet_needs_access">Needs Do Not Disturb access. Tap to allow</string>
+    <string name="mic_title">Microphone</string>
+    <string name="mic_meta">For voice commands and replies, only while you\'re speaking</string>
 </resources>

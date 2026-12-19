@@ -1,4 +1,4 @@
-package dev.corebuilds.drive
+package tv.corebuilds.drive
 
 import android.content.Context
 
@@ -15,11 +15,26 @@ data class DriveSettings(
     val carName: String? = null,
     val openWithCar: Boolean = true,
     val closeWithCar: Boolean = true,
+    /** Read new messages aloud while driving. */
+    val readAloud: Boolean = true,
+    /** Answer each person once per drive with [autoReplyText]. Off until the driver turns it on. */
+    val autoReply: Boolean = false,
+    /** Blank means the built-in wording. */
+    val autoReplyText: String = "",
+    /** Messaging apps the driver turned auto-reply off for. */
+    val autoReplyMuted: Set<String> = emptySet(),
+    /** Do Not Disturb (priority only) while driving. Off until the driver turns it on. */
+    val quietWhileDriving: Boolean = false,
+    /** One-tap people on Home, in order. */
+    val contacts: List<Contact> = emptyList(),
 ) {
     companion object {
         const val MAX_FAVOURITES = 8
+        const val MAX_CONTACTS = 6
     }
 }
+
+data class Contact(val name: String, val number: String)
 
 /** Plain SharedPreferences: a handful of values, no extra library. */
 object DrivePrefs {
@@ -31,6 +46,23 @@ object DrivePrefs {
     /** Favourites are stored as one line: package names cannot hold a comma. */
     fun joinFavourites(list: List<String>) = list.distinct().take(DriveSettings.MAX_FAVOURITES).joinToString(",")
     fun splitFavourites(text: String?) = text.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+
+    /** Contacts as one line: unit and record separators cannot appear in a name or number. */
+    fun joinContacts(list: List<Contact>) = list.take(DriveSettings.MAX_CONTACTS).joinToString("\u001E") { "${it.name}\u001F${it.number}" }
+    fun splitContacts(text: String?): List<Contact> = text.orEmpty().split('\u001E').mapNotNull { r ->
+        val f = r.split('\u001F')
+        if (f.size == 2 && f[1].isNotBlank()) Contact(f[0], f[1]) else null
+    }
+
+    /** Messaging apps seen during drives, for the per-app auto-reply switches. */
+    fun messagingApps(context: Context): List<String> =
+        splitFavourites(context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("messaging_apps", null))
+
+    fun noteMessagingApp(context: Context, packageName: String) {
+        val known = messagingApps(context)
+        if (packageName in known) return
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString("messaging_apps", (known + packageName).joinToString(",")).apply()
+    }
 
     fun read(context: Context): DriveSettings {
         val p = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -46,6 +78,12 @@ object DrivePrefs {
             carName = p.getString("car_name", null),
             openWithCar = p.getBoolean("open_with_car", d.openWithCar),
             closeWithCar = p.getBoolean("close_with_car", d.closeWithCar),
+            readAloud = p.getBoolean("read_aloud", d.readAloud),
+            autoReply = p.getBoolean("auto_reply", d.autoReply),
+            autoReplyText = p.getString("auto_reply_text", "") ?: "",
+            autoReplyMuted = splitFavourites(p.getString("auto_reply_muted", null)).toSet(),
+            quietWhileDriving = p.getBoolean("quiet_while_driving", d.quietWhileDriving),
+            contacts = splitContacts(p.getString("contacts", null)),
         )
     }
 
@@ -61,6 +99,12 @@ object DrivePrefs {
             .putString("car_name", s.carName)
             .putBoolean("open_with_car", s.openWithCar)
             .putBoolean("close_with_car", s.closeWithCar)
+            .putBoolean("read_aloud", s.readAloud)
+            .putBoolean("auto_reply", s.autoReply)
+            .putString("auto_reply_text", s.autoReplyText)
+            .putString("auto_reply_muted", s.autoReplyMuted.joinToString(","))
+            .putBoolean("quiet_while_driving", s.quietWhileDriving)
+            .putString("contacts", joinContacts(s.contacts))
             .apply()
     }
 }

@@ -8,7 +8,15 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Open when the car's Bluetooth connects: Android tells a companion app its device appeared. -->
     <uses-permission android:name="android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE" />
+    <!-- Voice commands and spoken replies, only while the driver is speaking. Optional. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- One-tap calls to favourite contacts; without it the dialler opens with the number in. Optional. -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- Do Not Disturb while driving, when the driver turns it on. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <queries>
@@ -25,6 +33,13 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="geo" />
+        </intent>
+        <!-- The phone's speech recogniser and text-to-speech engine. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
     </queries>
 
