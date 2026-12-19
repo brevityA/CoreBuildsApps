@@ -48,6 +48,36 @@ class ScoresTest {
     private fun games() = Scores.parse(ByteArrayInputStream(board.toByteArray()), "NCAAB")
 
     @Test
+    fun aFinishedGameFindsItsReplayInTheSportsAppsFeed() {
+        val start = 1_800_000_000_000L
+        val hour = 3_600_000L
+        fun team(abbr: String, name: String) = Scores.Team(abbr, name, "0", false)
+        val game = Scores.Game("1", "nba", Scores.State.FINAL, start, "Final", team("BOS", "Boston Celtics"), team("MIA", "Miami Heat"), "", emptyList())
+        fun card(text: String, kind: AppFeeds.Kind, at: Long = start, link: String? = "sportio://events?id=$text") =
+            AppFeeds.Card(2, WatchItem(text.hashCode().toLong(), text, null, null, null, 0, 0, "com.sportio.tv", null, link, startMs = at), "NBA", kind, text)
+        val replay = card("Celtics vs Heat", AppFeeds.Kind.REPLAY)
+        val result = card("BOS 112 - 104 MIA", AppFeeds.Kind.RESULT)
+        val cards = listOf(
+            card("Heathrow Celtics", AppFeeds.Kind.REPLAY),                       // Heat only inside a word
+            card("Celtics vs Heat", AppFeeds.Kind.REPLAY, at = start - 72 * hour), // the last meeting, days ago
+            card("Celtics vs Heat", AppFeeds.Kind.REPLAY, link = null),           // nothing to open
+            result, replay,
+        )
+        assertEquals(replay, Scores.feedCardFor(game, cards))
+        // No replay yet: the result card.
+        assertEquals(result, Scores.feedCardFor(game, cards - replay))
+        // A live game wants the live card, not the replay.
+        assertNull(Scores.feedCardFor(game.copy(state = Scores.State.LIVE), cards))
+        val live = card("Boston Celtics at Miami Heat", AppFeeds.Kind.LIVE, at = start + hour)
+        assertEquals(live, Scores.feedCardFor(game.copy(state = Scores.State.LIVE), cards + live))
+        // "City" alone never stands for a club.
+        val city = Scores.Game("2", "eng.1", Scores.State.FINAL, start, "FT", team("MCI", "Manchester City"), team("LEI", "Leicester City"), "", emptyList())
+        assertNull(Scores.feedCardFor(city, listOf(card("City v City", AppFeeds.Kind.REPLAY))))
+        val derby = card("Manchester City v Leicester City", AppFeeds.Kind.REPLAY)
+        assertEquals(derby, Scores.feedCardFor(city, listOf(derby)))
+    }
+
+    @Test
     fun aScoreCardOpensStadiumSyncFirstThenCoreLine() {
         val stadium = "com.sportio.tv"
         val line = "dev.corebuilds.line"

@@ -58,23 +58,13 @@ internal object AppFeeds {
 
     fun rowId(authority: String, row: String): Long = -1L - (("$authority/$row").hashCode().toLong() and 0x7FFFFFFFL)
 
-    private fun read(context: Context, source: Source, now: Long): List<AppChannel> {
-        val base = Uri.parse("content://${source.authority}")
-        var infoTitle: String? = null
-        var guideTitle: String? = null
-        var guideUri: String? = null
-        try {
-            context.contentResolver.query(base.buildUpon().appendPath("info").build(), null, null, null, null)?.use { c ->
-                if (c.moveToFirst()) {
-                    infoTitle = c.text("title")
-                    guideTitle = c.text("guide_title")
-                    guideUri = c.text("guide_uri")
-                }
-            }
-        } catch (_: Exception) {
-            // A feed may have no info.
-        }
-        // Each card with its rank, its category (a league, say) and its kind: what a row's settings filter and split by.
+    /** One app's feed cards as it sends them, before any row's settings: where a score card looks for its game. */
+    fun cards(context: Context, packageName: String, now: Long = System.currentTimeMillis()): List<Card> =
+        sources(context).filter { it.packageName == packageName }
+            .flatMap { readRows(context, it, Uri.parse("content://${it.authority}"), null, now)?.values?.flatten().orEmpty() }
+
+    /** Each card with its rank, its category (a league, say) and its kind, by row; null when the feed can't be read. */
+    private fun readRows(context: Context, source: Source, base: Uri, infoTitle: String?, now: Long): LinkedHashMap<String, MutableList<Card>>? {
         val rows = LinkedHashMap<String, MutableList<Card>>()
         try {
             context.contentResolver.query(base.buildUpon().appendPath("items").build(), null, null, null, null)?.use { c ->
@@ -127,8 +117,28 @@ internal object AppFeeds {
             }
         } catch (e: Exception) {
             Log.w(TAG, "feed ${source.authority} unreadable", e)
-            return emptyList()
+            return null
         }
+        return rows
+    }
+
+    private fun read(context: Context, source: Source, now: Long): List<AppChannel> {
+        val base = Uri.parse("content://${source.authority}")
+        var infoTitle: String? = null
+        var guideTitle: String? = null
+        var guideUri: String? = null
+        try {
+            context.contentResolver.query(base.buildUpon().appendPath("info").build(), null, null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    infoTitle = c.text("title")
+                    guideTitle = c.text("guide_title")
+                    guideUri = c.text("guide_uri")
+                }
+            }
+        } catch (_: Exception) {
+            // A feed may have no info.
+        }
+        val rows = readRows(context, source, base, infoTitle, now) ?: return emptyList()
         // A feed that answers with nothing (its app mid-refresh, say, or just opened to play a game) keeps
         // its last rows for half an hour rather than leaving only the guide card. Games that have ended since
         // drop out; results that had already ended stay.

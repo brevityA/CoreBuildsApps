@@ -5520,7 +5520,15 @@ class LauncherActivity : Activity() {
         // No channel to play: the sports app the viewer chose (Stadium Sync by default), else the other one.
         val sports = Scores.openerPackage(Scores.opener(this), apps.map { it.packageName }.toSet())
         val app = sports?.let { pkg -> apps.firstOrNull { it.packageName == pkg } }
-        if (app != null) { tapCard(app); return }
+        if (app != null) {
+            // The app's own card for this game when its home feed has one (a finished game's replay, say), else the app.
+            // Its own thread: a provider query, never queued behind the app scan.
+            Thread({
+                val card = try { Scores.feedCardFor(game, AppFeeds.cards(applicationContext, app.packageName)) } catch (_: Exception) { null }
+                runOnUiThread { if (!isDestroyed) { if (card != null) openWatch(card.item) else tapCard(app) } }
+            }, "core-score-open").start()
+            return
+        }
         toast(if (game.networks.isNotEmpty()) getString(R.string.scores_on, game.networks.take(2).joinToString(", ")) else getString(R.string.scores_no_channel))
     }
 

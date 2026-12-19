@@ -132,6 +132,34 @@ internal object Scores {
     fun openerPackage(chosen: Opener, installed: Set<String>): String? =
         (listOf(chosen) + Opener.entries.filter { it != chosen }).firstOrNull { it.packageName in installed }?.packageName
 
+    /**
+     * The sports app's own card for [game], from its home feed: a finished game's replay (else its result),
+     * a live game's stream, an upcoming game's card. Both teams must be named in the card and, when the card
+     * has a time, it must be within a day and a half of the game's start. Null when nothing matches.
+     */
+    fun feedCardFor(game: Game, cards: List<AppFeeds.Card>): AppFeeds.Card? {
+        val away = game.away ?: return null
+        val home = game.home ?: return null
+        val kinds = when (game.state) {
+            State.FINAL -> listOf(AppFeeds.Kind.REPLAY, AppFeeds.Kind.RESULT)
+            State.LIVE -> listOf(AppFeeds.Kind.LIVE)
+            State.UPCOMING -> listOf(AppFeeds.Kind.UPCOMING, AppFeeds.Kind.LIVE)
+        }
+        val near = { c: AppFeeds.Card -> c.item.startMs <= 0 || game.startMs <= 0 || kotlin.math.abs(c.item.startMs - game.startMs) <= NEAR_MS }
+        val matches = cards.filter { it.kind in kinds && it.item.intentUri != null && near(it) && names(it.text, away) && names(it.text, home) }
+        return matches.minWithOrNull(compareBy<AppFeeds.Card> { kinds.indexOf(it.kind) }.thenBy { kotlin.math.abs(it.item.startMs - game.startMs) })
+    }
+
+    private const val NEAR_MS = 36 * 3_600_000L
+    /** Last words too common to tell two clubs apart. */
+    private val VAGUE = setOf("city", "united", "state", "town", "county", "club", "sport", "sports")
+
+    /** A team in [text] by its full name, its abbreviation, or its nickname (the full name's last word). */
+    private fun names(text: String, team: Team): Boolean {
+        val nickname = team.name.trim().substringAfterLast(' ').takeIf { it.length >= 4 && LiveTv.fold(it) !in VAGUE && it != team.name.trim() }
+        return FeedFilters.isFavourite(text, listOfNotNull(team.name.takeIf { it.isNotBlank() }, team.abbr.takeIf { it.length >= 2 }, nickname))
+    }
+
     // ------------------------------------------------------------ state
 
     private val games = ConcurrentHashMap<String, List<Game>>()

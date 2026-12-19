@@ -7,6 +7,14 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.11.1] — 2026-12-19
+
+Finished games play their replay in Stadium Sync. Checked with 288 Robolectric tests; not tried on a TV yet.
+
+### New
+
+- **A finished game opens its replay.** OK on a finished game in the Scores row or widget now looks in Stadium Sync's home feed for that game's replay card, the one naming both teams within a day and a half of kick-off, and opens it, so Stadium plays the replay; with no replay card it opens the result card, and with neither, Stadium's home screen as in 0.11.0. A live game with no Live TV channel opens Stadium's live card for it the same way. Works for games Stadium puts in its feed; the same goes for Core Line when it is the chosen app, though Line sends no feed today.
+
 ## [0.11.0] — 2026-12-19
 
 Live TV grows catch-up, reminders, last channel, search and locked groups; app feed rows such as Stadium Sync's gain their own Games settings; score cards open Stadium Sync; and transparency and artwork settings reach every layout. Checked with 286 Robolectric tests and a fresh install on an emulator shaped like the XGIMI (setup, Home, Customise: no crash, no ANR); not tried on a TV yet.

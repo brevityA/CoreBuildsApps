@@ -234,6 +234,20 @@ class AppFeedsTest {
     }
 
     @Test
+    fun aSportsAppsCardsAreReadBeforeAnyRowSetting() {
+        register()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val base = AppFeeds.load(context, NOW)[1].feedBase
+        FeedFilters.setKind(context, base, AppFeeds.Kind.RESULT, false)
+        val cards = AppFeeds.cards(context, PKG, NOW)
+        assertEquals(5, cards.size)
+        assertEquals(AppFeeds.Kind.RESULT, cards.single { it.item.title == "Old game" }.kind)
+        // Its own link, held to the app that sent it.
+        assertEquals("intent://events?id=5#Intent;scheme=sports;package=$PKG;end", cards.single { it.item.title == "Old game" }.item.intentUri)
+        assertTrue(AppFeeds.cards(context, "com.example.other", NOW).isEmpty())
+    }
+
+    @Test
     fun switchingLeaguesNeverLeavesNone() {
         val all = listOf("NBA", "NHL", "NCAAB")
         assertEquals(setOf("NHL", "NCAAB"), FeedFilters.toggled(emptySet(), all, "NBA"))
