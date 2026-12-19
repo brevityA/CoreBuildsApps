@@ -9,11 +9,13 @@ first sentence after a lead is its detail line.
 
 ## [0.11.2] — 2026-12-19
 
-Core Keys stops slowing other apps when it has nothing to do, and setup no longer leads to an unasked TV listings prompt. Checked with 293 Robolectric tests and a fresh setup run on a Google TV emulator; not tried on a TV yet.
+Core Keys stops slowing other apps when it has nothing to do, Control Room's program panel paints far less, and setup no longer leads to an unasked TV listings prompt. Checked with 293 Robolectric tests and a fresh setup run on a Google TV emulator; not tried on a TV yet.
 
 ### New
 
 - **Core Keys switches itself off when nothing uses it.** While any accessibility service is on, apps built with Jetpack Compose (Stadium Sync among them) do extra accessibility work: on a Google TV emulator Stadium Sync started 38% slower (578 → 795 ms) and used 16% more main-thread time with Core Keys on. After a day with no remapped buttons, Home button takeover (only while another Home app is the TV's own), start-up action, scene, stats card, Settings key press or HDMI auto-switch in use, Core asks it to step aside and Remote buttons shows it as resting. Setting up any of those brings it back, at once with the adb grant. On by default: Customise › Remote buttons › Switch Core Keys off when unused. Reported by Stadium Sync's developer.
+
+- **Control Room paints its program panel once.** The big panel in Control Room (the default layout for new installs) filled itself with the accent colour and a dark base before drawing the picture over both, then shaded all of it, clear part included. Now the frame is a ring, the base is drawn only under a picture with see-through parts, and the shade only where it shows: on an emulator the share of the screen painted five or more times fell from 32% to 11%. The frame's cut corners are smoothed a fraction of a pixel differently; nothing else changes. The background also skips its black fill under an opaque wallpaper, and Core reads its font files only while a custom font is chosen.
 
 ### Fixed
 
