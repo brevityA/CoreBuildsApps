@@ -13,8 +13,8 @@
       "structure": "d8e758e0cdf6b6f38882abdc647f26f5f7b34776ccd34037abe16fed0d84fa49"
     },
     "app-ui-catalogue-update.png": {
-      "bytes": 138037,
-      "structure": "1ba630896b19cfb7c0944866930834624528b53be122da3d2e93cd510d1f402c"
+      "bytes": 138754,
+      "structure": "8b635b06cd974b31695b667c2cc80753d0f5da3e17a31ac287580915617595a6"
     },
     "app-ui-catalogue.png": {
       "bytes": 125622,
@@ -57,7 +57,7 @@
   "inputs": {
     "app/src/main/assets/appfilter.xml": "c358cc3a1748104a2b3775a77f2ec582569919658d38617823156540d16869ce",
     "app/src/main/assets/manifest/wallpapers.json": "0bc4f85d2ff7d2e2c646088cd450957c5e7a58c0519be85923207356dafb3490",
-    "app/src/main/assets/version.json": "b5eaaee526ec69f3b00b0ef1c100fb970b2eef0ffb840d64be7df1d4a1dee4bc",
+    "app/src/main/assets/version.json": "5eadafbafa5a9c7482d9ab417dc346ccb31018dcadb0e936ddc365f4661b1d52",
     "app/src/main/res/color/cb_chip_text.xml": "6dde35ecabae9189ea8eb025cb08cc480d1fb05b50450a76c0d8d018e8043313",
     "app/src/main/res/color/cta_text.xml": "467d742e872e40ef1e6933371a3534b75a316fd56d8ab305dcf7941c3b47f70e",
     "app/src/main/res/color/ghost_text.xml": "2c8ce26eef3163a20191781f5eb4f4c326fa6bb45e254ae1ec78b2792fb2f6c6",
@@ -145,22 +145,25 @@
     "app/src/main/res/values/strings.xml": "177e702b6cc4dbde3fe3f0b7cedc254ced9263f27c09e7b0796a495442ad0c0a",
     "app/src/main/res/values/suite_hub.xml": "aff339700a9e6751b31ed189c2695e77ce18b80332f104f94e9235cdd05ef74a",
     "app/src/main/res/values/themes.xml": "ee9722fb99f37e0ce3a99e6145d846511cfdcb45655e7f349cf13c2a83fb02ae",
-    "glyphs/src/main/res/layout/glyphs_home.xml": "f937cab93c7cdd9a3e7c8707b05d3a4cb362bf07dce8d65bbc1745c0e1304f9c",
+    "glyphs/src/main/res/layout/glyphs_home.xml": "2f31440a422d100f5d1f145e699b8899a8b4541bb257fc884d71488449ec3cab",
+    "glyphs/src/main/res/layout/glyphs_picker.xml": "e6114a5a29b078372f14d4fc80359d60558a49a5d6b6e64bfcc5a066867ad411",
+    "glyphs/src/main/res/layout/glyphs_picker_cell.xml": "bd99c06c73d11d58a421ae90eb6112b00359293014ac033cb801b7b39793629b",
+    "glyphs/src/main/res/layout/glyphs_picker_chip.xml": "80e3f95bec62ffe71aff8339e49cdb600d9b5ca57078b2c208a116ba4797dede",
     "glyphs/src/main/res/values/colors.xml": "899a929d4478679daaf9e1adf6f9a04e6214361f44631c3dbe1e6635289178fb",
-    "glyphs/src/main/res/values/dimens.xml": "a9b5758f1b31180fc8ce022edbc76bce21c93494b96a85a07b9f97eb610f72dc",
+    "glyphs/src/main/res/values/dimens.xml": "54b7189581d03d5658306c0834a0357204e1b07c6879a9e124b91548a28a3609",
     "glyphs/src/main/res/values/strings.xml": "d95d048d9c4e1c35c373d0cde1d93fa8bff6a11e63e99302cb936fd5b0be0a9a",
-    "glyphs/src/main/res/values/strings_home.xml": "17c322a7574c2409827d846ecea92c9c2d2d245c0a8641639ab3025929cc340f",
+    "glyphs/src/main/res/values/strings_home.xml": "cd78033f71aeaafd315a790a3cdd46e7c0d85e472ab08140355a4108bcbef498",
     "glyphs/src/main/res/values/themes.xml": "9c4df0279da16d795dcbc7b1bfb3bd8bf479d45341edad81fb76e6f002eafe9d",
     "glyphs/src/main/res/xml/appfilter.xml": "f637ea6b0d820fbb4035004fea1d13518f90cdac8215f9c21cf15785190201e0",
     "glyphs/src/main/res/xml/drawable.xml": "602a9a3002b9702babbed8bdd1ba9e9e2ec31e8dc4f1aa7e1f31c0b3bbf64652",
     "tools/build_app_ui_mockups.py": "d534e71b223ac847f620521933ef03e1827a04236e9ba3d06337ca44bf901f30",
-    "tools/catalog.json": "e2d7bc49e5e4db4c7c436df30ec8c6ad08d15c975b6942ad203f6a6325d6a383",
+    "tools/catalog.json": "8a1bd218ede2ce9ab0d78221c406e183b8ea90ce58f6b95a68615e5599079c59",
     "tools/fonts/DejaVuSansMono-Bold.ttf": "2964f6dac8e6e9d71613928340f17bf868e9ea51692cca333c79e74962f02233",
     "tools/fonts/DejaVuSansMono.ttf": "0f5db4f1749979d961019838b160bec74abdf7f9eca69553fe1aa856bbff49a4",
     "tools/fonts/Outfit-Bold.ttf": "04f7c9705153927058475d6c5e9f75b0a1036ec5f6f63ffb69df046191ea8933",
     "tools/fonts/Outfit-ExtraBold.ttf": "056e8cd5840cea4cfc355f672292f7de00d95f5a42bf9b7cd96d511ca8e2883e"
   },
-  "inputs_digest": "95be3c93a8792c5946d48c6ee677221bc876ff2cbe4cc93c7cd528a779532188",
+  "inputs_digest": "15d72582f051e8e5d443d25783dddc2d021924c83893f1d0b37e4e83ee63bb5b",
   "metrics": {
     "mono-bold@28": 544.0,
     "mono@20": 384.0,
@@ -189,5 +192,5 @@
     "count": 19,
     "digest": "d9dc5c6e30087f7db5ef4958804d07e73799bb56d056a4b3f0e8ae688efef922"
   },
-  "renderer": "python 3.11.18, freetype 2.13.2, layout raqm, PIL 10.4.0, qrcode installed, fontTools 4.59.0, resvg_py 0.4.0"
+  "renderer": "python 3.12.10, freetype 2.13.2, layout raqm, PIL 10.4.0, qrcode installed, fontTools 4.59.0, resvg_py 0.4.0"
 }

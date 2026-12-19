@@ -19,4 +19,14 @@
     <dimen name="glyphs_home_button_pad">28dp</dimen>
     <dimen name="glyphs_home_button_text">18sp</dimen>
     <dimen name="glyphs_home_radius">14dp</dimen>
+
+    <!-- The picker (GlyphsPickerActivity). -->
+    <dimen name="glyphs_picker_pad_v">27dp</dimen>
+    <dimen name="glyphs_picker_title">24sp</dimen>
+    <dimen name="glyphs_picker_gap">12dp</dimen>
+    <dimen name="glyphs_picker_spacing">10dp</dimen>
+    <dimen name="glyphs_picker_chip_h">40dp</dimen>
+    <dimen name="glyphs_picker_chip_pad">16dp</dimen>
+    <dimen name="glyphs_picker_cell">96dp</dimen>
+    <dimen name="glyphs_picker_cell_pad">8dp</dimen>
 </resources>

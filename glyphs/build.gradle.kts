@@ -13,8 +13,10 @@ plugins {
 // time Glyphs is picked.
 //
 // Deliberately thin:
-//   * No Kotlin, no library dependencies. One Java activity exists only
-//     because launchers discover packs through activity intent filters.
+//   * No Kotlin, no library dependencies. Framework Java only: a translucent
+//     activity carrying the discovery intent filters, the home screen, and a
+//     small picker that answers single-icon picks when no icon pack is
+//     installed to forward them to.
 //   * No duplicated catalog art in git. Glyphs and fallback furniture come
 //     from :app's generated drawable-nodpi at build time (see copyGlyphArt), so
 //     there is exactly one committed copy of each art file and the two
@@ -70,6 +72,8 @@ android {
         // The icon pack this twin forwards picks to and opens; GlyphsActivity
         // derives the same id from its own package name at runtime.
         manifestPlaceholders["iconPackId"] = "tv.corebuilds.iconpack"
+        // Where a pick falls back to when that pack is missing.
+        manifestPlaceholders["otherIconPackId"] = "tv.corebuilds.iconpack.play"
     }
 
     signingConfigs {
@@ -114,6 +118,7 @@ android {
             initWith(getByName("release"))
             applicationIdSuffix = ".play"
             manifestPlaceholders["iconPackId"] = "tv.corebuilds.iconpack.play"
+            manifestPlaceholders["otherIconPackId"] = "tv.corebuilds.iconpack"
             val playKs = System.getenv("PLAY_KEYSTORE_PATH")
             signingConfig = if (playKs != null && file(playKs).exists()) {
                 signingConfigs.getByName("play")

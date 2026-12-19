@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker cell: a cyan ring when selected (GridView marks the selected
+     child), a hairline otherwise. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <stroke android:width="3dp" android:color="@color/glyphs_cyan" />
+            <corners android:radius="@dimen/glyphs_home_radius" />
+        </shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <stroke android:width="3dp" android:color="@color/glyphs_cyan" />
+            <corners android:radius="@dimen/glyphs_home_radius" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <stroke android:width="1dp" android:color="@color/glyphs_hairline" />
+            <corners android:radius="@dimen/glyphs_home_radius" />
+        </shape>
+    </item>
+</selector>

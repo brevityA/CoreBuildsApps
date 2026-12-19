@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One glyph in the picker grid. The focus ring is the cell's own
+     background (drawable/glyphs_cell_bg.xml); the grid's selector is off. -->
+<!-- contentDescription is the glyph's name, set per cell in the adapter. -->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="@dimen/glyphs_picker_cell"
+    android:layout_height="@dimen/glyphs_picker_cell"
+    android:background="@drawable/glyphs_cell_bg"
+    android:duplicateParentState="false"
+    android:padding="@dimen/glyphs_picker_cell_pad"
+    android:scaleType="fitCenter"
+    tools:ignore="ContentDescription" />

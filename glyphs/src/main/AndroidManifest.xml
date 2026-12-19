@@ -2,7 +2,7 @@
 <!--
   Core Builds Glyphs: a resource pack with a front door.
 
-  Two activities, on purpose, because they need different windows:
+  Three activities. The first two need different windows:
 
     .GlyphsActivity      translucent, no UI. Carries the icon-pack discovery
                          intent filters launchers look for, forwards
@@ -16,6 +16,9 @@
                          it covers, and the way through to the icon pack
                          where the Art style toggle lives.
 
+    .GlyphsPickerActivity  the pack's own single-icon picker, used only when
+                         no icon pack is installed to forward a pick to.
+
   The discovery filters stay on .GlyphsActivity so that the set of launchers
   that can find this pack is exactly the set that can find the icon pack;
   tests/test_glyphs_pack.py holds the two sets equal and holds the MAIN filter
@@ -28,6 +31,10 @@
          must be visible to do that. -->
     <queries>
         <package android:name="${iconPackId}" />
+        <!-- The other build of the icon pack (Play for this sideload twin,
+             sideload for the Play twin): picks fall back to it when this
+             twin's own icon pack is missing. -->
+        <package android:name="${otherIconPackId}" />
     </queries>
 
     <!-- Declared now that there is a launcher entry to put on the TV row.
@@ -133,5 +140,13 @@
                 android:name="com.novalauncher.Theme"
                 android:value="true" />
         </activity>
+        <!-- The pack's own single-icon picker, for when no icon pack is
+             installed to forward a pick to. Not exported and no filters:
+             only .GlyphsActivity starts it, with FLAG_ACTIVITY_FORWARD_RESULT,
+             so its answer goes back to the launcher that asked. -->
+        <activity
+            android:name=".GlyphsPickerActivity"
+            android:exported="false"
+            android:theme="@style/GlyphsHome" />
     </application>
 </manifest>

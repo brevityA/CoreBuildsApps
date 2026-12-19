@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One section button in the picker's top row. Same focus pair as the home
+     screen's button, smaller. -->
+<Button xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="@dimen/glyphs_picker_chip_h"
+    android:layout_marginEnd="@dimen/glyphs_picker_spacing"
+    android:background="@drawable/glyphs_button_bg"
+    android:focusable="true"
+    android:minWidth="0dp"
+    android:minHeight="0dp"
+    android:paddingStart="@dimen/glyphs_picker_chip_pad"
+    android:paddingEnd="@dimen/glyphs_picker_chip_pad"
+    android:textAllCaps="false"
+    android:textColor="@color/glyphs_button_text"
+    android:textSize="@dimen/glyphs_home_body" />
