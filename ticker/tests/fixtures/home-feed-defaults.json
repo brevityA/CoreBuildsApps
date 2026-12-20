@@ -1,0 +1,61 @@
+{
+ "leagues": [
+  {
+   "id": "mlb",
+   "label": "MLB",
+   "espn": "baseball/mlb",
+   "groups": []
+  },
+  {
+   "id": "nfl",
+   "label": "NFL",
+   "espn": "football/nfl",
+   "groups": []
+  },
+  {
+   "id": "ncaaf",
+   "label": "NCAAF",
+   "espn": "football/college-football",
+   "groups": [
+    "80",
+    "81"
+   ]
+  },
+  {
+   "id": "nba",
+   "label": "NBA",
+   "espn": "basketball/nba",
+   "groups": []
+  },
+  {
+   "id": "ncaab",
+   "label": "NCAAB",
+   "espn": "basketball/mens-college-basketball",
+   "groups": []
+  },
+  {
+   "id": "nhl",
+   "label": "NHL",
+   "espn": "hockey/nhl",
+   "groups": []
+  },
+  {
+   "id": "epl",
+   "label": "EPL",
+   "espn": "soccer/eng.1",
+   "groups": []
+  },
+  {
+   "id": "mls",
+   "label": "MLS",
+   "espn": "soccer/usa.1",
+   "groups": []
+  },
+  {
+   "id": "wnba",
+   "label": "WNBA",
+   "espn": "basketball/wnba",
+   "groups": []
+  }
+ ]
+}

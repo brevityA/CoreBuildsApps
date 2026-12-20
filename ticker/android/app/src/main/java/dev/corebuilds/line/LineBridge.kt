@@ -160,4 +160,17 @@ class LineBridge(private val activity: MainActivity) {
     fun clearImports() {
         activity.importer.clear()
     }
+
+    /** The Home feed's settings from the page (lib/home-feed.mjs); false when they could not be read. */
+    @JavascriptInterface
+    fun setHomeFeedConfig(json: String?): Boolean {
+        val ctx = activity.applicationContext
+        if (!HomeFeedConfig.save(ctx, json)) return false
+        HomeFeedCache.configChanged(ctx)
+        return true
+    }
+
+    /** The coreline://game link Core Line was opened with, once; "" when there is none. */
+    @JavascriptInterface
+    fun takePendingGame(): String = activity.takePendingGame()
 }

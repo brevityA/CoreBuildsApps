@@ -28,6 +28,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         hideSystemUi()
+        noteGameLink(intent)
 
         webView = WebView(this).apply {
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -100,6 +101,30 @@ class MainActivity : Activity() {
 
     fun stopPair() {
         synchronized(pairServer) { pairServer.stop() }
+    }
+
+    /** A game link (coreline://game, from the launcher's Home feed) waiting for the page; taken once. */
+    @Volatile private var pendingGame: String? = null
+
+    private fun noteGameLink(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "coreline" && data.host == "game") pendingGame = data.toString().take(1000)
+    }
+
+    /** Already running (singleTask): the page opens the game now; at start it asks for the link itself. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        noteGameLink(intent)
+        if (pendingGame != null && ::webView.isInitialized) {
+            webView.evaluateJavascript("globalThis.coreLineOpenGame && globalThis.coreLineOpenGame()", null)
+        }
+    }
+
+    fun takePendingGame(): String {
+        val link = pendingGame ?: return ""
+        pendingGame = null
+        return link
     }
 
     fun takeInbox(): String {
