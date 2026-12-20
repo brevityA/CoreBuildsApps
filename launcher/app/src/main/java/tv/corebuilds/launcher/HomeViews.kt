@@ -772,28 +772,39 @@ internal class BackdropView(context: Context) : View(context) {
     var drift = false
         set(value) { field = value; if (value) startDrift() else stopDrift() }
     private var driftT = 0f
-    private var driftAnim: ValueAnimator? = null
+    /** Where in the 90 s there-and-back the drift is: 0..1 out, 1..2 back. */
+    private var driftPhase = 0f
+    private var drifting = false
+    private var driftAt = 0L
+
+    /**
+     * The drift moves the picture about 2 px a second at most, so it is redrawn ten times a
+     * second, not on every display frame: a step is a fifth of a pixel, which filtering hides.
+     * At 60 frames a second this full-screen redraw was the biggest cost of an idle Home.
+     */
+    private val driftStep = object : Runnable {
+        override fun run() {
+            if (!drifting) return
+            val now = android.os.SystemClock.uptimeMillis()
+            driftPhase = IdleTicks.driftPhase(driftPhase, now - driftAt)
+            driftAt = now
+            driftT = IdleTicks.driftEase(driftPhase)
+            if (mode == Backdrop.WALLPAPER || mode == Backdrop.FOCUSED_APP) invalidate()
+            postDelayed(this, IdleTicks.DRIFT_FRAME_MS)
+        }
+    }
 
     fun startDrift() {
-        if (!drift || driftAnim != null) return
-        driftAnim = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 45_000
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
-            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
-            setCurrentFraction(driftT)
-            addUpdateListener {
-                driftT = it.animatedValue as Float
-                if (mode == Backdrop.WALLPAPER || mode == Backdrop.FOCUSED_APP) invalidate()
-            }
-            start()
-        }
+        if (!drift || drifting) return
+        drifting = true
+        driftAt = android.os.SystemClock.uptimeMillis()
+        post(driftStep)
         syncLayer()
     }
 
     fun stopDrift() {
-        driftAnim?.cancel()
-        driftAnim = null
+        drifting = false
+        removeCallbacks(driftStep)
         syncLayer()
     }
 
@@ -822,7 +833,7 @@ internal class BackdropView(context: Context) : View(context) {
      */
     private fun syncLayer() {
         val moving = animator?.isRunning == true || wallAnimator?.isRunning == true || previewAnimator?.isRunning == true ||
-            driftAnim != null || mode == Backdrop.MOTION
+            drifting || mode == Backdrop.MOTION
         val want = if (moving) LAYER_TYPE_NONE else LAYER_TYPE_HARDWARE
         if (layerType != want) setLayerType(want, null)
     }

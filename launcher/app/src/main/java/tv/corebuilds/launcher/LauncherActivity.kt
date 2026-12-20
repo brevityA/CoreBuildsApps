@@ -316,6 +316,7 @@ class LauncherActivity : Activity() {
         lastSlideAt = lastSlideAt.takeIf { it > 0 } ?: System.currentTimeMillis()
         ticker.removeCallbacks(tick)
         ticker.post(tick)
+        widgetsMinute = -1L
         ticker.removeCallbacks(widgetTick)
         ticker.post(widgetTick)
         android.util.Log.i("CoreStart", "resumed at ${since()}ms")
@@ -345,15 +346,37 @@ class LauncherActivity : Activity() {
         }
     }
 
-    /** Once a second while Home is in front and the Widgets row is shown: the widgets' clock, stats and the rest. */
+    /**
+     * The widgets' clock, stats and the rest while Home is in front. Once a second only while a
+     * Stats widget is on screen (its RAM and network figures move every second); otherwise on
+     * the minute, which is all a clock or Up next shows. Now playing has its own listener, and
+     * scores are read at most once a minute anyway. Ticking every second for a clock kept the
+     * main thread busy around 3% of a core on an idle Home.
+     */
     private val widgetTick: Runnable = object : Runnable {
         override fun run() {
-            if (state.settings.showWidgets) updateHomeWidgets(navRows.firstOrNull { it.kind == RowKind.WIDGETS }?.cards?.filterIsInstance<WidgetCard>().orEmpty())
+            val cards = if (state.settings.showWidgets) navRows.firstOrNull { it.kind == RowKind.WIDGETS }?.cards?.filterIsInstance<WidgetCard>().orEmpty() else emptyList()
+            // Widgets not shown (another layout, or the row hidden) are filled when they next are: a key
+            // press runs this again. Shown but not laid out yet counts as on screen, so a Stats
+            // widget never waits a minute after Home opens.
+            val shown = cards.filter { it.isShown }
+            val onScreen = shown.filter { it.width == 0 || it.getLocalVisibleRect(widgetRect) }
+            // Between minutes only the Stats widget changes: the clock, Up next and the rest are rebuilt
+            // when the minute turns, or right after a key press.
+            val now = System.currentTimeMillis()
+            val minute = now / 60_000L
+            updateHomeWidgets(if (minute != widgetsMinute) shown else shown.filter { IdleTicks.perSecond(it.widget) })
+            widgetsMinute = minute
             // Home is in front: the leagues that are due are read (nothing when none is, or scores are off).
             Scores.refresh(this@LauncherActivity)
-            ticker.postDelayed(this, 1000L)
+            ticker.postDelayed(this, IdleTicks.next(onScreen.map { it.widget }, now))
         }
     }
+    /** The minute the widgets were last all rebuilt in; -1 rebuilds them all on the next tick. */
+    private var widgetsMinute = -1L
+    private val widgetRect = android.graphics.Rect()
+
+
 
     /** The add-on published a new Now playing: show it without waiting for the tick. */
     private val nowPlayingChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refreshWidgets() }
@@ -2568,6 +2591,9 @@ class LauncherActivity : Activity() {
         if (event.action == KeyEvent.ACTION_DOWN) {
             userInteracted = true
             if (::perfWatch.isInitialized) perfWatch.moved()
+            // A press may bring the Widgets row on screen: refresh once things settle, so a Stats
+            // widget scrolled into view starts ticking at once rather than at the next minute.
+            if (!paused) { widgetsMinute = -1L; ticker.removeCallbacks(widgetTick); ticker.postDelayed(widgetTick, 450) }
         }
         KeyRemap.learner?.let { learn ->
             if (KeyRemap.learnable(event.keyCode) && event.keyCode != KeyEvent.KEYCODE_BACK) {
