@@ -7,6 +7,24 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-20
+
+Customise gets easier: apps open with one of seven animations, any setting can be found by name, every app gets its own page, Menu edits whatever you are looking at, Undo takes changes back, and four questions set Home up for you. An idle Home also does far less work. Checked with 334 Robolectric tests and emulator walk-throughs; not tried on a TV yet.
+
+### New
+
+- **App opening.** Customise › Look › App opening: Grow (the default), Card zoom, Reveal, Zoom, Slide up, Cover drawn by Core, or Fade. Each app can have its own on its page.
+- **Find any setting by name.** Customise › Search settings reads every Customise page, so typing "clock" or "opacity" goes straight to the row.
+- **A page for each app.** Hold OK on an app › its page: rename it, choose how it opens, or reset it, with its settings grouped in sections.
+- **Menu edits what you are looking at.** Menu on a card, row, widget or the top bar opens that thing's settings. Hold Menu, or hold OK on the Customise button, for This screen: every setting for the screen in front of you, in screen order.
+- **Undo.** The last 12 changes made in Customise can be taken back from the Undo row at the foot of each page; changes to one row within 4 seconds count as one. Removing a row offers Undo too.
+- **Make it yours.** Customise › Make it yours asks four questions (what the TV is for, how busy Home should be, how much it moves, what goes behind it) and sets Home up to match. Each answer is one Undo step and leaves your theme, fonts and colours alone.
+- **An idle Home does far less.** The widgets were rebuilt every second, even when not on screen; now only the This TV widget updates each second, and the rest when the minute turns or a key is pressed. The slow background drift redraws 10 times a second instead of 60; it moves at most about 2 pixels a second, so it looks the same. On a Google TV emulator an idle Home used 94% less processor time in Control Room (225 → 14 ticks a minute) and 64% less in Rows with This TV shown (275 → 99).
+
+### Fixed
+
+- **Live TV keeps loading big lists.** A provider playlist or guide that was still downloading after 4 minutes was cut off with "The download took too long." It now gets 5 minutes; a server that stops sending still fails after 60 seconds.
+
 ## [0.11.2] — 2026-12-19
 
 Core Keys stops slowing other apps when it has nothing to do, Control Room's program panel paints far less, and setup no longer leads to an unasked TV listings prompt. Checked with 293 Robolectric tests and a fresh setup run on a Google TV emulator; not tried on a TV yet.
