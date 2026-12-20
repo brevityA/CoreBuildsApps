@@ -879,7 +879,7 @@ internal object LiveTv {
 
         fun lineup(src: Source): Lineup {
             val result = Net.open(src.playlist, Net.MAX_PLAYLIST_BYTES, deadlineMs = Net.LIST_DEADLINE_MS).use { raw ->
-                LivePlaylist.parse(Net.gunzip(raw).bufferedReader(Charsets.UTF_8))
+                LivePlaylist.parse(LivePlaylist.reader(Net.gunzip(raw)))
             }
             lastGuideUrl = result.guideUrls.firstOrNull()
             val cats = LinkedHashMap<String, Category>()

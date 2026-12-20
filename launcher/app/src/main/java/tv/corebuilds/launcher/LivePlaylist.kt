@@ -32,6 +32,46 @@ internal object LivePlaylist {
         val vodSkipped: Int,
     )
 
+    /**
+     * A playlist download as lines the way Core Line splits them (its BoundedLineReader): on
+     * `\n` only, dropping a trailing `\r`, each line capped at 16 KB. Java's own readLine also
+     * splits on a lone `\r`, which cut a channel name with a stray one in it short.
+     */
+    fun reader(input: java.io.InputStream): BufferedReader = LineReader(java.io.InputStreamReader(input, Charsets.UTF_8))
+
+    internal class LineReader(private val src: java.io.Reader, private val maxLine: Int = 16 * 1024) : BufferedReader(src, 1) {
+        // Its own buffer, scanned a block at a time: a 30 MB playlist is millions of characters,
+        // too many to fetch one by one through BufferedReader's locked read().
+        private val buf = CharArray(64 * 1024)
+        private var pos = 0
+        private var end = 0
+        private val sb = StringBuilder()
+
+        override fun readLine(): String? {
+            sb.setLength(0)
+            var any = false
+            while (true) {
+                if (pos >= end) {
+                    end = src.read(buf, 0, buf.size)
+                    pos = 0
+                    if (end <= 0) { end = 0; return if (any) finish() else null }
+                }
+                any = true
+                var i = pos
+                while (i < end && buf[i] != '\n') i++
+                val take = minOf(i - pos, maxLine - sb.length)
+                if (take > 0) sb.append(buf, pos, take)
+                if (i < end) { pos = i + 1; return finish() }
+                pos = end
+            }
+        }
+
+        private fun finish(): String {
+            if (sb.isNotEmpty() && sb[sb.length - 1] == '\r') sb.setLength(sb.length - 1)
+            return sb.toString()
+        }
+    }
+
     fun parse(reader: BufferedReader, maxChannels: Int = MAX_CHANNELS, cancelled: () -> Boolean = { false }): Result {
         val channels = ArrayList<Channel>()
         val seenUrls = HashSet<String>()

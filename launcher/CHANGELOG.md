@@ -7,6 +7,16 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Home no longer rebuilds its rows behind another app.** An app's Home feed
+  that changed while you were watching something else rebuilt every row
+  unseen; the rows now wait and reload when you come back to Home.
+- **Live TV keeps a channel name with a stray carriage return whole.** The
+  playlist is now split into lines the way Core Line splits it, so both name
+  the same channels; checked against Core Line's shared playlist, XMLTV time
+  and ESPN scoreboard fixtures.
+
 ## [0.12.0] — 2026-12-20
 
 Customise gets easier: apps open with one of seven animations, any setting can be found by name, every app gets its own page, Menu edits whatever you are looking at, Undo takes changes back, and four questions set Home up for you. An idle Home also does far less work. Checked with 334 Robolectric tests and emulator walk-throughs; not tried on a TV yet.

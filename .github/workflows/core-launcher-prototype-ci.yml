@@ -11,6 +11,7 @@ on:
       - 'tools/gradle_envelope.json'
       - 'tools/check_gradle_envelope.py'
       - 'tools/extract_launcher_gradle_diagnostics.py'
+      - 'ticker/tests/fixtures/**'
   push:
     branches: [main]
     paths:
@@ -20,6 +21,7 @@ on:
       - 'tools/gradle_envelope.json'
       - 'tools/check_gradle_envelope.py'
       - 'tools/extract_launcher_gradle_diagnostics.py'
+      - 'ticker/tests/fixtures/**'
   workflow_dispatch:
 
 permissions:

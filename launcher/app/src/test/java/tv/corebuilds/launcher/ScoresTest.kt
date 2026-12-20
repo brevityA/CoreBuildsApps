@@ -70,6 +70,12 @@ class ScoresTest {
         assertNull(Scores.feedCardFor(game.copy(state = Scores.State.LIVE), cards))
         val live = card("Boston Celtics at Miami Heat", AppFeeds.Kind.LIVE, at = start + hour)
         assertEquals(live, Scores.feedCardFor(game.copy(state = Scores.State.LIVE), cards + live))
+        // Core Line's Home feed (ticker HomeFeed.kt): "<away> at <home>" over "<league> · <score> · <detail> · <channel>".
+        fun line(state: AppFeeds.Kind) = AppFeeds.Card(3, WatchItem(9L, "Boston Celtics at Miami Heat", null, null, null, 0, 0,
+            "dev.corebuilds.line", null, "coreline://game?id=1&league=NBA&away=Boston+Celtics&home=Miami+Heat&start=$start", startMs = start), "NBA", state,
+            "Boston Celtics at Miami Heat NBA · BOS 112 – 104 MIA · Final · ESPN")
+        assertEquals(line(AppFeeds.Kind.RESULT), Scores.feedCardFor(game, listOf(line(AppFeeds.Kind.RESULT))))
+        assertEquals(line(AppFeeds.Kind.LIVE), Scores.feedCardFor(game.copy(state = Scores.State.LIVE), listOf(line(AppFeeds.Kind.LIVE))))
         // "City" alone never stands for a club.
         val city = Scores.Game("2", "eng.1", Scores.State.FINAL, start, "FT", team("MCI", "Manchester City"), team("LEI", "Leicester City"), "", emptyList())
         assertNull(Scores.feedCardFor(city, listOf(card("City v City", AppFeeds.Kind.REPLAY))))

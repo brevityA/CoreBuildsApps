@@ -7357,7 +7357,9 @@ class LauncherActivity : Activity() {
         if (isDestroyed || sources == watchedFeeds) return
         AppFeeds.stop(this, feedObserver)
         watchedFeeds = sources
-        feedObserver = AppFeeds.watch(this, sources) { if (!isDestroyed) loadChannels() }
+        // Behind another app a feed's news waits: rebuilding Home unseen costs a TV playing video,
+        // and coming back to Home reloads the rows anyway (resumeLoads).
+        feedObserver = AppFeeds.watch(this, sources) { if (!isDestroyed && !paused) loadChannels() }
     }
 
     internal fun showChannels(list: List<AppChannel>) {
