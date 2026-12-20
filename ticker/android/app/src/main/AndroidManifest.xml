@@ -135,6 +135,23 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
+            <!-- A game card in the Core Builds Launcher's Home feed opens that game's detail. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="coreline" android:host="game" />
+            </intent-filter>
         </activity>
+
+        <!-- Core Line's games as a Home feed for the Core Builds Launcher (read-only:
+             game names, scores and channel names, never a stream URL). -->
+        <provider
+            android:name=".HomeFeedProvider"
+            android:authorities="${applicationId}.homefeed"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="tv.corebuilds.action.HOME_FEED" />
+            </intent-filter>
+        </provider>
     </application>
 </manifest>
