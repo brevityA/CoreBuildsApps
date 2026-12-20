@@ -733,6 +733,48 @@ internal fun Context.circleButton(iconRes: Int, description: String): FrameLayou
     setOnFocusChangeListener { view, focused -> paint(focused); view.animateFocus(focused, 1.14f) }
 }
 
+/** The top bar's profile button: the profile's initial on its colour, a cyan ring on focus. */
+internal class ProfileButton(context: Context) : FrameLayout(context) {
+    private val letter = TextView(context).apply {
+        gravity = Gravity.CENTER
+        textSize = 17f
+        typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+        setTextColor(0xFF04131A.toInt())
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+    private var colour = 0xFF22D3EE.toInt()
+    private var focusedNow = false
+
+    init {
+        isFocusable = true
+        isFocusableInTouchMode = true
+        isClickable = true
+        addView(letter, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        paint()
+    }
+
+    fun show(initial: String, colour: Int, description: String) {
+        letter.text = initial
+        this.colour = colour
+        contentDescription = description
+        paint()
+    }
+
+    fun focusChanged(focused: Boolean) {
+        focusedNow = focused
+        paint()
+        animateFocus(focused, 1.14f)
+    }
+
+    private fun paint() {
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(colour)
+            if (focusedNow) setStroke(context.dp(3), context.getColor(R.color.cb_text))
+        }
+    }
+}
+
 /** The pill in the top bar: an icon and a word, a ring on focus. */
 internal fun Context.pillButton(iconRes: Int, label: String, description: String): LinearLayout =
     LinearLayout(this).apply {

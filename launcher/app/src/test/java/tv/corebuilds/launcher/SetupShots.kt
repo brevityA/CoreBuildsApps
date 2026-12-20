@@ -40,6 +40,12 @@ class SetupShots {
                 HomeHarness.render(activity, "setup-1-welcome")
 
                 HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+                // Make it yours' four questions come first; each can be kept as it is.
+                assertTrue(texts(activity).contains(activity.getString(R.string.yours_use_title)))
+                HomeHarness.render(activity, "setup-1b-yours")
+                val setup = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SetupScreen>().single()
+                repeat(4) { setup.next() }
+                HomeHarness.settle()
                 assertTrue(texts(activity).contains("Pick a look"))
                 // Down to Depth (was Apple TV style) and OK: Home behind takes the look at once.
                 HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
@@ -60,18 +66,29 @@ class SetupShots {
                 repeat(6) { HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN) }
                 HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
 
+                // Who watches: Just me (the first button) carries on with one Home.
+                assertTrue(texts(activity).contains(activity.getString(R.string.setup_who_title)))
+                HomeHarness.render(activity, "setup-2c-who")
+                setup.next()
+                HomeHarness.settle()
+
                 assertTrue(texts(activity).contains("Connect the extras"))
                 HomeHarness.render(activity, "setup-3-connect")
                 repeat(8) { HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN) }
                 HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
 
+                assertTrue(texts(activity).contains(activity.getString(R.string.tidy_title)))
+                HomeHarness.render(activity, "setup-3b-tidy")
+                setup.next()
+                HomeHarness.settle()
+
                 assertTrue(texts(activity).contains("What Core can do"))
                 HomeHarness.render(activity, "setup-4-tour")
                 // Back steps back a page; OK on Start using Core finishes.
                 HomeHarness.press(activity, KeyEvent.KEYCODE_BACK)
-                assertTrue(texts(activity).contains("Connect the extras"))
-                repeat(8) { HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN) }
-                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+                assertTrue(texts(activity).contains(activity.getString(R.string.tidy_title)))
+                setup.next()
+                HomeHarness.settle()
                 HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
                 assertFalse(texts(activity).contains("What Core can do"))
                 assertTrue(Setup.done(activity))

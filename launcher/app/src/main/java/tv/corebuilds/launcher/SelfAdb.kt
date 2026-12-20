@@ -146,13 +146,32 @@ internal object SelfAdb {
      * Runs one shell command as the shell user. Network and possibly a 30-second wait for
      * the TV owner to press Allow: off the main thread.
      */
-    fun shell(context: Context, command: String, allowWaitMs: Int = 30_000): Result {
+    fun shell(context: Context, command: String, allowWaitMs: Int = 30_000): Result = shellOnce(context, command, allowWaitMs).also { r ->
+        // Remembered for work no one asked for (freeing memory when idle): it only runs where the TV
+        // already let Core in, so it never puts "Allow debugging?" on screen by itself.
+        when (r) {
+            is Result.Ok -> setTrusted(context, true)
+            Result.NotAllowed, Result.NotPaired, Result.NoPort -> setTrusted(context, false)
+            else -> Unit
+        }
+    }
+
+    private fun shellOnce(context: Context, command: String, allowWaitMs: Int): Result {
         val plain = shellAt(context, HOST, PORT, command, allowWaitMs)
         if ((plain != Result.NoPort && plain != Result.NeedsTls) || !AdbWireless.paired(context)) {
             if (plain is Result.Ok) lastPath = Path.PORT
             return plain
         }
         return wireless(context, command).also { if (it is Result.Ok) lastPath = Path.WIRELESS }
+    }
+
+    private fun trust(context: Context) = context.getSharedPreferences("self_adb", Context.MODE_PRIVATE)
+
+    /** Whether the last command reached adbd: the TV let Core in, and has not refused it since. */
+    fun trusted(context: Context): Boolean = trust(context).getBoolean("trusted", false)
+
+    private fun setTrusted(context: Context, on: Boolean) {
+        if (trusted(context) != on) trust(context).edit().putBoolean("trusted", on).apply()
     }
 
     /** How the last command that worked reached adbd: the debug port, or paired Wireless debugging. */

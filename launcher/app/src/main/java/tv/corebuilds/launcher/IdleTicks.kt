@@ -10,9 +10,20 @@ internal object IdleTicks {
 
     fun perSecond(kind: WidgetKind) = kind in PER_SECOND
 
-    /** The wait before the next widget tick: a second while one of [onScreen] needs it, else to just past the next minute. */
-    fun next(onScreen: List<WidgetKind>, now: Long): Long =
-        if (onScreen.any { it in PER_SECOND }) 1000L else 60_000L - now % 60_000L + 50L
+    /** No key pressed for this long: nobody is reading the figures closely, so they move every [SLOW_TICK_MS]. */
+    const val SLOW_AFTER_MS = 3 * 60_000L
+    const val SLOW_TICK_MS = 5_000L
+
+    /**
+     * The wait before the next widget tick: a second while one of [onScreen] needs it and a key
+     * was pressed in the last [SLOW_AFTER_MS] ([idleMs] ago), every [SLOW_TICK_MS] after that,
+     * else to just past the next minute.
+     */
+    fun next(onScreen: List<WidgetKind>, now: Long, idleMs: Long = 0L): Long = when {
+        onScreen.none { it in PER_SECOND } -> 60_000L - now % 60_000L + 50L
+        idleMs < SLOW_AFTER_MS -> 1000L
+        else -> SLOW_TICK_MS
+    }
 
     /** The drift's full there-and-back, as the old 45 s each way. */
     const val DRIFT_CYCLE_MS = 90_000L

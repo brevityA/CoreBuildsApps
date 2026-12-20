@@ -39,6 +39,9 @@ internal object Setup {
     private fun prefs(context: Context) = context.getSharedPreferences("setup", Context.MODE_PRIVATE)
     fun done(context: Context) = prefs(context).getBoolean("done_v1", false)
     fun markDone(context: Context, done: Boolean = true) = prefs(context).edit().putBoolean("done_v1", done).apply()
+    /** Whether this install has shown its "What's new" (profiles, Undo everywhere, freeing memory). */
+    fun seenNew(context: Context) = prefs(context).getBoolean("new_profiles_v1", false)
+    fun markSeenNew(context: Context) = prefs(context).edit().putBoolean("new_profiles_v1", true).apply()
 }
 
 /**

@@ -7,8 +7,36 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### New
+
+- **Profiles.** Customise › Profiles keeps a Home for each person, up to 6:
+  favourites and hidden apps, layout and look, feed rows and teams, Quick
+  settings and remote buttons. With two or more, a button in the top bar shows
+  who is watching and switches; each profile can have its own PIN. Live TV,
+  the PIN lock and Android widgets stay shared.
+- **Undo reaches everywhere in Customise.** Changes on each app's page, remote
+  buttons, Quick settings, folders, feed rows and profiles can be taken back
+  too, not only Home's own settings. Switching profile starts Undo over.
+- **Free memory when idle.** When Home sits untouched (10 minutes by default),
+  the screen turns off, a screensaver starts, or 30 seconds after you come back
+  to Home, Core lets go of its own caches and, through its ADB link, stops apps
+  left in the background. It never stops anything playing, apps running a
+  service (downloads, radio, VPN), system apps, the last app you used or apps
+  set to Keep running, and runs at most once every 15 minutes. On by default;
+  Customise › System › Free memory when idle shows the last run. Without a
+  working ADB link only Core's own memory is freed, and Core never asks for
+  one by itself.
+- **Setup asks more.** Make it yours' four questions, who watches (a profile
+  each), and freeing memory are now part of setup, and the tour shows what is
+  new. Anyone who already set Core up sees those once, as What's new.
+
 ### Fixed
 
+- **The App switcher lists apps again without the ADB link.** It used the
+  Recent row's list, which leaves out favourites and hidden apps, so after a
+  fresh install it could be empty; it now uses every app Core opened.
+- **An idle Home ticks less.** With no key pressed for 3 minutes, a widget
+  that updates every second (This TV) updates every 5 seconds instead.
 - **Home no longer rebuilds its rows behind another app.** An app's Home feed
   that changed while you were watching something else rebuilt every row
   unseen; the rows now wait and reload when you come back to Home.

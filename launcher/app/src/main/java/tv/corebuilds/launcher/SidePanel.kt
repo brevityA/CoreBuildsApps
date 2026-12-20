@@ -74,6 +74,17 @@ internal data class PanelPage(
  * rows and stop at the ends.
  */
 internal class SidePanel(context: Context) : FrameLayout(context) {
+    /**
+     * Runs each thing a row does when pressed, held or moved with Left/Right, given the row's
+     * name: Home wraps it to note what changed, for Undo. Unset, the action just runs.
+     */
+    var around: ((label: String, action: () -> Unit) -> Unit)? = null
+
+    private fun act(label: String, action: () -> Unit) {
+        val wrap = around
+        if (wrap == null) action() else wrap(label, action)
+    }
+
     private val sheet = LinearLayout(context)
     private val eyebrow: TextView
     private val title: TextView
@@ -375,7 +386,13 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     /** Up and Down walk the rows and stop at the ends; Left and Right do nothing in a panel. */
     fun move(direction: Int) {
         val index = focusedIndex
-        if (currentItems.getOrNull(index)?.onDirection?.invoke(direction) == true) return
+        val item = currentItems.getOrNull(index)
+        val step = item?.onDirection
+        if (step != null) {
+            var kept = false
+            act(item.title) { kept = step(direction) }
+            if (kept) return
+        }
         if (railPage && (direction == View.FOCUS_LEFT || direction == View.FOCUS_RIGHT) && index >= 0) {
             jumpLetter(index, if (direction == View.FOCUS_RIGHT) 1 else -1)
             return
@@ -591,8 +608,8 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
                 }
             }
         }
-        setOnClickListener { item.onSelect() }
-        item.reset?.let { reset -> setOnLongClickListener { reset(); true } }
+        setOnClickListener { act(item.title) { item.onSelect() } }
+        item.reset?.let { reset -> setOnLongClickListener { act(item.title) { reset() }; true } }
         // The list keeps the focused row in the middle (Google TV's settings), so its neighbours are
         // always whole or fading, never cut through the text at the edge.
         revealOnFocusHint = false

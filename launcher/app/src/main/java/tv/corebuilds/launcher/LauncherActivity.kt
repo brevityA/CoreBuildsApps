@@ -15,6 +15,7 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.util.TypedValue
@@ -113,6 +114,7 @@ class LauncherActivity : Activity() {
     private lateinit var customiseButton: View
     private lateinit var quickButton: View
     private lateinit var searchButton: View
+    private lateinit var profileButton: ProfileButton
     private lateinit var quick: QuickSettings
     private lateinit var setup: SetupScreen
     private lateinit var updatePrompt: UpdatePrompt
@@ -215,6 +217,7 @@ class LauncherActivity : Activity() {
         intent?.removeExtra(EXTRA_SETUP_STEP)
         if (setupAt >= 0) setup.post { openSetup(setupAt, focusSelected = true) }
         else if (!Setup.done(this)) setup.post { if (!Setup.done(this)) openSetup() }
+        else if (!Setup.seenNew(this)) setup.post { if (!Setup.seenNew(this) && !setup.isOpen) openWhatsNew() }
         android.util.Log.i("CoreStart", "created at ${since()}ms")
         // One line when the first frame is drawn, then the listener goes.
         window.decorView.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener {
@@ -287,6 +290,17 @@ class LauncherActivity : Activity() {
         // so the TV's CPU is not shared between the animation and three loaders.
         ticker.removeCallbacks(resumeLoads)
         if (returningFromApp) ticker.postDelayed(resumeLoads, RESUME_LOADS_DELAY_MS) else resumeLoads.run()
+        // Back from an app with nothing playing: free memory a little later, once Home has settled.
+        ticker.removeCallbacks(tidyAfterApp)
+        if (returningFromApp) ticker.postDelayed(tidyAfterApp, IdleTidy.AFTER_APP_MS)
+        armIdleTidy()
+        if (!screenReceiverOn) {
+            val f = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_DREAMING_STARTED) }
+            // Sent only by the system; not exported.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) registerReceiver(screenGone, f, RECEIVER_NOT_EXPORTED)
+            else registerReceiver(screenGone, f)
+            screenReceiverOn = true
+        }
         Updates.listener = { if (panel.isOpen) panel.refresh() }
         CoreApps.listener = { if (panel.isOpen) panel.refresh() }
         AppUpdates.listener = { if (panel.isOpen) panel.refresh() }
@@ -317,6 +331,7 @@ class LauncherActivity : Activity() {
         ticker.removeCallbacks(tick)
         ticker.post(tick)
         widgetsMinute = -1L
+        lastKeyAt = SystemClock.uptimeMillis()
         ticker.removeCallbacks(widgetTick)
         ticker.post(widgetTick)
         android.util.Log.i("CoreStart", "resumed at ${since()}ms")
@@ -369,11 +384,13 @@ class LauncherActivity : Activity() {
             widgetsMinute = minute
             // Home is in front: the leagues that are due are read (nothing when none is, or scores are off).
             Scores.refresh(this@LauncherActivity)
-            ticker.postDelayed(this, IdleTicks.next(onScreen.map { it.widget }, now))
+            ticker.postDelayed(this, IdleTicks.next(onScreen.map { it.widget }, now, SystemClock.uptimeMillis() - lastKeyAt))
         }
     }
     /** The minute the widgets were last all rebuilt in; -1 rebuilds them all on the next tick. */
     private var widgetsMinute = -1L
+    /** When a key was last pressed (or Home came back), uptime: the Stats widget slows a while after. */
+    private var lastKeyAt = SystemClock.uptimeMillis()
     private val widgetRect = android.graphics.Rect()
 
 
@@ -511,6 +528,8 @@ class LauncherActivity : Activity() {
         ticker.removeCallbacks(tick)
         ticker.removeCallbacks(widgetTick)
         ticker.removeCallbacks(resumeLoads)
+        ticker.removeCallbacks(idleTidyCheck)
+        ticker.removeCallbacks(tidyAfterApp)
         if (::motion.isInitialized) motion.pause()
         if (::backdrop.isInitialized) backdrop.stopDrift()
         if (::perfWatch.isInitialized) perfWatch.stop()
@@ -549,6 +568,7 @@ class LauncherActivity : Activity() {
     override fun onDestroy() {
         rescanRequested = false
         if (pluginReceiverOn) { try { unregisterReceiver(pluginUpdated) } catch (_: IllegalArgumentException) { }; pluginReceiverOn = false }
+        if (screenReceiverOn) { try { unregisterReceiver(screenGone) } catch (_: IllegalArgumentException) { }; screenReceiverOn = false }
         AppFeeds.stop(this, feedObserver)
         feedObserver = null
         LiveTv.listeners -= liveChanged
@@ -779,6 +799,17 @@ class LauncherActivity : Activity() {
         capsule.addView(weatherText, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             marginEnd = dp(14)
         })
+        profileButton = ProfileButton(this).apply {
+            setOnClickListener { openProfiles() }
+            // Hold OK: Customise › Profiles, to add, rename or lock one.
+            setOnLongClickListener { openCustomise(); panel.push { profilesPage() }; true }
+            setOnFocusChangeListener { _, focused ->
+                focusChanged(focused)
+                if (focused) Profiles.active(this@LauncherActivity)?.let { showInfoText(it.name, getString(R.string.profile_info_meta), eyebrow = "") }
+            }
+        }
+        capsule.addView(profileButton, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(8) })
+        updateProfileButton()
         searchButton = circleButton(R.drawable.set_search, getString(R.string.search_description)).apply {
             setOnClickListener { openCoreSearch() }
             setOnLongClickListener { openSearch(voice = true); true }
@@ -933,6 +964,7 @@ class LauncherActivity : Activity() {
         root.addView(widgetLayer, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
         panel = SidePanel(this).apply {
+            around = { label, action -> recorded(label, action) }
             returnFocus = { (if (::folderOverlay.isInitialized && folderOverlay.isOpen) folderOverlay.focusTarget() else null) ?: homeStage?.entry() ?: cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton }
             onPop = { endPreview(); stopLearning() }
             onPage = { page -> spotlight(spotFor(page)) }
@@ -1165,6 +1197,8 @@ class LauncherActivity : Activity() {
                     applySettings(snapshot.settings)
                     renderedKey = renderKey()
                     renderShelves()
+                    // A panel opened before the apps were known (the App switcher from a remote button) fills in now.
+                    if (panel.isOpen) panel.refresh()
                     android.util.Log.i("CoreStart", "cache drawn at ${since()}ms")
                 }
             }
@@ -1495,7 +1529,7 @@ class LauncherActivity : Activity() {
             builtStyle = styleKey(settings.style)
             val reopen = ::panel.isInitialized && panel.isOpen
             // Only first-run setup comes back at its step; Make it yours never rebuilds Home (it changes no type).
-            val setupAt = if (::setup.isInitialized && setup.isOpen && yoursBefore == null) setup.index else -1
+            val setupAt = if (::setup.isInitialized && setup.isOpen && yoursBefore == null && !whatsNewOpen) setup.index else -1
             // Where Customise was, so it comes back on the same page instead of its first one.
             val route = if (reopen) panel.route() else null
             window.decorView.post {
@@ -2590,6 +2624,8 @@ class LauncherActivity : Activity() {
         intro?.takeIf { it.isPlaying }?.let { if (event.action == KeyEvent.ACTION_DOWN) it.skip(); return true }
         if (event.action == KeyEvent.ACTION_DOWN) {
             userInteracted = true
+            lastKeyAt = SystemClock.uptimeMillis()
+            armIdleTidy()
             if (::perfWatch.isInitialized) perfWatch.moved()
             // A press may bring the Widgets row on screen: refresh once things settle, so a Stats
             // widget scrolled into view starts ticking at once rather than at the next minute.
@@ -2751,7 +2787,7 @@ class LauncherActivity : Activity() {
      */
     internal fun navigate(focused: View?, direction: Int) {
         // The status capsule's buttons, left to right; hidden ones are skipped.
-        val bar = listOf(statusIcons.networkButton, statusIcons.bluetoothButton, searchButton, quickButton, customiseButton)
+        val bar = listOf(statusIcons.networkButton, statusIcons.bluetoothButton, profileButton, searchButton, quickButton, customiseButton)
             .filter { it.visibility == View.VISIBLE && (it.parent as? View)?.visibility != View.GONE }
         val at = bar.indexOfFirst { it === focused }
         homeStage?.let { st ->
@@ -2995,6 +3031,96 @@ class LauncherActivity : Activity() {
     /** Between onPause and onResume: something else is in front of Home. */
     private var paused = false
 
+    // ---------------------------------------------------------------- freeing memory when idle
+
+    private fun tidyWaitLabel(m: Int) = resources.getQuantityString(R.plurals.tidy_after, m, m)
+
+    /** The last tidy-up, as one line: "Freed 410 MB, 6 apps · 03:12 · screen off". */
+    private fun tidyLastLine(): String {
+        val r = IdleTidy.last(this) ?: return getString(R.string.tidy_never)
+        val time = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(r.at))
+        val why = getString(when (r.reason) {
+            IdleTidy.Reason.IDLE -> R.string.tidy_reason_idle
+            IdleTidy.Reason.SCREEN_OFF -> R.string.tidy_reason_screen
+            IdleTidy.Reason.SCREENSAVER -> R.string.tidy_reason_saver
+            IdleTidy.Reason.LEFT_APP -> R.string.tidy_reason_app
+        })
+        val what = resources.getQuantityString(R.plurals.tidy_freed, r.apps, android.text.format.Formatter.formatShortFileSize(this, r.freedBytes), r.apps)
+        return "$what \u00B7 $time \u00B7 $why" + if (r.adb) "" else " \u00B7 " + getString(R.string.tidy_core_only)
+    }
+
+    /** Customise › System › Free memory when idle. */
+    private fun tidyPage(): PanelPage {
+        val on = IdleTidy.on(this)
+        val wait = IdleTidy.waitMinutes(this)
+        val at = IdleTidy.WAITS.indexOf(wait).coerceAtLeast(0)
+        val adb = SelfAdb.trusted(this)
+        val kept = IdleTidy.keepList(this)
+        val items = buildList {
+            add(toggle(getString(R.string.tidy_on), on, getString(if (adb) R.string.tidy_on_meta else R.string.tidy_on_meta_no_adb), default = true) { v ->
+                IdleTidy.setOn(applicationContext, v); armIdleTidy(); panel.refresh()
+            })
+            if (on) add(PanelItem(getString(R.string.tidy_wait), value = tidyWaitLabel(wait), meta = getString(R.string.tidy_wait_meta),
+                kind = ItemKind.CYCLE, level = at.toFloat(), steps = IdleTidy.WAITS.size,
+                changed = wait != IdleTidy.DEFAULT_WAIT, reset = { IdleTidy.setWaitMinutes(applicationContext, IdleTidy.DEFAULT_WAIT); armIdleTidy(); panel.refresh() },
+                onDirection = { d ->
+                    if (d != View.FOCUS_LEFT && d != View.FOCUS_RIGHT) false else {
+                        val n = (at + if (d == View.FOCUS_RIGHT) 1 else -1).coerceIn(0, IdleTidy.WAITS.lastIndex)
+                        IdleTidy.setWaitMinutes(applicationContext, IdleTidy.WAITS[n]); armIdleTidy(); panel.refresh(); true
+                    }
+                }) {
+                IdleTidy.setWaitMinutes(applicationContext, IdleTidy.WAITS[(at + 1) % IdleTidy.WAITS.size]); armIdleTidy(); panel.refresh()
+            })
+            add(PanelItem(getString(R.string.tidy_last), meta = tidyLastLine()) { })
+            add(PanelItem(getString(R.string.tidy_keep_list), value = if (kept.isEmpty()) getString(R.string.setting_hidden_value_none) else kept.size.toString(),
+                meta = getString(R.string.tidy_keep_list_meta), kind = ItemKind.NAV, section = getString(R.string.tidy_section_keep)) { panel.push { tidyKeepPage() } })
+            undoItem()?.let(::add)
+        }
+        return page(getString(R.string.tidy_title), items, body = getString(R.string.tidy_body))
+    }
+
+    private fun tidyKeepPage(): PanelPage = page(getString(R.string.tidy_keep_list), apps.filter { it.packageName != packageName }
+        .sortedBy { it.label.lowercase(Locale.getDefault()) }
+        .map { app -> toggle(app.label, IdleTidy.kept(this, app.packageName)) { v -> IdleTidy.setKept(applicationContext, app.packageName, v); panel.refresh() } })
+
+    private var tidying = false
+    private var screenReceiverOn = false
+
+    /** Home untouched for the chosen minutes: free memory (Customise › System › Free memory when idle). */
+    private val idleTidyCheck = Runnable {
+        if (!paused && !panel.isOpen && !(::setup.isInitialized && setup.isOpen)) tidyNow(IdleTidy.Reason.IDLE)
+    }
+    private val tidyAfterApp = Runnable { if (!paused) tidyNow(IdleTidy.Reason.LEFT_APP) }
+
+    private val screenGone = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            tidyNow(if (intent.action == Intent.ACTION_DREAMING_STARTED) IdleTidy.Reason.SCREENSAVER else IdleTidy.Reason.SCREEN_OFF)
+        }
+    }
+
+    /** Starts the untouched-Home wait over; every key press calls it. */
+    private fun armIdleTidy() {
+        ticker.removeCallbacks(idleTidyCheck)
+        if (!paused && IdleTidy.on(this)) ticker.postDelayed(idleTidyCheck, IdleTidy.waitMinutes(this) * 60_000L)
+    }
+
+    private fun tidyNow(reason: IdleTidy.Reason) {
+        if (tidying || !IdleTidy.on(this)) return
+        tidying = true
+        runNet {
+            try {
+                // Off screen, Core's own posters go too; on Home, what the cards show stays.
+                IdleTidy.run(applicationContext, reason, lastUsed = null, trimOwn = {
+                    if (reason == IdleTidy.Reason.SCREEN_OFF || reason == IdleTidy.Reason.SCREENSAVER) runOnUiThread {
+                        @Suppress("DEPRECATION") onTrimMemory(TRIM_MEMORY_BACKGROUND)
+                    }
+                })
+            } finally {
+                runOnUiThread { tidying = false; if (panel.isOpen) panel.refresh() }
+            }
+        }
+    }
+
     private fun dropCover() {
         launchCover?.let { (it.parent as? ViewGroup)?.removeView(it) }
         launchCover = null
@@ -3163,14 +3289,15 @@ class LauncherActivity : Activity() {
         }
     }
 
-    /** A new PIN, typed twice. */
-    private fun askNewPin(then: () -> Unit) {
+    /** A new PIN, typed twice; [keep] stores it (the PIN lock's by default). */
+    private fun askNewPin(keep: ((String) -> Unit)? = null, then: () -> Unit) {
         pinDialog(getString(R.string.lock_new_title), getString(R.string.lock_new_message, AppLock.MIN_DIGITS, AppLock.MAX_DIGITS)) { first, dialog, field ->
             if (!AppLock.validPin(first)) { field.setText(""); toast(getString(R.string.lock_new_invalid, AppLock.MIN_DIGITS, AppLock.MAX_DIGITS)); return@pinDialog }
             dialog.dismiss()
             pinDialog(getString(R.string.lock_new_title), getString(R.string.lock_again_message)) { second, d2, _ ->
                 d2.dismiss()
                 if (second != first) { toast(getString(R.string.lock_mismatch)); return@pinDialog }
+                if (keep != null) { keep(first); then(); return@pinDialog }
                 AppLock.setPin(applicationContext, first)
                 AppLock.unlocked = true
                 toast(getString(R.string.lock_set))
@@ -3327,9 +3454,11 @@ class LauncherActivity : Activity() {
         previewBase = null
         val next = change(saved)
         if (next == saved && state.settings == saved) return
-        // Make it yours records its four answers as one change when it ends.
-        if (!undoing && !panel.crawling && yoursBefore == null) (undoLabel ?: panel.focusedTitle())?.let { undo.record(saved, next, it) }
+        // A row's press is already being noted (recorded); Make it yours notes its four answers as one when it ends.
+        val label = if (!undoing && !panel.crawling && yoursBefore == null && recording == 0) undoLabel ?: panel.focusedTitle() else null
+        val before = label?.let { SettingsSnapshot.take(applicationContext, UNDO_FILES) }
         LauncherPreferences.saveSettings(applicationContext, next)
+        if (label != null && before != null) undo.record(before, SettingsSnapshot.take(applicationContext, UNDO_FILES), label)
         state = state.copy(settings = next)
         applySettings(next)
         panel.refresh()
@@ -3627,6 +3756,9 @@ class LauncherActivity : Activity() {
             add(PanelItem(getString(R.string.folder_option_add), value = inFolder?.name,
                 meta = getString(R.string.folder_option_add_meta), kind = ItemKind.NAV) { folderPickFrom = kind to pkg; panel.push { folderPickPage(app) } })
             add(lockItem(pkg, app.label))
+            add(toggle(getString(R.string.tidy_keep), IdleTidy.kept(this@LauncherActivity, pkg), getString(R.string.tidy_keep_meta)) { v ->
+                IdleTidy.setKept(applicationContext, pkg, v); panel.refresh()
+            })
             if (hidden) {
                 add(PanelItem(getString(R.string.option_unhide)) { panel.close(); setHidden(app, false, announce = true) })
             } else {
@@ -3766,7 +3898,7 @@ class LauncherActivity : Activity() {
         // While the TV is asked (up to 30 seconds if it shows "Allow debugging?"), the apps Core
         // opened show at once rather than an empty panel.
         val waiting = open == null
-        val shown = (if (adb && !waiting) open.orEmpty() else state.recents).mapNotNull { byPackage[it] }
+        val shown = (if (adb && !waiting) open.orEmpty() else LauncherPreferences.launchHistory(this)).mapNotNull { byPackage[it] }
         val keep = AppSwitcher.keep(this)
         val stoppable = AppSwitcher.stoppable(shown.map { it.packageName }, keep)
         val items = buildList {
@@ -3969,6 +4101,7 @@ class LauncherActivity : Activity() {
                     kind = ItemKind.NAV, icon = R.drawable.set_motion) { panel.push { startupPage() } },
                 PanelItem(getString(R.string.group_remote), value = if (mapped == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.remote_mapped, mapped, mapped), meta = getString(R.string.group_remote_meta), kind = ItemKind.NAV, icon = R.drawable.set_remote) { panel.push { remotePage() } },
                 PanelItem(getString(R.string.qs_setting), value = qsSizeLabel(QsConfig.read(this).size), meta = getString(R.string.qs_setting_meta), kind = ItemKind.NAV, icon = R.drawable.set_tune) { panel.push { qsPage() } },
+                PanelItem(getString(R.string.profiles_title), value = profilesValue(), meta = getString(R.string.profiles_meta), kind = ItemKind.NAV, icon = R.drawable.set_profiles) { panel.push { profilesPage() } },
                 PanelItem(getString(R.string.group_system), meta = getString(R.string.group_system_meta), kind = ItemKind.NAV, icon = R.drawable.set_info, section = getString(R.string.section_about)) { panel.push { systemPage() } },
                 PanelItem(getString(R.string.group_advanced), meta = getString(R.string.group_advanced_meta), kind = ItemKind.NAV, icon = R.drawable.set_advanced) { panel.push { advancedPage() } },
             ) + listOfNotNull(undoItem()),
@@ -3993,11 +4126,212 @@ class LauncherActivity : Activity() {
         PanelItem(getString(R.string.group_top), value = if (s.showClock) clockStyleLabel(s.clockStyle) else getString(R.string.value_off), meta = getString(R.string.group_top_meta), kind = ItemKind.NAV, icon = R.drawable.set_topbar, changed = SettingsGroup.TOP_BAR.changed(s)) { panel.push { topBarPage() } }
     }
 
+    // ---------------------------------------------------------------- profiles
+
+    /** The top bar's profile button: shown while there are two or more profiles, in the worn one's colour. */
+    private fun updateProfileButton() {
+        if (!::profileButton.isInitialized) return
+        val p = Profiles.active(this)
+        val shown = p != null && Profiles.shown(this)
+        profileButton.visibility = if (shown) View.VISIBLE else View.GONE
+        if (shown && p != null) profileButton.show(p.initial, p.colour, getString(R.string.profile_button_description, p.name))
+    }
+
+    private fun profilesValue(): String {
+        val all = Profiles.list(this)
+        return if (all.size < 2) getString(R.string.value_off) else Profiles.active(this)?.name.orEmpty()
+    }
+
+    /** The profile button: who is watching. */
+    private fun openProfiles() {
+        if (quick.isOpen) quick.close()
+        openPanel { profileSwitchPage() }
+    }
+
+    private fun profileSwitchPage(): PanelPage {
+        val active = Profiles.active(this)
+        val items = Profiles.list(this).map { p ->
+            PanelItem(p.name, selected = p.id == active?.id,
+                meta = when { p.id == active?.id -> getString(R.string.profile_in_use); p.hasPin -> getString(R.string.profile_meta_pin); else -> null }) {
+                if (p.id == active?.id) panel.close() else switchProfile(p)
+            }
+        } + PanelItem(getString(R.string.profiles_manage), kind = ItemKind.NAV, icon = R.drawable.set_profiles) { withPin { panel.push { profilesPage() } } }
+        return page(getString(R.string.profiles_switch_title), items)
+    }
+
+    /** Customise › Profiles. */
+    private fun profilesPage(): PanelPage {
+        val all = Profiles.list(this)
+        val active = Profiles.active(this)
+        val items = buildList {
+            all.forEach { p ->
+                add(PanelItem(p.name, value = if (p.id == active?.id) getString(R.string.profile_in_use) else null,
+                    // Someone else's profile with a PIN opens only with it: its PIN cannot be taken off from outside.
+                    meta = if (p.hasPin) getString(R.string.profile_meta_pin) else null, kind = ItemKind.NAV) {
+                    withProfilePin(p, skip = p.id == active?.id) { panel.push { profilePage(p.id) } }
+                })
+            }
+            if (all.size < Profiles.MAX) {
+                add(PanelItem(getString(R.string.profiles_add), meta = getString(R.string.profiles_add_meta, Profiles.MAX), icon = R.drawable.set_profiles) {
+                    askRowName(null, R.string.profile_name_new, R.string.profile_name_rename, R.string.profile_name_hint, R.string.profile_name_default) { name ->
+                        panel.push { profileStartPage(name) }
+                    }
+                })
+            } else add(PanelItem(getString(R.string.profiles_add), meta = getString(R.string.profiles_full, Profiles.MAX)) { toast(getString(R.string.profiles_full, Profiles.MAX)) })
+            undoItem()?.let(::add)
+        }
+        return page(getString(R.string.profiles_title), items, body = getString(R.string.profiles_body))
+    }
+
+    /** A new profile's first set-up: a copy of the one in use, or Core's defaults. */
+    private fun profileStartPage(name: String): PanelPage {
+        val current = Profiles.active(this)?.name ?: getString(R.string.profile_first_name)
+        fun make(copy: Boolean) {
+            relabel = getString(R.string.profiles_add)
+            val p = Profiles.add(applicationContext, name, copy, getString(R.string.profile_first_name))
+            panel.back()
+            if (p == null) toast(getString(R.string.profiles_full, Profiles.MAX)) else toast(getString(R.string.profile_added, p.name))
+            updateProfileButton()
+            panel.refresh()
+        }
+        return page(getString(R.string.profile_start_title), listOf(
+            PanelItem(getString(R.string.profile_start_copy, current), meta = getString(R.string.profile_start_copy_meta)) { make(true) },
+            PanelItem(getString(R.string.profile_start_fresh), meta = getString(R.string.profile_start_fresh_meta)) { make(false) },
+        ))
+    }
+
+    private fun profilePage(id: String): PanelPage {
+        val p = Profiles.list(this).firstOrNull { it.id == id } ?: return page(getString(R.string.profiles_title), emptyList())
+        val inUse = Profiles.active(this)?.id == id
+        val colourAt = Profiles.COLOURS.indexOf(p.colour).coerceAtLeast(0)
+        val items = buildList {
+            if (!inUse) add(PanelItem(getString(R.string.profile_switch, p.name)) { switchProfile(p) })
+            add(PanelItem(getString(R.string.profile_name), value = p.name) {
+                askRowName(p.name, R.string.profile_name_new, R.string.profile_name_rename, R.string.profile_name_hint, R.string.profile_name_default) { name ->
+                    Profiles.rename(applicationContext, id, name); updateProfileButton(); panel.refresh()
+                }
+            })
+            add(PanelItem(getString(R.string.profile_colour), value = "${colourAt + 1} / ${Profiles.COLOURS.size}", kind = ItemKind.CYCLE,
+                level = colourAt.toFloat(), steps = Profiles.COLOURS.size,
+                onDirection = { d ->
+                    if (d != View.FOCUS_LEFT && d != View.FOCUS_RIGHT) false else {
+                        val n = Profiles.COLOURS.size
+                        Profiles.setColour(applicationContext, id, Profiles.COLOURS[(colourAt + if (d == View.FOCUS_RIGHT) 1 else n - 1) % n])
+                        updateProfileButton(); panel.refresh(); true
+                    }
+                }) {
+                Profiles.setColour(applicationContext, id, Profiles.COLOURS[(colourAt + 1) % Profiles.COLOURS.size]); updateProfileButton(); panel.refresh()
+            })
+            if (p.hasPin) {
+                add(PanelItem(getString(R.string.profile_pin_change)) { askProfilePin(p) })
+                add(PanelItem(getString(R.string.profile_pin_remove)) {
+                    Profiles.setPin(applicationContext, id, null); toast(getString(R.string.profile_pin_removed, p.name)); panel.refresh()
+                })
+            } else add(PanelItem(getString(R.string.profile_pin_set), meta = getString(R.string.profile_pin_set_meta)) { askProfilePin(p) })
+            add(PanelItem(getString(R.string.profile_delete), meta = getString(if (inUse) R.string.profile_delete_in_use else R.string.profile_delete_meta)) {
+                if (inUse) toast(getString(R.string.profile_delete_in_use))
+                else confirmProfileDelete(p)
+            })
+            undoItem()?.let(::add)
+        }
+        return page(p.name, items)
+    }
+
+    private fun askProfilePin(p: Profiles.Profile) {
+        askNewPin(keep = { pin -> recorded(getString(R.string.profile_pin_set)) { Profiles.setPin(applicationContext, p.id, pin) } }) {
+            toast(getString(R.string.profile_pin_set_done, p.name)); panel.refresh()
+        }
+    }
+
+    private fun confirmProfileDelete(p: Profiles.Profile) {
+        val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(getString(R.string.profile_delete_confirm, p.name))
+            .setMessage(R.string.profile_delete_meta)
+            .setPositiveButton(R.string.profile_delete) { _, _ ->
+                var gone = false
+                recorded(getString(R.string.profile_delete)) { gone = Profiles.remove(applicationContext, p.id) }
+                if (gone) { toast(getString(R.string.profile_deleted, p.name)); updateProfileButton(); panel.back() }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        showCut(dialog)
+    }
+
+    /** [then], after [p]'s own PIN; five wrong in a row wait 30 seconds, as the PIN lock does. */
+    private fun withProfilePin(p: Profiles.Profile, skip: Boolean = false, then: () -> Unit) {
+        if (skip || !p.hasPin) { then(); return }
+        // Settings search never asks for a PIN: it stops at a locked profile.
+        if (panel.crawling) throw SidePanel.CrawlStop
+        Profiles.waitMs(this, p.id).takeIf { it > 0 }?.let { toast(getString(R.string.lock_wait, ((it + 999) / 1000).toInt())); return }
+        pinDialog(getString(R.string.lock_enter_title), getString(R.string.profile_pin_ask, p.name)) { pin, dialog, field ->
+            when {
+                Profiles.checkPin(applicationContext, p.id, pin) -> { dialog.dismiss(); then() }
+                Profiles.waitMs(this, p.id) > 0 -> { dialog.dismiss(); toast(getString(R.string.lock_wait, 30)) }
+                else -> { field.setText(""); toast(getString(R.string.lock_wrong)) }
+            }
+        }
+    }
+
+    /** Wears [p], after its PIN when it has one. Undo starts over: its steps were the other profile's. */
+    private fun switchProfile(p: Profiles.Profile) {
+        if (panel.crawling) throw SidePanel.CrawlStop
+        fun go() {
+            if (!Profiles.switchTo(applicationContext, p.id)) return
+            undo.clear()
+            panel.close()
+            settingsRewritten()
+            toast(getString(R.string.profile_switched, p.name))
+            // Home was rebuilt under the panel: focus goes back to the button that switched.
+            ticker.post { if (profileButton.visibility == View.VISIBLE) profileButton.requestFocus() }
+        }
+        withProfilePin(p) { go() }
+    }
+
     // ---------------------------------------------------------------- undo
 
-    /** The last changes to Home's settings, for the Undo row at the foot of Customise's pages. */
-    private val undo = Undo<HomeSettings>()
+    /**
+     * The last changes made in Customise, for the Undo row at the foot of its pages: Home's settings,
+     * each app's page, remote buttons, Quick settings, folders, feed rows and profiles. Each step is
+     * the settings files as they were ([SettingsSnapshot]).
+     */
+    private val undo = Undo<Map<String, Map<String, Any>>>()
     private var undoing = false
+    /** Actions being noted right now (they nest: a row's press may run updateSettings). */
+    private var recording = 0
+    /** A better name for the step being noted than the row's own (set inside the action). */
+    private var relabel: String? = null
+    /** Counts undos, so a press that ran one is not noted as a change of its own. */
+    private var undoCount = 0
+
+    /** Runs [action], and notes what it changed as one step Undo can take back, named [label]. */
+    private fun recorded(label: String, action: () -> Unit) {
+        if (undoing || panel.crawling || yoursBefore != null) { action(); return }
+        val before = SettingsSnapshot.take(applicationContext, UNDO_FILES)
+        val undos = undoCount
+        recording++
+        try { action() } finally { recording-- }
+        if (recording > 0) return
+        val name = relabel ?: label
+        relabel = null
+        if (undoCount != undos) return
+        undo.record(before, SettingsSnapshot.take(applicationContext, UNDO_FILES), name)
+    }
+
+    /** Settings files were rewritten (Undo, a profile switch): drop what was read from them and redraw Home. */
+    private fun settingsRewritten() {
+        Folders.reset()
+        AppTweaks.reset()
+        KeyRemap.forget()
+        val settings = LauncherPreferences.readSettings(applicationContext)
+        state = state.copy(settings = settings)
+        applySettings(settings)
+        renderedKey = null
+        if (panel.isOpen) panel.refresh()
+        refreshApps()
+        // Hidden rows, feed filters and Scores' leagues may all have changed.
+        loadChannels()
+        updateProfileButton()
+    }
 
     /** The Undo row, while there is something to undo; never in the settings crawl (its name changes). */
     private fun undoItem(): PanelItem? {
@@ -4011,10 +4345,12 @@ class LauncherActivity : Activity() {
 
     private fun undoLast() {
         val step = undo.pop() ?: return
-        val channels = state.settings.hiddenChannels
+        undoCount++
         undoing = true
-        try { updateSettings { step.before } } finally { undoing = false }
-        if (state.settings.hiddenChannels != channels) loadChannels()
+        try {
+            SettingsSnapshot.write(applicationContext, step.before)
+            settingsRewritten()
+        } finally { undoing = false }
         toast(getString(R.string.undo_done, step.label))
     }
 
@@ -4032,6 +4368,7 @@ class LauncherActivity : Activity() {
         when {
             v == null || v === customiseButton -> openScreenPage(v)
             // Search's hold is voice search, and Quick settings' is its own page: Menu means the bar itself.
+            v === profileButton -> { openCustomise(); panel.push { profilesPage() } }
             v === searchButton || v === statusIcons.networkButton || v === statusIcons.bluetoothButton -> { openCustomise(); panel.push { topBarPage() } }
             // An input in Control Room or Hive has no page of its own.
             v is SourceTile && v.source.app == null -> openScreenPage(v)
@@ -4043,7 +4380,7 @@ class LauncherActivity : Activity() {
 
     /** What Menu on [v] would open, named for This screen's first row; null when it has nothing of its own. */
     private fun focusName(v: View): String? = when {
-        v === customiseButton || v === searchButton || v === quickButton -> null
+        v === customiseButton || v === searchButton || v === quickButton || v === profileButton -> null
         v === statusIcons.networkButton || v === statusIcons.bluetoothButton -> null
         v is AppCard -> v.app.label
         v is SourceTile -> v.source.app?.label
@@ -4975,6 +5312,8 @@ class LauncherActivity : Activity() {
                 value = getString(R.string.coreapps_count, have, CoreApps.APPS.size)) { panel.push { coreAppsPage() } }
         },
     ) + languageItems() + listOf(
+        PanelItem(getString(R.string.tidy_title), value = if (IdleTidy.on(this)) tidyWaitLabel(IdleTidy.waitMinutes(this)) else getString(R.string.value_off),
+            meta = getString(R.string.tidy_meta), kind = ItemKind.NAV, icon = R.drawable.set_advanced) { panel.push { tidyPage() } },
         PanelItem(getString(R.string.setup_again), meta = getString(R.string.setup_again_meta), section = getString(R.string.section_setup)) {
             panel.close(); openSetup()
         },
@@ -5327,6 +5666,8 @@ class LauncherActivity : Activity() {
 
     /** Home as it was when Make it yours opened; null while it is closed. */
     private var yoursBefore: HomeSettings? = null
+    /** The settings files when Make it yours began: its four answers are one Undo step. */
+    private var yoursSnapshot: Map<String, Map<String, Any>>? = null
     /** "A wallpaper" was the answer: its picker opens when the questions end. */
     private var yoursWallpaper = false
 
@@ -5336,6 +5677,7 @@ class LauncherActivity : Activity() {
         if (quick.isOpen) quick.close()
         shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        yoursSnapshot = SettingsSnapshot.take(applicationContext, UNDO_FILES)
         yoursBefore = state.settings
         yoursWallpaper = false
         setup.onFinish = { yoursFinished() }
@@ -5350,7 +5692,8 @@ class LauncherActivity : Activity() {
         yoursBefore = null
         val changed = before != state.settings
         // The four answers are one step for Undo.
-        undo.record(before, state.settings, getString(R.string.yours_title))
+        yoursSnapshot?.let { undo.record(it, SettingsSnapshot.take(applicationContext, UNDO_FILES), getString(R.string.yours_title)) }
+        yoursSnapshot = null
         if (yoursWallpaper && state.settings.backdrop == Backdrop.WALLPAPER) {
             openCustomise()
             panel.push { backgroundGroupPage() }
@@ -5426,17 +5769,116 @@ class LauncherActivity : Activity() {
         shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         favouritesAfterSetup = false
-        setup.open(listOf(::setupWelcome, ::setupLook, ::setupLayout, ::setupConnect, ::setupTour), start, focusSelected)
+        yoursWallpaper = false
+        setup.onFinish = { setupFinished() }
+        // Make it yours' four questions first; Look and Layout then fine-tune what they set, and
+        // profiles made next start from all of it.
+        setup.open(listOf(::setupWelcome, ::yoursUse, ::yoursBusy, ::yoursMoves, ::yoursBehind, ::setupLook, ::setupLayout,
+            ::setupWho, ::setupConnect, ::setupTidy, ::setupTour), start, focusSelected)
+    }
+
+    /** Setup's new steps once, for anyone who finished setup before they existed. */
+    private var whatsNewOpen = false
+
+    private fun openWhatsNew() {
+        if (panel.isOpen) panel.close()
+        if (quick.isOpen) quick.close()
+        shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        whatsNewOpen = true
+        setup.onFinish = { whatsNewFinished() }
+        setup.open(listOf(::whatsNewIntro, ::setupWho, ::setupTidy), 0, focusSelected = false)
+    }
+
+    private fun whatsNewFinished() {
+        whatsNewOpen = false
+        Setup.markSeenNew(applicationContext)
+        setup.onFinish = { setupFinished() }
+        shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        goToTop()
+    }
+
+    private fun whatsNewIntro() = SetupStep(
+        eyebrow = getString(R.string.new_eyebrow),
+        title = getString(R.string.new_title),
+        body = getString(R.string.new_body),
+        features = listOf(
+            R.string.feat_profiles to R.string.feat_profiles_where,
+            R.string.feat_undo to R.string.feat_undo_where,
+            R.string.feat_tidy to R.string.feat_tidy_where,
+        ).map { (t, w) -> SetupFeature(getString(t), getString(w)) },
+        wide = true,
+        choices = listOf(
+            SetupChoice(getString(R.string.new_show), primary = true) { setup.next() },
+            SetupChoice(getString(R.string.new_later), getString(R.string.new_later_meta)) { setup.finish() },
+        ),
+    )
+
+    /** Who watches: just one person, or a profile each (the top bar's profile button appears). */
+    private fun setupWho(): SetupStep {
+        val all = Profiles.list(this)
+        fun addSomeone() = askRowName(null, R.string.setup_who_add_title, R.string.setup_who_add_title, R.string.profile_name_hint, R.string.profile_name_default) { name ->
+            if (Profiles.add(applicationContext, name, copyCurrent = true, firstName = getString(R.string.profile_first_name)) == null)
+                toast(getString(R.string.profiles_full, Profiles.MAX))
+            updateProfileButton(); setup.refresh()
+        }
+        val choices = if (all.size < 2) listOf(
+            SetupChoice(getString(R.string.setup_who_me), getString(R.string.setup_who_me_meta), primary = true) { setup.next() },
+            SetupChoice(getString(R.string.setup_who_few), getString(R.string.setup_who_few_meta)) {
+                // Your own name first (the set-up made so far becomes yours), then the next person's.
+                askRowName(null, R.string.setup_who_you_title, R.string.setup_who_you_title, R.string.profile_name_hint, R.string.profile_first_name) { you ->
+                    // Asked again after a cancelled second name: the one profile takes the new name.
+                    Profiles.ensureFirst(applicationContext, you).let { if (it.name != Profiles.cleanName(you)) Profiles.rename(applicationContext, it.id, you) }
+                    addSomeone()
+                }
+            },
+        ) else all.map { p ->
+            SetupChoice(p.name, if (p.id == Profiles.active(this)?.id) getString(R.string.profile_in_use) else null, selected = p.id == Profiles.active(this)?.id) { }
+        } + listOfNotNull(
+            if (all.size < Profiles.MAX) SetupChoice(getString(R.string.setup_who_another)) { addSomeone() } else null,
+            SetupChoice(getString(R.string.setup_next), getString(R.string.setup_who_later), primary = true) { setup.next() },
+        )
+        return SetupStep(eyebrow = getString(R.string.setup_who_eyebrow), title = getString(R.string.setup_who_title),
+            body = getString(R.string.setup_who_body), choices = choices)
+    }
+
+    /** Free memory when idle: on or off, and how long Home waits untouched. */
+    private fun setupTidy(): SetupStep {
+        val on = IdleTidy.on(this)
+        val wait = IdleTidy.waitMinutes(this)
+        val adb = SelfAdb.trusted(this)
+        val choices = listOfNotNull(
+            SetupChoice(getString(R.string.tidy_on), getString(if (adb) R.string.tidy_on_meta else R.string.tidy_on_meta_no_adb),
+                getString(if (on) R.string.setup_status_on else R.string.setup_status_off), on) {
+                IdleTidy.setOn(applicationContext, !on); armIdleTidy(); setup.refresh()
+            },
+            if (on) SetupChoice(getString(R.string.tidy_wait), getString(R.string.setup_tidy_wait_meta), tidyWaitLabel(wait), true) {
+                IdleTidy.setWaitMinutes(applicationContext, IdleTidy.WAITS[(IdleTidy.WAITS.indexOf(wait) + 1) % IdleTidy.WAITS.size]); armIdleTidy(); setup.refresh()
+            } else null,
+            SetupChoice(getString(R.string.setup_next), primary = true) { setup.next() },
+        )
+        return SetupStep(eyebrow = getString(R.string.setup_tidy_eyebrow), title = getString(R.string.tidy_title),
+            body = getString(R.string.tidy_body), choices = choices)
     }
 
     private fun setupFinished() {
         Setup.markDone(applicationContext)
+        // Setup now holds everything What's new would show.
+        Setup.markSeenNew(applicationContext)
         // Setup offered TV listings as its own choice (or was skipped): Core does not ask again by itself.
         // Turning Continue watching back on in Customise is the way to be asked.
         getSharedPreferences(ASKED_FILE, MODE_PRIVATE).edit().putBoolean(KEY_LISTINGS_ASKED, true).apply()
         shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-        if (favouritesAfterSetup) openFavouritesPicker(asRoot = true) else goToTop()
+        val wallpaper = yoursWallpaper && state.settings.backdrop == Backdrop.WALLPAPER
+        yoursWallpaper = false
+        when {
+            favouritesAfterSetup -> openFavouritesPicker(asRoot = true)
+            // "A wallpaper" was the answer behind Home: its picker opens now.
+            wallpaper -> { openCustomise(); panel.push { backgroundGroupPage() }; panel.push { wallpaperPage() } }
+            else -> goToTop()
+        }
         // A version found while setup was open: offer it now, not at the next visit.
         if (!favouritesAfterSetup) Updates.checkQuietly(this) { offer -> promptUpdate(offer) }
     }
@@ -5571,6 +6013,13 @@ class LauncherActivity : Activity() {
             R.string.feat_inputs to R.string.feat_inputs_where,
             R.string.feat_top to R.string.feat_top_where,
             R.string.feat_backup to R.string.feat_backup_where,
+            R.string.feat_opening to R.string.feat_opening_where,
+            R.string.feat_search to R.string.feat_search_where,
+            R.string.feat_app_page to R.string.feat_app_page_where,
+            R.string.feat_menu to R.string.feat_menu_where,
+            R.string.feat_undo to R.string.feat_undo_where,
+            R.string.feat_profiles to R.string.feat_profiles_where,
+            R.string.feat_tidy to R.string.feat_tidy_where,
         ).map { (t, w) -> SetupFeature(getString(t), getString(w)) },
         wide = true,
         // With no favourites the first row is only an Add card, so picking them comes first.
@@ -6126,7 +6575,7 @@ class LauncherActivity : Activity() {
             .setNegativeButton(android.R.string.cancel, null)
         message?.let { builder.setMessage(it) }
         val dialog = builder.create()
-        fun keep() { done(field.text.toString().trim()); dialog.dismiss() }
+        fun keep() { recorded(getString(title)) { done(field.text.toString().trim()) }; dialog.dismiss() }
         field.setOnEditorActionListener { _, _, event -> if ((event == null || event.action == KeyEvent.ACTION_DOWN) && dialog.isShowing) keep(); true }
         dialog.setOnShowListener { dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { keep() } }
         showCut(dialog)
@@ -8353,7 +8802,7 @@ class LauncherActivity : Activity() {
             if (!dialog.isShowing) return
             val typed = field.text.toString().ifBlank { getString(fallback) }
             dialog.dismiss()
-            done(MyRows.clean(typed))
+            recorded(getString(if (current == null) newTitle else renameTitle)) { done(MyRows.clean(typed)) }
         }
         // Once per press: the editor reports both key down and key up.
         field.setOnEditorActionListener { _, _, event -> if (event == null || event.action == KeyEvent.ACTION_DOWN) keep(); true }
@@ -9154,6 +9603,8 @@ class LauncherActivity : Activity() {
     })
 
     internal companion object {
+        /** What Undo puts back: one person's settings and the list of profiles. */
+        val UNDO_FILES = SettingsSnapshot.FILES + Profiles.FILE + IdleTidy.FILE
         /** Cover comes away by itself after this, in case the app never shows. */
         const val COVER_GIVE_UP_MS = 4000L
         /** A poster that did not arrive is asked for again after this long. */

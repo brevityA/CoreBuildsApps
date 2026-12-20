@@ -80,7 +80,7 @@ class SettingsSearchTest {
     @Test
     fun everyNavRowIsSafeToCrawl() {
         val src = java.io.File("src/main/java/tv/corebuilds/launcher/LauncherActivity.kt").readText()
-        val safe = listOf("panel.close()", "withPin {", "openFolderArtPicker(", "openInputArtPicker(", "folderPickFrom =", "if (!panel.crawling)", "if (!openSettingsAction(")
+        val safe = listOf("panel.close()", "withPin {", "openFolderArtPicker(", "openInputArtPicker(", "folderPickFrom =", "if (!panel.crawling)", "if (!openSettingsAction(", "withProfilePin(")
         val unsafe = ArrayList<String>()
         Regex("kind = ItemKind\\.NAV").findAll(src).forEach { m ->
             var i = m.range.last + 1

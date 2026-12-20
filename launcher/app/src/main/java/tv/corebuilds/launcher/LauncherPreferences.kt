@@ -621,6 +621,13 @@ internal object LauncherPreferences {
         preferences.edit().putList(KEY_HIDDEN, current).apply()
     }
 
+    /**
+     * Every app Core opened lately, newest first, favourites and hidden apps included: the App
+     * switcher's list without ADB. The Recent row's list leaves those out (they have rows of their
+     * own), which left the switcher empty after a fresh install, when the apps opened are favourites.
+     */
+    fun launchHistory(context: Context): List<String> = prefs(context).list(KEY_RECENTS)
+
     fun recordLaunch(context: Context, packageName: String) {
         val preferences = prefs(context)
         val updated = (listOf(packageName) + preferences.list(KEY_RECENTS).filterNot { it == packageName })

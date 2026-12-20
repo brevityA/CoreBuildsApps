@@ -101,6 +101,20 @@ class ModelTest {
     }
 
     @Test
+    fun theSwitchersHistoryKeepsFavouritesAndHiddenAppsTheRecentRowLeavesOut() {
+        // A fresh install: the first apps opened are the ones just made favourites.
+        val installed = listOf("fav1", "fav2", "other")
+        installed.forEach { LauncherPreferences.setFavourite(context, it, it.startsWith("fav"), installed) }
+        LauncherPreferences.recordLaunch(context, "fav1")
+        LauncherPreferences.recordLaunch(context, "fav2")
+        assertEquals(emptyList<String>(), LauncherPreferences.snapshot(context, installed).recents)
+        assertEquals(listOf("fav2", "fav1"), LauncherPreferences.launchHistory(context))
+        LauncherPreferences.setHidden(context, "other", true)
+        LauncherPreferences.recordLaunch(context, "other")
+        assertEquals(listOf("other", "fav2", "fav1"), LauncherPreferences.launchHistory(context))
+    }
+
+    @Test
     fun settingsRoundTripAndResetGoesBackToFirstRun() {
         val changed = HomeSettings(ArtworkChoice.IconPack("pack.x"), Backdrop.VOID, Dim.STRONG, CardSize.COMPACT, showRecents = false, showClock = false)
         LauncherPreferences.saveSettings(context, changed)

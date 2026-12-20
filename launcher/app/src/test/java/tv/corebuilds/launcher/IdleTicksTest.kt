@@ -9,6 +9,14 @@ class IdleTicksTest {
         assertEquals(1000L, IdleTicks.next(listOf(WidgetKind.CLOCK, WidgetKind.STATS), 1_234L))
     }
 
+    @Test fun aSecondsWidgetSlowsWhenNoOneHasPressedAKeyForThreeMinutes() {
+        val stats = listOf(WidgetKind.STATS)
+        assertEquals(1000L, IdleTicks.next(stats, 1_234L, idleMs = IdleTicks.SLOW_AFTER_MS - 1))
+        assertEquals(IdleTicks.SLOW_TICK_MS, IdleTicks.next(stats, 1_234L, idleMs = IdleTicks.SLOW_AFTER_MS))
+        // Without one, the minute tick is the same whether or not anyone is there.
+        assertEquals(60_050L, IdleTicks.next(emptyList(), 10 * 60_000L, idleMs = 60 * 60_000L))
+    }
+
     @Test fun otherwiseWaitsForTheNextMinute() {
         val now = 10 * 60_000L + 59_000L
         assertEquals(1_050L, IdleTicks.next(listOf(WidgetKind.CLOCK, WidgetKind.UP_NEXT, WidgetKind.NOW_PLAYING), now))
