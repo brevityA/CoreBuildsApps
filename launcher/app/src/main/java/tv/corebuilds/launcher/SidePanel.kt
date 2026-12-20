@@ -286,6 +286,9 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     }
 
     /** Re-reads the current page, keeping focus on the same row (or the last one, if it shrank). */
+    /** The focused row's name, or null when closed or nothing has focus: what a change is named after for Undo. */
+    fun focusedTitle(): String? = if (isOpen && !crawling) currentItems.getOrNull(focusedIndex)?.title else null
+
     /** The title of the page on top, or null when closed. */
     fun topTitle(): String? = if (isOpen) titles.lastOrNull() else null
 

@@ -1638,4 +1638,15 @@
     <string name="screen_section_screen">À l\'écran</string>
     <string name="screen_everything">Tout le reste</string>
     <string name="screen_everything_meta">Chaque réglage de l\'écran d\'accueil</string>
+    <!-- Undo: the last changes made in Customise, newest first -->
+    <string name="undo_title">Annuler : %1$s</string>
+    <string name="undo_meta">Remet comme avant</string>
+    <string name="undo_done">Annulé : %1$s</string>
+    <string name="undo_row_removed">Rangée %1$s retirée</string>
+    <string name="toast_row_removed_undo">%1$s retirée de l\'accueil. Annuler est en bas de Personnaliser</string>
+    <plurals name="undo_meta_more">
+        <item quantity="one">Remet comme avant. Encore %d changement ensuite</item>
+        <item quantity="many">Remet comme avant. Encore %d changements ensuite</item>
+        <item quantity="other">Remet comme avant. Encore %d changements ensuite</item>
+    </plurals>
 </resources>

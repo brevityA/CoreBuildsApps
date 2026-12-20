@@ -1638,4 +1638,15 @@
     <string name="screen_section_screen">En pantalla</string>
     <string name="screen_everything">Todo lo demás</string>
     <string name="screen_everything_meta">Cada ajuste de la pantalla de inicio</string>
+    <!-- Undo: the last changes made in Customise, newest first -->
+    <string name="undo_title">Deshacer: %1$s</string>
+    <string name="undo_meta">Lo deja como estaba</string>
+    <string name="undo_done">Deshecho: %1$s</string>
+    <string name="undo_row_removed">Fila %1$s quitada</string>
+    <string name="toast_row_removed_undo">%1$s quitada de Inicio. Deshacer está al final de Personalizar</string>
+    <plurals name="undo_meta_more">
+        <item quantity="one">Lo deja como estaba. Después queda %d cambio más</item>
+        <item quantity="many">Lo deja como estaba. Después quedan %d cambios más</item>
+        <item quantity="other">Lo deja como estaba. Después quedan %d cambios más</item>
+    </plurals>
 </resources>

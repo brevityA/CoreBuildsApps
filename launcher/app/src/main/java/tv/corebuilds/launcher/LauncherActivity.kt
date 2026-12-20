@@ -3290,12 +3290,17 @@ class LauncherActivity : Activity() {
         }
     }
 
-    private fun updateSettings(change: (HomeSettings) -> HomeSettings) {
+    /**
+     * Every change to Home's settings. One made in Customise (or with an [undoLabel]) can be undone:
+     * the label is the row it was made on.
+     */
+    private fun updateSettings(undoLabel: String? = null, change: (HomeSettings) -> HomeSettings) {
         settingIndex = null
         val saved = previewBase ?: state.settings
         previewBase = null
         val next = change(saved)
         if (next == saved && state.settings == saved) return
+        if (!undoing && !panel.crawling) (undoLabel ?: panel.focusedTitle())?.let { undo.record(saved, next, it) }
         LauncherPreferences.saveSettings(applicationContext, next)
         state = state.copy(settings = next)
         applySettings(next)
@@ -3520,7 +3525,9 @@ class LauncherActivity : Activity() {
     private fun removeRow(kind: RowKind, channel: AppChannel?) {
         panel.close()
         val name = channel?.let { channelTitle(it) } ?: rowName(kind)
-        updateSettings {
+        // Deleting a row of your own takes its apps list with it, which settings alone cannot bring back.
+        val undoable = !(MyRows.isMine(kind) && channel == null)
+        updateSettings(undoLabel = if (undoable) getString(R.string.undo_row_removed, name) else null) {
             when {
                 channel != null -> it.copy(hiddenChannels = it.hiddenChannels + channel.id)
                 kind == RowKind.FAVOURITES -> it.copy(showFavourites = false)
@@ -3536,7 +3543,7 @@ class LauncherActivity : Activity() {
         }
         if (channel != null) loadChannels()
         lastCard = null
-        toast(getString(R.string.toast_row_removed, name))
+        toast(getString(if (undoable) R.string.toast_row_removed_undo else R.string.toast_row_removed, name))
         window.decorView.post { goToTop() }
     }
 
@@ -3907,7 +3914,7 @@ class LauncherActivity : Activity() {
             }
         }
         return PanelPage(eyebrow = getString(R.string.customise_eyebrow), title = title, body = body ?: about?.let(::getString),
-            items = if (reset != null) items + reset else items)
+            items = items + listOfNotNull(reset, undoItem()))
     }
 
     /** Every area with what it is set to now, so the first page already tells the story. */
@@ -3935,7 +3942,7 @@ class LauncherActivity : Activity() {
                 PanelItem(getString(R.string.qs_setting), value = qsSizeLabel(QsConfig.read(this).size), meta = getString(R.string.qs_setting_meta), kind = ItemKind.NAV, icon = R.drawable.set_tune) { panel.push { qsPage() } },
                 PanelItem(getString(R.string.group_system), meta = getString(R.string.group_system_meta), kind = ItemKind.NAV, icon = R.drawable.set_info, section = getString(R.string.section_about)) { panel.push { systemPage() } },
                 PanelItem(getString(R.string.group_advanced), meta = getString(R.string.group_advanced_meta), kind = ItemKind.NAV, icon = R.drawable.set_advanced) { panel.push { advancedPage() } },
-            ),
+            ) + listOfNotNull(undoItem()),
         )
     }
 
@@ -3955,6 +3962,31 @@ class LauncherActivity : Activity() {
 
     private fun topBarItem() = state.settings.let { s ->
         PanelItem(getString(R.string.group_top), value = if (s.showClock) clockStyleLabel(s.clockStyle) else getString(R.string.value_off), meta = getString(R.string.group_top_meta), kind = ItemKind.NAV, icon = R.drawable.set_topbar, changed = SettingsGroup.TOP_BAR.changed(s)) { panel.push { topBarPage() } }
+    }
+
+    // ---------------------------------------------------------------- undo
+
+    /** The last changes to Home's settings, for the Undo row at the foot of Customise's pages. */
+    private val undo = Undo<HomeSettings>()
+    private var undoing = false
+
+    /** The Undo row, while there is something to undo; never in the settings crawl (its name changes). */
+    private fun undoItem(): PanelItem? {
+        if (panel.crawling) return null
+        val step = undo.peek() ?: return null
+        val more = undo.size - 1
+        return PanelItem(getString(R.string.undo_title, step.label),
+            meta = if (more > 0) resources.getQuantityString(R.plurals.undo_meta_more, more, more) else getString(R.string.undo_meta),
+            icon = R.drawable.set_undo) { undoLast() }
+    }
+
+    private fun undoLast() {
+        val step = undo.pop() ?: return
+        val channels = state.settings.hiddenChannels
+        undoing = true
+        try { updateSettings { step.before } } finally { undoing = false }
+        if (state.settings.hiddenChannels != channels) loadChannels()
+        toast(getString(R.string.undo_done, step.label))
     }
 
     // ---------------------------------------------------------------- edit what you are looking at
@@ -4021,6 +4053,7 @@ class LauncherActivity : Activity() {
                 }
                 add(PanelItem(getString(R.string.screen_everything), meta = getString(R.string.screen_everything_meta), kind = ItemKind.NAV,
                     icon = R.drawable.ic_customise) { panel.push { customisePage() } })
+                undoItem()?.let(::add)
             },
         )
     }

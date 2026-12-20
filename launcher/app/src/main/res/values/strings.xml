@@ -1659,4 +1659,14 @@
     <string name="screen_section_screen">On screen</string>
     <string name="screen_everything">Everything else</string>
     <string name="screen_everything_meta">Every Home screen setting</string>
+    <!-- Undo: the last changes made in Customise, newest first -->
+    <string name="undo_title">Undo: %1$s</string>
+    <string name="undo_meta">Puts it back as it was</string>
+    <string name="undo_done">Undone: %1$s</string>
+    <string name="undo_row_removed">%1$s row removed</string>
+    <string name="toast_row_removed_undo">%1$s removed from Home. Undo is at the foot of Customise</string>
+    <plurals name="undo_meta_more">
+        <item quantity="one">Puts it back as it was. %d more change to undo after it</item>
+        <item quantity="other">Puts it back as it was. %d more changes to undo after it</item>
+    </plurals>
 </resources>

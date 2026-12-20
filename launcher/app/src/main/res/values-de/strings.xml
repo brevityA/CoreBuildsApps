@@ -1613,4 +1613,14 @@
     <string name="screen_section_screen">Auf dem Bildschirm</string>
     <string name="screen_everything">Alles andere</string>
     <string name="screen_everything_meta">Jede Einstellung des Startbildschirms</string>
+    <!-- Undo: the last changes made in Customise, newest first -->
+    <string name="undo_title">Rückgängig: %1$s</string>
+    <string name="undo_meta">Stellt es wieder her, wie es war</string>
+    <string name="undo_done">Rückgängig gemacht: %1$s</string>
+    <string name="undo_row_removed">Reihe %1$s entfernt</string>
+    <string name="toast_row_removed_undo">%1$s von Start entfernt. Rückgängig steht unten in Anpassen</string>
+    <plurals name="undo_meta_more">
+        <item quantity="one">Stellt es wieder her, wie es war. Danach noch %d Änderung</item>
+        <item quantity="other">Stellt es wieder her, wie es war. Danach noch %d Änderungen</item>
+    </plurals>
 </resources>
