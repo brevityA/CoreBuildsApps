@@ -49,7 +49,9 @@ internal object Setup {
  * buttons and stop at the ends; Back goes to the previous step, and on the
  * first step leaves setup.
  */
-internal class SetupScreen(context: Context, private val onFinish: () -> Unit) : FrameLayout(context) {
+internal class SetupScreen(context: Context, onFinish: () -> Unit) : FrameLayout(context) {
+    /** What finishing does: first-run setup's own end, or Make it yours'. */
+    var onFinish: () -> Unit = onFinish
     private var steps: List<() -> SetupStep> = emptyList()
     var index = 0
         private set

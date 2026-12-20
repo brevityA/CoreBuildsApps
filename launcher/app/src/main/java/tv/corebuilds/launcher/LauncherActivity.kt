@@ -1471,7 +1471,8 @@ class LauncherActivity : Activity() {
             // Type and text colours are in every view already made: rebuild, keeping Customise open.
             builtStyle = styleKey(settings.style)
             val reopen = ::panel.isInitialized && panel.isOpen
-            val setupAt = if (::setup.isInitialized && setup.isOpen) setup.index else -1
+            // Only first-run setup comes back at its step; Make it yours never rebuilds Home (it changes no type).
+            val setupAt = if (::setup.isInitialized && setup.isOpen && yoursBefore == null) setup.index else -1
             // Where Customise was, so it comes back on the same page instead of its first one.
             val route = if (reopen) panel.route() else null
             window.decorView.post {
@@ -3300,7 +3301,8 @@ class LauncherActivity : Activity() {
         previewBase = null
         val next = change(saved)
         if (next == saved && state.settings == saved) return
-        if (!undoing && !panel.crawling) (undoLabel ?: panel.focusedTitle())?.let { undo.record(saved, next, it) }
+        // Make it yours records its four answers as one change when it ends.
+        if (!undoing && !panel.crawling && yoursBefore == null) (undoLabel ?: panel.focusedTitle())?.let { undo.record(saved, next, it) }
         LauncherPreferences.saveSettings(applicationContext, next)
         state = state.copy(settings = next)
         applySettings(next)
@@ -3927,6 +3929,7 @@ class LauncherActivity : Activity() {
             items = listOf(
                 // Not walked by the settings crawl (it is not a page), and leaves Customise for the search sheet.
                 PanelItem(getString(R.string.customise_search), meta = getString(R.string.customise_search_meta), icon = R.drawable.set_search) { openCoreSearch() },
+                PanelItem(getString(R.string.yours_title), meta = getString(R.string.yours_meta), icon = R.drawable.set_theme) { if (!panel.crawling) openMakeItYours() },
                 lookItem().copy(section = getString(R.string.section_appearance)),
                 backgroundItem(),
                 layoutItem(),
@@ -5293,6 +5296,97 @@ class LauncherActivity : Activity() {
         }
         Updates.install(this, offer)
     }
+
+    // ---------------------------------------------------------------- make it yours
+
+    /** Home as it was when Make it yours opened; null while it is closed. */
+    private var yoursBefore: HomeSettings? = null
+    /** "A wallpaper" was the answer: its picker opens when the questions end. */
+    private var yoursWallpaper = false
+
+    /** Four questions on the setup screen; each answer applies at once and moves on. */
+    internal fun openMakeItYours() {
+        if (panel.isOpen) panel.close()
+        if (quick.isOpen) quick.close()
+        shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        yoursBefore = state.settings
+        yoursWallpaper = false
+        setup.onFinish = { yoursFinished() }
+        setup.open(listOf(::yoursUse, ::yoursBusy, ::yoursMoves, ::yoursBehind), focusSelected = true)
+    }
+
+    private fun yoursFinished() {
+        setup.onFinish = { setupFinished() }
+        shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        val before = yoursBefore ?: return
+        yoursBefore = null
+        val changed = before != state.settings
+        // The four answers are one step for Undo.
+        undo.record(before, state.settings, getString(R.string.yours_title))
+        if (yoursWallpaper && state.settings.backdrop == Backdrop.WALLPAPER) {
+            openCustomise()
+            panel.push { backgroundGroupPage() }
+            panel.push { wallpaperPage() }
+        } else {
+            goToTop()
+            if (changed) toast(getString(R.string.yours_done))
+        }
+    }
+
+    private fun <T> yoursStep(title: Int, body: Int, answers: List<T>, apply: (HomeSettings, T) -> HomeSettings,
+                              label: (T) -> Pair<Int, Int>, picked: (T) -> Unit = {}): SetupStep {
+        val now = MakeItYours.current(state.settings, answers, apply)
+        return SetupStep(
+            eyebrow = getString(R.string.yours_title),
+            title = getString(title),
+            body = getString(body),
+            choices = answers.map { a ->
+                val (t, m) = label(a)
+                SetupChoice(getString(t), getString(m), selected = a == now) {
+                    updateSettings { s -> apply(s, a) }
+                    picked(a)
+                    setup.next()
+                }
+            } + SetupChoice(getString(R.string.yours_keep), getString(R.string.yours_keep_meta), primary = true) { setup.next() },
+        )
+    }
+
+    private fun yoursUse() = yoursStep(R.string.yours_use_title, R.string.yours_use_body, MakeItYours.Use.entries, MakeItYours::apply, { u ->
+        when (u) {
+            MakeItYours.Use.APPS -> R.string.yours_use_apps to R.string.yours_use_apps_meta
+            MakeItYours.Use.LIVE -> R.string.yours_use_live to R.string.yours_use_live_meta
+            MakeItYours.Use.GAMES -> R.string.yours_use_games to R.string.yours_use_games_meta
+            MakeItYours.Use.MIXED -> R.string.yours_use_mixed to R.string.yours_use_mixed_meta
+        }
+    })
+
+    private fun yoursBusy() = yoursStep(R.string.yours_busy_title, R.string.yours_busy_body, MakeItYours.Busy.entries, MakeItYours::apply, { b ->
+        when (b) {
+            MakeItYours.Busy.CALM -> R.string.yours_busy_calm to R.string.yours_busy_calm_meta
+            MakeItYours.Busy.BALANCED -> R.string.yours_busy_balanced to R.string.yours_busy_balanced_meta
+            MakeItYours.Busy.FULL -> R.string.yours_busy_full to R.string.yours_busy_full_meta
+        }
+    })
+
+    private fun yoursMoves() = yoursStep(R.string.yours_moves_title, R.string.yours_moves_body, MakeItYours.Moves.entries, MakeItYours::apply, { m ->
+        when (m) {
+            MakeItYours.Moves.LIVELY -> R.string.yours_moves_lively to R.string.yours_moves_lively_meta
+            MakeItYours.Moves.SMOOTH -> R.string.yours_moves_smooth to R.string.yours_moves_smooth_meta
+            MakeItYours.Moves.QUICK -> R.string.yours_moves_quick to R.string.yours_moves_quick_meta
+            MakeItYours.Moves.STILL -> R.string.yours_moves_still to R.string.yours_moves_still_meta
+        }
+    })
+
+    private fun yoursBehind() = yoursStep(R.string.yours_behind_title, R.string.yours_behind_body, MakeItYours.Behind.entries, MakeItYours::apply, { b ->
+        when (b) {
+            MakeItYours.Behind.ARTWORK -> R.string.yours_behind_artwork to R.string.yours_behind_artwork_meta
+            MakeItYours.Behind.GLOW -> R.string.yours_behind_glow to R.string.yours_behind_glow_meta
+            MakeItYours.Behind.PLAIN -> R.string.yours_behind_plain to R.string.yours_behind_plain_meta
+            MakeItYours.Behind.WALLPAPER -> R.string.yours_behind_wallpaper to R.string.yours_behind_wallpaper_meta
+        }
+    }, picked = { yoursWallpaper = it == MakeItYours.Behind.WALLPAPER })
 
     // ---------------------------------------------------------------- first-run setup
 
