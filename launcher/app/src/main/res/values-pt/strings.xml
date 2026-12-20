@@ -14,7 +14,7 @@
     <string name="info_add_title">Adicionar favoritos</string>
     <string name="info_add_meta">Escolha os apps da sua primeira fileira</string>
     <string name="info_customise_title">Personalizar</string>
-    <string name="info_customise_meta">Visual, fundo, layout, apps e botões do controle</string>
+    <string name="info_customise_meta">Visual, fundo, layout, apps e botões do controle. Segure OK para esta tela</string>
     <string name="info_scanning_title">Procurando seus apps</string>
     <string name="info_scanning_meta">Lendo os apps desta TV</string>
     <string name="info_empty_title">Nenhum app ainda</string>
@@ -1630,4 +1630,12 @@
         <item quantity="many">Desfaz %d ajustes só deste app. Favorito, pasta, bloqueio e oculto continuam</item>
         <item quantity="other">Desfaz %d ajustes só deste app. Favorito, pasta, bloqueio e oculto continuam</item>
     </plurals>
+    <!-- This screen: Menu edits what has focus, held it opens the whole screen -->
+    <string name="screen_title">Esta tela</string>
+    <string name="screen_body">O que você vê no Início, de cima para baixo. Menu sobre algo abre os ajustes dele; segure Menu para esta página.</string>
+    <string name="screen_section_focus">Você estava em</string>
+    <string name="screen_focus_meta">Os ajustes dele</string>
+    <string name="screen_section_screen">Na tela</string>
+    <string name="screen_everything">Todo o resto</string>
+    <string name="screen_everything_meta">Cada ajuste da tela inicial</string>
 </resources>

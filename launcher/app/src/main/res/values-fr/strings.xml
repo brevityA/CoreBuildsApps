@@ -14,7 +14,7 @@
     <string name="info_add_title">Ajouter des favoris</string>
     <string name="info_add_meta">Choisissez les applis de votre première rangée</string>
     <string name="info_customise_title">Personnaliser</string>
-    <string name="info_customise_meta">Apparence, fond, disposition, applis et touches de la télécommande</string>
+    <string name="info_customise_meta">Apparence, fond, disposition, applis et touches de la télécommande. Maintenez OK pour cet écran</string>
     <string name="info_scanning_title">Recherche de vos applis</string>
     <string name="info_scanning_meta">Lecture des applis de ce téléviseur</string>
     <string name="info_empty_title">Pas encore d\'applis</string>
@@ -1630,4 +1630,12 @@
         <item quantity="many">Rétablit %d réglages propres à cette appli. Favori, dossier, verrou et masquage restent</item>
         <item quantity="other">Rétablit %d réglages propres à cette appli. Favori, dossier, verrou et masquage restent</item>
     </plurals>
+    <!-- This screen: Menu edits what has focus, held it opens the whole screen -->
+    <string name="screen_title">Cet écran</string>
+    <string name="screen_body">Ce que vous voyez sur l\'accueil, de haut en bas. Menu sur un élément ouvre ses réglages ; maintenez Menu pour cette page.</string>
+    <string name="screen_section_focus">Vous étiez sur</string>
+    <string name="screen_focus_meta">Ses propres réglages</string>
+    <string name="screen_section_screen">À l\'écran</string>
+    <string name="screen_everything">Tout le reste</string>
+    <string name="screen_everything_meta">Chaque réglage de l\'écran d\'accueil</string>
 </resources>

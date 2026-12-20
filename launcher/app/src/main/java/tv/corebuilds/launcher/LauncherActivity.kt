@@ -779,7 +779,7 @@ class LauncherActivity : Activity() {
         capsule.addView(quickButton, LinearLayout.LayoutParams(dp(40), dp(40)))
         customiseButton = circleButton(R.drawable.ic_customise, getString(R.string.customise_description)).apply {
             setOnClickListener { openCustomise() }
-            setOnLongClickListener { openCustomise(); panel.push { themePage() }; true }
+            setOnLongClickListener { openScreenPage(null); true }
             val paintFocus = onFocusChangeListener
             setOnFocusChangeListener { view, focused ->
                 paintFocus?.onFocusChange(view, focused)
@@ -2683,10 +2683,12 @@ class LauncherActivity : Activity() {
             return true
         }
         if (event.keyCode == KeyEvent.KEYCODE_MENU) {
-            if (event.action == KeyEvent.ACTION_UP) {
-                (window.currentFocus as? AppCard)?.let { openAppOptions(it) }
-                ((window.currentFocus as? SourceTile)?.source ?: (window.currentFocus as? HexCell)?.source)?.let { stageHost.sourceOptions(it) }
+            // Menu edits what you are looking at; held, it opens the whole screen's page.
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                if (event.repeatCount == 0) menuHeld = false
+                else if (!menuHeld) { menuHeld = true; openScreenPage(window.currentFocus) }
             }
+            if (event.action == KeyEvent.ACTION_UP && !menuHeld) editFocused(window.currentFocus)
             return true
         }
         return super.dispatchKeyEvent(event)
@@ -3911,7 +3913,6 @@ class LauncherActivity : Activity() {
     /** Every area with what it is set to now, so the first page already tells the story. */
     private fun customisePage(): PanelPage {
         val s = state.settings
-        val rowsOn = s.rowOrder.count { it != RowKind.WIDGETS && rowShown(it) }
         val mapped = KeyRemap.keys(this).size
         return PanelPage(
             eyebrow = getString(R.string.customise_eyebrow),
@@ -3919,13 +3920,13 @@ class LauncherActivity : Activity() {
             items = listOf(
                 // Not walked by the settings crawl (it is not a page), and leaves Customise for the search sheet.
                 PanelItem(getString(R.string.customise_search), meta = getString(R.string.customise_search_meta), icon = R.drawable.set_search) { openCoreSearch() },
-                PanelItem(getString(R.string.group_look), value = themeLabel(s.theme), meta = getString(R.string.group_look_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour, changed = SettingsGroup.LOOK.changed(s), section = getString(R.string.section_appearance)) { panel.push { lookPage() } },
-                PanelItem(getString(R.string.group_background), value = backgroundLabel(s.backdrop), meta = getString(R.string.group_background_meta), kind = ItemKind.NAV, icon = R.drawable.qs_picture, changed = SettingsGroup.BACKGROUND.changed(s)) { panel.push { backgroundGroupPage() } },
-                PanelItem(getString(R.string.group_layout), value = if (s.homeLayout == HomeLayout.ROWS) resources.getQuantityString(R.plurals.rows_count, rowsOn, rowsOn) else homeLayoutLabel(s.homeLayout), meta = getString(R.string.group_layout_meta), kind = ItemKind.NAV, icon = R.drawable.set_layout, changed = SettingsGroup.LAYOUT.changed(s)) { panel.push { rowsPage() } },
+                lookItem().copy(section = getString(R.string.section_appearance)),
+                backgroundItem(),
+                layoutItem(),
                 PanelItem(getString(R.string.group_apps), value = resources.getQuantityString(R.plurals.setting_favourites_value, state.favourites.size, state.favourites.size), meta = getString(R.string.group_apps_meta), kind = ItemKind.NAV, icon = R.drawable.set_apps, section = getString(R.string.section_content)) { panel.push { appsPage() } },
                 PanelItem(getString(R.string.live_title), value = liveStatusLabel(), meta = getString(R.string.live_menu_meta), kind = ItemKind.NAV, icon = R.drawable.set_input) { panel.push { livePage() } },
                 PanelItem(getString(R.string.scores_title), value = scoresStatusLabel(), meta = getString(R.string.scores_menu_meta), kind = ItemKind.NAV, icon = R.drawable.set_info) { panel.push { scoresPage() } },
-                PanelItem(getString(R.string.group_top), value = if (s.showClock) clockStyleLabel(s.clockStyle) else getString(R.string.value_off), meta = getString(R.string.group_top_meta), kind = ItemKind.NAV, icon = R.drawable.set_topbar, changed = SettingsGroup.TOP_BAR.changed(s)) { panel.push { topBarPage() } },
+                topBarItem(),
                 PanelItem(getString(R.string.group_inputs), value = autoSwitchLabel(AutoInput.read(this).mode), meta = getString(R.string.group_inputs_meta),
                     kind = ItemKind.NAV, icon = R.drawable.set_input, section = getString(R.string.section_controls)) { panel.push { inputsPage() } },
                 PanelItem(getString(R.string.group_startup), value = startupSummary(), meta = getString(R.string.group_startup_meta),
@@ -3935,6 +3936,92 @@ class LauncherActivity : Activity() {
                 PanelItem(getString(R.string.group_system), meta = getString(R.string.group_system_meta), kind = ItemKind.NAV, icon = R.drawable.set_info, section = getString(R.string.section_about)) { panel.push { systemPage() } },
                 PanelItem(getString(R.string.group_advanced), meta = getString(R.string.group_advanced_meta), kind = ItemKind.NAV, icon = R.drawable.set_advanced) { panel.push { advancedPage() } },
             ),
+        )
+    }
+
+    // The four areas you can see on Home, as Customise and This screen both list them.
+    private fun lookItem() = state.settings.let { s ->
+        PanelItem(getString(R.string.group_look), value = themeLabel(s.theme), meta = getString(R.string.group_look_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour, changed = SettingsGroup.LOOK.changed(s)) { panel.push { lookPage() } }
+    }
+
+    private fun backgroundItem() = state.settings.let { s ->
+        PanelItem(getString(R.string.group_background), value = backgroundLabel(s.backdrop), meta = getString(R.string.group_background_meta), kind = ItemKind.NAV, icon = R.drawable.qs_picture, changed = SettingsGroup.BACKGROUND.changed(s)) { panel.push { backgroundGroupPage() } }
+    }
+
+    private fun layoutItem() = state.settings.let { s ->
+        val rowsOn = s.rowOrder.count { it != RowKind.WIDGETS && rowShown(it) }
+        PanelItem(getString(R.string.group_layout), value = if (s.homeLayout == HomeLayout.ROWS) resources.getQuantityString(R.plurals.rows_count, rowsOn, rowsOn) else homeLayoutLabel(s.homeLayout), meta = getString(R.string.group_layout_meta), kind = ItemKind.NAV, icon = R.drawable.set_layout, changed = SettingsGroup.LAYOUT.changed(s)) { panel.push { rowsPage() } }
+    }
+
+    private fun topBarItem() = state.settings.let { s ->
+        PanelItem(getString(R.string.group_top), value = if (s.showClock) clockStyleLabel(s.clockStyle) else getString(R.string.value_off), meta = getString(R.string.group_top_meta), kind = ItemKind.NAV, icon = R.drawable.set_topbar, changed = SettingsGroup.TOP_BAR.changed(s)) { panel.push { topBarPage() } }
+    }
+
+    // ---------------------------------------------------------------- edit what you are looking at
+
+    /** Menu was held: the panel it opened has already taken the press, so letting go does nothing more. */
+    private var menuHeld = false
+
+    /**
+     * Menu on Home: what has focus opens its own settings, the same page Hold OK opens (an app's
+     * page, a row's, a widget's, a folder's). The top bar's buttons open the top bar; anything
+     * with no settings of its own opens This screen.
+     */
+    private fun editFocused(v: View?) {
+        when {
+            v == null || v === customiseButton -> openScreenPage(v)
+            // Search's hold is voice search, and Quick settings' is its own page: Menu means the bar itself.
+            v === searchButton || v === statusIcons.networkButton || v === statusIcons.bluetoothButton -> { openCustomise(); panel.push { topBarPage() } }
+            // An input in Control Room or Hive has no page of its own.
+            v is SourceTile && v.source.app == null -> openScreenPage(v)
+            v is HexCell && v.source != null && v.source.app == null -> openScreenPage(v)
+            v.isLongClickable && v.performLongClick() -> Unit
+            else -> openScreenPage(v)
+        }
+    }
+
+    /** What Menu on [v] would open, named for This screen's first row; null when it has nothing of its own. */
+    private fun focusName(v: View): String? = when {
+        v === customiseButton || v === searchButton || v === quickButton -> null
+        v === statusIcons.networkButton || v === statusIcons.bluetoothButton -> null
+        v is AppCard -> v.app.label
+        v is SourceTile -> v.source.app?.label
+        v is HexCell -> v.source?.app?.label ?: v.widget?.label
+        v is WidgetCard -> Widgets.name(this, v.widget)
+        v is FolderCard -> v.folder.name
+        v is FocusCard -> rowName(v.kind)
+        else -> null
+    }
+
+    /**
+     * Hold Menu anywhere, or hold OK on the gear: This screen, the areas you can see on Home top
+     * to bottom, after the card you were on. From the gear that is the card you left for it.
+     */
+    private fun openScreenPage(from: View?) {
+        // Only the gear stands in for the card you left: on anything else, what has focus is what you are on.
+        val target = if (from == null || from === customiseButton) cardFor(lastCard)?.takeIf { focusName(it) != null }
+            else from.takeIf { focusName(it) != null }
+        openPanel { screenPage(target) }
+    }
+
+    private fun screenPage(target: View?): PanelPage {
+        val name = target?.let(::focusName)
+        return PanelPage(
+            eyebrow = getString(R.string.customise_eyebrow),
+            title = getString(R.string.screen_title),
+            body = getString(R.string.screen_body),
+            items = buildList {
+                if (target != null && name != null) add(PanelItem(name, meta = getString(R.string.screen_focus_meta), kind = ItemKind.NAV,
+                    section = getString(R.string.screen_section_focus)) { if (!panel.crawling) editFocused(target) })
+                // Top to bottom, as they sit on screen.
+                val bottomBar = state.settings.topBarPlace.bottom
+                val areas = if (bottomBar) listOf(layoutItem(), topBarItem()) else listOf(topBarItem(), layoutItem())
+                (areas + backgroundItem() + lookItem()).forEachIndexed { i, item ->
+                    add(if (i == 0) item.copy(section = getString(R.string.screen_section_screen)) else item)
+                }
+                add(PanelItem(getString(R.string.screen_everything), meta = getString(R.string.screen_everything_meta), kind = ItemKind.NAV,
+                    icon = R.drawable.ic_customise) { panel.push { customisePage() } })
+            },
         )
     }
 

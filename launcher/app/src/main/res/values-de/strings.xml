@@ -14,7 +14,7 @@
     <string name="info_add_title">Favoriten hinzufügen</string>
     <string name="info_add_meta">Wähle die Apps für deine erste Reihe</string>
     <string name="info_customise_title">Anpassen</string>
-    <string name="info_customise_meta">Aussehen, Hintergrund, Layout, Apps und Fernbedienungstasten</string>
+    <string name="info_customise_meta">Aussehen, Hintergrund, Layout, Apps und Fernbedienungstasten. OK halten für diesen Bildschirm</string>
     <string name="info_scanning_title">Apps werden gesucht</string>
     <string name="info_scanning_meta">Die Apps auf diesem TV werden gelesen</string>
     <string name="info_empty_title">Noch keine Apps</string>
@@ -1605,4 +1605,12 @@
         <item quantity="one">Setzt %d Einstellung nur dieser App zurück. Favorit, Ordner, Sperre und Ausblenden bleiben</item>
         <item quantity="other">Setzt %d Einstellungen nur dieser App zurück. Favorit, Ordner, Sperre und Ausblenden bleiben</item>
     </plurals>
+    <!-- This screen: Menu edits what has focus, held it opens the whole screen -->
+    <string name="screen_title">Dieser Bildschirm</string>
+    <string name="screen_body">Was du auf Home siehst, von oben nach unten. Menü auf etwas öffnet seine Einstellungen; Menü halten öffnet diese Seite.</string>
+    <string name="screen_section_focus">Du warst auf</string>
+    <string name="screen_focus_meta">Seine eigenen Einstellungen</string>
+    <string name="screen_section_screen">Auf dem Bildschirm</string>
+    <string name="screen_everything">Alles andere</string>
+    <string name="screen_everything_meta">Jede Einstellung des Startbildschirms</string>
 </resources>

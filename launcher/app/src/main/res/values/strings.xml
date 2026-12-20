@@ -19,7 +19,7 @@
     <string name="info_add_title">Add favourites</string>
     <string name="info_add_meta">Pick the apps for your first row</string>
     <string name="info_customise_title">Customise</string>
-    <string name="info_customise_meta">Look, background, layout, apps and remote buttons</string>
+    <string name="info_customise_meta">Look, background, layout, apps and remote buttons. Hold OK for this screen</string>
     <string name="info_scanning_title">Finding your apps</string>
     <string name="info_scanning_meta">Reading the apps on this TV</string>
     <string name="info_empty_title">No apps yet</string>
@@ -1651,4 +1651,12 @@
         <item quantity="one">Puts back %d thing set for this app only. Favourite, folder, lock and hidden stay</item>
         <item quantity="other">Puts back %d things set for this app only. Favourite, folder, lock and hidden stay</item>
     </plurals>
+    <!-- This screen: Menu edits what has focus, held it opens the whole screen -->
+    <string name="screen_title">This screen</string>
+    <string name="screen_body">What you see on Home, top to bottom. Menu on anything opens its own settings; hold Menu for this page.</string>
+    <string name="screen_section_focus">You were on</string>
+    <string name="screen_focus_meta">Its own settings</string>
+    <string name="screen_section_screen">On screen</string>
+    <string name="screen_everything">Everything else</string>
+    <string name="screen_everything_meta">Every Home screen setting</string>
 </resources>
