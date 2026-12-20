@@ -1,41 +1,61 @@
 {
-  "versionCode": 22,
-  "versionName": "0.11.2",
-  "releaseDate": "2026-12-19",
+  "versionCode": 23,
+  "versionName": "0.12.0",
+  "releaseDate": "2026-12-20",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "54ebacca631b78695ed8f5496624af101aa3ba7d227ef31a33e352c95de27f30",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.11.2",
+  "apkSha256": "1d5732f6dc9cf0f32c38f2f6de02301424413745418d48d1e7c062d964c627cc",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.12.0",
   "minSdk": 30,
   "addon": {
-    "versionCode": 22,
-    "versionName": "0.11.2",
+    "versionCode": 23,
+    "versionName": "0.12.0",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "7d35c0e87e22dd3d92a5b3f0a5ec2de49daa1fe0f127aac61b3138f629fc8862"
+    "apkSha256": "02882aded73cde550bf0624f4033a779d938cd06c3de600d54b4eae2a57a8068"
   },
   "highlights": [
-    "Core Keys switches itself off when nothing uses it.",
-    "Control Room paints its program panel once.",
-    "No TV listings prompt after setup.",
-    "HDMI auto-switch no longer keeps Core Keys on for nothing."
+    "App opening.",
+    "Find any setting by name.",
+    "A page for each app.",
+    "Menu edits what you are looking at.",
+    "Undo.",
+    "Make it yours.",
+    "An idle Home does far less.",
+    "Live TV keeps loading big lists."
   ],
   "new": [
     {
-      "title": "Core Keys switches itself off when nothing uses it",
-      "detail": "While any accessibility service is on, apps built with Jetpack Compose (Stadium Sync among them) do extra accessibility work: on a Google TV emulator Stadium\u2026"
+      "title": "App opening",
+      "detail": "Customise \u203a Look \u203a App opening: Grow (the default), Card zoom, Reveal, Zoom, Slide up, Cover drawn by Core, or Fade."
     },
     {
-      "title": "Control Room paints its program panel once",
-      "detail": "The big panel in Control Room (the default layout for new installs) filled itself with the accent colour and a dark base before drawing the picture over both,\u2026"
+      "title": "Find any setting by name",
+      "detail": "Customise \u203a Search settings reads every Customise page, so typing \"clock\" or \"opacity\" goes straight to the row."
+    },
+    {
+      "title": "A page for each app",
+      "detail": "Hold OK on an app \u203a its page: rename it, choose how it opens, or reset it, with its settings grouped in sections."
+    },
+    {
+      "title": "Menu edits what you are looking at",
+      "detail": "Menu on a card, row, widget or the top bar opens that thing's settings."
+    },
+    {
+      "title": "Undo",
+      "detail": "The last 12 changes made in Customise can be taken back from the Undo row at the foot of each page; changes to one row within 4 seconds count as one."
+    },
+    {
+      "title": "Make it yours",
+      "detail": "Customise \u203a Make it yours asks four questions (what the TV is for, how busy Home should be, how much it moves, what goes behind it) and sets Home up to match."
+    },
+    {
+      "title": "An idle Home does far less",
+      "detail": "The widgets were rebuilt every second, even when not on screen; now only the This TV widget updates each second, and the rest when the minute turns or a key\u2026"
     }
   ],
   "fixed": [
     {
-      "title": "No TV listings prompt after setup",
-      "detail": "Finishing or skipping first-run setup could still bring up Android's TV listings permission prompt on Home, even when Continue watching's listings choice was\u2026"
-    },
-    {
-      "title": "HDMI auto-switch no longer keeps Core Keys on for nothing",
-      "detail": "Auto-switch is on by default (Consoles), so it now counts as in use only with a console plugged in and named over HDMI-CEC, or once it has switched; Any\u2026"
+      "title": "Live TV keeps loading big lists",
+      "detail": "A provider playlist or guide that was still downloading after 4 minutes was cut off with \"The download took too long.\" It now gets 5 minutes; a server that\u2026"
     }
   ]
 }
