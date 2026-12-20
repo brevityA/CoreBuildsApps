@@ -611,7 +611,7 @@ internal object LiveTv {
                 wanted.getOrPut(key) { ArrayList(1) }.add(ch.id)
             }
             val now = System.currentTimeMillis()
-            val parsed = Net.open(url, Net.MAX_GUIDE_BYTES, deadlineMs = 240_000).use { raw ->
+            val parsed = Net.open(url, Net.MAX_GUIDE_BYTES, deadlineMs = Net.LIST_DEADLINE_MS).use { raw ->
                 Xmltv.parse(Net.gunzip(raw), wanted, now - 2 * 60 * 60_000L, now + 24 * 60 * 60_000L)
             }
             guide.clear(); guide.putAll(parsed)
@@ -878,7 +878,7 @@ internal object LiveTv {
         @Volatile var lastGuideUrl: String? = null
 
         fun lineup(src: Source): Lineup {
-            val result = Net.open(src.playlist, Net.MAX_PLAYLIST_BYTES, deadlineMs = 240_000).use { raw ->
+            val result = Net.open(src.playlist, Net.MAX_PLAYLIST_BYTES, deadlineMs = Net.LIST_DEADLINE_MS).use { raw ->
                 LivePlaylist.parse(Net.gunzip(raw).bufferedReader(Charsets.UTF_8))
             }
             lastGuideUrl = result.guideUrls.firstOrNull()
@@ -914,6 +914,13 @@ internal object LiveTv {
          * deadline. The provider is one the user typed in, so local servers (a Threadfin or
          * Dispatcharr on the LAN) are allowed; other schemes are not.
          */
+        /**
+         * A playlist or guide is read as it arrives, so a big provider list (movies and series the
+         * parser skips) on a slow TV can take minutes while still moving. A stalled server fails
+         * sooner, on the 60 s read timeout; this is only the ceiling. 4 min cut such lists off.
+         */
+        const val LIST_DEADLINE_MS = 5 * 60_000L
+
         fun open(url: String, maxBytes: Long, deadlineMs: Long = 120_000): InputStream {
             val deadline = System.currentTimeMillis() + deadlineMs
             var current = url
