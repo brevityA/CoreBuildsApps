@@ -1,0 +1,48 @@
+{
+  "leagues": [{"abbreviation": "NHL"}],
+  "events": [
+    {
+      "id": "401802001",
+      "date": "2026-12-20T00:00Z",
+      "name": "Montreal Canadiens at Toronto Maple Leafs",
+      "shortName": "MTL @ TOR",
+      "status": {"type": {"state": "in", "detail": "2nd Period - 12:04", "shortDetail": "12:04 - 2nd"}},
+      "competitions": [{
+        "competitors": [
+          {"homeAway": "home", "score": "2", "team": {"abbreviation": "TOR", "displayName": "Toronto Maple Leafs"}},
+          {"homeAway": "away", "score": "1", "team": {"abbreviation": "MTL", "displayName": "Montreal Canadiens"}}
+        ],
+        "broadcasts": [{"market": "national", "names": ["SN", "TSN 4"]}],
+        "geoBroadcasts": [{"media": {"shortName": "RDS"}}]
+      }]
+    },
+    {
+      "id": "401802002",
+      "date": "2026-12-20T03:30:00Z",
+      "name": "Edmonton Oilers at Vancouver Canucks",
+      "shortName": "EDM @ VAN",
+      "status": {"type": {"state": "pre", "detail": "Sat, December 19th at 10:30 PM EST", "shortDetail": "12/19 - 10:30 PM EST"}},
+      "competitions": [{
+        "competitors": [
+          {"homeAway": "home", "score": "0", "team": {"abbreviation": "VAN", "displayName": "Vancouver Canucks"}},
+          {"homeAway": "away", "score": "0", "team": {"abbreviation": "EDM", "displayName": "Edmonton Oilers"}}
+        ],
+        "broadcasts": [{"names": ["Sportsnet"]}]
+      }]
+    },
+    {
+      "id": "401802000",
+      "date": "2026-12-19T19:00Z",
+      "name": "Boston Bruins at New York Rangers",
+      "shortName": "BOS @ NYR",
+      "status": {"type": {"state": "post", "detail": "Final/OT", "shortDetail": "Final/OT"}},
+      "competitions": [{
+        "competitors": [
+          {"homeAway": "home", "score": "3", "winner": false, "team": {"abbreviation": "NYR", "displayName": "New York Rangers"}},
+          {"homeAway": "away", "score": "4", "winner": true, "team": {"abbreviation": "BOS", "displayName": "Boston Bruins"}}
+        ],
+        "broadcasts": [{"names": ["ESPN+", "MSG"]}]
+      }]
+    }
+  ]
+}

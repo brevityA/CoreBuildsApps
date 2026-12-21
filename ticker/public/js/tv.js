@@ -96,7 +96,13 @@ function nearest(current, dir) {
     const active = document.querySelector('.drawer__section.is-active .focusable');
     if (active && visible(active)) return active;
   }
+  // Left in the sections pane goes to a control on its left first (a field
+  // beside its button); only from the pane's left edge does it go to the rail.
+  // Going straight to the rail left the guide link field unreachable.
   if (drawerOpen && inSections && dir === 'left') {
+    const pane = nodes.filter((el) => el.closest('.drawer__sections'));
+    const beside = geometricNearest(current, dir, pane, true);
+    if (beside) return beside;
     const active = document.querySelector('.drawer__rail .chip--row.is-active');
     if (active && visible(active)) return active;
   }
@@ -118,7 +124,8 @@ function nearest(current, dir) {
   return inZone ?? geometricNearest(current, dir, nodes);
 }
 
-function geometricNearest(current, dir, nodes) {
+/** [alignedOnly]: only a node in line with [current] (Left from a button to its own field). */
+function geometricNearest(current, dir, nodes, alignedOnly = false) {
   const a = box(current);
   const horiz = dir === 'left' || dir === 'right';
   const sign = dir === 'left' || dir === 'up' ? -1 : 1;
@@ -137,6 +144,7 @@ function geometricNearest(current, dir, nodes) {
       : Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1);
     const minSpan = Math.min(horiz ? a.h : a.w, horiz ? b.h : b.w);
     const aligned = overlap > minSpan * 0.35;
+    if (alignedOnly && !aligned) continue;
 
     const score = aligned ? along + cross * 0.5 : along + cross * 2.4 + 1000;
     if (score < bestScore) {
@@ -178,14 +186,30 @@ function drawerShown() {
  * would strand the cursor on it. So: horizontal arrows drive the slider,
  * vertical arrows navigate.
  */
-function isEditing(el, dir) {
+export function isEditing(el, dir) {
   if (!el || el === document.body) return false;
   const tag = (el.tagName || '').toLowerCase();
   if (tag === 'textarea' || tag === 'select') return true;
   if (tag === 'input') {
     const type = (el.type || 'text').toLowerCase();
     if (type === 'range') return dir === 'left' || dir === 'right';
-    return !['button', 'submit', 'checkbox', 'radio'].includes(type);
+    if (['button', 'submit', 'checkbox', 'radio'].includes(type)) return false;
+    // A one-line field has no use for Up and Down: they leave it, or a remote
+    // could never get out of the playlist field to the guide field below.
+    if (dir === 'up' || dir === 'down') return false;
+    // Left and Right move the cursor, and leave the field from its ends.
+    return !caretAtEdge(el, dir);
   }
   return Boolean(el.isContentEditable);
+}
+
+/** The cursor is at the start (Left) or end (Right) of the field, with nothing selected. */
+function caretAtEdge(el, dir) {
+  let start;
+  let end;
+  try { start = el.selectionStart; end = el.selectionEnd; } catch { return true; }
+  // Fields without a cursor API (email, number): treat as at the edge.
+  if (start == null || end == null) return true;
+  if (start !== end) return false;
+  return dir === 'left' ? start === 0 : end === el.value.length;
 }

@@ -219,6 +219,15 @@ const TOKEN_RE = new RegExp(
   'gi',
 );
 
+/**
+ * The alias table and the plus-tier keys, for the Android side's copy of
+ * normalizeChannel (HomeFeedConfig.kt): handed over with the Home feed
+ * settings, so the two can never disagree on what a broadcaster is called.
+ */
+export function aliasData() {
+  return { pairs: ALIAS_PAIRS.map(([k, v]) => [k, v]), tiers: [...TIER_KEYS] };
+}
+
 export function normalizeChannel(raw) {
   if (!raw) return '';
   const key = String(raw).trim().toLowerCase().replace(/[_./]+/g, ' ').replace(/\s+/g, ' ');

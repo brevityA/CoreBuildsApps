@@ -196,7 +196,7 @@ class Importer(
         for (url in urls) {
             if (cancelled) return 0
             // Never start another link past the budget: the page stops waiting at 7 min.
-            if (parsedAny && now() > budgetEnd) { lastError = ImportError("The guide took too long."); break }
+            if (now() > budgetEnd) { lastError = ImportError("The guide took too long."); break }
             try {
                 val room = GuideParser.MAX_PROGRAMMES - programmes.size
                 if (room <= 0) { truncated = true; break }
@@ -287,9 +287,16 @@ class Importer(
     }
 }
 
-/** HTTP(S) with every redirect hop re-checked by SafeUrl, timeouts, a byte cap and an overall deadline. */
+/**
+ * HTTP(S) with every redirect hop re-checked by SafeUrl, timeouts, a byte cap and an overall deadline.
+ *
+ * A server that stops sending fails after [readTimeout] (30 s with no bytes). The overall deadline
+ * is only a ceiling: the playlist is read as it arrives, so a big provider playlist (tens of
+ * thousands of movie and series lines Core Line skips) on a slow box can take minutes while
+ * still moving. 150 s cut those off with "The download took too long."
+ */
 class HttpOpener(
-    private val deadlineMs: Long = 150_000L,
+    private val deadlineMs: Long = DEADLINE_MS,
 ) : Importer.Opener {
     override fun open(url: String, maxBytes: Long, cancelled: () -> Boolean): InputStream {
         val deadline = System.currentTimeMillis() + deadlineMs
@@ -362,6 +369,8 @@ class HttpOpener(
 
     companion object {
         private const val MAX_HOPS = 5
+        /** Keep under the page's wait (native-import.js MAX_WAIT_MS, with the guide's 3 min budget). */
+        const val DEADLINE_MS = 5 * 60_000L
         private const val USER_AGENT = "CoreLine/1.0 (+https://github.com/brevityA/CoreBuildsApps)"
     }
 }

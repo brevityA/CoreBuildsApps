@@ -28,6 +28,8 @@ import { importPlaylist, clearPlaylist, hydrateNativePlaylist } from './data/pla
 import { applyGuide, initGuide, refreshGuide, saveGuideUrl, clearGuideUrl } from './data/guide.js';
 import { watchEvent, loadInstalledApps } from './data/watch.js';
 import { addFeed } from './data/feeds.js';
+import { syncHomeFeed, takeGameLink } from './data/home-feed.js';
+import { findLinkedGame } from '/lib/home-feed.mjs';
 import { initToasts } from './ui/toast.js';
 import {
   createTicker, getTicker, setSpeed, startChyron, tickClock, renderCrawl, setBug,
@@ -92,13 +94,39 @@ function render() {
   if (next) setText('bigNext', toTickerText(next));
 }
 
+/* ---- a game opened from the launcher's Home feed ------------------------ */
+
+// The link waits here until the first slate that is not the demo one painted at
+// start has landed, then opens that game's detail, or says why it cannot.
+let pendingLink = null;
+// null until then; 'live' for a loaded (or cached) slate, 'offline' for the stand-in one.
+let slateKind = null;
+// Opened from a Home card: the viewer came for that game, so the first-run welcome waits for the next open.
+let openedFromLink = false;
+
+function openLinkedGame() {
+  const fresh = takeGameLink();
+  if (fresh) { pendingLink = fresh; openedFromLink = true; }
+  if (!pendingLink || !slateKind) return;
+  const link = pendingLink;
+  pendingLink = null;
+  // The offline slate is a stand-in: a game matched on it would not be the real one.
+  const ev = slateKind === 'live' ? findLinkedGame(store.events, link) : null;
+  if (ev) { openGameDetail(ev); return; }
+  // Close whatever game is open, so the toast is not read as being about that one.
+  closeGameDetail();
+  emit('toast', slateKind === 'offline'
+    ? 'Core Line could not load today\'s games, so it cannot open that one'
+    : 'That game is not on Core Line\'s slate right now');
+}
+
 /* ---- bus wiring -------------------------------------------------------- */
 
 function wireBus() {
   initToasts();
   initSettings();
 
-  on('slate', () => {
+  on('slate', (payload) => {
     // Fold the TV guide in before anyone reads the slate: it names channels
     // the scoreboards left blank and adds the games they do not list.
     store.events = applyGuide(store.events);
@@ -106,10 +134,17 @@ function wireBus() {
     // they have to run before anything else re-reads the store.
     noteScores(store.events);
     render();
+    // Only a scoreboard refresh says what the slate is: a guide-only update keeps it as it was.
+    // A finished refresh that fell back to the demo slate is no real slate: a waiting link gets
+    // the offline answer, never a demo game.
+    if (!payload?.guide) slateKind = payload?.demo || payload?.offline ? 'offline' : 'live';
+    if (slateKind) openLinkedGame();
+    syncHomeFeed();
   });
   on('state', () => {
     applyChrome();
     render();
+    syncHomeFeed();
   });
   on('filter', render);
   on('feeds', () => {
@@ -366,13 +401,19 @@ async function init() {
 
   await loadSlate();
   armRefreshTimer();
+  if (isNativeShell() && !globalThis.CORELINE_OVERLAY) {
+    // The shell calls this when a feed card opens Core Line while it is already running.
+    globalThis.coreLineOpenGame = openLinkedGame;
+    openLinkedGame();
+    syncHomeFeed();
+  }
 
   if (isNativeShell() && !globalThis.CORELINE_OVERLAY) loadInstalledApps();
   if (!globalThis.CORELINE_OVERLAY) syncWakeLock();
   if ('serviceWorker' in navigator && !isNativeShell()) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
-  if (!globalThis.CORELINE_OVERLAY) maybeShowOnboarding();
+  if (!globalThis.CORELINE_OVERLAY && !openedFromLink) maybeShowOnboarding();
 
   paintHealth();
 }

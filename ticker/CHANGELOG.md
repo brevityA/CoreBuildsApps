@@ -8,6 +8,47 @@ The repo-root `CHANGELOG.md` is the icon pack's. Core Line keeps its own here.
 
 ## [Unreleased]
 
+## [1.4.5] — 2026-12-20
+
+### Added
+
+- **Core Line's games on the Core Builds Launcher's Home (Android).** Core
+  Line now offers a Home feed: one row, "Core Line · Games", with live games
+  first, then the next 24 hours, then results from about the last 12 hours,
+  your favourite teams first in each, at most 20 cards. A card names both
+  teams, the score once play starts, and the channel: your own playlist's
+  channel for that network when Core Line matches one, else the network as
+  ESPN names it. The row reads ESPN itself, so it is current even when Core
+  Line has not been opened today; before Core Line is first opened it uses
+  the out-of-the-box leagues.
+- **OK on a card opens that game in Core Line.** The game's detail opens
+  straight away, whether Core Line was closed or already running; a game no
+  longer on the slate says so instead of opening another one. Opened this
+  way, the first-run welcome waits for the next normal open.
+- With the launcher's Customise › Scores › Score cards open set to Core Line,
+  a score card opens the same game.
+
+### Changed
+
+- **How often the row reads ESPN.** When Home asks for it, on the launcher's
+  own Scores schedule: every minute while a game is live, every 5 minutes
+  when one starts within the hour, otherwise every 30 minutes, 3 minutes
+  after a failure. While a game is live and Home is in front, the row also
+  updates itself at most every 2 minutes, and stops 10 minutes after the
+  launcher last read it.
+- The feed is readable by any app on the TV, so it carries game names,
+  scores and channel *names* only, never a stream link, the playlist address
+  or a login.
+
+### Fixed
+
+- **The XMLTV guide link box can be reached with the remote.** Up and Down
+  always leave a one-line box, Left and Right leave it at the start or end of
+  the text, and Left in a Settings section moves to the field beside it
+  before the side rail.
+- **"Playlist took too long to download" on big playlists.** The import now
+  allows 5 minutes for the download (the page waits up to 9).
+
 ## [1.4.4] — 2026-10-01
 
 ### Changed
