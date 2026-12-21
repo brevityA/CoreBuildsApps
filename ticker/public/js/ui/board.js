@@ -1,19 +1,22 @@
 /**
- * The board: hero tile, card grid, and the empty state.
+ * Home: the featured game, then rows the way a TV launcher lays them out.
  *
- * The card grid is updated by key (lib/reconcile.mjs): a card whose markup is
- * unchanged keeps its node, so a refresh only rebuilds the cards that moved.
- * The hero still rebuilds its innerHTML, which destroys whatever had focus
- * there (AUDIT D5), and a changed card is a new node too. So every render is
- * still wrapped in captureFocus/restoreFocus, which identifies the focused
- * element by *event id* rather than by node.
+ * The rows themselves are decided in `lib/home-rows.mjs` (tested); this module
+ * only paints them. Each row's cards are updated by key (lib/reconcile.mjs):
+ * a card whose markup is unchanged keeps its node, so the 60 s refresh only
+ * rebuilds the cards that moved. A card may sit in two rows (live in "Live
+ * now" and in its league), so focus is remembered by row *and* event id and
+ * put back after every render; if the focused card left the screen, focus
+ * goes to the featured game's Watch, then the first card, rather than to
+ * <body>, where a remote shows nothing at all.
  */
 
 import { store } from '../core/store.js';
 import { emit } from '../core/bus.js';
-import { $, $$, esc, cssEscape, setHidden } from '../core/dom.js';
-import { accentFor, accentStyle, statusOf, cardFavTeams, favSet, startLabel } from '../core/format.js';
-import { HERO_ROTATE_MS, heroCandidates, pickHero, shouldRotate } from '/lib/hero.mjs';
+import { $, esc, cssEscape, setHidden } from '../core/dom.js';
+import { accentStyle, statusOf, cardFavTeams, favSet, startLabel } from '../core/format.js';
+import { LEAGUES } from '/lib/scoreboard.mjs';
+import { buildRows, pickFeatured } from '/lib/home-rows.mjs';
 import { gameTeams, heroMatch } from '/lib/team-rows.mjs';
 import { reconcile } from '/lib/reconcile.mjs';
 
@@ -21,120 +24,112 @@ export function captureFocus() {
   const el = document.activeElement;
   if (!el || !el.classList || !el.classList.contains('focusable')) return null;
   const card = el.closest('[data-id]');
-  if (card?.dataset?.id) {
-    return { eventId: card.dataset.id, container: el.closest('#hero, #board')?.id || '' };
+  if (card?.dataset?.id && el.closest('#hero, #rows')) {
+    return {
+      eventId: card.dataset.id,
+      row: el.closest('[data-row]')?.dataset.row || '',
+      hero: Boolean(el.closest('#hero')),
+      action: el.dataset.action || '',
+    };
   }
-  if (el.dataset?.action === 'filter' && el.dataset.league) return { filter: el.dataset.league };
-  if (el.dataset?.action === 'fav-filter' && el.dataset.abbr) return { fav: el.dataset.abbr };
-  return null;
+  return { other: true };
 }
 
 export function restoreFocus(snap) {
-  if (!snap) return;
-  if (snap.eventId) {
-    const root = snap.container ? $(snap.container) : document;
-    const target = root?.querySelector(`.focusable[data-id="${cssEscape(snap.eventId)}"]`);
-    if (target) { target.focus(); return; }
+  if (snap?.other) return;
+  if (snap?.eventId) {
+    const scope = snap.hero ? $('hero') : snap.row ? $('rows')?.querySelector(`[data-row="${cssEscape(snap.row)}"]`) : null;
+    const same = scope?.querySelector(`.focusable[data-id="${cssEscape(snap.eventId)}"][data-action="${cssEscape(snap.action)}"]`)
+      || scope?.querySelector(`.focusable[data-id="${cssEscape(snap.eventId)}"]`)
+      // A card that moved rows (upcoming → live) is followed. The featured
+      // game is not: when it ends it lands in Results, far down the page, and
+      // focus belongs on the strip's new game instead (focusHome below).
+      || (snap.hero ? null : $('rows')?.querySelector(`.focusable[data-id="${cssEscape(snap.eventId)}"]`));
+    if (same) { same.focus(); return; }
   }
-  if (snap.filter) {
-    $(`leagues`)?.querySelector(`[data-action="filter"][data-league="${cssEscape(snap.filter)}"]`)?.focus();
-    return;
-  }
-  if (snap.fav) {
-    $$('#myTeams [data-abbr]').find((c) => c.dataset.abbr === snap.fav)?.focus();
-  }
+  // Nothing on Home had focus (first paint), or the focused card is gone.
+  if (snap || isBodyFocused()) focusHome();
 }
+
+function isBodyFocused() {
+  const el = document.activeElement;
+  return !el || el === document.body || el === document.documentElement;
+}
+
+/** Where a viewer lands on Home: the featured game's Watch, else the first card. */
+export function focusHome() {
+  if (layerOpen()) return;
+  // Ticker-only mode hides Home; the rail is all there is to stand on then.
+  const shown = (el) => el && el.getClientRects().length > 0;
+  const target = [
+    $('hero')?.querySelector('[data-action="watch"]'),
+    $('rows')?.querySelector('.focusable'),
+    $('empty')?.querySelector('.focusable'),
+    document.querySelector('.rail .focusable'),
+  ].find(shown);
+  target?.focus({ preventScroll: true });
+}
+
+function layerOpen() {
+  return ['drawer', 'gameDetail', 'searchPage', 'onboard', 'calibrate']
+    .some((id) => { const el = $(id); return el && !el.hidden; });
+}
+
+/* The featured game holds still across refreshes (lib/home-rows.mjs). */
+let featuredId = '';
+let heroHtml = '';
 
 export function renderBoard(list) {
-  const focusSnap = captureFocus();
-  renderHero(list, heroIndex);
-  renderCards(list);
-  renderEmpty(list);
-  restoreFocus(focusSnap);
-  armHeroRotation(list);
-}
-
-/* ---- The banner's clock -------------------------------------------------
-   `heroIndex` is the banner's position in the running order, and it is
-   module-level because it has to survive the 60s refresh — a re-render that
-   reset the index would snap the viewer back to the same game every minute,
-   which is the bug this feature exists to fix. */
-let heroIndex = 0;
-let heroTimer = null;
-let lastList = [];
-
-function prefersReducedMotion() {
-  return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+  const snap = captureFocus();
+  const favs = favSet(store.state);
+  const featured = pickFeatured(list, { favs, previousId: featuredId });
+  featuredId = featured ? String(featured.id) : '';
+  renderHero(featured);
+  renderRows(buildRows(list, {
+    favs,
+    featuredId,
+    leagueOrder: (store.state.leagues || []).map((id) => LEAGUES[id]?.label).filter(Boolean),
+  }));
+  setHidden('empty', list.length > 0);
+  restoreFocus(snap);
 }
 
 /**
- * (Re)start the banner's timer for the list we just rendered.
- *
- * The timer is torn down and rebuilt on every render rather than left running,
- * because the render is what decides whether there is more than one game worth
- * rotating through; and because an interval that outlives the slate it was
- * built for is how a stale game ends up back on screen.
+ * The featured game as one slim strip: what it is, the match line, where it
+ * is on, and Watch. It does not rotate: "Live now" right under it shows every
+ * other game, and a banner that swaps by itself moves every row below it.
  */
-function armHeroRotation(list) {
-  lastList = list;
-  clearInterval(heroTimer);
-  heroTimer = null;
-  if (heroCandidates(list).length < 2) return;
-  heroTimer = setInterval(tickHero, HERO_ROTATE_MS);
-}
-
-function tickHero() {
-  const hero = $('hero');
-  // The list is re-read from the module rather than closed over: the tick runs
-  // up to 12s after the render that armed it, and a refresh in between has
-  // replaced the slate.
-  if (!shouldRotate({
-    list: lastList,
-    focused: Boolean(hero && hero.contains(document.activeElement)),
-    reducedMotion: prefersReducedMotion(),
-    hidden: Boolean(document.hidden),
-  })) return;
-  heroIndex += 1;
-  renderHero(lastList, heroIndex);
-}
-
-/**
- * The featured game: a live game with two teams, a scoreboard game before a
- * feed listing, rotating through them on the clock armed in `armHeroRotation`.
- *
- * The running order and the "may I move?" rule live in `lib/hero.mjs`, where
- * they are unit-tested; this function only paints whichever game that rule
- * picked.
- */
-function renderHero(list, index = 0) {
+function renderHero(featured) {
   const hero = $('hero');
   if (!hero) return;
-  const featured = pickHero(list, index);
   if (!featured) {
     hero.hidden = true;
     hero.innerHTML = '';
+    heroHtml = '';
     return;
   }
-  hero.hidden = false;
-  const liveCount = heroCandidates(list).length;
-  hero.innerHTML = `
-    <h2 class="section-label">Live now &middot; ${liveCount}</h2>
-    <article class="tile focusable" tabindex="0" data-action="game-detail" data-id="${esc(featured.id)}" style="${esc(accentStyle(featured))}">
+  const html = `
+    <article class="tile hero-strip focusable" tabindex="0" data-action="game-detail" data-id="${esc(featured.id)}" style="${esc(accentStyle(featured))}">
       <div class="hero-meta">
         <span class="badge badge--live">LIVE</span>
-        <span>${esc(featured.league || '')}</span>
+        <span class="hero-meta__league">${esc(featured.league || '')}</span>
         <span class="hero-meta__clock">${esc(featured.detail || '')}</span>
-        <span class="hero-meta__chans">${(featured.channels || []).map((c) => `<span class="pill">${esc(c)}</span>`).join('')}</span>
-        <button class="btn btn--slim focusable" data-action="watch" data-id="${esc(featured.id)}">&#9654; Watch</button>
+        <span class="hero-meta__chans">${esc((featured.channels || []).slice(0, 3).join(' · '))}</span>
       </div>
       ${heroMatch(featured)}
+      <button class="btn btn--slim focusable hero-strip__watch" data-action="watch" data-id="${esc(featured.id)}">&#9654; Watch</button>
     </article>`;
+  // Same game, same markup: keep the nodes, so focus and the logos stay put.
+  if (heroHtml !== html || !hero.firstElementChild) {
+    hero.innerHTML = html;
+    heroHtml = html;
+  }
+  hero.hidden = false;
 }
 
-/* Markup and node per event id from the last render, so a refresh only
-   rebuilds the cards whose markup changed (lib/reconcile.mjs). */
-let cardCache = new Map();
-let cardHost = null;
+/* Per row: its node and its card cache, so a refresh only rebuilds what changed. */
+let rowState = new Map();
+let rowsHost = null;
 
 function cardNode(html) {
   const t = document.createElement('template');
@@ -142,31 +137,51 @@ function cardNode(html) {
   return t.content.firstElementChild;
 }
 
-function renderCards(list) {
-  const host = $('board');
+function rowNode(row) {
+  const section = document.createElement('section');
+  section.className = 'row';
+  section.dataset.row = row.id;
+  section.innerHTML = `
+    <h2 class="row__title"><span class="row__name"></span><span class="row__count"></span></h2>
+    <div class="row__track" role="list"></div>`;
+  return section;
+}
+
+function renderRows(rows) {
+  const host = $('rows');
   if (!host) return;
-  // A new #board element (a fresh document, a test harness) starts clean.
-  if (host !== cardHost) {
-    cardCache = new Map();
-    cardHost = host;
+  if (host !== rowsHost) {
+    rowState = new Map();
+    rowsHost = host;
     host.textContent = '';
   }
-  const cards = list.filter((e) => e.away && e.home);
-  const headlines = list.filter((e) => !(e.away && e.home));
-  const items = [
-    ...cards.map((ev) => ({ key: String(ev.id), html: gameCard(ev) })),
-    ...headlines.map((ev) => ({ key: String(ev.id), html: headlineCard(ev) })),
-  ];
-  cardCache = reconcile(host, items, cardCache, cardNode).cache;
-  setHidden('board', items.length === 0);
+  const next = new Map();
+  let before = host.firstElementChild;
+  for (const row of rows) {
+    const state = rowState.get(row.id) || { node: rowNode(row), cache: new Map() };
+    state.node.querySelector('.row__name').textContent = row.title;
+    state.node.querySelector('.row__count').textContent = row.total > row.items.length ? `${row.items.length} of ${row.total}` : String(row.total);
+    state.node.classList.toggle('row--live', row.id === 'live');
+    const items = row.items.map((ev) => ({ key: String(ev.id), html: ev.away && ev.home ? gameCard(ev) : headlineCard(ev) }));
+    state.cache = reconcile(state.node.querySelector('.row__track'), items, state.cache, cardNode).cache;
+    // Put the row in its place without detaching it when it already is there,
+    // so a focused card inside it keeps focus.
+    if (state.node !== before) host.insertBefore(state.node, before);
+    else before = before.nextElementSibling;
+    next.set(row.id, state);
+  }
+  for (const [id, state] of rowState) {
+    if (!next.has(id)) state.node.remove();
+  }
+  rowState = next;
+  setHidden('rows', rows.length === 0);
 }
 
 /**
- * A game card, laid out the way a guide reads: when (or the live clock), the
- * two teams with their marks, and the channel — the answer to "where is it
- * on" — as the card's headline. Watch lives one OK away, in Game Detail and
- * on the banner; a second button on every card was a second D-pad stop on
- * every card.
+ * A game card, read the way a guide reads: when (or the live clock), the two
+ * teams with their marks and score, and the channel. Watch is one OK away, in
+ * Game Detail and on the featured strip; a second button on every card was a
+ * second D-pad stop on every card.
  */
 export function gameCard(ev) {
   const { badge, label } = statusOf(ev);
@@ -178,14 +193,14 @@ export function gameCard(ev) {
   const when = ev.status === 'upcoming' ? (startLabel(ev) || label) : label;
   const [net, ...more] = ev.channels || [];
   return `
-    <article class="card focusable" tabindex="0" data-action="game-detail" data-id="${esc(ev.id)}" style="${esc(accentStyle(ev))}">
+    <article class="card focusable" role="listitem" tabindex="0" data-action="game-detail" data-id="${esc(ev.id)}" style="${esc(accentStyle(ev))}">
       <div class="card__top">
         <span class="badge badge--${badge}" title="${esc(label)}">${esc(when)}</span>
         <span class="league-tag">${esc(ev.league || ev.feed || 'RSS')}</span>
       </div>
       ${gameTeams(ev)}
       <div class="card__foot">
-        <span class="card__net">${esc(net || 'No channel listed')}</span>
+        <span class="card__net">${esc(net || 'No channel yet')}</span>
         ${more.length ? `<span class="card__more" title="${esc(more.join(', '))}" aria-label="${esc(moreChannelsLabel(more))}">+${more.length}</span>` : ''}
         <button class="fav-star ${favOn ? 'is-on' : ''}" data-action="toggle-card-fav" data-id="${esc(ev.id)}"
                 aria-label="${favOn ? 'Unfavorite' : 'Favorite'} these teams" aria-pressed="${favOn}">&#9733;</button>
@@ -201,7 +216,7 @@ function moreChannelsLabel(more) {
 export function headlineCard(ev) {
   const { badge, label } = statusOf(ev);
   return `
-    <article class="card focusable" tabindex="0" data-action="game-detail" data-id="${esc(ev.id)}" style="${esc(accentStyle(ev))}">
+    <article class="card card--news focusable" role="listitem" tabindex="0" data-action="game-detail" data-id="${esc(ev.id)}" style="${esc(accentStyle(ev))}">
       <div class="card__top">
         <span class="league-tag">${esc(ev.league || ev.feed || 'RSS')}</span>
         <span class="badge badge--${badge}">${esc(label)}</span>
@@ -212,45 +227,6 @@ export function headlineCard(ev) {
         ${(ev.channels || []).length > 1 ? `<span class="card__more" title="${esc(ev.channels.slice(1).join(', '))}" aria-label="${esc(moreChannelsLabel(ev.channels.slice(1)))}">+${ev.channels.length - 1}</span>` : ''}
       </div>
     </article>`;
-}
-
-/**
- * The empty state.
- *
- * There are three different empty states and they need different copy: no
- * listings at all, no results for the search box, and nothing under the
- * selected league tab. Each one offers the action that undoes it — that is
- * the entire point of an empty state.
- */
-function renderEmpty(list) {
-  const el = $('empty');
-  if (!el) return;
-  const searching = Boolean(store.query.trim());
-  const filtered = store.state.leagueFilter && store.state.leagueFilter !== 'ALL';
-  const show = list.length === 0;
-  el.hidden = !show;
-  if (!show) return;
-
-  setText('emptyKicker', searching ? 'No matches' : filtered ? 'Nothing here' : 'No listings yet');
-  setText('emptyTitle', searching
-    ? `Nothing matches “${store.query.trim()}”`
-    : filtered ? 'Nothing on this tab' : 'Add a sports RSS feed');
-  setText('emptyBody', searching
-    ? 'Try a team abbreviation, a channel name, or a shorter word.'
-    : filtered
-      ? 'This league has no games in the current slate. Pick another tab, or clear the filter.'
-      : 'The three channel apps already publish the slate. Core Line is the reader — a crawl that says Team vs Team · ESPN, TSN4, SN 3.');
-
-  const clear = $('emptyClear');
-  if (clear) {
-    clear.hidden = !(searching || filtered);
-    clear.textContent = searching ? 'Clear search' : 'Clear filters';
-  }
-}
-
-function setText(id, text) {
-  const el = $(id);
-  if (el) el.textContent = text;
 }
 
 export { emit };

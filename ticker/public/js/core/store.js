@@ -2,7 +2,8 @@
  * The one mutable object.
  *
  * Everything the UI reads lives here: persisted settings, the current slate,
- * the imported playlist, the installed-app list, and the active search query.
+ * the imported playlist and the installed-app list. (Search keeps its query
+ * in ui/search.js: it is session-only and nothing else reads it.)
  * Splitting these across modules would mean passing four arguments to every
  * renderer; keeping them in one place means a renderer takes no arguments and
  * reads what it needs.
@@ -21,8 +22,6 @@ export const store = {
   playlistChannels: readPlaylistChannels(),
   /** Installed, launchable apps from the TV shell. */
   installedApps: [],
-  /** Active search query. Session-only: it is not a setting. */
-  query: '',
 };
 
 export function persist() {

@@ -125,9 +125,11 @@ test('an unchanged refresh makes no DOM mutations at all', () => {
   assert.equal(host.inserts + host.removes, 0);
 });
 
-test('the board renders cards through reconcile, not a full innerHTML rebuild', () => {
+test('each Home row renders its cards through reconcile, not a full innerHTML rebuild', () => {
   const board = readFileSync(new URL('../public/js/ui/board.js', import.meta.url), 'utf8');
-  const fn = board.slice(board.indexOf('function renderCards('), board.indexOf('export function gameCard('));
-  assert.match(fn, /reconcile\(host, items, cardCache, cardNode\)/);
-  assert.doesNotMatch(fn, /host\.innerHTML\s*=/);
+  const fn = board.slice(board.indexOf('function renderRows('), board.indexOf('export function gameCard('));
+  assert.match(fn, /reconcile\(state\.node\.querySelector\('\.row__track'\), items, state\.cache, cardNode\)/);
+  assert.doesNotMatch(fn, /\.innerHTML\s*=/);
+  // A row that is already in place is not re-inserted: moving it would drop focus.
+  assert.match(fn, /if \(state\.node !== before\) host\.insertBefore\(state\.node, before\)/);
 });

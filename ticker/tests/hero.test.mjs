@@ -78,18 +78,11 @@ const boardJs = readFileSync(
   'utf8',
 );
 
-test('the board paints through this module rather than its own sort', () => {
-  assert.match(boardJs, /from '\/lib\/hero\.mjs'/, 'board does not import the rules');
-  assert.match(boardJs, /pickHero\(list, index\)/, 'board does not use the shared selection');
-  assert.match(boardJs, /function renderHero\(list, index = 0\)/, 'hero cannot be pointed at a game');
-});
-
-test('the clock is armed and torn down with the render', () => {
-  assert.match(boardJs, /clearInterval\(heroTimer\)/, 'a stale timer would outlive its slate');
-  assert.match(boardJs, /setInterval\(tickHero, HERO_ROTATE_MS\)/);
-  // The tick must read focus at tick time — a render is up to 12s stale by
-  // then, and the viewer may have walked onto the banner since.
-  assert.match(boardJs, /hero\.contains\(document\.activeElement\)/);
-  assert.match(boardJs, /document\.hidden/);
-  assert.match(boardJs, /prefers-reduced-motion/);
+test('Home features one game that holds still, through the shared rule', () => {
+  // 1.5.0: rows replaced the grid, and "Live now" right under the banner shows
+  // every other live game, so the banner no longer rotates. The rotation rules
+  // above stay: the scoreboard bug still reads heroCandidates' running order.
+  assert.match(boardJs, /from '\/lib\/home-rows\.mjs'/, 'board does not import the rules');
+  assert.match(boardJs, /pickFeatured\(list, \{ favs, previousId: featuredId \}\)/, 'the pick does not hold still');
+  assert.doesNotMatch(boardJs, /setInterval\(/, 'a banner clock is back');
 });

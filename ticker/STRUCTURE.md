@@ -31,9 +31,10 @@ public/
     base.css          reset, typography, the focus system
     chyron.css        the broadcast strip: bug, crawl, clock
     scorebug.css      the scoreboard bug's box (loaded by scorebug.html only)
-    layout.css        app shell: icon rail, header, stage body, board
+    layout.css        app shell: icon rail, top bar, stage body, rows
     components.css    buttons, chips, cards, fields
-    screens.css       drawer, game detail, onboarding, calibration
+    screens.css       drawer, featured strip, search page, game detail,
+                      onboarding, calibration
     tv.css            the 10-foot pass (moves tokens, not components)
   js/
     app.js            composition root: wiring and input only
@@ -68,8 +69,9 @@ only the accent and the surface ramp.
 
 **4. Modules do not import each other sideways.** `data/` never imports `ui/`,
 and `ui/` never fetches. They meet at the bus (`core/bus.js`), which carries
-three events — `slate`, `state`, `filter` — plus `toast` and `alert`. That is
-the whole contract.
+two events — `slate` and `state` — plus `toast` and `alert`, and four narrow
+signals (`feeds`, `speed`, `clock`, `wakelock`). That is the whole contract.
+(`filter` went with the sport pills in 1.5.0.)
 
 **5. `app.js` owns nothing but wiring.** It reads the URL, subscribes to the
 bus, and maps clicks and remote keys onto intents. It contains no markup and no
@@ -100,24 +102,43 @@ Two techniques, both carried over with their reasons:
 
 - **Cards** focus with `outline` + `outline-offset`: three opaque layers
   (ring, gap of true background, card) and no reflow, so the surface never
-  jumps when focus arrives.
+  jumps when focus arrives. Since 1.5.0 a focused card also grows
+  (`--cb-focus-grow`) and lifts with a drop shadow, as the launcher's tiles
+  do — a `transform`, so it still moves nothing around it. There is no glow
+  spread: it would fill the gap and read as a second ring.
 - **Buttons, chips and fields** focus with a stroke drawn *inside* their
   bounds, because a control that grows when focused moves its own label, and
   these are what a D-pad user crosses most often.
 
 ## The shell
 
-A slim icon rail on the left is the menu (Refresh, Ticker only, Settings), the
-way a TV launcher's is. Everything else is in the stage: a fixed header — the
-top bar (Today, the Live/Up counts, source health, search, the clock) and the
-sport pills — over a body that scrolls: the live banner, then every game live
-or upcoming today as cards that lead with the channel. The chyron, when it is
-on, spans the whole width under both.
+A slim icon rail on the left is the menu (Search, Refresh, Ticker only,
+Settings), the way a TV launcher's is. Everything else is in the stage: a
+fixed top bar (Today, the live count, source health, the clock) over a body
+that scrolls — the featured strip, then rows, the Google TV way. The chyron,
+when it is on, spans the whole width under both.
 
-The header does not scroll, so "Today", the counts and the pills are always
-where the eye expects them. On a 1080p panel (960x540dp) the top bar, pills,
-banner and the first row of three cards share one screen. Below 720px, off a
-TV, the rail becomes a row across the top.
+- **The featured strip** is one live game in two slim lines (what and where
+  it is on, then the match) with Watch at the right. It holds still: it
+  changes only when its game stops being live (`pickFeatured` in
+  `lib/home-rows.mjs`), because a strip that rotates moves what the viewer is
+  reading. It is never repeated in a row.
+- **Rows** come from `buildRows` in `lib/home-rows.mjs`, in a fixed order:
+  Live now, Starting soon (the next 3 hours), My teams, one row per league in
+  the viewer's league order, More games, Results, Headlines. A row shows at
+  most `ROW_CAP` cards and its title says "N of total" when it is cut; an
+  empty row is not drawn. Each row's cards are reconciled in place
+  (`reconcile`), so a score tick never rebuilds a row under the cursor.
+- **Search** is its own page (`#searchPage`), opened from the rail or `/`,
+  over every event today; Back or Escape closes it and returns focus to
+  where it was opened. The sport pills it replaced filtered the board; rows
+  made them redundant.
+
+On a 1080p panel (960x540dp) the top bar, the featured strip and the first
+row share one screen, with about four cards across (`--cb-row-cols` 4.2 on
+TV: five whole cards would be 134dp each, too narrow for a two-digit score
+beside a team at 10 ft). Off a TV a phone shows 2.3 across, and below 720px
+the rail becomes a row across the top.
 
 ## Focus
 
@@ -129,5 +150,16 @@ cross axis. Two behaviours are deliberate:
   for navigation. Exempting it entirely made the speed slider inoperable by
   remote; exempting it for nothing would strand the cursor.
 - Every re-render is wrapped in `captureFocus`/`restoreFocus`, which identify
-  the focused element by event id rather than by node, because the node is
-  about to be replaced.
+  the focused element by row, event id and action rather than by node,
+  because the node may be replaced.
+- **Rows move by row, not by geometry.** Up and Down go to the next row even
+  when it is one card long and far to the left, landing on the card last
+  focused in that row (`noteRowFocus`) or else the nearest one in x. Left
+  and Right stay inside the row's track; Right stops at its end, Left at its
+  start falls through to the rail. A card scrolled out of its track's view
+  is not a target from any direction, so the rail never jumps onto a card
+  hidden under it.
+- **Back** closes the top layer — calibration, setup, a game, search, the
+  settings drawer (`closeTopLayer`; a game opened from search sits above it). Android's Back asks the page the same
+  question through `coreLineBack` and leaves the app only when Home was all
+  there was.

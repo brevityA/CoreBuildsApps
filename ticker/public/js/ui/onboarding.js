@@ -99,7 +99,7 @@ function teamsStep() {
   return `
     <div class="kicker">Step 1 of 2</div>
     <h2 class="onboard__title">Which teams do you follow?</h2>
-    <p class="hint">Picked teams sort to the top of the board, appear under My Teams in the rail, and get a score alert when something happens.</p>
+    <p class="hint">Picked teams get their own My teams row on Home, lead the crawl, and get a score alert when something happens.</p>
     ${groups || '<span class="hint">No teams yet — skip and pick them later in Settings.</span>'}`;
 }
 

@@ -34,9 +34,9 @@ import { initToasts } from './ui/toast.js';
 import {
   createTicker, getTicker, setSpeed, startChyron, tickClock, renderCrawl, setBug,
 } from './ui/chyron.js';
-import { renderStats, renderMyTeams, renderFilters, renderTeamPicker, refocusTeam, setFilter } from './ui/rail.js';
+import { renderStats, renderTeamPicker, refocusTeam } from './ui/rail.js';
 import { renderBoard } from './ui/board.js';
-import { initSearch, clearSearch, focusSearch } from './ui/search.js';
+import { initSearch, openSearch, closeSearch, refreshSearch } from './ui/search.js';
 import { openGameDetail, closeGameDetail, openMatched, watchDetail, watchDetailWeb, getDetailEvent } from './ui/detail.js';
 import {
   applyChrome, applyTicker, openDrawer, activateDrawerSection, wireSettings, initSettings, autoStartScoreBug,
@@ -45,7 +45,7 @@ import {
 import { maybeShowOnboarding, nextStep, finish as finishOnboarding } from './ui/onboarding.js';
 import { openCalibrate, closeCalibrate, isCalibrating } from './ui/calibrate.js';
 import { noteScores } from './ui/alerts.js';
-import { initTvNav } from './tv.js';
+import { initTvNav, closeTopLayer } from './tv.js';
 import { startWatchdog } from './watchdog.js';
 
 /* ---- environment ------------------------------------------------------- */
@@ -81,9 +81,8 @@ function render() {
   const list = visibleEvents();
 
   renderStats();
-  renderMyTeams();
-  renderFilters();
   renderBoard(list);
+  refreshSearch();
   renderCrawl(list);
   renderTeamPicker(teamListFromEvents());
 
@@ -146,11 +145,7 @@ function wireBus() {
     render();
     syncHomeFeed();
   });
-  on('filter', render);
-  on('feeds', () => {
-    renderFeeds();
-    renderFilters();
-  });
+  on('feeds', renderFeeds);
   on('speed', (px) => setSpeed(px));
   on('clock', tickClock);
   on('wakelock', syncWakeLock);
@@ -214,12 +209,8 @@ const ACTIONS = {
   'drawer-section': (el) => activateDrawerSection(el.dataset.section),
   'check-updates': () => emit('check-updates'),
   'install-update': () => emit('install-update'),
-  filter: (el) => setFilter(el.dataset.league),
-  'fav-filter': (el) => focusTeam(el.dataset.abbr),
-  'empty-clear': () => {
-    clearSearch();
-    setFilter('ALL');
-  },
+  'search-open': () => openSearch(),
+  'search-close': closeSearch,
   'onboard-next': nextStep,
   'onboard-skip': () => { if (isCalibrating()) closeCalibrate(); else finishOnboarding(); },
   'onboard-add-feed': () => {
@@ -267,7 +258,7 @@ function bindKeys() {
 
     if (event.key === '/' && !typing) {
       event.preventDefault();
-      focusSearch();
+      openSearch();
       return;
     }
     if (typing) return;
@@ -307,17 +298,6 @@ function toggleMode() {
   store.state.mode = store.state.mode === 'crawl' ? 'board' : 'crawl';
   persist();
   document.documentElement.dataset.mode = store.state.mode;
-}
-
-function focusTeam(abbr) {
-  // Reuses the search box rather than inventing a second filter mechanism:
-  // the query is visible, clearable, and works the same everywhere else.
-  const key = String(abbr).toUpperCase();
-  store.query = store.query.trim().toUpperCase() === key ? '' : key;
-  const input = $('search');
-  if (input) input.value = store.query;
-  renderMyTeams();
-  render();
 }
 
 function toggleTeam(abbr) {
@@ -364,6 +344,10 @@ async function init() {
   bindActions();
   bindKeys();
   if (!globalThis.CORELINE_OVERLAY) initTvNav($('app'));
+  // Android's Back (MainActivity.handleBack): close the top layer — search,
+  // setup, a game, settings — and 'exit' only when Home was all there was.
+  // Set before the first slate loads, so Back works from the first paint.
+  globalThis.coreLineBack = () => (closeTopLayer() ? 'closed' : 'exit');
 
   createTicker();
   startWatchdog({

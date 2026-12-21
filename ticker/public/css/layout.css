@@ -109,12 +109,9 @@
   min-height: 0;
   padding: 0 var(--cb-space-xs);
 }
-/* The header (top bar + sport pills) does not scroll; only the body does,
-   so "Today", the counts and the pills are always where the eye expects
-   them, and walking back up with the D-pad never lands on a half-scrolled
-   header. */
-.stage > .topbar,
-.stage > .sportbar {
+/* The top bar does not scroll; only the body does, so "Today", the live
+   count and the clock are always where the eye expects them. */
+.stage > .topbar {
   flex: 0 0 auto;
 }
 .stage__body {
@@ -123,11 +120,22 @@
   flex-direction: column;
   gap: var(--cb-space-sm);
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
-  /* Room for the focus ring on the first and last rows. */
-  padding: 6px 6px var(--cb-space-md);
-  margin: 0 -6px;
+  /* Room for the focus ring on the first and last rows, and sideways for a
+     row track's own bleed (.row__track), so a grown, ringed card at either
+     end of a row is never cut off and nothing scrolls sideways. */
+  padding: 6px var(--cb-row-pad) var(--cb-space-md);
+  margin: 0 calc(-1 * var(--cb-row-pad));
   scroll-padding: var(--cb-space-sm) 0;
+}
+/* A TV has no pointer to drag a scrollbar with: rows and the hero scroll
+   into view by focus, so the bar is only clutter at the screen's edge. */
+[data-tv] .stage__body {
+  scrollbar-width: none;
+}
+[data-tv] .stage__body::-webkit-scrollbar {
+  display: none;
 }
 
 /* ---- Top bar: what day it is, and how much is on ------------------------ */
@@ -184,15 +192,6 @@
   color: var(--cb-slate);
 }
 .stat--live b { color: var(--st-live); }
-.stat--up b { color: var(--st-up); }
-.topbar__search {
-  flex: 1 1 180px;
-  max-width: 360px;
-  min-width: 0;
-}
-.topbar__search .field {
-  width: 100%;
-}
 .topbar__clock {
   margin-left: auto;
   font-family: var(--font);
@@ -212,63 +211,97 @@
   color: var(--cb-slate);
 }
 
-/* ---- Sport pills ---------------------------------------------------------
-   One scrollable row each; a vertical list would push the banner below the
-   fold. Focus scrolls a chip into view, so the D-pad never loses one. */
-.sportbar {
+/* ---- Home's rows ---------------------------------------------------------
+   A launcher's shelves: a title, then cards that scroll sideways. The column
+   width comes from --cb-row-cols, so a row shows about four cards on a TV and
+   two and a bit on a phone (the partial card says "there is more this way").
+   The track carries padding and an equal negative margin, so the focus ring
+   and the focus growth have room inside the scroll box without moving the
+   cards off the stage's grid. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cb-space-md);
+}
+.rows[hidden] {
+  display: none;
+}
+.row {
   display: flex;
   flex-direction: column;
   gap: var(--cb-space-xs);
   min-width: 0;
 }
-.sportbar__row {
+.row__title {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--cb-space-xs);
-  min-width: 0;
+  margin: 0;
+  font-family: var(--ui);
+  font-size: var(--cb-text-section);
+  font-weight: 700;
+  color: var(--cb-ink);
 }
-.sportbar__row[hidden] {
-  display: none;
+.row__count {
+  font-size: var(--cb-text-kicker);
+  font-weight: 600;
+  color: var(--cb-slate);
+  font-variant-numeric: tabular-nums;
 }
-.sportbar__chips {
-  display: flex;
-  gap: var(--cb-space-xs);
-  min-width: 0;
+.row--live .row__name {
+  color: var(--st-live);
+}
+.row__track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - (var(--cb-row-cols) - 1) * var(--cb-space-sm)) / var(--cb-row-cols));
+  gap: var(--cb-space-sm);
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-  /* Room for the 3px focus ring and its 3px gap inside the scroll box. */
-  padding: 6px;
-  margin: -6px;
+  padding: var(--cb-row-pad);
+  margin: calc(-1 * var(--cb-row-pad));
+  scroll-padding-inline: var(--cb-row-pad);
 }
-.sportbar__chips::-webkit-scrollbar {
+/* A row card leaves the league tag out: the row title names the league, or
+   the logos and the card's league-coloured edge do, and the time badge needs
+   the width. Headlines keep it: there it names the feed. */
+.row:not([data-row="news"]) .card .league-tag {
   display: none;
 }
-.sportbar .chip--row {
-  width: auto;
-  flex: 0 0 auto;
+/* A row card is narrow on a TV (~150 px): the tighter gap and side padding
+   are what let "OKC 104" sit beside its logo. */
+:is(.row, .searchpage__results) .card {
+  padding-inline: var(--cb-space-xs);
 }
-.sportbar .chip--row .chip__count {
-  margin-left: 6px;
+:is(.row, .searchpage__results) .card__foot {
+  margin-inline: calc(-1 * var(--cb-space-xs));
 }
-
-/* Section labels: "Live now", "Live & upcoming". */
-.section-label {
+:is(.row, .searchpage__results) .gt {
+  gap: calc(var(--cb-space-xs) / 2);
+}
+:is(.row, .searchpage__results) .gt .who {
+  letter-spacing: 0;
+}
+:is(.row, .searchpage__results) .gt .mark--row {
+  gap: calc(var(--cb-space-xs) / 2);
+}
+/* The time is the top line's only content in a row card: the floor size, so
+   "20:00 - 3rd" and "Final/OT" fit whole. */
+:is(.row, .searchpage__results) .card__top > .badge {
   font-size: var(--cb-text-kicker);
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--cb-slate);
-  font-weight: 700;
-  margin: var(--cb-space-xs) 0 0;
+  letter-spacing: 0.04em;
 }
-
-/* The board. Column count is derived from the pane width, so a 4K panel that
-   reports a larger box gets more columns rather than bigger tiles. */
-.board {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: var(--cb-space-sm);
-  align-content: start;
+:is(.row, .searchpage__results) .card__net {
+  font-size: var(--cb-text-kicker);
+}
+/* The star is a pointer control: a remote never reaches it (favourites are
+   set in Settings), so on a TV it only took the channel's width. */
+[data-tv] :is(.row, .searchpage__results) .fav-star {
+  display: none;
+}
+.row__track::-webkit-scrollbar {
+  display: none;
 }
 
 /* ---- Big clock (ticker-only mode) ---------------------------------------
@@ -311,9 +344,7 @@
 }
 
 [data-mode="crawl"] .topbar,
-[data-mode="crawl"] .sportbar,
-[data-mode="crawl"] .section-label,
-[data-mode="crawl"] .board,
+[data-mode="crawl"] .rows,
 [data-mode="crawl"] .empty,
 [data-mode="crawl"] .tile {
   display: none !important;
@@ -365,8 +396,8 @@
   :root:not([data-tv]) .brand__sub {
     display: none;
   }
-  .board {
-    grid-template-columns: 1fr;
+  :root:not([data-tv]) {
+    --cb-row-cols: 2.3;
   }
   /* The banner's phone layout is in screens.css. It was here, where it
      never applied: layout.css loads before components.css, so the base

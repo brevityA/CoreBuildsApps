@@ -12,8 +12,8 @@ android {
         applicationId = "dev.corebuilds.line"
         minSdk = 24
         targetSdk = 37
-        versionCode = 13
-        versionName = "1.4.5"
+        versionCode = 14
+        versionName = "1.5.0"
     }
 
     signingConfigs {

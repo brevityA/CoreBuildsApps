@@ -31,7 +31,6 @@ export const DEFAULTS = {
   ticker: false,
   clockFmt: '12',
   mode: 'board',
-  leagueFilter: 'ALL',
   refreshSec: 60,
   position: 'bottom',
   watchApps: {},
@@ -129,7 +128,9 @@ export function sanitizeState(raw) {
   out.theme = ['core', 'broadcast', 'stadium', 'mono'].includes(out.theme) ? out.theme : 'core';
   out.oled = Boolean(out.oled);
   out.ticker = resolveTicker(raw);
-  out.leagueFilter = typeof out.leagueFilter === 'string' ? out.leagueFilter : 'ALL';
+  // The sport pills' tab, retired in 1.5.0 when Home became rows: drop it
+  // from a stored state rather than carry a setting nothing reads.
+  delete out.leagueFilter;
 
   // watchApps: leagueId → installed app package id (or the string 'web').
   if (!out.watchApps || typeof out.watchApps !== 'object' || Array.isArray(out.watchApps)) {
