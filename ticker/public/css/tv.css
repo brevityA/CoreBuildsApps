@@ -37,9 +37,15 @@
   --cb-rail-width: 80px;
   --cb-card-padding: 18px;
 
-  --cb-radius-card: 18px;
-  --cb-radius-card-inner: 12px;
-  --cb-radius-card-gap: 15px;
+  /* The launcher's card corner (16dp), so the two apps read as one family. */
+  --cb-radius-card: 16px;
+  --cb-radius-card-inner: 10px;
+  --cb-radius-card-gap: 13px;
+  --cb-row-pad: 14px;
+  --cb-hero-mark: 44px;
+  /* Below --text-score: "111–101" at full size left a long name ~75dp
+     ("Oklahor / City…"). This still reads as the biggest thing on Home. */
+  --cb-hero-score: 2.2rem;
   --cb-radius-button: 12px;
   --cb-radius-field: 12px;
 
@@ -62,6 +68,13 @@
   --text-abbr: 2.4rem;
   --text-score: 2.8rem;
   --text-team: 2rem;
+  /* A row card on a 960-px TV page is ~150 px wide: the 10-foot floor for a
+     team (24 px) rather than the banner's size, so "NYI 2" fits beside a logo. */
+  --text-card-team: 24px;
+  /* Four cards and the edge of a fifth, which says the row scrolls. Five
+     whole cards on a 960-px TV page would be 134 px each: too narrow for a
+     24-px "OKC 104" beside its logo. */
+  --cb-row-cols: 4.2;
   --text-ticker: 2rem;
   --text-clock: 2rem;
   --text-badge: 1rem;
@@ -149,14 +162,14 @@
    TV mode always has the fixed rail, so the viewport width is the stage's
    width here, not a guess at it. */
 @media (max-width: 1279px) {
-  /* One line: Today, the counts, a health dot, search, the clock. The long
-     date, the RSS count and the health label wait for a wider panel. The
+  /* One line: Today, the live count, a health dot, the clock. The long
+     date and the health label wait for a wider panel. The
      dot's shape carries the state as well as its colour, since a D-pad
      never hovers a tooltip: round when all is well, a diamond when a source
      is degraded, a hollow ring on the demo slate. The label stays in the
      accessibility tree (#health is a live region). */
   [data-tv] .topbar__date,
-  [data-tv] .topbar__stats .stat:not(.stat--live):not(.stat--up) {
+  [data-tv] .topbar__stats .stat:not(.stat--live) {
     display: none;
   }
   [data-tv] .health {
@@ -183,12 +196,6 @@
   }
   [data-tv] .hm .mark {
     --mark-size: 56px;
-  }
-  /* The section labels cost ~60px of a 486px stage. The banner carries its
-     own LIVE badge and the top bar the live count, so on this panel they
-     are the thing to drop; a wider panel keeps them. */
-  [data-tv] .section-label {
-    display: none;
   }
 }
 

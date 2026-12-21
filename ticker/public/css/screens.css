@@ -588,7 +588,7 @@
 }
 .gt .who {
   font-family: var(--font);
-  font-size: var(--text-team);
+  font-size: var(--text-card-team);
   font-weight: 700;
   letter-spacing: 0.03em;
   overflow: hidden;
@@ -597,7 +597,7 @@
 }
 .gt .sc {
   font-family: var(--font);
-  font-size: var(--text-team);
+  font-size: var(--text-card-team);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -823,6 +823,118 @@
     display: none;
   }
 }
+/* ---- The featured strip (1.5.0) -----------------------------------------
+   Two slim lines instead of a half-screen banner: what it is and where it is
+   on, then the match line, with Watch at the right. It leaves the rows the
+   height of the screen. */
+.hero-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "meta watch" "match watch";
+  align-items: center;
+  gap: var(--cb-space-xs) var(--cb-space-lg);
+  padding: var(--cb-space-sm) var(--cb-space-lg);
+}
+.hero-strip .hero-meta {
+  grid-area: meta;
+  flex-wrap: nowrap;
+  min-width: 0;
+  white-space: nowrap;
+}
+.hero-strip .hero-meta__chans {
+  /* Block, not the flex of the older hero: text-overflow only trims text in
+     a block box, so a long channel list ends in "…" instead of mid-name. */
+  display: block;
+  min-width: 0;
+  margin-left: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.hero-strip .hm {
+  grid-area: match;
+  gap: var(--cb-space-sm);
+}
+.hero-strip .hm .mark {
+  --mark-size: var(--cb-hero-mark);
+}
+.hero-strip .hm__score {
+  font-size: var(--cb-hero-score);
+}
+.hero-strip__watch {
+  grid-area: watch;
+  min-width: 0;
+}
+/* Break a long name between words, never inside one ("Nashv / ille"), at
+   the label size so "Oklahoma City" fits beside its logo. */
+.hero-strip .hm__name {
+  overflow-wrap: normal;
+  font-size: var(--cb-text-label);
+}
+@media (max-width: 720px) {
+  .hero-strip {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "meta" "match" "watch";
+  }
+}
+
+/* ---- Search page (1.5.0) --------------------------------------------------
+   A page over Home rather than a field in the top bar, so the on-screen
+   keyboard only comes up when the viewer asked to search. Results reuse the
+   board's cards in a wrapping grid. */
+.searchpage {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  justify-content: center;
+  padding: var(--cb-space-lg);
+  background: var(--surface-night);
+}
+.searchpage[hidden] {
+  display: none;
+}
+.searchpage__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cb-space-sm);
+  width: min(var(--cb-search-width), 100%);
+  min-height: 0;
+  animation: cb-rise-in var(--dur) var(--ease);
+}
+.searchpage__head {
+  display: flex;
+  gap: var(--cb-space-sm);
+  align-items: center;
+}
+.searchpage__head .field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.searchpage__hint {
+  margin: 0;
+  color: var(--cb-slate);
+  font-size: var(--cb-text-data);
+}
+.searchpage__results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--cb-search-width) / 5 - var(--cb-space-sm)), 1fr));
+  /* max-content: a card clips its overflow, so to the grid its minimum
+     height is zero, and auto rows would squash to fit the panel and push
+     each card's channel line out under it. Rows take the card's full height
+     and the panel scrolls instead. */
+  grid-auto-rows: max-content;
+  gap: var(--cb-space-sm);
+  align-content: start;
+  overflow-y: auto;
+  min-height: 0;
+  padding: var(--cb-row-pad);
+  margin: calc(-1 * var(--cb-row-pad));
+}
+
 .pills {
   display: flex;
   flex-wrap: wrap;

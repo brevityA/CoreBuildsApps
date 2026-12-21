@@ -138,6 +138,16 @@
   --cb-focus-ring: 3px;
   --cb-focus-gap: 3px;
   --cb-focus-inset: 6px;
+  /* Home's rows (1.5.0), in the Core Builds Launcher's terms: a card grows a
+     little when focus lands on it, the way the launcher's tiles do, and each
+     row shows about five cards with room around them for the ring and the
+     growth inside the row's own sideways scroll. */
+  --cb-focus-grow: 1.05;
+  --cb-row-cols: 5;
+  --cb-row-pad: 12px;
+  --cb-hero-mark: 48px;
+  --cb-hero-score: var(--text-score); /* the featured strip's score */
+  --cb-search-width: 1040px;
 
   /* ---- Metrics: type scale ----------------------------------------------
      12px is the floor. Nothing in the app renders smaller, because a TV is
@@ -156,6 +166,7 @@
   --text-abbr: 3.1rem;
   --text-score: 3.4rem;
   --text-team: 1.55rem;
+  --text-card-team: var(--text-team); /* a row card's abbreviations and score */
   --text-ticker: 1.55rem;
   --text-clock: 1.7rem;
   --text-badge: 13px;
@@ -199,6 +210,7 @@
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
   --dur-fast: 0.12s;
   --dur: 0.18s;
+  --dur-focus: 0.16s; /* the launcher's focus motion */
 
   /* ---- Fonts ------------------------------------------------------------ */
   --font: "Barlow Condensed", "Arial Narrow", "Oswald", Impact, sans-serif;

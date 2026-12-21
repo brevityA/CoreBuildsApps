@@ -422,7 +422,9 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Back closes the settings drawer first, then backgrounds the app.
+     * Back closes the page's top layer first (search, setup, game detail, the
+     * settings drawer: `coreLineBack` in app.js), then backgrounds the app.
+     * The drawer check stays for a page too old to define `coreLineBack`.
      * Uses the modern OnBackInvokedDispatcher on API 33+ (registered in
      * onCreate) and falls back to the deprecated callback below it.
      */
@@ -430,6 +432,7 @@ class MainActivity : Activity() {
         webView.evaluateJavascript(
             """
             (function(){
+              if (typeof window.coreLineBack === 'function') return window.coreLineBack();
               var d = document.getElementById('drawer');
               if (d && !d.hidden) { d.hidden = true; return 'closed'; }
               return 'exit';
