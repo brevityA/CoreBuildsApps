@@ -40,10 +40,25 @@ object EspnFeed {
         val networks: List<String>,
     )
 
-    /** One league's games: each group asked for apart, merged. Only every request failing is a failure. */
-    fun fetch(league: HomeFeedConfig.League): List<Game> {
-        val urls = if (league.groups.isEmpty()) listOf("$BASE${league.espn}/scoreboard")
-            else league.groups.map { "$BASE${league.espn}/scoreboard?groups=$it" }
+    /**
+     * The scoreboard URLs for [league]: ESPN's default day, which keeps last night's late results
+     * until morning, and the next US Eastern day, so a game starting within [HomeFeed.AHEAD_MS]
+     * after midnight is there too. ESPN refuses a date range, so each day is its own request.
+     */
+    internal fun urls(league: HomeFeedConfig.League, now: Long): List<String> {
+        val tomorrow = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US)
+            .apply { timeZone = java.util.TimeZone.getTimeZone("America/New_York") }
+            .format(java.util.Date(now + HomeFeed.AHEAD_MS))
+        val base = "$BASE${league.espn}/scoreboard"
+        val queries = if (league.groups.isEmpty()) listOf("") else league.groups.map { "groups=$it" }
+        return queries.flatMap { q ->
+            listOf(if (q.isEmpty()) base else "$base?$q", "$base?" + (if (q.isEmpty()) "" else "$q&") + "dates=$tomorrow")
+        }
+    }
+
+    /** One league's games: each group and day asked for apart, merged by game. Only every request failing is a failure. */
+    fun fetch(league: HomeFeedConfig.League, now: Long = System.currentTimeMillis()): List<Game> {
+        val urls = urls(league, now)
         val seen = HashSet<String>()
         val out = ArrayList<Game>()
         var failure: Exception? = null

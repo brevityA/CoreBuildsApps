@@ -134,7 +134,11 @@ function wireBus() {
     // they have to run before anything else re-reads the store.
     noteScores(store.events);
     render();
-    if (!payload?.demo) { slateKind = payload?.offline ? 'offline' : 'live'; openLinkedGame(); }
+    // Only a scoreboard refresh says what the slate is: a guide-only update keeps it as it was.
+    // A finished refresh that fell back to the demo slate is no real slate: a waiting link gets
+    // the offline answer, never a demo game.
+    if (!payload?.guide) slateKind = payload?.demo || payload?.offline ? 'offline' : 'live';
+    if (slateKind) openLinkedGame();
     syncHomeFeed();
   });
   on('state', () => {

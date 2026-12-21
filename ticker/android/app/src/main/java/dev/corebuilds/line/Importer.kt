@@ -196,7 +196,7 @@ class Importer(
         for (url in urls) {
             if (cancelled) return 0
             // Never start another link past the budget: the page stops waiting at 7 min.
-            if (parsedAny && now() > budgetEnd) { lastError = ImportError("The guide took too long."); break }
+            if (now() > budgetEnd) { lastError = ImportError("The guide took too long."); break }
             try {
                 val room = GuideParser.MAX_PROGRAMMES - programmes.size
                 if (room <= 0) { truncated = true; break }

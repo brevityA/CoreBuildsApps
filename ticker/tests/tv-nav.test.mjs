@@ -39,7 +39,11 @@ test('sliders keep Left and Right, buttons and checkboxes keep nothing', () => {
 test('Left in the settings pane tries a control beside it before the rail', () => {
   const src = readFileSync(new URL('../public/js/tv.js', import.meta.url), 'utf8');
   const rule = src.slice(src.indexOf("inSections && dir === 'left'"));
-  assert.ok(rule.indexOf('geometricNearest(current, dir, pane, true)') < rule.indexOf('.drawer__rail .chip--row.is-active'));
+  const pane = rule.indexOf('geometricNearest(current, dir, pane, true)');
+  const rail = rule.indexOf('.drawer__rail .chip--row.is-active');
+  // Both must be there: a removed pane step would otherwise read as -1 and still come first.
+  assert.ok(pane >= 0 && rail >= 0, 'both steps of the rule are present');
+  assert.ok(pane < rail);
 });
 
 test('the page waits longer than the slowest import', () => {

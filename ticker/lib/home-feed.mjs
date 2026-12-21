@@ -26,6 +26,11 @@ export const FEED_CONFIG_VERSION = 1;
 const MAX_NETWORKS = 400;
 /** A linked game this far from the slate game's start is a different game. */
 const LINK_SLACK_MS = 12 * 60 * 60 * 1000;
+/**
+ * With a start on the link, the same game in another feed starts within this of it. A
+ * doubleheader's second game starts hours after the first, so it is never taken for it.
+ */
+const LINK_START_MS = 2 * 60 * 60 * 1000;
 
 /**
  * The settings the Android side needs, as a plain object for JSON.
@@ -73,11 +78,9 @@ export function networkTable(channels, preferred = {}) {
 
 /** A small, cheap fingerprint of what the config depends on, to skip rebuilding it when nothing changed. */
 export function feedConfigKey({ leagues, favorites, playlistChannels, preferred = {} }) {
+  // Every channel name: a reimport that renames one channel anywhere in the list must resend.
   const list = playlistChannels || [];
-  return JSON.stringify([
-    leagues || [], String(favorites || ''), preferred,
-    list.length, list[0]?.name || '', list[list.length - 1]?.name || '', list[Math.floor(list.length / 2)]?.name || '',
-  ]);
+  return JSON.stringify([leagues || [], String(favorites || ''), preferred, list.map((c) => c?.name || '')]);
 }
 
 /**
@@ -114,14 +117,18 @@ export function findLinkedGame(events, link) {
     if (byId) return byId;
   }
   if (!link.away || !link.home) return null;
+  // The same teams' game nearest the link's start, within LINK_START_MS (LINK_SLACK_MS when an event has no start).
+  let best = null;
+  let bestGap = Infinity;
   for (const ev of events) {
     if (!ev?.away || !ev?.home) continue;
     if (link.league && String(ev.league || '').toUpperCase() !== link.league) continue;
     const start = ev.start ? Date.parse(ev.start) : NaN;
-    if (link.start && Number.isFinite(start) && Math.abs(start - link.start) > LINK_SLACK_MS) continue;
+    const gap = link.start && Number.isFinite(start) ? Math.abs(start - link.start) : LINK_SLACK_MS;
+    if (link.start && Number.isFinite(start) && gap > LINK_START_MS) continue;
     const straight = sideMatchesTeam(link.away, ev.away) && sideMatchesTeam(link.home, ev.home);
     const flipped = sideMatchesTeam(link.away, ev.home) && sideMatchesTeam(link.home, ev.away);
-    if (straight || flipped) return ev;
+    if ((straight || flipped) && gap < bestGap) { best = ev; bestGap = gap; }
   }
-  return null;
+  return best;
 }

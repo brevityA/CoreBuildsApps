@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 // Writes tests/fixtures/channel-names.json: the alias table and how
 // normalizeChannel names a set of raw broadcaster names. Core Line's Android
 // side (HomeFeedConfig.normalize) must name them the same with the same
@@ -18,7 +19,8 @@ export function build() {
   return { pairs, tiers, cases: RAW.map((raw) => [raw, normalizeChannel(raw)]) };
 }
 
-if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/').replace(/^\//, '')}`) {
+// pathToFileURL, not string building: a checkout path with a space is %20 in import.meta.url.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   writeFileSync(new URL('./channel-names.json', import.meta.url), `${JSON.stringify(build(), null, 1)}\n`);
   console.log('wrote channel-names.json');
 }

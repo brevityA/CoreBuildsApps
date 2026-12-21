@@ -69,4 +69,16 @@ class EspnFeedTest {
         assertEquals(0L, EspnFeed.time(""))
         assertTrue(EspnFeed.time("20 December") == 0L)
     }
+
+    @Test
+    fun `asks for today and the next Eastern day, per group`() {
+        // 2026-12-21 20:00 UTC: 24 h ahead is 2026-12-22 in New York.
+        val now = 1_797_883_200_000L
+        val base = "https://site.api.espn.com/apis/site/v2/sports/"
+        val plain = EspnFeed.urls(HomeFeedConfig.League("nhl", "NHL", "hockey/nhl"), now)
+        assertEquals(listOf("${base}hockey/nhl/scoreboard", "${base}hockey/nhl/scoreboard?dates=20261222"), plain)
+        val grouped = EspnFeed.urls(HomeFeedConfig.League("ncaam", "NCAAM", "basketball/mens-college-basketball", listOf("50")), now)
+        assertEquals(2, grouped.size)
+        assertTrue(grouped[1].endsWith("scoreboard?groups=50&dates=20261222"))
+    }
 }

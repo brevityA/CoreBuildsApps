@@ -91,13 +91,22 @@ object HomeFeedCache {
     @Volatile private var lastQuery = 0L
     @Volatile private var refresh: ScheduledFuture<*>? = null
     @Volatile private var config: HomeFeedConfig? = null
+    private val configLock = Any()
+    /** A read was asked for while one ran: read again for what is still due when it ends. */
+    private val readAgain = AtomicBoolean(false)
 
-    fun config(context: Context): HomeFeedConfig = config ?: HomeFeedConfig.load(context).also { config = it }
+    // Loading and forgetting share one lock, so a load begun before new settings arrived can never
+    // publish the old leagues after them.
+    fun config(context: Context): HomeFeedConfig = config ?: synchronized(configLock) {
+        config ?: HomeFeedConfig.load(context).also { config = it }
+    }
 
     /** The page sent new settings: forget leagues no longer chosen, and have the launcher read again. */
     fun configChanged(context: Context) {
-        config = null
-        val keep = config(context).leagues.map { it.id }.toSet()
+        val keep = synchronized(configLock) {
+            config = null
+            config(context)
+        }.leagues.map { it.id }.toSet()
         games.keys.retainAll(keep); fetchedAt.keys.retainAll(keep); failedAt.keys.retainAll(keep)
         notifyFeed(context)
     }
@@ -112,7 +121,8 @@ object HomeFeedCache {
 
     /** True when a read started; its end notifies the launcher (if changed) and arms the next self-refresh. */
     private fun readDue(context: Context, due: List<HomeFeedConfig.League>): Boolean {
-        if (due.isEmpty() || !reading.compareAndSet(false, true)) return false
+        if (due.isEmpty()) return false
+        if (!reading.compareAndSet(false, true)) { readAgain.set(true); return false }
         return try {
             io.execute {
                 var changed = false
@@ -132,7 +142,9 @@ object HomeFeedCache {
                     reading.set(false)
                 }
                 if (changed) notifyFeed(context)
-                scheduleRefresh(context)
+                // A league chosen (or asked for) during this read: read it now rather than at the next query.
+                val at = System.currentTimeMillis()
+                if (!(readAgain.getAndSet(false) && readDue(context, config(context).leagues.filter { due(it.id, at) }))) scheduleRefresh(context)
             }
             true
         } catch (e: java.util.concurrent.RejectedExecutionException) {

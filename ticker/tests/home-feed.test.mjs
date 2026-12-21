@@ -53,6 +53,10 @@ test('the config key changes with what the config depends on', () => {
   assert.notEqual(feedConfigKey({ ...base, favorites: 'TOR' }), k);
   assert.notEqual(feedConfigKey({ ...base, playlistChannels: PLAYLIST.slice(1) }), k);
   assert.notEqual(feedConfigKey({ ...base, preferred: { TSN4: 'TSN4' } }), k);
+  // A rename anywhere in the list, not only the first, middle or last channel, must resend.
+  const four = [{ name: 'A' }, { name: 'B' }, { name: 'C' }, { name: 'D' }];
+  assert.notEqual(feedConfigKey({ ...base, playlistChannels: four }),
+    feedConfigKey({ ...base, playlistChannels: [four[0], { name: 'B2' }, four[2], four[3]] }));
 });
 
 test('a game link reads back, and anything else is refused', () => {
@@ -114,4 +118,14 @@ test('the channel-name fixture the Android side reads is up to date', () => {
 test('the Home feed defaults fixture is up to date (Core Line Android compares its copy with it)', () => {
   assert.deepEqual(json('home-feed-defaults.json'), feedDefaults(),
     'DEFAULT_LEAGUES or LEAGUES changed: run `node tests/fixtures/home-feed-defaults.mjs` and commit the file');
+});
+
+test('a doubleheader link opens its own game, never the other one', () => {
+  const first = SLATE[0];
+  const t1 = Date.parse(first.start);
+  const game1 = { ...first, id: 'mlb-1', start: new Date(t1).toISOString() };
+  const game2 = { ...first, id: 'mlb-2', start: new Date(t1 + 3 * 3_600_000).toISOString() };
+  const link = { id: 'espn-x', league: String(first.league).toUpperCase(), away: first.away.name || first.away.abbr, home: first.home.name || first.home.abbr, start: t1 + 3 * 3_600_000 };
+  assert.equal(findLinkedGame([game1, game2], link)?.id, 'mlb-2', 'the nearer start wins');
+  assert.equal(findLinkedGame([game1], link), null, 'the first game is three hours off: not this one');
 });
