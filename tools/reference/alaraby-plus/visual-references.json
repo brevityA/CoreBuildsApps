@@ -1,0 +1,29 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://play.google.com/store/apps/details?id=com.fadaatmediagroup.live.tv",
+  "captured": "2026-12-10",
+  "references": [
+    {
+      "path": "play-icon-320.png",
+      "sha256": "f5e8067f462cb26e65b891f16d663a400e46d521ea476b62690c1a9f79db23e9",
+      "size": [
+        320,
+        320
+      ],
+      "note": "the Google Play listing's icon at 320 px: the Arabic name under a blue plus"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the blue plus",
+      "box": [
+        114,
+        114,
+        122,
+        122
+      ],
+      "path": "play-icon-320.png",
+      "color": "#0073FF"
+    }
+  ]
+}

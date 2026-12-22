@@ -308,6 +308,10 @@ class OctoberLauncherReports(unittest.TestCase):
          ("nl.giejay.android.tv.immich/nl.giejay.android.tv.immich.MainActivity",)),
         (498, "nuvio", "space.nuvio.nativelegacy/space.nuvio.nativelegacy.Icone_original",
          ("com.nuvio.tv/.launcher.AppIconDefault",)),
+        # December 2026: NVIDIA's current GeForce NOW app is its own package;
+        # the pack drew it only under the old Tegra Zone one.
+        (531, "tegrazone3", "com.nvidia.geforcenow/com.nvidia.geforcenow.LaunchActivity",
+         ("com.nvidia.tegrazone3/com.nvidia.geforcenow.LaunchActivity",)),
     )
 
     @classmethod
