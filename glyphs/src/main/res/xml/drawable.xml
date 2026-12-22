@@ -52,6 +52,7 @@
     <item drawable="realjf" />
     <item drawable="realstream_tv" />
     <item drawable="rectv" />
+    <item drawable="reezn" />
     <item drawable="battlelancer" />
     <item drawable="sstream" />
     <item drawable="streamflix" />
@@ -146,6 +147,7 @@
     <item drawable="hdtv_player" />
     <item drawable="heatlive" />
     <item drawable="heatlive_backup" />
+    <item drawable="imd_tv" />
     <item drawable="myiptvonline" />
     <item drawable="iptvdeck" />
     <item drawable="iptvextremepro" />
@@ -163,6 +165,7 @@
     <item drawable="m3u_iptv" />
     <item drawable="myiptv" />
     <item drawable="dcsapp" />
+    <item drawable="nos_tv" />
     <item drawable="oktv22" />
     <item drawable="ott_navigator" />
     <item drawable="ottnavigator" />
@@ -171,6 +174,7 @@
     <item drawable="siptv" />
     <item drawable="snrt_live" />
     <item drawable="sparkletv" />
+    <item drawable="spelunkr" />
     <item drawable="st_tv" />
     <item drawable="streamvault" />
     <item drawable="strexo" />
@@ -184,6 +188,7 @@
     <item drawable="tvplayer" />
     <item drawable="tcl_tv" />
     <item drawable="uyaniktv" />
+    <item drawable="vespertv" />
     <item drawable="wave_iptv" />
     <item drawable="wavetv" />
     <item drawable="nathnetwork_2" />
@@ -219,8 +224,10 @@
     <item drawable="vstro_player" />
     <item drawable="xiaomi_media_player" />
     <category title="Square · Video" />
+    <item drawable="birdytv" />
     <item drawable="dailymotion" />
     <item drawable="electric_eel" />
+    <item drawable="grayjay" />
     <item drawable="ok_video" />
     <item drawable="rumble" />
     <item drawable="s0undtv" />
@@ -307,6 +314,7 @@
     <item drawable="sportsfire" />
     <item drawable="sportsnet" />
     <item drawable="sportzx" />
+    <item drawable="sportzfy" />
     <item drawable="sync_sports" />
     <item drawable="streamfc" />
     <item drawable="rlcplus" />
@@ -467,6 +475,7 @@
     <item drawable="projectivy" />
     <item drawable="projectivy_overflight" />
     <item drawable="sideload_launcher" />
+    <item drawable="vesper_home" />
     <category title="Square · VPN" />
     <item drawable="adguard_2" />
     <item drawable="award" />
@@ -925,6 +934,7 @@
     <item drawable="sling_tv" />
     <item drawable="smugmug" />
     <item drawable="snapcast" />
+    <item drawable="sofadrop" />
     <item drawable="sofascore" />
     <item drawable="sonyliv" />
     <item drawable="sooner" />

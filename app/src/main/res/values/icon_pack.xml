@@ -102,6 +102,7 @@
         <item>betterxc</item>
         <item>binge</item>
         <item>binged</item>
+        <item>birdytv</item>
         <item>bitchord</item>
         <item>bitdefender</item>
         <item>bit_tv</item>
@@ -334,6 +335,7 @@
         <item>videos</item>
         <item>goplay</item>
         <item>gothamsports</item>
+        <item>grayjay</item>
         <item>great</item>
         <item>gridstreamr</item>
         <item>gtshare</item>
@@ -378,6 +380,7 @@
         <item>ici_tou_tv</item>
         <item>iflix</item>
         <item>clearchannel</item>
+        <item>imd_tv</item>
         <item>immich_tv</item>
         <item>myiptvonline</item>
         <item>instagram</item>
@@ -557,6 +560,7 @@
         <item>nordvpn</item>
         <item>norton_clean</item>
         <item>nos</item>
+        <item>nos_tv</item>
         <item>nostalgiatv</item>
         <item>notifications_for_android_tv</item>
         <item>notubetv</item>
@@ -694,6 +698,7 @@
         <item>nousguide</item>
         <item>reddish</item>
         <item>redream</item>
+        <item>reezn</item>
         <item>refreshrate</item>
         <item>dinhlap</item>
         <item>remote_starter_for_yatse</item>
@@ -766,6 +771,7 @@
         <item>smugmug</item>
         <item>snapcast</item>
         <item>snrt_live</item>
+        <item>sofadrop</item>
         <item>sofascore</item>
         <item>solidexplorer</item>
         <item>radiomg</item>
@@ -775,12 +781,14 @@
         <item>source_input</item>
         <item>sparkletv</item>
         <item>speedtesttv</item>
+        <item>spelunkr</item>
         <item>sport_fm_tv</item>
         <item>sport_tv</item>
         <item>sportseverywhere</item>
         <item>sportsfire</item>
         <item>sportsnet</item>
         <item>sportzx</item>
+        <item>sportzfy</item>
         <item>spotify</item>
         <item>srfplayer</item>
         <item>sstream</item>
@@ -953,6 +961,8 @@
         <item>veezie</item>
         <item>vega</item>
         <item>venevision</item>
+        <item>vesper_home</item>
+        <item>vespertv</item>
         <item>vewd_internet_browser</item>
         <item>viaplay</item>
         <item>vibra</item>
@@ -1159,6 +1169,7 @@
         <item>Better xCloud</item>
         <item>Binge</item>
         <item>Binged</item>
+        <item>BirdyTV</item>
         <item>BitChord TV</item>
         <item>Bitdefender</item>
         <item>BitTV</item>
@@ -1391,6 +1402,7 @@
         <item>Google TV</item>
         <item>GoPlay</item>
         <item>Gotham Sports</item>
+        <item>Grayjay</item>
         <item>Great American Pure Flix</item>
         <item>GridStreamr</item>
         <item>GT Share</item>
@@ -1435,6 +1447,7 @@
         <item>ICI TOU.TV</item>
         <item>Iflix</item>
         <item>iHeartRadio</item>
+        <item>IMD TV</item>
         <item>Immich TV</item>
         <item>iMPlayer</item>
         <item>Instagram</item>
@@ -1614,6 +1627,7 @@
         <item>NordVPN</item>
         <item>Norton Clean</item>
         <item>NOS</item>
+        <item>NOS TV</item>
         <item>Nostalgia TV</item>
         <item>Notifications For Android TV</item>
         <item>NoTube TV</item>
@@ -1751,6 +1765,7 @@
         <item>Red Bull TV</item>
         <item>RedBox TV</item>
         <item>Redream</item>
+        <item>Reezn</item>
         <item>Refresh Rate</item>
         <item>Remote ADB</item>
         <item>Remote Starter For Yatse</item>
@@ -1823,6 +1838,7 @@
         <item>Smugmug</item>
         <item>Snapcast</item>
         <item>SNRT Live</item>
+        <item>Sofadrop</item>
         <item>Sofascore</item>
         <item>Solid Explorer</item>
         <item>SomaFM</item>
@@ -1832,12 +1848,14 @@
         <item>Source</item>
         <item>Sparkle TV</item>
         <item>Speedtest TV</item>
+        <item>Spelunkr</item>
         <item>SPORT FM TV</item>
         <item>Sport TV</item>
         <item>Sports Everywhere</item>
         <item>Sportsfire</item>
         <item>Sportsnet</item>
         <item>Sportz X</item>
+        <item>Sportzfy</item>
         <item>Spotify</item>
         <item>SRF Play</item>
         <item>Sstream</item>
@@ -2010,6 +2028,8 @@
         <item>Veezie</item>
         <item>Vega</item>
         <item>Venevision Play</item>
+        <item>Vesper Home</item>
+        <item>VesperTV</item>
         <item>Vewd Internet Browser</item>
         <item>Viaplay</item>
         <item>Vibra</item>
@@ -2216,6 +2236,7 @@
         <item>APP</item>
         <item>VOD</item>
         <item>STREAM</item>
+        <item>VIDEO</item>
         <item>MUSIC</item>
         <item>VPN</item>
         <item>STREAM</item>
@@ -2448,6 +2469,7 @@
         <item>APP</item>
         <item>APP</item>
         <item>SPORT</item>
+        <item>VIDEO</item>
         <item>APP</item>
         <item>PLAYER</item>
         <item>APP</item>
@@ -2492,6 +2514,7 @@
         <item>APP</item>
         <item>APP</item>
         <item>MUSIC</item>
+        <item>LIVE</item>
         <item>APP</item>
         <item>LIVE</item>
         <item>APP</item>
@@ -2671,6 +2694,7 @@
         <item>VPN</item>
         <item>APP</item>
         <item>APP</item>
+        <item>LIVE</item>
         <item>APP</item>
         <item>TOOL</item>
         <item>APP</item>
@@ -2808,6 +2832,7 @@
         <item>APP</item>
         <item>APP</item>
         <item>GAMING</item>
+        <item>STREAM</item>
         <item>APP</item>
         <item>TOOL</item>
         <item>TOOL</item>
@@ -2881,6 +2906,7 @@
         <item>APP</item>
         <item>LIVE</item>
         <item>APP</item>
+        <item>APP</item>
         <item>FILES</item>
         <item>MUSIC</item>
         <item>APP</item>
@@ -2889,6 +2915,8 @@
         <item>SYSTEM</item>
         <item>LIVE</item>
         <item>TOOL</item>
+        <item>LIVE</item>
+        <item>SPORT</item>
         <item>SPORT</item>
         <item>SPORT</item>
         <item>SPORT</item>
@@ -3067,6 +3095,8 @@
         <item>APP</item>
         <item>STREAM</item>
         <item>STREAM</item>
+        <item>LAUNCHER</item>
+        <item>LIVE</item>
         <item>BROWSER</item>
         <item>APP</item>
         <item>APP</item>
@@ -3307,6 +3337,7 @@
         <item>1</item>
         <item>1</item>
         <item>1</item>
+        <item>1</item>
         <item>0</item>
         <item>1</item>
         <item>1</item>
@@ -3576,107 +3607,9 @@
         <item>1</item>
         <item>1</item>
         <item>1</item>
-        <item>0</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
         <item>1</item>
         <item>1</item>
         <item>0</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>0</item>
-        <item>1</item>
-        <item>1</item>
-        <item>0</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
         <item>1</item>
         <item>1</item>
         <item>1</item>
@@ -3731,42 +3664,33 @@
         <item>1</item>
         <item>1</item>
         <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
+        <item>0</item>
         <item>1</item>
         <item>1</item>
         <item>0</item>
-        <item>0</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
         <item>1</item>
         <item>1</item>
         <item>1</item>
@@ -3875,8 +3799,7 @@
         <item>1</item>
         <item>1</item>
         <item>1</item>
-        <item>1</item>
-        <item>1</item>
+        <item>0</item>
         <item>0</item>
         <item>1</item>
         <item>1</item>
@@ -3904,38 +3827,7 @@
         <item>1</item>
         <item>1</item>
         <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
-        <item>1</item>
+        <item>0</item>
         <item>1</item>
         <item>1</item>
         <item>1</item>
@@ -4068,6 +3960,152 @@
         <item>1</item>
         <item>1</item>
         <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>0</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
+        <item>1</item>
         <item>0</item>
         <item>1</item>
         <item>1</item>
@@ -4107,6 +4145,8 @@
         <item>1</item>
         <item>1</item>
         <item>0</item>
+        <item>1</item>
+        <item>1</item>
         <item>1</item>
         <item>1</item>
         <item>1</item>
@@ -4229,5 +4269,5 @@
         <item>1</item>
         <item>1</item>
     </integer-array>
-    <integer name="icon_count">1054</integer>
+    <integer name="icon_count">1064</integer>
 </resources>

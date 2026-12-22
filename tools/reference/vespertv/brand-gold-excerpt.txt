@@ -1,0 +1,16 @@
+# Excerpt (reference only) from github.com/NoXqc/vespertv @ d71466f278e4d1988f48a0751850c9022bad8ccf
+# lib/utils/constants.dart lines 1330-1343: the default 'Platinum' palette, whose primary is the brand gold.
+    // orElse, both of which fall back to cyberpunkPalettes.first.
+    //
+    // primary/secondary here are VesperTV's brand gold/amber (this used to
+    // be the Neon Purple pair, from before the rename) — not shown as a
+    // colored gradient/fill anywhere (see CyberpunkPalette.isMinimal), just
+    // kept as the wordmark's own accent (and the small section-header
+    // accent bars) so the default theme reads as the brand rather than
+    // plain white.
+    CyberpunkPalette(
+      id: 'minimal',
+      label: 'Platinum',
+      primary: Color(0xFFF0C75E),
+      secondary: Color(0xFFC9781A),
+      isMinimal: true,

@@ -1,6 +1,6 @@
 # Supported applications
 
-`1054` icons · `1319` mapped components · pack v2.7.3
+`1064` icons · `1330` mapped components · pack v2.7.3
 
 Every app below auto-assigns in Projectivy. If one doesn't, the app ships a different launcher activity on your device — open an issue with the component name and it gets added.
 
@@ -108,6 +108,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Better xCloud | `betterxc` | `#3D8BFF` | `#3D8BFF` | `com.redphx.betterxc/com.redphx.betterxc.activity.MainActivity` |
 | Binge | `binge` | `#B80472` | `#BA0473` | `au.com.streamotion.ares/.MainActivity`<br>`au.com.binge.tv/.MainActivity`<br>`au.com.binge.tv/au.com.foxsports.martian.tv.main.MainActivity`<br>`au.com.streamotion.ares/au.com.foxsports.martian.tv.main.MainActivity` |
 | Binged | `binged` | `#E8453C` | `#E8453C` | `net.binged.tv/net.binged.tv.MainActivity` |
+| BirdyTV | `birdytv` | `#F72C39` | `#F72C39` | `app.birdytv.android.youtube.tv/com.google.android.apps.youtube.tv.activity.ShellActivity` |
 | BitChord TV | `bitchord` | `#FB4E66` | `#FB4E66` | `com.music.bitchord.tv/com.music.bitchord.MainActivity` |
 | Bitdefender | `bitdefender` | `#ED1C24` | `#ED1C24` | `com.bitdefender.vpn/com.bitdefender.vpn.MainActivity` |
 | BitTV | `bit_tv` | `#008FD7` | `#008FD7` | `com.live_streaming_tv.online_tv/com.live_streaming_tv.online_tv.BitTVActivity`<br>`com.bittv.androiddigitaltvapp/com.bittv.androiddigitaltvapp.MainActivity`<br>`com.bittv.androiddigitaltvapp/com.bittv.androiddigitaltvapp.ui.MainActivity` |
@@ -340,6 +341,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Google TV | `videos` | `#4285F4` | `#4285F4` | `com.google.android.videos/com.google.android.videos.tv.presenter.activity.TvLauncherActivity` |
 | GoPlay | `goplay` | `#00F0C8` | `#00F0C8` | `com.eitv.goplay/com.eitv.eitvplay.activities.SplashActivity` |
 | Gotham Sports | `gothamsports` | `#53FC18` | `#53FC18` | `com.gothamsports.gotham.tv/com.game.tv.TVMainActivity` |
+| Grayjay | `grayjay` | `#01C9E6` | `#01C9E6` | `com.futo.platformplayer/com.futo.platformplayer.tv.TvActivity` |
 | Great American Pure Flix | `great` | `#D0A8E8` | `#D0A8E8` | `com.great.tv.android/tv.accedo.one.app.bootstrap.BootstrapActivity` |
 | GridStreamr | `gridstreamr` | `#58C6FF` | `#58C6FF` | `com.gridstreamr.gridstreamr/com.gridstreamr.gridstreamr.MainActivity`<br>`com.gridstreamr.androidtv/com.gridstreamr.androidtv.MainActivity` |
 | GT Share | `gtshare` | `#EDAD0A` | `#EDAD0A` | `com.gtmedia.gtshare/com.winsat.gtshare.MainActivity` |
@@ -384,6 +386,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | ICI TOU.TV | `ici_tou_tv` | `#00A5AC` | `#00A5AC` | `tv.toutv.androidtv/tv.tou.android.splash.views.activities.SplashScreenActivity`<br>`tv.tou.android/tv.tou.android.splash.views.activities.SplashScreenActivity` |
 | Iflix | `iflix` | `#EE1C25` | `#EE1C25` | `iflix.play/com.ktcp.video.activity.HomeActivity` |
 | iHeartRadio | `clearchannel` | `#C6002B` | `#C6002B` | `com.clearchannel.iheartradio.tv/com.iheartradio.tv.screen.container.ContainerActivity` |
+| IMD TV | `imd_tv` | `#8FB0FF` | `#8FB0FF` | `org.imdtv.iptvtv/org.imdtv.iptvtv.MainActivity` |
 | Immich TV | `immich_tv` | `#34EB7A` | `#34EB7A` | `nl.giejay.android.tv.immich/nl.giejay.android.tv.immich.MainActivity`<br>`tv.projectivy.plugin.wallpaperprovider.immich/tv.projectivy.plugin.wallpaperprovider.immich.SettingsActivity` |
 | iMPlayer | `myiptvonline` | `#C81028` | `#C81028` | `com.myiptvonline.implayer/com.myiptvonline.implayer.a` |
 | Instagram | `instagram` | `#FF0069` | `#FF0069` | `com.instagram.airwave/com.instagram.airwave.AirwaveMainActivity` |
@@ -563,6 +566,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | NordVPN | `nordvpn` | `#4687FF` | `#4687FF` | `com.nordvpn.android/com.nordvpn.android.tv.MainActivity` |
 | Norton Clean | `norton_clean` | `#FFC10D` | `#FFC10D` | `com.symantec.cleansweep/com.avast.android.cleaner.activity.StartActivity` |
 | NOS | `nos` | `#E01810` | `#E01810` | `nl.nos.app/tv.mauna.app.MainActivity` |
+| NOS TV | `nos_tv` | `#E6EDF3` | `#E6EDF3` | `pt.nostv.tv/pt.nos.iris.online.tv.MainTvActivity` |
 | Nostalgia TV | `nostalgiatv` | `#B0875E` | `#B0875E` | `com.nostalgiatv/com.nostalgiatv.MainActivity` |
 | Notifications For Android TV | `notifications_for_android_tv` | `#00D4FF` | `#00D4FF` | `de.cyberdream.androidtv.notifications.google/de.cyberdream.androidtv.notifications.StartActivity`<br>`de.cyberdream.androidtv.notifications.google/de.cyberdream.smarttv.leanback.MainActivityLeanBack` |
 | NoTube TV | `notubetv` | `#FF5CA8` | `#FF5CA8` | `com.ycngmn.notubetv/com.ycngmn.notubetv.MainActivity` |
@@ -617,7 +621,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | PatchWall | `patchwall` | `#F8C808` | `#F8C808` | `com.mitv.tvhome.atv/com.mitv.tvhome.atv.app.PatchWallActivity` |
 | Pathé Thuis | `pathethuis` | `#FFC426` | `#FFC426` | `nl.pathe.thuis/nl.pathe.thuis.LaunchActivity` |
 | PBS | `video` | `#283990` | `#3E55C9` | `com.pbs.video/com.pbs.video.StartupActivity`<br>`com.pbs.video/com.pbs.video.startup.StartupActivity` |
-| PBS Kids | `pbs_kids` | `#A6CE38` | `#A6CE38` | `org.pbskids.video/org.pbskids.video.ui.root.MainActivity` |
+| PBS Kids | `pbs_kids` | `#A6CE38` | `#A6CE38` | `org.pbskids.video/org.pbskids.video.ui.root.MainActivity`<br>`org.pbskids.video/org.pbskids.video.tv.ui.root.MainActivity` |
 | PCAPdroid | `remote_capture` | `#A068D0` | `#A068D0` | `com.emanuelef.remote_capture/com.emanuelef.remote_capture.activities.MainActivity` |
 | Peacock | `peacockandroid` | `#000000` | `#E6EDF3` | `com.peacocktv.peacockandroid/com.peacock.peacocktv.GoogleMainActivity` |
 | Peloton | `onepeloton` | `#FF3A2C` | `#FF3A2C` | `com.onepeloton.callisto/com.onepeloton.callisto.MainActivity` |
@@ -700,6 +704,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Red Bull TV | `nousguide` | `#DB0A40` | `#DB0A40` | `com.nousguide.android.rbtv/com.redbull.rbtv.core.MainActivity` |
 | RedBox TV | `reddish` | `#E82028` | `#E82028` | `com.reddish.apples/com.jojoy.delegate.JojoyInstallerActivity`<br>`com.reddish.apples/com.reddish.apples.activities.SplashTvActivity` |
 | Redream | `redream` | `#60B0F0` | `#60B0F0` | `io.recompiled.redream/io.recompiled.redream.MainActivity` |
+| Reezn | `reezn` | `#EE1A24` | `#EE1A24` | `com.rmedia.rplayer/com.rmedia.rplayer.activities.MainActivity` |
 | Refresh Rate | `refreshrate` | `#76B900` | `#76B900` | `mobi.bytearray.refreshrate/mobi.bytearray.refreshrate.SettingsActivity` |
 | Remote ADB | `dinhlap` | `#E6EDF3` | `#E6EDF3` | `com.dinhlap.adb/com.dinhlap.adb.ConnectActivity` |
 | Remote Starter For Yatse | `remote_starter_for_yatse` | `#2CCAC5` | `#2CCAC5` | `tv.yatse.android.remotestarter/tv.yatse.android.remotestarter.ui.MainActivity` |
@@ -772,6 +777,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Smugmug | `smugmug` | `#6DB944` | `#6DB944` | `com.snapwood.smugfolio/com.smugmug.android.activities.SmugMainActivity` |
 | Snapcast | `snapcast` | `#FDBF07` | `#FDBF07` | `de.badaix.snapcast/de.badaix.snapcast.MainActivity` |
 | SNRT Live | `snrt_live` | `#1FD19A` | `#1FD19A` | `ma.snrt.live/ma.snrt.snrtLive.snrt_live_tv_app.MainActivity` |
+| Sofadrop | `sofadrop` | `#F23E4B` | `#F23E4B` | `com.rfmarcos.sofadrop/com.rfmarcos.sofadrop.SettingsActivity` |
 | Sofascore | `sofascore` | `#388AFA` | `#388AFA` | `com.sofascore.results/com.sofascore.results.main.MainActivity` |
 | Solid Explorer | `solidexplorer` | `#049BE5` | `#049BE5` | `pl.solidexplorer2/pl.solidexplorer2.SolidExplorer`<br>`pl.solidexplorer2/pl.solidexplorer.SolidExplorer` |
 | SomaFM | `radiomg` | `#F01820` | `#F01820` | `com.dgmltn.radiomg.somafm/com.dgmltn.radiomg.ui.main.MainActivity` |
@@ -781,12 +787,14 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Source | `source_input` | `#34EB7A` | `#34EB7A` | `com.spocky.projengmenu/.activities.input.SourceActivity`<br>`com.spocky.projengmenu/.ui.guidedActions.activities.input.SourceActivity` |
 | Sparkle TV | `sparkletv` | `#A78BFA` | `#A78BFA` | `se.hedekonsult.sparkle/se.hedekonsult.sparkle.MainActivity` |
 | Speedtest TV | `speedtesttv` | `#E40001` | `#E40001` | `com.rma.speedtesttv/com.rma.speedtesttv.ui.SplashActivity` |
+| Spelunkr | `spelunkr` | `#FFFF00` | `#FFFF00` | `tv.spelunkr.app/tv.spelunkr.app.MainActivity` |
 | SPORT FM TV | `sport_fm_tv` | `#CE1039` | `#CE1039` | `gr.sportfmtv.app/com.yinzcam.connectedtv.MainActivity` |
 | Sport TV | `sport_tv` | `#FDEA00` | `#FDEA00` | `pt.sporttv.app.androidtv/pt.sporttv.app.ui.SplashScreenTVActivity` |
 | Sports Everywhere | `sportseverywhere` | `#F84048` | `#F84048` | `com.Arena4Viewer.Sportseverywhere/com.Arena4Viewer.Sportseverywhere.MainActivitysplachscren`<br>`com.bone.android.a4v.oficial/com.bone.android.a4v.oficial.AVActivity` |
 | Sportsfire | `sportsfire` | `#51A2B4` | `#51A2B4` | `com.leed.sportsfire/com.leed.sportsfire.ui.HomeActivity` |
 | Sportsnet | `sportsnet` | `#7C74FF` | `#7C74FF` | `com.rogers.sportsnet.sportsnet/com.rogers.sportsnet.tv.ui.AppActivity` |
 | Sportz X | `sportzx` | `#A888E8` | `#A888E8` | `com.sportzx.live/com.sportzx.live.activities.SplashActivity` |
+| Sportzfy | `sportzfy` | `#01CAFD` | `#01CAFD` | `com.blaze.sportzfy/com.blaze.sportzfy.activities.SplashActivity` |
 | Spotify | `spotify` | `#1ED760` | `#1ED760` | `com.spotify.tv.android/com.spotify.app.androidtv.MainActivity`<br>`com.spotify.tv.android/.SpotifyTVActivity`<br>`com.spotify.music/.MainActivity` |
 | SRF Play | `srfplayer` | `#AF001E` | `#C30021` | `ch.srf.mobile.srfplayer/ch.srg.srgplayer.tv.MainActivity` |
 | Sstream | `sstream` | `#F04DE0` | `#F04DE0` | `cloud.app.sstream/cloud.app.sstream.MainActivity` |
@@ -959,6 +967,8 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Veezie | `veezie` | `#FF4D4D` | `#FF4D4D` | `st.veezie/st.veezie.MainActivity` |
 | Vega | `vega` | `#A366FF` | `#A366FF` | `com.vega/com.vega.LauncherDefault` |
 | Venevision Play | `venevision` | `#68C0E8` | `#68C0E8` | `com.cisneros.venevision.app/com.interfacectvapp.MainActivity` |
+| Vesper Home | `vesper_home` | `#F8EDDC` | `#F8EDDC` | `com.vesper.home/com.vesper.home.HomeActivity` |
+| VesperTV | `vespertv` | `#F0C75E` | `#F0C75E` | `com.nox.nox_iptv/com.nox.nox_iptv.MainActivity` |
 | Vewd Internet Browser | `vewd_internet_browser` | `#E83F2D` | `#E83F2D` | `com.vewd.core.integration.dia/com.vewd.core.browser.BrowserActivity`<br>`com.vewd.core.integration.dia/com.vewd.core.browser.TVActivity`<br>`com.vewd.core.browser/com.vewd.core.browser.BrowserActivity` |
 | Viaplay | `viaplay` | `#FE365F` | `#FE365F` | `com.viaplay.android/com.viaplay.android.features.home.HomeActivity` |
 | Vibra | `vibra` | `#C82088` | `#C82088` | `com.vibra/com.ryanheise.audioservice.AudioServiceActivity` |

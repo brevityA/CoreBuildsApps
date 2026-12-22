@@ -17,13 +17,22 @@ All notable changes to the Core Builds Icon Pack. Format follows
   an X, Al Araby's canopy and plus over a line of script, a leaning ring, a
   microphone with broadcast waves, a security camera on its bracket, the
   letters CHQ, a sun behind a rain cloud, and a 1970s TV set with antennas.
-  1045 → 1054 icons, 2051 → 2067 components.
+- **Ten more, asked for since.** NOS TV, Reezn, Grayjay, IMD TV, Spelunkr,
+  Sportzfy, VesperTV, Vesper Home, Sofadrop and BirdyTV (#546, #540, #543,
+  #548, #537, #541, #549, #547, #544, #542), drawn the same way: NOS with a
+  sunburst for the O, an R with a play triangle in it, a jay perched on a
+  triangle, IMD and its chevron, a pixel S, an S that ends in an arrow, a V
+  under the evening star, the star alone for the launcher, picture cards
+  dropping onto a sofa, and a bird whose body is a play button.
+  1045 → 1064 icons, 2051 → 2087 components.
 
 ### Fixed
 
 - **GeForce NOW's current app takes its icon.** NVIDIA's GeForce NOW now
   installs as its own package, which the pack had drawn only under the old
   Tegra Zone one (#531). The old component stays, for older installs.
+- **PBS KIDS Video on a TV takes its icon.** The app's TV build launches its
+  own activity, which the pack didn't map (#545). The phone activity stays.
 
 ## [2.7.2] — 2026-12-18
 

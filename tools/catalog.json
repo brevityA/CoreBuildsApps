@@ -6,7 +6,7 @@
     "grid": 512,
     "safe_area": 432,
     "note": "Core Builds-authored geometric icons on a shared 512 grid. Reviewed brand glyphs use rounded monoline strokes and one accent, not imported vendor silhouettes. Common Outfit/category/rail banners; artwork is reference-only. Canonical brand colours and the dark-card contrast policy remain shared.",
-    "count": 1054
+    "count": 1064
   },
   "icons": [
     {
@@ -8339,10 +8339,11 @@
       "color": "#A6CE38",
       "glyph": "pbs_mark",
       "components": [
-        "org.pbskids.video/org.pbskids.video.ui.root.MainActivity"
+        "org.pbskids.video/org.pbskids.video.ui.root.MainActivity",
+        "org.pbskids.video/org.pbskids.video.tv.ui.root.MainActivity"
       ],
       "category": "APP",
-      "mapping_source": "Projectivy Icon Pack 1.1.9",
+      "mapping_source": "Projectivy Icon Pack 1.1.9; TV activity org.pbskids.video/org.pbskids.video.tv.ui.root.MainActivity from issue #545 (device-reported via the pack's Missing icons scanner on SHIELD Android TV, Android 11, pack 2.7.1, 2026-12-13, Projectivy Launcher)",
       "color_source": "colour sweep: sampled from the Projectivy Icon Pack 1.1.9 artwork for org.pbskids.video (github.com/SicMundus86/ProjectivyIconPack, used as reference only), the logo's dominant hue #A6CE38, replacing an accent that did not match it (2026-09-28)",
       "color_reviewed": "2026-09-28"
     },
@@ -15604,6 +15605,166 @@
         ],
         "source": "the yellow of the logo's TV badge, sampled at 640 px wide in tools/reference/backwhen-tv/visual-references.json (2026-12-10)"
       }
+    },
+    {
+      "name": "NOS TV",
+      "drawable": "nos_tv",
+      "color": "#E6EDF3",
+      "glyph": "nostv_burst",
+      "style": "core_monoline",
+      "components": [
+        "pt.nostv.tv/pt.nos.iris.online.tv.MainTvActivity"
+      ],
+      "category": "LIVE",
+      "mapping_source": "issue #546 (device-reported via the pack's Missing icons scanner on SHIELD Android TV, Android 11, pack 2.7.1, 2026-12-13): pt.nostv.tv/pt.nos.iris.online.tv.MainTvActivity (Projectivy Launcher)",
+      "color_source": "monochrome brand: the Google Play icon (pt.nostv.tv) is the word NOS in black on white, #000000 at 320 px; drawn in the pack's off-white per the white-ink convention. Sample and hashed reference in tools/reference/nos-tv/visual-references.json (2026-12-22)",
+      "color_reviewed": "2026-12-22",
+      "glyph_source": "original Core rounded-monoline N and S either side of a twelve-spoke sunburst for the O, after the Play icon; the sunburst is what tells it from the Dutch broadcaster NOS (drawable nos). Not a trace. Hashed visual reference in tools/reference/nos-tv/ (2026-12-22)",
+      "name_source": "request #546 and the Google Play listing ('NOS TV', pt.nostv.tv) (2026-12-22)"
+    },
+    {
+      "name": "Reezn",
+      "drawable": "reezn",
+      "color": "#EE1A24",
+      "glyph": "reezn_r",
+      "style": "core_monoline",
+      "components": [
+        "com.rmedia.rplayer/com.rmedia.rplayer.activities.MainActivity"
+      ],
+      "category": "STREAM",
+      "mapping_source": "issue #540 (device-reported via the pack's Missing icons scanner on Chromecast, Android 14, pack 2.7.1, 2026-12-10): com.rmedia.rplayer/com.rmedia.rplayer.activities.MainActivity",
+      "color_source": "sampled from the app image on reezn.net: the red R, #EE1A24 at 240 px. Sample and hashed reference in tools/reference/reezn/visual-references.json (2026-12-22)",
+      "color_reviewed": "2026-12-22",
+      "glyph_source": "original Core rounded-monoline outline of a heavy R with a play triangle in its counter, after the reezn.net app image. Not a trace. Hashed visual reference in tools/reference/reezn/ (2026-12-22)",
+      "name_source": "request #540 and reezn.net ('Reezn'); the same package is listed on Google Play as 'R Player - Online Video Player' (2026-12-22)"
+    },
+    {
+      "name": "Grayjay",
+      "drawable": "grayjay",
+      "color": "#01C9E6",
+      "glyph": "grayjay_bird",
+      "style": "core_monoline",
+      "components": [
+        "com.futo.platformplayer/com.futo.platformplayer.tv.TvActivity"
+      ],
+      "category": "VIDEO",
+      "mapping_source": "issue #543 (device-reported via the pack's Missing icons scanner on Chromecast, Android 14, pack 2.7.1, 2026-12-12): com.futo.platformplayer/com.futo.platformplayer.tv.TvActivity",
+      "color_source": "sampled from grayjay.app's web-clip icon: the cyan lower half of its triangle, #01C9E6 at 256 px (a blue-to-cyan gradient; the most common pixel in the recorded box). Sample and hashed reference in tools/reference/grayjay/visual-references.json (2026-12-22)",
+      "color_reviewed": "2026-12-22",
+      "glyph_source": "original Core rounded-monoline point-down triangle with a perched bird across its top edge, after the web-clip icon. Not a trace. Hashed visual reference in tools/reference/grayjay/ (2026-12-22)",
+      "name_source": "request #543 and grayjay.app ('Grayjay', FUTO) (2026-12-22)"
+    },
+    {
+      "name": "IMD TV",
+      "drawable": "imd_tv",
+      "color": "#8FB0FF",
+      "glyph": "imdtv_chevron",
+      "style": "core_monoline",
+      "components": [
+        "org.imdtv.iptvtv/org.imdtv.iptvtv.MainActivity"
+      ],
+      "category": "LIVE",
+      "mapping_source": "issue #548 (device-reported via the pack's Missing icons scanner on Google TV Streamer, Android 14, pack 2.7.1, 2026-12-14): org.imdtv.iptvtv/org.imdtv.iptvtv.MainActivity; also the app's LEANBACK_LAUNCHER activity in its source manifest (github.com/majorleeevil/imd-tv at 5d32af3), read statically",
+      "color_source": "sampled from the app's launcher icon (ic_launcher, xxxhdpi, at 5d32af3): the light-blue chevron, #8FB0FF at 192 px. Sample and hashed reference in tools/reference/imd-tv/visual-references.json (2026-12-22)",
+      "color_reviewed": "2026-12-22",
+      "glyph_source": "original Core rounded-monoline letters IMD and the chevron that ends the IMDTV wordmark, after the launcher icon. Not a trace. Hashed visual reference in tools/reference/imd-tv/ (2026-12-22)",
+      "name_source": "request #548 and imd-tv.com ('IMD TV') (2026-12-22)"
+    },
+    {
+      "name": "Spelunkr",
+      "drawable": "spelunkr",
+      "color": "#FFFF00",
+      "glyph": "spelunkr_s",
+      "style": "core_monoline",
+      "components": [
+        "tv.spelunkr.app/tv.spelunkr.app.MainActivity"
+      ],
+      "category": "LIVE",
+      "mapping_source": "issue #537 (device-reported via the pack's Missing icons scanner on SHIELD Android TV, Android 11, pack 2.7.1, 2026-12-10): tv.spelunkr.app/tv.spelunkr.app.MainActivity",
+      "color_source": "sampled from spelunkr.tv's touch icon: the yellow pixel S, #FFFF00 at 1024 px. Sample and hashed reference in tools/reference/spelunkr/visual-references.json (2026-12-22)",
+      "color_reviewed": "2026-12-22",
+      "glyph_source": "original Core rounded-monoline stepped outline of the touch icon's pixel-art S. Not a trace. Hashed visual reference in tools/reference/spelunkr/ (2026-12-22)",
+      "name_source": "request #537 and spelunkr.tv ('SPELUNKR', 24/7 channels of Internet Archive video) (2026-12-22)"
+    },
+    {
+      "name": "Sportzfy",
+      "drawable": "sportzfy",
+      "color": "#01CAFD",
+      "glyph": "sportzfy_s",
+      "style": "core_monoline",
+      "components": [
+        "com.blaze.sportzfy/com.blaze.sportzfy.activities.SplashActivity"
+      ],
+      "category": "SPORT",
+      "mapping_source": "issue #541 (device-reported via the pack's Missing icons scanner on Chromecast, Android 14, pack 2.7.1, 2026-12-10): com.blaze.sportzfy/com.blaze.sportzfy.activities.SplashActivity",
+      "color_source": "sampled from the app icon as shown on its APK listing (bestforandroid.com; the app has no store listing): the cyan face of the S, #01CAFD at 256 px; the site the issue links shows the same icon. Sample and hashed reference in tools/reference/sportzfy/visual-references.json (2026-12-22)",
+      "color_reviewed": "2026-12-22",
+      "glyph_source": "original Core rounded-monoline S whose upper end runs into a solid arrowhead, after the app icon. Not a trace. Hashed visual reference in tools/reference/sportzfy/ (2026-12-22)",
+      "name_source": "request #541 and sportzfyapp.to ('Sportzfy') (2026-12-22)"
+    },
+    {
+      "name": "VesperTV",
+      "drawable": "vespertv",
+      "color": "#F0C75E",
+      "glyph": "vespertv_v",
+      "style": "core_monoline",
+      "components": [
+        "com.nox.nox_iptv/com.nox.nox_iptv.MainActivity"
+      ],
+      "category": "LIVE",
+      "mapping_source": "issue #549 (device-reported via the pack's Missing icons scanner on Google TV Streamer, Android 14, pack 2.7.1, 2026-12-15): com.nox.nox_iptv/com.nox.nox_iptv.MainActivity; the package keeps the app's former NoXPlayer id (github.com/NoXqc/vespertv at d71466f)",
+      "color_source": "the brand gold from the app's source (lib/utils/constants.dart at d71466f: the default palette's primary, Color(0xFFF0C75E), which the source calls VesperTV's brand gold); its launcher icon is a rendered gold gradient with no flat colour to sample. Sample and hashed reference in tools/reference/vespertv/visual-references.json (2026-12-22)",
+      "color_reviewed": "2026-12-22",
+      "glyph_source": "original Core rounded-monoline V outline with the four-point evening star in its notch, after the launcher icon. Not a trace. Hashed visual reference in tools/reference/vespertv/ (2026-12-22)",
+      "name_source": "request #549 and the app's repository (NoXqc/vespertv, 'VesperTV') (2026-12-22)"
+    },
+    {
+      "name": "Vesper Home",
+      "drawable": "vesper_home",
+      "color": "#F8EDDC",
+      "glyph": "vesperhome_star",
+      "style": "core_monoline",
+      "components": [
+        "com.vesper.home/com.vesper.home.HomeActivity"
+      ],
+      "category": "LAUNCHER",
+      "mapping_source": "issue #547 (device-reported via the pack's Missing icons scanner on Smart TV, Android 12, pack 2.7.1, 2026-12-13): com.vesper.home/com.vesper.home.HomeActivity; also the HOME activity in the launcher's source manifest (github.com/KC900/vesper-home at a4df4dc), read statically",
+      "color_source": "sampled from the launcher's own icon (launcher/res/drawable-xxhdpi/icon.png at a4df4dc): the cream star, #F8EDDC at 144 px, the same fill as branding/vesper-mark.svg. Sample and hashed reference in tools/reference/vesper-home/visual-references.json (2026-12-22)",
+      "color_reviewed": "2026-12-22",
+      "glyph_source": "original Core rounded-monoline outline of the four-point evening star with in-curving sides, after branding/vesper-mark.svg. Not a trace. Hashed visual reference in tools/reference/vesper-home/ (2026-12-22)",
+      "name_source": "request #547 and the repository (KC900/vesper-home, 'Vesper Home') (2026-12-22)"
+    },
+    {
+      "name": "Sofadrop",
+      "drawable": "sofadrop",
+      "color": "#F23E4B",
+      "glyph": "sofadrop_sofa",
+      "style": "core_monoline",
+      "components": [
+        "com.rfmarcos.sofadrop/com.rfmarcos.sofadrop.SettingsActivity"
+      ],
+      "category": "APP",
+      "mapping_source": "issue #544 (device-reported via the pack's Missing icons scanner on Chromecast, Android 14, pack 2.7.1, 2026-12-12): com.rfmarcos.sofadrop/com.rfmarcos.sofadrop.SettingsActivity",
+      "color_source": "sampled from the app icon (docs/icon/sofadrop-icon.png in github.com/rfmarcos/sofadrop at 370eeb5): the coral middle of the cards' gradient, #F23E4B at 1024 px. Sample and hashed reference in tools/reference/sofadrop/visual-references.json (2026-12-22)",
+      "color_reviewed": "2026-12-22",
+      "glyph_source": "original Core rounded-monoline two tilted picture cards above a two-seat sofa, after the app icon. Not a trace. Hashed visual reference in tools/reference/sofadrop/ (2026-12-22)",
+      "name_source": "request #544 and the Google Play listing ('Sofadrop', rfmarcos) (2026-12-22)"
+    },
+    {
+      "name": "BirdyTV",
+      "drawable": "birdytv",
+      "color": "#F72C39",
+      "glyph": "birdytv_bird",
+      "style": "core_monoline",
+      "components": [
+        "app.birdytv.android.youtube.tv/com.google.android.apps.youtube.tv.activity.ShellActivity"
+      ],
+      "category": "VIDEO",
+      "mapping_source": "issue #542 (device-reported via the pack's Missing icons scanner on BRAVIA 4K VH21, Android 12, pack 2.7.1, 2026-12-11): app.birdytv.android.youtube.tv/com.google.android.apps.youtube.tv.activity.ShellActivity (Monet Launcher); the patched package name is PATCHED_YOUTUBE_TV_PACKAGE_NAME in github.com/BIRDY141/birdy-patches at c6813db",
+      "color_source": "sampled from the patch's launcher icon (youtubetv branding, xxxhdpi, at c6813db): the red bird, #F72C39 at 320 px. Sample and hashed reference in tools/reference/birdytv/visual-references.json (2026-12-22)",
+      "color_reviewed": "2026-12-22",
+      "glyph_source": "original Core rounded-monoline bird whose body is a play triangle, with head, beak, raised wing and tail strokes, after the patch's launcher icon. Not a trace. Hashed visual reference in tools/reference/birdytv/ (2026-12-22)",
+      "name_source": "request #542 and the repository (BIRDY141/birdy-patches, 'BirdyTV') (2026-12-22)"
     }
   ],
   "artwork": {

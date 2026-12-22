@@ -1,0 +1,38 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://bestforandroid.com/apk/ (Sportzfy listing for com.blaze.sportzfy; the app has no store listing) and https://sportzfyapp.to/apk/",
+  "captured": "2026-12-22",
+  "references": [
+    {
+      "path": "apk-listing-icon-256.png",
+      "sha256": "854ca2f96b484089b7f1c895c981bd78fd116ea150df647caa4275081134d4fe",
+      "size": [
+        256,
+        256
+      ],
+      "note": "the app icon as shown on the APK listing: a cyan S whose top end is an arrowhead, red rim, 'NEW' ribbon, on dark blue"
+    },
+    {
+      "path": "site-logo-250.webp",
+      "sha256": "5d6faa404071b0a36175b3ad355481220071d70ea043deaa9a83a749e5c950e1",
+      "size": [
+        250,
+        250
+      ],
+      "note": "the same icon on the site the issue links, glossier render"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the cyan face of the S",
+      "box": [
+        106,
+        76,
+        116,
+        86
+      ],
+      "path": "apk-listing-icon-256.png",
+      "color": "#01CAFD"
+    }
+  ]
+}

@@ -304,6 +304,8 @@
     <!-- Binged -->
     <item component="ComponentInfo{net.binged.tv/net.binged.tv.MainActivity}" drawable="binged_banner"/>
     <item component="ComponentInfo{net.binged.tv/.MainActivity}" drawable="binged_banner"/>
+    <!-- BirdyTV -->
+    <item component="ComponentInfo{app.birdytv.android.youtube.tv/com.google.android.apps.youtube.tv.activity.ShellActivity}" drawable="birdytv_banner"/>
     <!-- BitChord TV -->
     <item component="ComponentInfo{com.music.bitchord.tv/com.music.bitchord.MainActivity}" drawable="bitchord_banner"/>
     <!-- Bitdefender -->
@@ -963,6 +965,9 @@
     <item component="ComponentInfo{com.eitv.goplay/com.eitv.eitvplay.activities.SplashActivity}" drawable="goplay_banner"/>
     <!-- Gotham Sports -->
     <item component="ComponentInfo{com.gothamsports.gotham.tv/com.game.tv.TVMainActivity}" drawable="gothamsports_banner"/>
+    <!-- Grayjay -->
+    <item component="ComponentInfo{com.futo.platformplayer/com.futo.platformplayer.tv.TvActivity}" drawable="grayjay_banner"/>
+    <item component="ComponentInfo{com.futo.platformplayer/.tv.TvActivity}" drawable="grayjay_banner"/>
     <!-- Great American Pure Flix -->
     <item component="ComponentInfo{com.great.tv.android/tv.accedo.one.app.bootstrap.BootstrapActivity}" drawable="great_banner"/>
     <!-- GridStreamr -->
@@ -1106,6 +1111,9 @@
     <item component="ComponentInfo{iflix.play/com.ktcp.video.activity.HomeActivity}" drawable="iflix_banner"/>
     <!-- iHeartRadio -->
     <item component="ComponentInfo{com.clearchannel.iheartradio.tv/com.iheartradio.tv.screen.container.ContainerActivity}" drawable="clearchannel_banner"/>
+    <!-- IMD TV -->
+    <item component="ComponentInfo{org.imdtv.iptvtv/org.imdtv.iptvtv.MainActivity}" drawable="imd_tv_banner"/>
+    <item component="ComponentInfo{org.imdtv.iptvtv/.MainActivity}" drawable="imd_tv_banner"/>
     <!-- Immich TV -->
     <item component="ComponentInfo{nl.giejay.android.tv.immich/nl.giejay.android.tv.immich.MainActivity}" drawable="immich_tv_banner"/>
     <item component="ComponentInfo{nl.giejay.android.tv.immich/.MainActivity}" drawable="immich_tv_banner"/>
@@ -1625,6 +1633,8 @@
     <item component="ComponentInfo{com.symantec.cleansweep/com.avast.android.cleaner.activity.StartActivity}" drawable="norton_clean_banner"/>
     <!-- NOS -->
     <item component="ComponentInfo{nl.nos.app/tv.mauna.app.MainActivity}" drawable="nos_banner"/>
+    <!-- NOS TV -->
+    <item component="ComponentInfo{pt.nostv.tv/pt.nos.iris.online.tv.MainTvActivity}" drawable="nos_tv_banner"/>
     <!-- Nostalgia TV -->
     <item component="ComponentInfo{com.nostalgiatv/com.nostalgiatv.MainActivity}" drawable="nostalgiatv_banner"/>
     <item component="ComponentInfo{com.nostalgiatv/.MainActivity}" drawable="nostalgiatv_banner"/>
@@ -1829,6 +1839,8 @@
     <!-- PBS Kids -->
     <item component="ComponentInfo{org.pbskids.video/org.pbskids.video.ui.root.MainActivity}" drawable="pbs_kids_banner"/>
     <item component="ComponentInfo{org.pbskids.video/.ui.root.MainActivity}" drawable="pbs_kids_banner"/>
+    <item component="ComponentInfo{org.pbskids.video/org.pbskids.video.tv.ui.root.MainActivity}" drawable="pbs_kids_banner"/>
+    <item component="ComponentInfo{org.pbskids.video/.tv.ui.root.MainActivity}" drawable="pbs_kids_banner"/>
     <!-- PCAPdroid -->
     <item component="ComponentInfo{com.emanuelef.remote_capture/com.emanuelef.remote_capture.activities.MainActivity}" drawable="remote_capture_banner"/>
     <item component="ComponentInfo{com.emanuelef.remote_capture/.activities.MainActivity}" drawable="remote_capture_banner"/>
@@ -2073,6 +2085,9 @@
     <!-- Redream -->
     <item component="ComponentInfo{io.recompiled.redream/io.recompiled.redream.MainActivity}" drawable="redream_banner"/>
     <item component="ComponentInfo{io.recompiled.redream/.MainActivity}" drawable="redream_banner"/>
+    <!-- Reezn -->
+    <item component="ComponentInfo{com.rmedia.rplayer/com.rmedia.rplayer.activities.MainActivity}" drawable="reezn_banner"/>
+    <item component="ComponentInfo{com.rmedia.rplayer/.activities.MainActivity}" drawable="reezn_banner"/>
     <!-- Refresh Rate -->
     <item component="ComponentInfo{mobi.bytearray.refreshrate/mobi.bytearray.refreshrate.SettingsActivity}" drawable="refreshrate_banner"/>
     <item component="ComponentInfo{mobi.bytearray.refreshrate/.SettingsActivity}" drawable="refreshrate_banner"/>
@@ -2288,6 +2303,9 @@
     <item component="ComponentInfo{de.badaix.snapcast/.MainActivity}" drawable="snapcast_banner"/>
     <!-- SNRT Live -->
     <item component="ComponentInfo{ma.snrt.live/ma.snrt.snrtLive.snrt_live_tv_app.MainActivity}" drawable="snrt_live_banner"/>
+    <!-- Sofadrop -->
+    <item component="ComponentInfo{com.rfmarcos.sofadrop/com.rfmarcos.sofadrop.SettingsActivity}" drawable="sofadrop_banner"/>
+    <item component="ComponentInfo{com.rfmarcos.sofadrop/.SettingsActivity}" drawable="sofadrop_banner"/>
     <!-- Sofascore -->
     <item component="ComponentInfo{com.sofascore.results/com.sofascore.results.main.MainActivity}" drawable="sofascore_banner"/>
     <item component="ComponentInfo{com.sofascore.results/.main.MainActivity}" drawable="sofascore_banner"/>
@@ -2316,6 +2334,9 @@
     <!-- Speedtest TV -->
     <item component="ComponentInfo{com.rma.speedtesttv/com.rma.speedtesttv.ui.SplashActivity}" drawable="speedtesttv_banner"/>
     <item component="ComponentInfo{com.rma.speedtesttv/.ui.SplashActivity}" drawable="speedtesttv_banner"/>
+    <!-- Spelunkr -->
+    <item component="ComponentInfo{tv.spelunkr.app/tv.spelunkr.app.MainActivity}" drawable="spelunkr_banner"/>
+    <item component="ComponentInfo{tv.spelunkr.app/.MainActivity}" drawable="spelunkr_banner"/>
     <!-- SPORT FM TV -->
     <item component="ComponentInfo{gr.sportfmtv.app/com.yinzcam.connectedtv.MainActivity}" drawable="sport_fm_tv_banner"/>
     <!-- Sport TV -->
@@ -2333,6 +2354,9 @@
     <!-- Sportz X -->
     <item component="ComponentInfo{com.sportzx.live/com.sportzx.live.activities.SplashActivity}" drawable="sportzx_banner"/>
     <item component="ComponentInfo{com.sportzx.live/.activities.SplashActivity}" drawable="sportzx_banner"/>
+    <!-- Sportzfy -->
+    <item component="ComponentInfo{com.blaze.sportzfy/com.blaze.sportzfy.activities.SplashActivity}" drawable="sportzfy_banner"/>
+    <item component="ComponentInfo{com.blaze.sportzfy/.activities.SplashActivity}" drawable="sportzfy_banner"/>
     <!-- Spotify -->
     <item component="ComponentInfo{com.spotify.tv.android/com.spotify.app.androidtv.MainActivity}" drawable="spotify_banner"/>
     <item component="ComponentInfo{com.spotify.tv.android/com.spotify.tv.android.SpotifyTVActivity}" drawable="spotify_banner"/>
@@ -2831,6 +2855,12 @@
     <item component="ComponentInfo{com.vega/.LauncherDefault}" drawable="vega_banner"/>
     <!-- Venevision Play -->
     <item component="ComponentInfo{com.cisneros.venevision.app/com.interfacectvapp.MainActivity}" drawable="venevision_banner"/>
+    <!-- Vesper Home -->
+    <item component="ComponentInfo{com.vesper.home/com.vesper.home.HomeActivity}" drawable="vesper_home_banner"/>
+    <item component="ComponentInfo{com.vesper.home/.HomeActivity}" drawable="vesper_home_banner"/>
+    <!-- VesperTV -->
+    <item component="ComponentInfo{com.nox.nox_iptv/com.nox.nox_iptv.MainActivity}" drawable="vespertv_banner"/>
+    <item component="ComponentInfo{com.nox.nox_iptv/.MainActivity}" drawable="vespertv_banner"/>
     <!-- Vewd Internet Browser -->
     <item component="ComponentInfo{com.vewd.core.integration.dia/com.vewd.core.browser.BrowserActivity}" drawable="vewd_internet_browser_banner"/>
     <item component="ComponentInfo{com.vewd.core.integration.dia/com.vewd.core.browser.TVActivity}" drawable="vewd_internet_browser_banner"/>
