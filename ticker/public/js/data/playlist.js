@@ -79,11 +79,20 @@ async function importViaServer(url) {
 
 /** On the TV: the shell downloads and parses it (Importer.kt); /api/playlist does not exist there. */
 async function importNative(url) {
-  const res = await runNativeJob((b) => b.startPlaylistImport(url));
+  const res = await runNativeJob(
+    (b) => b.startPlaylistImport(url),
+    (bytes) => setText('playlistStatus', `Importing… ${formatBytes(bytes)} downloaded`),
+  );
   if (res.state !== 'done') return { ok: false, error: res.message || 'the import did not finish' };
   const data = readNativeJson('playlist');
   if (!data?.ok || !Array.isArray(data.channels)) return { ok: false, error: 'the playlist could not be read back' };
   return data;
+}
+
+/** "640 KB", "12.4 MB": enough to show a long download is still moving. */
+function formatBytes(n) {
+  if (n < 1024 * 1024) return `${Math.max(0, Math.round(n / 1024))} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 /** A playlist imported natively that this page's storage lost (quota): take the shell's copy. */
