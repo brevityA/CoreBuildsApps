@@ -1,0 +1,49 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://backwhentv.com/ (img/og.png, img/apple-touch-icon.png)",
+  "captured": "2026-12-10",
+  "references": [
+    {
+      "path": "og-image-640.png",
+      "sha256": "139fd26811ee0c6a092c74644a2a0a4dc6781486883e22a79a9725ecd1671301",
+      "size": [
+        640,
+        336
+      ],
+      "note": "the site's share image, scaled from 1200 to 640 px wide: a cabinet CRT with antennas over neon BackWhen TV type"
+    },
+    {
+      "path": "apple-touch-icon-180.png",
+      "sha256": "d12e90c1f13a3a4fd3989f22f24935618973a36c5eb597afe48d5ab8fb088f34",
+      "size": [
+        180,
+        180
+      ],
+      "note": "the site's 180 px app icon, the same art"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the magenta of 'Back'",
+      "box": [
+        184,
+        193,
+        190,
+        199
+      ],
+      "path": "og-image-640.png",
+      "color": "#FE0AFE"
+    },
+    {
+      "part": "the yellow of the TV badge",
+      "box": [
+        423,
+        266,
+        431,
+        274
+      ],
+      "path": "og-image-640.png",
+      "color": "#FEF301"
+    }
+  ]
+}

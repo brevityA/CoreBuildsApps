@@ -96,7 +96,9 @@ class IdentityTests(unittest.TestCase):
                           "aurora-player", "blackout", "prism", "tvcalendar", "jellywatch",
                           "tivideck", "xtra-tv", "bitchord", "nightjar", "vypn",
                           "linkstreams", "ipvio-stream", "haven", "st-tv", "filmbox-stream",
-                          "realjf", "electric-eel", "nuvio-reseq"):
+                          "realjf", "electric-eel", "nuvio-reseq",
+                          "cinaura", "xbplayer", "alaraby-plus", "rts-planeta", "anis-fm",
+                          "tinycam-pro", "cinema-hq", "retro-weather", "backwhen-tv"):
             root = ROOT / "tools/reference" / directory
             evidence = json.loads((root / "visual-references.json").read_text())
             self.assertTrue(evidence["usage"].startswith("reference-only"))
@@ -187,6 +189,68 @@ class IdentityTests(unittest.TestCase):
                          {"IptvIconDefault": "#358", "IptvIconGraphite": "#484"})
         for f in receipt["files"]:
             self.assertRegex(f["sha256"], r"^[0-9a-f]{64}$")
+
+    def test_december_requests_are_reviewed_marks(self):
+        # December 2026 batch (#535 #532 #533 #525 #521 #516 #515 #514 #513):
+        # every accent is the colour its hashed reference really holds in the
+        # recorded box, and so is each sampled second colour; Alaraby Plus's
+        # off-white is the Brand Guide ink for the logo's white letters.
+        from collections import Counter
+
+        def sampled(ref, sample):
+            with Image.open(ROOT / "tools/reference" / ref / sample["path"]) as image:
+                pixels = [p for p in image.convert("RGB").crop(tuple(sample["box"])).getdata()
+                          if not min(p) > 200 and max(p) > 60]
+            return "#{:02X}{:02X}{:02X}".format(*Counter(pixels).most_common(1)[0][0])
+
+        expected = {
+            # drawable: (glyph, accent, reference, (second, parts, sampled?) or None, issue)
+            "cinaura": ("cinaura_c", "#F83C03", "cinaura", None, 535),
+            "xbplayer": ("xbplayer_pad", "#B3F318", "xbplayer", None, 532),
+            "alaraby_plus": ("alarabyplus_canopy", "#0073FF", "alaraby-plus", ("#E6EDF3", [1, 2], False), 533),
+            "rts_planeta": ("rtsplaneta_ring", "#ED2724", "rts-planeta", None, 525),
+            "anis_fm": ("anisfm_mic", "#0285FD", "anis-fm", None, 521),
+            "tinycam_pro": ("tinycam_cctv", "#CA2117", "tinycam-pro", None, 516),
+            "cinema_hq": ("cinemahq_wm", "#3973A2", "cinema-hq", None, 515),
+            "retro_weather": ("retroweather_cloud", "#FFD700", "retro-weather", ("#6897CA", [1, 2], True), 514),
+            "backwhen_tv": ("backwhentv_set", "#FE0AFE", "backwhen-tv", ("#FEF301", [1], True), 513),
+        }
+        for drawable, (glyph, accent, ref, second, issue) in expected.items():
+            with self.subTest(drawable=drawable):
+                icon = BY_ID[drawable]
+                self.assertEqual(icon["glyph"], glyph)
+                self.assertEqual(icon.get("style"), CORE_MONOLINE)
+                self.assertEqual(icon["color"], accent)
+                self.assertEqual(icon["color_reviewed"], "2026-12-10")
+                self.assertIn(f"tools/reference/{ref}/", icon["glyph_source"])
+                self.assertIn(f"issue #{issue} (device-reported", icon["mapping_source"])
+                self.assertIn("pack 2.7.1", icon["mapping_source"])
+                self.assertNotIn("unverified", icon)
+                samples = json.loads((ROOT / "tools/reference" / ref
+                                      / "visual-references.json").read_text())["color_samples"]
+                self.assertEqual(sampled(ref, samples[0]), accent)
+                self.assertEqual(samples[0]["color"], accent)
+                if second is None:
+                    self.assertNotIn("secondary", icon)
+                    continue
+                color, parts, from_art = second
+                self.assertEqual((icon["secondary"]["color"], icon["secondary"]["parts"]), (color, parts))
+                self.assertFalse(secondary_errors(icon))
+                if from_art:
+                    self.assertEqual(sampled(ref, samples[1]), color)
+                else:
+                    self.assertEqual(color, LIGHT_INK)
+
+        # Retro Weather: the scanned launcher is the only one its source declares.
+        evidence = json.loads((ROOT / "tools/reference/retro-weather/visual-references.json").read_text())
+        manifest = evidence["source_manifest"]
+        self.assertEqual(f"{manifest['applicationId']}/{manifest['applicationId']}{manifest['launcher_activity']}",
+                         BY_ID["retro_weather"]["components"][0])
+
+        # No wordmark here sets letters outside the type band, and Alaraby
+        # Plus, which could not (ALARABY came out 30 px), is a drawn mark.
+        self.assertIsNone(getattr(GLYPHS["alarabyplus_canopy"], "wm", None))
+        self.assertEqual(GLYPHS["cinemahq_wm"].wm, ("CHQ", None))
 
     def test_late_november_requests_are_reviewed_marks(self):
         # 2.7.1 (27 November): every accent is the colour its hashed reference

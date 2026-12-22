@@ -9851,3 +9851,142 @@ GLYPHS.update({f"{d}_wm": _wm_glyph(t, cue) for d, (t, cue) in _WM7.items()})
 GLYPHS.update({"linkstreams_bands": linkstreams_bands, "haven_h": haven_h,
                "sttv_play": sttv_play, "realjf_r": realjf_r,
                "electriceel_play": electriceel_play, "nuvioreseq_loop": nuvioreseq_loop})
+
+
+# ---- December 2026 request batch (#535 #532 #533 #525 #521 #516 #515 #514 #513)
+
+def cinaura_c(c):
+    """Cinaura: its heavy 'C', drawn as an outline.
+
+    The Google Play icon is one solid white C, thick enough to be a ring
+    with a bite out of its right side, on orange. Monoline draws the solid
+    letter's edge: an outer arc, an inner arc and the two cuts that join
+    them. A single-stroke C would be a bare letter, which the look-alike
+    gate pairs with any C monogram; the outline is Cinaura's own weight.
+    """
+    return (f'<path d="M 379 153 A 160 160 0 1 0 379 359 L 311 302 '
+            f'A 72 72 0 1 1 311 210 Z" {_s(c, 32)}/>')
+
+
+def xbplayer_pad(c):
+    """XBPlayer: a gamepad split by a large X.
+
+    The Google Play icon is a lime gamepad whose middle is cut away by an X,
+    with a stick ring on the left grip and four buttons on the right.
+    Monoline keeps the pad's outline, the ring and the X; the four buttons
+    become one small diamond. The X is what separates it from the pack's
+    other pads.
+    """
+    return (f'<path d="M 168 160 L 344 160 C 400 160 420 196 432 256 L 446 332 '
+            f'C 454 380 408 400 382 366 L 344 316 L 168 316 L 130 366 '
+            f'C 104 400 58 380 66 332 L 80 256 C 92 196 112 160 168 160 Z" {_s(c, 32)}/>'
+            f'<path d="M 222 190 L 290 286 M 290 190 L 222 286" {_s(c, 32)}/>'
+            f'<circle cx="152" cy="232" r="26" {_s(c, 26.2)}/>'
+            f'<path d="M 360 208 L 384 232 L 360 256 L 336 232 Z" {_s(c, 21.8)}/>')
+
+
+def rtsplaneta_ring(c):
+    """RTS Planeta: a tilted ring seen at an angle.
+
+    The Google Play icon (the TV app's own listing) is a thick red oval
+    leaning to the right, its hole set high and to the left, with a white
+    edge round the hole. Monoline draws the outer oval and the offset hole,
+    both leaning with the art; the gap between them is wider at the bottom
+    right, as the art's ring is.
+    """
+    return (f'<path d="M 348 96.7 A 124 184 30 1 1 164 415.3 A 124 184 30 1 1 348 96.7 Z" {_s(c, 32)}/>'
+            f'<path d="M 265 141 A 46 82 30 1 1 183 283 A 46 82 30 1 1 265 141 Z" {_s(c, 26.2)}/>')
+
+
+def anisfm_mic(c):
+    """Anis FM: a studio microphone with broadcast waves either side.
+
+    The site's app icon is a blue capsule microphone on a short stand,
+    ringed by waves. Monoline keeps the capsule, its cradle and stand, and
+    draws the waves as two arcs on each side, all in the one blue the art
+    shades through.
+    """
+    return (f'<rect x="212" y="92" width="88" height="168" rx="44" {_s(c, 32)}/>'
+            f'<path d="M 172 220 C 172 300 340 300 340 220 M 256 286 L 256 352 '
+            f'M 208 352 L 304 352" {_s(c, 32)}/>'
+            f'<path d="M 136 140 C 108 182 108 234 136 276 M 376 140 C 404 182 404 234 376 276 '
+            f'M 96 116 C 56 178 56 238 96 300 M 416 116 C 456 178 456 238 416 300" {_s(c, 26.2)}/>')
+
+
+def tinycam_cctv(c):
+    """tinyCam PRO: a wall-mounted security camera.
+
+    The Google Play icon is a white CCTV camera on a wall bracket, its lens
+    facing down and to the right, with a red PRO tab in the corner.
+    Monoline draws the camera body as a long rounded box tilted down to the
+    right, its lens ring at the front end, and the bracket arm down to a
+    wall plate on the left.
+    """
+    return (f'<path d="M 190.5 148.1 L 344.3 192.2 A 44 44 0 0 1 374.5 246.6 L 367.9 269.7 A 44 44 0 0 1 313.5 299.9 L 159.7 255.8 A 44 44 0 0 1 129.5 201.4 L 136.1 178.3 A 44 44 0 0 1 190.5 148.1 Z" {_s(c, 32)}/>'
+            f'<circle cx="330" cy="246" r="22" {_s(c, 21.8)}/>'
+            f'<path d="M 236 290 L 236 344 L 136 344 M 104 292 L 104 396" {_s(c, 32)}/>')
+
+
+def retroweather_cloud(c):
+    """Retro Weather: a sun behind a rain cloud.
+
+    The app's store icon is pixel art from a 1990s cable weather channel:
+    a sun with pointed rays, a rain cloud across it and blue rain falling
+    slantwise, over yellow RETRO WEATHER type. Monoline keeps the sun's
+    arc and rays above the cloud and the slanted rain below it. Primitives
+    1 and 2, the cloud and the rain, take the art's rain blue through the
+    catalog secondary.
+    """
+    return (f'<path d="M 156 212 A 88 88 0 0 1 316 164 M 236 72 L 236 104 '
+            f'M 132 112 L 154 134 M 340 112 L 318 134 M 92 208 L 124 208" {_s(c, 26.2)}/>'
+            f'<path d="M 156 344 C 104 344 92 284 140 270 C 140 216 212 200 236 236 '
+            f'C 268 196 340 212 340 262 C 392 262 404 344 344 344 Z" {_s(c, 32)}/>'
+            f'<path d="M 196 384 L 180 424 M 256 384 L 240 424 M 316 384 L 300 424" {_s(c, 26.2)}/>')
+
+
+def backwhentv_set(c):
+    """BackWhenTV: a 1970s television set with rabbit-ear antennas.
+
+    The site's art is a cabinet CRT with a V of antennas, two dials on the
+    right and the neon 'BackWhen TV' type across its foot. Monoline draws
+    the cabinet, its rounded screen, the two dials and the antennas; the
+    antennas and dials are what part it from the pack's flat-screen TVs.
+    Primitive 1, the screen, takes the yellow of the logo's TV badge through
+    the catalog secondary.
+    """
+    return (f'<rect x="80" y="168" width="352" height="248" rx="40" {_s(c, 32)}/>'
+            f'<rect x="120" y="208" width="216" height="168" rx="36" {_s(c, 26.2)}/>'
+            f'<path d="M 256 168 L 176 72 M 256 168 L 344 88 M 384 232 L 384 236 '
+            f'M 384 304 L 384 308" {_s(c, 32)}/>')
+
+
+def alarabyplus_canopy(c):
+    """Alaraby Plus: the logo's canopy with its plus, over a line of script.
+
+    The Google Play icon is the Arabic name العربي in white under a rounded
+    canopy that runs across the top and drops at the right into the first
+    letter, with a blue plus set into the canopy. Monoline keeps the plus,
+    the canopy and the drop, and suggests the word beneath as a baseline
+    with two teeth, a closing swash and two dots, rather than drawing the
+    letters. The pack's Latin stroke letters cannot set the name: ALARABY
+    beside its plus came out 30 px tall, under the 96 px band. Primitives 1
+    and 2, the canopy and the script line, take the off-white the logo's
+    letters are.
+    """
+    return (f'<path d="M 208 104 L 208 200 M 176 152 L 240 152" {_s(c, 32)}/>'
+            f'<path d="M 96 236 L 96 188 A 36 36 0 0 1 132 152 M 284 152 L 380 152 '
+            f'A 36 36 0 0 1 416 188 L 416 352" {_s(c, 32)}/>'
+            f'<path d="M 384 352 L 176 352 M 320 352 L 320 300 M 248 352 L 248 316 '
+            f'M 176 352 C 116 352 100 408 152 424 M 232 412 L 232.1 412 M 280 412 L 280.1 412" '
+            f'{_s(c, 26.2)}/>')
+
+
+_WM_DEC26 = {
+    "cinemahq": ("CHQ", None),            # #515: CinemaHQ's launcher icon is the letters CHQ
+}
+GLYPHS.update({f"{d}_wm": _wm_glyph(t, cue) for d, (t, cue) in _WM_DEC26.items()})
+GLYPHS.update({"cinaura_c": cinaura_c, "xbplayer_pad": xbplayer_pad,
+               "alarabyplus_canopy": alarabyplus_canopy,
+               "rtsplaneta_ring": rtsplaneta_ring, "anisfm_mic": anisfm_mic,
+               "tinycam_cctv": tinycam_cctv, "retroweather_cloud": retroweather_cloud,
+               "backwhentv_set": backwhentv_set})
