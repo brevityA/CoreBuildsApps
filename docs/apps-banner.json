@@ -1,0 +1,42 @@
+{
+  "subtitle": "a home screen and an icon pack for your TV, and five apps beside them",
+  "featured": [
+    {
+      "name": "Core Builds Icon Pack",
+      "tagline": "1054 icons + 132 wallpapers for Projectivy",
+      "code": "5270601"
+    },
+    {
+      "name": "Core Builds Launcher",
+      "tagline": "Android TV home screen with a live TV guide · beta",
+      "code": "9745273"
+    }
+  ],
+  "apps": [
+    {
+      "name": "Core Line",
+      "tagline": "Sports and channel ticker",
+      "code": "7375676"
+    },
+    {
+      "name": "Core Shift",
+      "tagline": "Motion wallpaper browser",
+      "code": "8829421"
+    },
+    {
+      "name": "Core Motion",
+      "tagline": "Projectivy wallpaper plugin",
+      "code": "no code yet"
+    },
+    {
+      "name": "Core Doctor",
+      "tagline": "Streaming diagnostics",
+      "code": "8664938"
+    },
+    {
+      "name": "Core EQ",
+      "tagline": "Room EQ from the remote",
+      "code": "7946159"
+    }
+  ]
+}

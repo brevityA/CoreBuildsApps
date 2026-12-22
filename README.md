@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="docs/apps-banner.png" alt="Core Builds Apps" width="720">
+<img src="docs/apps-banner.png" alt="Core Builds Apps: the Core Builds Icon Pack and Core Builds Launcher, then Core Line, Core Shift, Core Motion, Core Doctor and Core EQ" width="860">
 
 # Core Builds Apps
 
-**Six Android apps. One brand, one living-room bar.**
+**A home screen and an icon pack for your TV, and five apps beside them.**
 
 [![Suite CI](https://github.com/brevityA/CoreBuildsApps/actions/workflows/suite-ci.yml/badge.svg)](https://github.com/brevityA/CoreBuildsApps/actions/workflows/suite-ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-00d4ff.svg)](LICENSE)
@@ -16,7 +16,7 @@
 
 </div>
 
-Five free apps for Android TV and Google TV, and one for your phone. Each has a permanent APK link, all but Core Motion have a Downloader code, and the table shows the current release of each. Every app has a short card on this page and a full guide in [`docs/apps/`](docs/apps/). Community: **[Discord](https://discord.gg/AwJ49yzbqT)** · **[r/CoreBuilds](https://www.reddit.com/r/CoreBuilds/)**. If one earns a place on your TV, you can support it through **[GitHub Sponsors](https://github.com/sponsors/brevityA)** or **[Ko-fi](https://ko-fi.com/branding_brevity)**.
+Core Builds leads with two things for Android TV and Google TV: the **[Core Builds Launcher](#-core-builds-launcher)**, a home screen in public beta, and the **[Core Builds Icon Pack](#-core-builds-icon-pack)**. Beside them are four more free TV apps and one for your phone. Every app has a permanent APK link and a short card on this page, and all but Core Motion have a Downloader code. The table shows the current release of each suite app, and each suite app has a full guide in [`docs/apps/`](docs/apps/). Community: **[Discord](https://discord.gg/AwJ49yzbqT)** · **[r/CoreBuilds](https://www.reddit.com/r/CoreBuilds/)**. If one earns a place on your TV, you can support it through **[GitHub Sponsors](https://github.com/sponsors/brevityA)** or **[Ko-fi](https://ko-fi.com/branding_brevity)**.
 
 ---
 
@@ -33,12 +33,15 @@ Five free apps for Android TV and Google TV, and one for your phone. Each has a 
 > The Icon Pack release also carries a glyphs-only pack — square art, no banners (`tv.corebuilds.iconpack.glyphs`) — Downloader `5804177`.
 <!-- suite-stamp:end -->
 
+The **[Core Builds Launcher](#-core-builds-launcher)** sits outside that table: it ships as a public beta from the [`launcher`](../../releases/tag/launcher) pre-release, versioned on its `launcher-v*` releases, with Downloader code `9745273`.
+
 ---
 
 ## Start here
 
 | If you want to… | Install |
 |---|---|
+| Replace your TV's home screen with one built around your apps, Live TV and scores | [Core Builds Launcher](#-core-builds-launcher) (public beta) |
 | Give your Projectivy Launcher a cleaner, consistent look | [Core Builds Icon Pack](#-core-builds-icon-pack) |
 | Add live sports scores and channel information | [Core Line](#-core-line) |
 | Browse and use motion wallpapers or screensavers | [Core Shift](#-core-shift) |
@@ -46,13 +49,14 @@ Five free apps for Android TV and Google TV, and one for your phone. Each has a 
 | Check streaming, DNS, VPN, and account status | [Core Doctor](#-core-doctor) on your phone |
 | Tune your TV’s sound to your room | [Core EQ](#-core-eq) |
 
-Most people should start with the **Icon Pack**. If you want a more ambient home screen, add **Core Shift** and then **Core Motion**.
+Start with the **Icon Pack** if you keep Projectivy Launcher, or the **Launcher** for a whole new home screen; it draws apps with any installed icon pack, this one included. If you want a more ambient home screen, add **Core Shift** and then **Core Motion**.
 
 ## Repository map
 
 | Folder | Belongs to |
 |---|---|
 | `app/` | Core Builds Icon Pack |
+| `launcher/` | Core Builds Launcher (public beta; not a `suite.json` app) |
 | `ticker/` | Core Line |
 | `shift/` | Core Shift |
 | `motion-plugin/`, `motion-engine/`, `motion-shaders/` | Core Motion and its motion-feed infrastructure |
@@ -72,9 +76,9 @@ On a TV:
 
 Core Motion has no Downloader code yet, so open its permanent APK link instead. Core Doctor runs on your phone: open its permanent APK link there.
 
-Each card below has a **permanent APK link**. It always serves the current release from that app's own floating tag, such as `iconpack` or `coreeq`. Don't use the repo-wide `releases/latest/download/…` URL: six apps release from this repo, so "latest" is whichever one shipped last.
+Each card below has a **permanent APK link**. It always serves the current release from that app's own floating tag, such as `iconpack` or `coreeq`. Don't use the repo-wide `releases/latest/download/…` URL: seven apps release from this repo, so "latest" is whichever one shipped last.
 
-Icon Pack, Core Line, Core Shift and Core EQ check for their own updates. Core Motion and Core Doctor update by installing the new APK over the old one.
+Icon Pack, Core Builds Launcher, Core Line, Core Shift and Core EQ check for their own updates. Core Motion and Core Doctor update by installing the new APK over the old one.
 
 ---
 
@@ -84,6 +88,13 @@ Icon Pack, Core Line, Core Shift and Core EQ check for their own updates. Core M
 
 **Install:** Downloader **`5270601`** · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/iconpack/iconpack-release.apk) · then press **Apply** in the app. \\
 **More:** [browse and download every icon](https://brevitya.github.io/CoreBuildsApps/gallery/) · [guide](docs/apps/icon-pack.md) · [every mapped app](docs/IconPackList.md) · [wallpapers](Wallpapers/README.md) ([all 132 at a glance](docs/wallpapers-collection.jpg)) · [changelog](CHANGELOG.md)
+
+## 🔷 Core Builds Launcher
+
+**A home screen for Android TV and Google TV, in public beta.** Pick a layout (Control Room, Rows, Now Line or Hive) and Core draws every app with the icon pack you choose, Core Builds banners included. Live TV signs in to an Xtream Codes or M3U provider and adds a guide with catch-up, reminders, search and PIN-locked channel groups. Scores, folders and Android widgets sit on Home too, and **Make it yours** sets Home up from four questions. Settings stay on the TV: no account, no analytics. Android 11 and later.
+
+**Install:** Downloader **`9745273`** · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk) · then choose **Core Builds Launcher** in Android's Home app settings; it takes over Home only when you do. It updates itself from Customise › System › Updates. \\
+**More:** [release notes](../../releases/tag/launcher) · optional [Core Keys add-on](https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk) for Quick settings over any app, remote buttons and Now playing (Google Play Protect may block it: it carries an accessibility service)
 
 ## 🔷 Core Line
 

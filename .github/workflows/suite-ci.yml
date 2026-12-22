@@ -290,6 +290,12 @@ jobs:
       # nobody regenerated, not on a runner's rasteriser.
       - name: Check the committed UI frames depict the source
         run: python tools/build_app_ui_mockups.py --check
+      # The README's hero prints the icon and wallpaper counts and every
+      # Downloader code. It sat at "983 icons + 102 wallpapers" for weeks after
+      # the pack passed 1045 and 132; this compares the text it prints, saved
+      # in docs/apps-banner.json, with the sources. No render deps needed.
+      - name: Check the README hero banner prints current counts and codes
+        run: python tools/build_apps_banner.py --check
       # Core EQ's frames read the same res/values tokens plus the live output
       # of tools/core_eq_dsp.py, so they are checked the same way: against the
       # sources in the tree, not against PNG bytes.
