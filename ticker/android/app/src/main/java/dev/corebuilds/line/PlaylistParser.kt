@@ -15,8 +15,8 @@ import java.io.BufferedReader
 object PlaylistParser {
     const val MAX_CHANNELS = 4000
     private const val MAX_NAME = 64
-    private const val MAX_URL = 500
-    private const val MAX_ID = MAX_NAME * 2
+    const val MAX_URL = 500
+    const val MAX_ID = MAX_NAME * 2
     private const val MAX_GUIDE_URLS = 4
 
     data class Channel(
@@ -38,9 +38,9 @@ object PlaylistParser {
         val seenUrls = HashSet<String>()
         val guideUrls = ArrayList<String>()
         var vodSkipped = 0
-        var pendingName = ""
-        var pendingId = ""
-        var pendingTvgName = ""
+        // The last #EXTINF line, parsed only once a live channel's URL follows it: a provider M3U is
+        // mostly movie and series entries, and their name attributes would be parsed to be dropped.
+        var pending = ""
         var group = ""
 
         while (true) {
@@ -59,9 +59,8 @@ object PlaylistParser {
                 continue
             }
             if (s.startsWith("#EXTINF")) {
-                pendingName = extinfName(s)
-                pendingId = attr(s, "tvg-id").jsTrim().take(MAX_ID)
-                pendingTvgName = collapse(attr(s, "tvg-name")).take(MAX_NAME)
+                pending = s
+                // The group carries on to later entries, so it is read from every line.
                 val title = attr(s, "group-title")
                 if (title.isNotEmpty()) group = title.take(40)
                 continue
@@ -74,18 +73,24 @@ object PlaylistParser {
             if (!HTTP.containsMatchIn(s)) continue
             if (isVodUrl(s)) {
                 vodSkipped += 1
-                pendingName = ""; pendingId = ""; pendingTvgName = ""
+                pending = ""
                 continue
             }
             if (!seenUrls.add(s)) continue
 
+            val pendingName = if (pending.isEmpty()) "" else extinfName(pending)
+            val pendingId = if (pending.isEmpty()) "" else attr(pending, "tvg-id").jsTrim().take(MAX_ID)
+            val pendingTvgName = if (pending.isEmpty()) "" else collapse(attr(pending, "tvg-name")).take(MAX_NAME)
             val name = (pendingName.ifEmpty { fallbackName(s, channels.size + 1) }).take(MAX_NAME).jsTrim()
             channels.add(Channel(name, s.take(MAX_URL), group, pendingId, pendingTvgName))
-            pendingName = ""; pendingId = ""; pendingTvgName = ""
+            pending = ""
             if (channels.size >= maxChannels) break
         }
         return Result(channels, guideUrls, vodSkipped)
     }
+
+    /** A channel name as the parser keeps it: whitespace collapsed, trimmed, at most 64 characters. */
+    fun cleanName(raw: String): String = collapse(raw).take(MAX_NAME).jsTrim()
 
     /** A movie or series entry rather than a live channel (see isVodUrl in playlist.mjs). */
     fun isVodUrl(url: String): Boolean {

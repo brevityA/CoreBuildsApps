@@ -21,8 +21,8 @@
     },
     "line": {
       "name": "Core Line",
-      "versionName": "1.5.1",
-      "versionCode": 15,
+      "versionName": "1.5.2",
+      "versionCode": 16,
       "tagPrefix": "coreline-v",
       "floatingTag": "coreline",
       "downloader": "7375676",
