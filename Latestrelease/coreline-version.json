@@ -1,9 +1,9 @@
 {
-  "versionCode": 14,
-  "versionName": "1.5.0",
-  "releaseDate": "2026-12-21",
+  "versionCode": 15,
+  "versionName": "1.5.1",
+  "releaseDate": "2026-12-22",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/coreline/coreline-release.apk",
   "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases",
   "minSdk": 24,
-  "apkSha256": "966d31a1f5f9accec323b6a27175c0f0253247ee4e882ee595e93f0822979bf1"
+  "apkSha256": "6a0e908c9dd8ad1e421942c4b732c2381d03d71979d1bc2f0c42f7be7a81675b"
 }
