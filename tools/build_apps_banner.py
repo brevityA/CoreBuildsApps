@@ -8,14 +8,22 @@ a one-liner and its Downloader code. Names, codes and the icon pack's counts
 are read from suite.json, tools/catalog.json and Wallpapers/manifest.json, so
 the banner cannot fall behind a release the way the hand-written four-app
 version did (it still read "921 icons + 70 wallpapers" at 983 and 102).
+
+Reading the counts at build time was not enough on its own: nothing re-ran
+the script, and the README's hero still read "983 icons + 102 wallpapers" at
+1045 and 132. Every run now writes docs/apps-banner.json, the exact text the
+banner prints, and `--check` (wired into suite-ci) fails when that text no
+longer matches suite.json, the catalog or the wallpaper manifest. It compares
+text rather than PNG bytes: font rendering differs between machines.
 """
 import json
 import re
+import sys
 from pathlib import Path
-import cairosvg
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "apps-banner.png"
+STAMP = ROOT / "docs" / "apps-banner.json"
 
 BG = "#0d1117"
 TEXT_PRIMARY = "#e6edf3"
@@ -260,7 +268,36 @@ def build_svg():
     )
 
 
+def printed() -> dict:
+    """Every word and number the banner draws, in drawing order."""
+    return {
+        "subtitle": f"{NUMBER_WORDS.get(len(APPS), len(APPS))} apps",
+        "apps": [{k: a[k] for k in ("name", "tagline", "code")} for a in APPS],
+    }
+
+
+def check() -> int:
+    want = printed()
+    try:
+        have = json.loads(STAMP.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        have = None
+    if have == want:
+        print("✓ docs/apps-banner.png prints what suite.json, the catalog and the wallpaper manifest say")
+        return 0
+    print("✗ docs/apps-banner.png is stale. It prints:", file=sys.stderr)
+    print(json.dumps(have, indent=2, ensure_ascii=False), file=sys.stderr)
+    print("but should print:", file=sys.stderr)
+    print(json.dumps(want, indent=2, ensure_ascii=False), file=sys.stderr)
+    print("Regenerate: pip install cairosvg && python tools/build_apps_banner.py", file=sys.stderr)
+    return 1
+
+
 def main():
+    if "--check" in sys.argv[1:]:
+        raise SystemExit(check())
+    import cairosvg  # only the render needs it; --check runs without
+
     svg_text = build_svg()
     OUT.parent.mkdir(parents=True, exist_ok=True)
     cairosvg.svg2png(
@@ -270,7 +307,8 @@ def main():
         output_height=H,
         background_color=None,
     )
-    print(f"✓ docs/apps-banner.png ({W}x{H})")
+    STAMP.write_text(json.dumps(printed(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"✓ docs/apps-banner.png ({W}x{H}) · {APPS[0]['tagline']}")
 
 
 if __name__ == "__main__":

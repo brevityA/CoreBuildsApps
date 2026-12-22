@@ -1,0 +1,35 @@
+{
+  "subtitle": "six apps",
+  "apps": [
+    {
+      "name": "Icon Pack",
+      "tagline": "1045 icons + 132 wallpapers",
+      "code": "5270601"
+    },
+    {
+      "name": "Core Line",
+      "tagline": "Sports and channel ticker",
+      "code": "7375676"
+    },
+    {
+      "name": "Core Shift",
+      "tagline": "Motion wallpaper browser",
+      "code": "8829421"
+    },
+    {
+      "name": "Core Motion",
+      "tagline": "Projectivy wallpaper plugin",
+      "code": "no code yet"
+    },
+    {
+      "name": "Core Doctor",
+      "tagline": "Streaming diagnostics",
+      "code": "8664938"
+    },
+    {
+      "name": "Core EQ",
+      "tagline": "Room EQ from the remote",
+      "code": "7946159"
+    }
+  ]
+}
