@@ -7,92 +7,33 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-23
+
+A Home for each person, and a Core that keeps hold of the TV: profiles with their own favourites, look and PIN, Undo across all of Customise, rows below every Core layout, transparent icons everywhere, and freeing memory when Home sits idle. Core now notices when Core Keys has stopped or gone deaf and brings it back, opens over Google TV's own Home at start-up, compiles itself after each update, and can compile every app you installed. Checked with 377 Robolectric tests and emulator runs; the Home hold and boot cover are not yet measured on a TV.
+
 ### New
 
-- **Profiles.** Customise › Profiles keeps a Home for each person, up to 6:
-  favourites and hidden apps, layout and look, feed rows and teams, Quick
-  settings and remote buttons. With two or more, a button in the top bar shows
-  who is watching and switches; each profile can have its own PIN. Live TV,
-  the PIN lock and Android widgets stay shared.
-- **Undo reaches everywhere in Customise.** Changes on each app's page, remote
-  buttons, Quick settings, folders, feed rows and profiles can be taken back
-  too, not only Home's own settings. Switching profile starts Undo over.
-- **Free memory when idle.** When Home sits untouched (10 minutes by default),
-  the screen turns off, a screensaver starts, or 30 seconds after you come back
-  to Home, Core lets go of its own caches and, through its ADB link, stops apps
-  left in the background. It never stops anything playing, apps running a
-  service (downloads, radio, VPN), system apps, the last app you used or apps
-  set to Keep running, and runs at most once every 15 minutes. On by default;
-  Customise › System › Free memory when idle shows the last run. Without a
-  working ADB link only Core's own memory is freed, and Core never asks for
-  one by itself.
-- **Setup asks more.** Make it yours' four questions, who watches (a profile
-  each), and freeing memory are now part of setup, and the tour shows what is
-  new. Anyone who already set Core up sees those once, as What's new.
-- **Rows below the layout.** In Control Room, Now Line and Hive, Down at the
-  bottom of the layout slides it up and brings in your rows, laid out as on
-  Rows: Continue watching, feeds, your own rows and All apps. Favourites and
-  inputs stay on the layout, so they are not repeated. Up from the first row,
-  Back or Home slide back. On by default; Customise › Home layout › Rows below
-  the layout turns it off. Asked for by a tester.
-- **Banners in Control Room.** The numbered sources along the bottom are now
-  16:9 banner tiles showing what Artwork picks: Core Builds banners, an icon
-  pack, or each app's own TV banner. An app with no banner shows its logo on a
-  dark tile. Up to 5 sources get 160 dp tiles; on a 1080p screen the bus
-  scrolls from 7.
-- **Transparent icons, everywhere.** Icon-pack or your own art on a clear
-  ground (a cut-out logo) now shows as it is in every layout: no tile, plate,
-  frame, edge light or shadow behind it, whatever Behind icons says. Focus
-  shows as the lift and a soft glow in your accent. An app's own art keeps its
-  plate.
-- **Core keeps the Home button.** Core now checks that Core Keys is running
-  when Home opens, when the TV wakes and every 30 minutes, not only after a
-  restart. A crashed Core Keys stays switched on in Android's list, but Android
-  waits up to 30 minutes to start it again; Core restarts it within seconds.
-  Silent with Keep Core Keys on; otherwise one notification a day. Customise ›
-  Status shows the last check and the last fix.
-- **Optimised for this TV.** With Pair Core with this TV set up, Core compiles
-  itself and Core Keys for the TV a minute after each update instead of at
-  Android's overnight pass. On the XGIMI-shaped emulator that took cold start
-  from 892–1342 ms to 645–873 ms. Status shows when it ran.
-- **Speed up all apps.** Status › Speed up all apps compiles every app you
-  installed for this TV now, over the ADB link from Pair Core with this TV,
-  instead of waiting for Android's overnight pass, which many TVs never reach.
-  It uses `speed-profile`, Android's own choice, rather than full `speed`,
-  which can cost gigabytes on an 8 GB TV; apps already up to date are skipped,
-  so running it again is quick. Press OK twice to start: with many apps it can
-  take 20 minutes or more. It shows progress, needs 1.5 GB free and stops if
-  storage drops below that, and leaves Core and Core Keys to the compile after
-  each update. Suggested by a tester.
+- **Profiles.** Customise › Profiles keeps a Home for each person, up to 6: favourites and hidden apps, layout and look, feed rows and teams, Quick settings and remote buttons. With two or more, a button in the top bar shows who is watching and switches; each profile can have its own PIN. Live TV, the PIN lock and Android widgets stay shared.
+- **Undo reaches everywhere in Customise.** Changes on each app's page, remote buttons, Quick settings, folders, feed rows and profiles can be taken back too, not only Home's own settings. Switching profile starts Undo over.
+- **Free memory when idle.** When Home sits untouched (10 minutes by default), the screen turns off, a screensaver starts, or 30 seconds after you come back to Home, Core lets go of its own caches and, through its ADB link, stops apps left in the background. It never stops anything playing, apps running a service (downloads, radio, VPN), system apps, the last app you used or apps set to Keep running, and runs at most once every 15 minutes. On by default; Customise › System › Free memory when idle shows the last run. Without a working ADB link only Core's own memory is freed, and Core never asks for one by itself.
+- **Setup asks more.** Make it yours' four questions, who watches (a profile each), and freeing memory are now part of setup, and the tour shows what is new. Anyone who already set Core up sees those once, as What's new.
+- **Rows below the layout.** In Control Room, Now Line and Hive, Down at the bottom of the layout slides it up and brings in your rows, laid out as on Rows: Continue watching, feeds, your own rows and All apps. Favourites and inputs stay on the layout, so they are not repeated. Up from the first row, Back or Home slide back. On by default; Customise › Home layout › Rows below the layout turns it off. Asked for by a tester.
+- **Speed up all apps.** Status › Speed up all apps compiles every app you installed for this TV now, over the ADB link from Pair Core with this TV, instead of waiting for Android's overnight pass, which many TVs never reach. It uses `speed-profile`, Android's own choice, rather than full `speed`, which can cost gigabytes on an 8 GB TV; apps already up to date are skipped, so running it again is quick. Press OK twice to start: with many apps it can take 20 minutes or more. It shows progress, needs 1.5 GB free and stops if storage drops below that, and leaves Core and Core Keys to the compile after each update. Suggested by a tester.
+- **Transparent icons, everywhere.** Icon-pack or your own art on a clear ground (a cut-out logo) now shows as it is in every layout: no tile, plate, frame, edge light or shadow behind it, whatever Behind icons says. Focus shows as the lift and a soft glow in your accent. An app's own art keeps its plate.
+- **Core keeps the Home button.** Core now checks that Core Keys is running when Home opens, when the TV wakes and every 30 minutes, not only after a restart. A crashed Core Keys stays switched on in Android's list, but Android waits up to 30 minutes to start it again; Core restarts it within seconds. Silent with Keep Core Keys on; otherwise one notification a day. Customise › Status shows the last check and the last fix.
+- **Optimised for this TV.** With Pair Core with this TV set up, Core compiles itself and Core Keys for the TV a minute after each update instead of at Android's overnight pass. On the XGIMI-shaped emulator that took cold start from 892–1342 ms to 645–873 ms. Status shows when it ran.
+- **Banners in Control Room.** The numbered sources along the bottom are now 16:9 banner tiles showing what Artwork picks: Core Builds banners, an icon pack, or each app's own TV banner. An app with no banner shows its logo on a dark tile. Up to 5 sources get 160 dp tiles; on a 1080p screen the bus scrolls from 7.
 
 ### Fixed
 
-- **Less Google TV at start-up.** Android starts Google TV's own Home first
-  at every boot, even with Core as Home. Core Keys now opens Core as soon as
-  it starts, from its own copy of the setting, instead of starting Core's whole
-  app just to read it, and covers the screen in dark until Core draws (10
-  seconds at most). Before, the XGIMI showed Google TV for about 5 seconds.
-- **Xiaomi remotes' Home button opens Core.** Their Home button sends All
-  apps; on Xiaomi devices Core Keys now takes it as Home while Core is Home.
-  A mapping you set for that button still wins.
-- **Keep Core running also allows auto-start on TCL and Xiaomi.** Their
-  firmware blocks apps from starting on their own and stopped Core Keys in
-  standby; the ADB step now allows it there too.
-- **Core Keys passes a key on instead of crashing.** Android stops restarting
-  a service that crashes twice in two minutes; a key or window event that fails
-  now goes to the app as if Core Keys were not there.
-- **The App switcher lists apps again without the ADB link.** It used the
-  Recent row's list, which leaves out favourites and hidden apps, so after a
-  fresh install it could be empty; it now uses every app Core opened.
-- **An idle Home ticks less.** With no key pressed for 3 minutes, a widget
-  that updates every second (This TV) updates every 5 seconds instead.
-- **Home no longer rebuilds its rows behind another app.** An app's Home feed
-  that changed while you were watching something else rebuilt every row
-  unseen; the rows now wait and reload when you come back to Home.
-- **Live TV keeps a channel name with a stray carriage return whole.** The
-  playlist is now split into lines the way Core Line splits it, so both name
-  the same channels; checked against Core Line's shared playlist, XMLTV time
-  and ESPN scoreboard fixtures.
+- **Less Google TV at start-up.** Android starts Google TV's own Home first at every boot, even with Core as Home. Core Keys now opens Core as soon as it starts, from its own copy of the setting, instead of starting Core's whole app just to read it, and covers the screen in dark until Core draws (10 seconds at most). Before, the XGIMI showed Google TV for about 5 seconds.
+- **Xiaomi remotes' Home button opens Core.** Their Home button sends All apps; on Xiaomi devices Core Keys now takes it as Home while Core is Home. A mapping you set for that button still wins.
+- **Keep Core running also allows auto-start on TCL and Xiaomi.** Their firmware blocks apps from starting on their own and stopped Core Keys in standby; the ADB step now allows it there too.
+- **Core Keys passes a key on instead of crashing.** Android stops restarting a service that crashes twice in two minutes; a key or window event that fails now goes to the app as if Core Keys were not there.
+- **The App switcher lists apps again without the ADB link.** It used the Recent row's list, which leaves out favourites and hidden apps, so after a fresh install it could be empty; it now uses every app Core opened.
+- **An idle Home ticks less.** With no key pressed for 3 minutes, a widget that updates every second (This TV) updates every 5 seconds instead.
+- **Home no longer rebuilds its rows behind another app.** An app's Home feed that changed while you were watching something else rebuilt every row unseen; the rows now wait and reload when you come back to Home.
+- **Live TV keeps a channel name with a stray carriage return whole.** The playlist is now split into lines the way Core Line splits it, so both name the same channels; checked against Core Line's shared playlist, XMLTV time and ESPN scoreboard fixtures.
 
 ## [0.12.0] — 2026-12-20
 
