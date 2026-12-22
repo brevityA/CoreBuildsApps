@@ -16,7 +16,6 @@
 
 import { escapeHtml, teamMark } from './logos.mjs';
 import { heroCandidates } from './hero.mjs';
-import { compareEvents } from './scoreboard.mjs';
 import { matchesFavorite } from './favorites.mjs';
 
 /** Top edge only: the bottom of a TV picture is where captions and the player's own controls live. */
@@ -27,9 +26,6 @@ export const SCOREBUG_OPACITY = Object.freeze({ min: 40, max: 100, default: 92 }
 
 /** How long one game holds the bug before the next live game takes it. */
 export const SCOREBUG_ROTATE_MS = 10000;
-
-/** With nothing live, how far ahead an upcoming game may be to be shown instead. */
-export const SCOREBUG_LOOKAHEAD_MS = 12 * 3600e3;
 
 function clampInt(value, min, max, fallback) {
   const n = Number(value);
@@ -54,33 +50,19 @@ export function scoreBugConfig(prefs, { overscanPx = 0, devicePixelRatio = 1 } =
 }
 
 /**
- * The games the bug cycles through, in order.
+ * The games the bug cycles through, in order. Live games only (1.5.1): the
+ * bug is a score, and a box that says "Next · 7:00 PM" over a film is the
+ * thing people turn off. An empty list hides the window.
  *
- * Live games first — the hero's rule, so a scoreboard game outranks an RSS
- * item that merely says "LIVE" — with the viewer's starred teams at the front.
- * With nothing live, the next few games starting within the lookahead, so the
- * bug says "next up" instead of sitting empty. Finals never: the bug is for
- * what is on now. An empty list means the window shows nothing at all.
+ * When any of the viewer's teams is live the queue is just those games, so
+ * their team stays on screen for as long as it plays; otherwise every live
+ * game, scoreboard games before feed items that merely say "LIVE" (the
+ * hero's rule).
  */
-export function scoreBugQueue(events, { favorites = '', now = Date.now() } = {}) {
-  const list = Array.isArray(events) ? events : [];
-  const favFirst = (a, b) => {
-    const af = matchesFavorite(a, favorites) ? 0 : 1;
-    const bf = matchesFavorite(b, favorites) ? 0 : 1;
-    return af - bf;
-  };
-  const live = heroCandidates(list);
-  if (live.length) {
-    // Stable sort: keeps heroCandidates' scoreboard-before-feed order inside
-    // each favourite group.
-    return [...live].sort(favFirst);
-  }
-  const soon = list.filter((e) => {
-    if (!e || e.status !== 'upcoming' || !e.away || !e.home) return false;
-    const t = Date.parse(e.start || '');
-    return Number.isFinite(t) && t >= now - 15 * 60e3 && t - now <= SCOREBUG_LOOKAHEAD_MS;
-  });
-  return soon.sort((a, b) => favFirst(a, b) || compareEvents(a, b)).slice(0, 3);
+export function scoreBugQueue(events, { favorites = '' } = {}) {
+  const live = heroCandidates(Array.isArray(events) ? events : []);
+  const mine = live.filter((e) => matchesFavorite(e, favorites));
+  return mine.length ? mine : live;
 }
 
 /**
@@ -108,51 +90,39 @@ export function scoreBugAt(queue, index) {
   return queue[i];
 }
 
-/**
- * The status slot: the clock for a live game, the local start time for an
- * upcoming one. `startLabel` is passed in because it formats in the viewer's
- * locale, which Node's test runner does not share.
- */
-export function scoreBugStatus(ev, startLabel = () => '') {
+/** The clock slot: the game clock, or LIVE when the feed gives none. */
+export function scoreBugStatus(ev) {
   if (!ev) return '';
-  if (ev.status === 'live') return String(ev.detail || 'LIVE');
-  const at = startLabel(ev);
-  return at ? `Next · ${at}` : 'Next';
+  return String(ev.detail || 'LIVE');
 }
 
 /**
- * The bug's markup: league and status on a slim top rail, then the broadcast
- * line — away mark and score, home score and mark — then the channel. Every
- * remote value is escaped; the marks come from `teamMark`, which escapes its
- * own and never emits an inline handler (the page's CSP forbids them).
+ * The bug's markup: a compact pill. The broadcast line on top — away mark,
+ * abbreviation and score, a dash, then the home side mirrored — and a slim
+ * rail under it with LIVE, the clock and the league. No channel and no
+ * "1/3": at 320 dp both crowded the score, which is the point of the bug.
+ * Every remote value is escaped; the marks come from `teamMark`, which
+ * escapes its own and never emits an inline handler (the CSP forbids them).
  */
-export function scoreBugHtml(ev, { position = 0, total = 0, startLabel = () => '' } = {}) {
+export function scoreBugHtml(ev) {
   if (!ev) return '';
-  const live = ev.status === 'live';
-  const hasScore = live && ((ev.away?.score ?? '') !== '' || (ev.home?.score ?? '') !== '');
   const side = (team, home) => `
     <div class="sb__team${home ? ' sb__team--home' : ''}">
       <span class="sb__mark">${teamMark(team)}</span>
       <span class="sb__abbr">${escapeHtml(team?.abbr || team?.name || '')}</span>
-      ${hasScore ? `<span class="sb__score">${escapeHtml(String(team?.score ?? 0))}</span>` : ''}
+      <span class="sb__score">${escapeHtml(String(team?.score ?? 0))}</span>
     </div>`;
-  const channel = (ev.channels || [])[0];
-  const count = total > 1
-    ? `<span class="sb__count">${escapeHtml(String(position + 1))}/${escapeHtml(String(total))}</span>`
-    : '';
   return `
-    <div class="sb${live ? ' is-live' : ' is-next'}">
-      <div class="sb__rail">
-        ${live ? '<span class="sb__live">LIVE</span>' : ''}
-        <span class="sb__league">${escapeHtml(ev.league || ev.feed || '')}</span>
-        <span class="sb__status">${escapeHtml(scoreBugStatus(ev, startLabel))}</span>
-        ${count}
-      </div>
+    <div class="sb is-live">
       <div class="sb__line">
         ${side(ev.away, false)}
-        <span class="sb__sep">${hasScore ? '&ndash;' : '@'}</span>
+        <span class="sb__sep">&ndash;</span>
         ${side(ev.home, true)}
       </div>
-      ${channel ? `<div class="sb__chan">${escapeHtml(channel)}</div>` : ''}
+      <div class="sb__rail">
+        <span class="sb__live">LIVE</span>
+        <span class="sb__status">${escapeHtml(scoreBugStatus(ev))}</span>
+        <span class="sb__league">${escapeHtml(ev.league || ev.feed || '')}</span>
+      </div>
     </div>`;
 }

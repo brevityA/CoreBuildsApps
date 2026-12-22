@@ -23,6 +23,7 @@
         android:paddingEnd="@dimen/glyphs_home_pad_h"
         android:paddingBottom="@dimen/glyphs_home_pad_v">
 
+
         <TextView
             android:id="@+id/home_title"
             android:layout_width="match_parent"

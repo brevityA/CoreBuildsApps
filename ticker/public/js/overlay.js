@@ -1,10 +1,8 @@
 import { loadState } from './state.js';
-import { compareEvents } from '/lib/scoreboard.mjs';
-import { matchesFavorite } from '/lib/favorites.mjs';
 import { startOverlaySlate } from './overlay-slate.js';
 import { Ticker } from './ticker.js';
 import { startWatchdog } from './watchdog.js';
-import { tickHtml } from './ui/chyron.js';
+import { crawlHtml } from './ui/chyron.js';
 
 const params = new URLSearchParams(location.search);
 if (params.get('native') === '1') globalThis.CORELINE_NATIVE = true;
@@ -15,6 +13,8 @@ const $ = (id) => document.getElementById(id);
 let state = loadState();
 let events = [];
 let ticker = null;
+/** When each game was first seen final (lib/crawl.mjs: results crawl for an hour). */
+const finalSeen = new Map();
 
 reportEdge();
 window.addEventListener('storage', (event) => {
@@ -68,22 +68,10 @@ function tickClock() {
   $('clock').textContent = new Date().toLocaleTimeString([], opts);
 }
 
-function visible() {
-  return events
-    .filter((ev) => state.showFinals || ev.status !== 'final')
-    .sort((a, b) => {
-      const af = matchesFavorite(a, state.favorites) ? 0 : 1;
-      const bf = matchesFavorite(b, state.favorites) ? 0 : 1;
-      if (af !== bf) return af - bf;
-      return compareEvents(a, b);
-    });
-}
-
 function paint() {
-  const list = visible();
-  const live = list.filter((ev) => ev.status === 'live').length;
+  const live = events.filter((ev) => ev.status === 'live').length;
   $('bugLive').textContent = live ? `${live} LIVE` : 'CORE';
   $('chyron').classList.toggle('is-live', live > 0);
-  const items = list.length ? list : [{ headline: 'Waiting for a slate', channels: [], status: 'upcoming' }];
-  ticker.setItems(items.map(tickHtml).join(''));
+  // The same rule as the in-app crawl (lib/crawl.mjs), so the two agree.
+  ticker.setItems(crawlHtml(events, state, finalSeen));
 }

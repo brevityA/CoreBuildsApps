@@ -6,8 +6,6 @@ All notable changes to the Core Builds Icon Pack. Format follows
 
 ## [Unreleased]
 
-## [2.7.2] — 2026-12-10
-
 ### Added
 
 - **Nine new icons from your requests.** Cinaura, XBPlayer, Alaraby Plus,
@@ -24,6 +22,36 @@ All notable changes to the Core Builds Icon Pack. Format follows
 - **GeForce NOW's current app takes its icon.** NVIDIA's GeForce NOW now
   installs as its own package, which the pack had drawn only under the old
   Tegra Zone one (#531). The old component stays, for older installs.
+
+## [2.7.2] — 2026-12-18
+
+### Added
+
+- **The Glyphs Pack has its own icon picker.** With no Core Builds Icon Pack
+  installed, a launcher's "choose icon" now opens a picker inside the Glyphs
+  Pack: its 1046 glyphs in the same 21 sections launchers' icon browsers list,
+  an All row first, D-pad first. The chosen glyph goes straight back to the
+  launcher. With the icon pack installed, picks still go to the icon pack's
+  picker, which has search.
+- `tools/emulator_pass.sh SERIAL`, an emulator pass for the icon pack,
+  installs the pack and its glyphs twin on an Android TV emulator and checks
+  discovery, launch, the count line and every pick path, including the Glyphs
+  Pack's own picker, then scans for crashes. 12 checks pass on the API 34
+  Google TV emulator.
+
+### Fixed
+
+- **Choosing a glyph no longer crashes the icon pack.** The pick answer
+  carried the 512px glyph as a bitmap twice, 2,098,048 bytes in one binder
+  transaction: Android threw `TransactionTooLargeException`, the pack closed
+  and the launcher got no icon. Every glyph pick through Core Builds Glyphs
+  Pack did this. The bitmap is now scaled to 256×144 pixels' worth (a 192px
+  glyph, a 256×144 banner); launchers that read the resource, Core among
+  them, still get full-size art.
+- **Choosing one icon through the Glyphs Pack no longer closes on nothing.**
+  Beside the Google Play icon pack, or with no icon pack at all, the pick
+  closed straight away with no icon and no word. It now tries the other build
+  of the icon pack, and with neither installed it uses its own picker.
 
 ## [2.7.1] — 2026-11-27
 

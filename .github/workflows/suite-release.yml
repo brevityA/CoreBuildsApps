@@ -76,7 +76,7 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" \
             || bash tools/install_android_platform.sh 37 36.0.0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - uses: gradle/actions/setup-gradle@v6
@@ -121,6 +121,49 @@ jobs:
         if: contains('iconpack coreline coreshift', needs.select.outputs.app)
         run: |
           python tools/generate_release_metadata.py "${{ needs.select.outputs.app }}" --apk dist/*-release.apk --out dist/update-metadata.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ needs.select.outputs.app }} release checklist artifacts
+          path: |
+            dist/**
+            docs/RELEASE-INFRA.md
+          if-no-files-found: error
+      - name: Publish GitHub Release assets
+        if: needs.select.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          # Immutable releases: attach while draft, then publish. Recreate a
+          # same-tag shell so a rerun after a partial publish self-heals.
+          gh release delete "$TAG" --yes 2>/dev/null || true
+          gh release create "$TAG" --draft --generate-notes --verify-tag dist/*
+          gh release edit "$TAG" --draft=false --latest=false
+      - name: Publish the floating Core Line release
+        # The Downloader channel (7375676) and the feed's apkUrl both point at
+        # releases/download/coreline/coreline-release.apk, so it must be the
+        # very file whose SHA-256 the feed carries: this job's dist APK.
+        if: needs.select.outputs.publish == 'true' && needs.select.outputs.app == 'coreline' && startsWith(github.ref, 'refs/tags/coreline-v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git tag -f coreline "$GITHUB_SHA"
+          git push -f origin refs/tags/coreline
+          gh release delete coreline --yes 2>/dev/null || true
+          gh release create coreline --draft \
+            --title "Core Line (latest)" \
+            --notes "$(cat <<'NOTES'
+          Always the current Core Line APK. Versioned notes live on `coreline-v*` releases.
+
+          Downloader (generate the numeric code **once** at https://go.aftvnews.com/):
+          https://github.com/brevityA/CoreBuildsApps/releases/download/coreline/coreline-release.apk
+          NOTES
+          )" \
+            dist/coreline-release.apk
+          gh release edit coreline --draft=false --latest=false
+      # Last: installed copies poll this file, so it goes to main only once the
+      # releases above carry the APK it names.
       - name: Sync updater metadata back to main
         if: needs.select.outputs.publish == 'true' && contains('iconpack coreline coreshift', needs.select.outputs.app)
         run: |
@@ -142,24 +185,6 @@ jobs:
             git commit -m "chore: sync ${{ needs.select.outputs.app }} updater metadata for ${GITHUB_REF_NAME}"
             git push origin _release-metadata:main
           fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ needs.select.outputs.app }} release checklist artifacts
-          path: |
-            dist/**
-            docs/RELEASE-INFRA.md
-          if-no-files-found: error
-      - name: Publish GitHub Release assets
-        if: needs.select.outputs.publish == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TAG="${GITHUB_REF_NAME}"
-          # Immutable releases: attach while draft, then publish. Recreate a
-          # same-tag shell so a rerun after a partial publish self-heals.
-          gh release delete "$TAG" --yes 2>/dev/null || true
-          gh release create "$TAG" --draft --generate-notes --verify-tag dist/*
-          gh release edit "$TAG" --draft=false --latest=false
       - name: Write release checklist summary
         run: |
           {

@@ -27,7 +27,9 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: stretch;
   position: relative;
-  background: var(--surface-void);
+  /* 1.5.1: a solid plate. Text over a translucent strip loses to whatever
+     bright scene is behind it; an opaque one reads the same over anything. */
+  background: var(--cb-plate);
   border-top: 2px solid var(--accent);
   box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
 }
@@ -53,7 +55,7 @@
   justify-content: center;
   padding: 0 var(--cb-space-md);
   min-width: 92px;
-  background-image: linear-gradient(180deg, #1C2330, var(--surface-void));
+  background: var(--cb-night);
   border-right: 1px solid var(--cb-hairline);
   transition: background-image 0.4s var(--ease);
 }
@@ -79,7 +81,7 @@
 /* When something is actually live the bug goes red — the one place on the
    whole screen that is allowed to shout. */
 .chyron.is-live .chyron__bug {
-  background-image: linear-gradient(180deg, #3A0B16, #14060A);
+  background: var(--cb-live-plate);
 }
 
 /* ---- Crawl -------------------------------------------------------------- */
@@ -101,11 +103,11 @@
 }
 .chyron__mask::before {
   left: 0;
-  background: linear-gradient(90deg, var(--surface-void), rgba(4, 7, 15, 0));
+  background: linear-gradient(90deg, var(--cb-plate), var(--cb-plate-clear));
 }
 .chyron__mask::after {
   right: 0;
-  background: linear-gradient(270deg, var(--surface-void), rgba(4, 7, 15, 0));
+  background: linear-gradient(270deg, var(--cb-plate), var(--cb-plate-clear));
 }
 
 /* Only the transform of this one compositor-promoted element is written each
@@ -129,8 +131,14 @@
   gap: var(--cb-space-sm);
   font-family: var(--font);
   font-size: var(--text-ticker);
-  letter-spacing: 0.03em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--cb-ink);
+}
+/* Nothing worth a line: the strip says when the next game is, quieter. */
+.tick--idle {
+  font-weight: 600;
+  color: var(--cb-slate);
 }
 /* Fixed-width separator with symmetric margins: the seam depends on it. */
 .tick__sep {
@@ -154,7 +162,8 @@
 }
 .tick__chs {
   color: var(--accent);
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 /* ---- Clock -------------------------------------------------------------- */
@@ -165,9 +174,10 @@
   font-family: var(--font);
   font-size: var(--text-clock);
   letter-spacing: 0.06em;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   border-left: 1px solid var(--cb-hairline);
-  background: #080B10;
+  background: var(--cb-night);
 }
 
 /* ============================================================================
@@ -197,17 +207,27 @@
 [data-overlay] .chyron {
   height: 100%;
   border: 0;
+  border-top: 2px solid var(--accent);
   box-shadow: none;
-  background-image: linear-gradient(180deg, rgba(5, 7, 10, 0.92), rgba(5, 7, 10, 0.82));
+  background: var(--cb-plate);
 }
 /* The strip is a fraction of the board's height, so it re-scales the type
    tokens rather than overriding nine component rules. Same idea as
    values-sw720dp: one panel, one set of numbers. */
 [data-overlay] {
-  --text-ticker: 1.02rem;
-  --text-nav: 13px;
-  --text-bug: 1.05rem;
-  --text-clock: 1.05rem;
+  --text-ticker: 1.15rem;
+  --text-nav: 14px;
+  --text-bug: 1.1rem;
+  --text-clock: 1.15rem;
+}
+/* On a TV the strip is read from the sofa: the page loads with ?tv=1 but not
+   tv.css, so the 10-foot sizes are set here. The window is 80 dp tall
+   (OverlayService.kt); this fills it without crowding. */
+[data-overlay][data-tv] {
+  --text-ticker: 1.85rem;
+  --text-nav: 1.05rem;
+  --text-bug: 1.45rem;
+  --text-clock: 1.75rem;
 }
 
 [data-overlay] .chyron__bug {

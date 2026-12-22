@@ -125,7 +125,10 @@ export function applyChrome() {
   // Pairing and the floating ticker are Android-only; a browser has neither.
   setHidden('pairBox', !isNativeShell());
   const platform = isNativeShell() ? nativeBridge()?.overlayPlatform?.() : '';
-  setHidden('overlayBlock', !isNativeShell() || platform === 'unsupported');
+  const noOverlays = !isNativeShell() || platform === 'unsupported';
+  setHidden('overlayBlock', noOverlays);
+  // Over other apps would otherwise open on an empty page in a browser.
+  setHidden('overlaysNone', !noOverlays);
   if ($('overlayEnabled')) $('overlayEnabled').checked = Boolean(nativeBridge()?.overlayActive?.());
   updateOverlayHint(platform);
 
@@ -270,13 +273,9 @@ export function openDrawer(open) {
     armVpnPoll(true);
     lastFocusBeforeDrawer = document.activeElement;
     const first = $('drawerRail')?.querySelector('.chip--row');
-    if (globalThis.CORELINE_TV) {
-      activateDrawerSection(first?.dataset.section || 'feeds');
-      (first || drawer.querySelector('[data-action="close-settings"]'))?.focus();
-    } else {
-      activateDrawerSection('feeds');
-      $('feedUrl')?.focus();
-    }
+    activateDrawerSection(first?.dataset.section || 'teams');
+    // The first group, never a text field: focusing one raises the keyboard.
+    (first || drawer.querySelector('[data-action="close-settings"]'))?.focus();
   } else {
     armVpnPoll(false);
     emit('pair:stop');
@@ -286,7 +285,21 @@ export function openDrawer(open) {
   }
 }
 
-export function activateDrawerSection(name) {
+/**
+ * 1.5.1 folded seven sections into five groups. Old names still land on the
+ * group that holds them, so a deep link written for 1.5.0 never opens nothing.
+ */
+const SECTION_ALIASES = Object.freeze({
+  scoreboards: 'teams',
+  ticker: 'display',
+  feeds: 'sources',
+  watch: 'sources',
+  channels: 'sources',
+  updates: 'about',
+});
+
+export function activateDrawerSection(requested) {
+  const name = SECTION_ALIASES[requested] || requested;
   $$('#drawerRail .chip--row').forEach((b) => {
     const active = b.dataset.section === name;
     b.classList.toggle('is-active', active);
@@ -295,9 +308,11 @@ export function activateDrawerSection(name) {
   $$('.drawer__section').forEach((s) => {
     s.classList.toggle('is-active', s.dataset.panel === name);
   });
-  if (name === 'watch') renderWatchApps();
-  if (name === 'channels') renderChannelsPanel();
-  if (name === 'updates') {
+  if (name === 'sources') {
+    renderWatchApps();
+    renderChannelsPanel();
+  }
+  if (name === 'about') {
     renderUpdates();
     checkForUpdates(false);
   }

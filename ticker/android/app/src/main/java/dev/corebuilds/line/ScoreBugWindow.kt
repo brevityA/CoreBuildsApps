@@ -59,10 +59,25 @@ class ScoreBugWindow(context: Context) {
         }
     }
 
+    /** True while Core Line itself is in front: its board already shows every score. */
+    private var parked = false
+
+    /**
+     * Hide the pill without tearing it down while Core Line is in front, and
+     * bring it back when the viewer leaves. INVISIBLE, not removed: the page
+     * keeps its slate and rotation, so the pill is current the moment it
+     * returns, and touch already passes through the window either way.
+     */
+    fun setParked(value: Boolean) {
+        parked = value
+        view?.visibility = if (value) View.INVISIBLE else View.VISIBLE
+    }
+
     fun show(): Boolean {
         if (view != null) return true
         val manager = windowManager ?: return false
         val wv = buildWebView()
+        if (parked) wv.visibility = View.INVISIBLE
         return try {
             manager.addView(wv, layoutParams())
             view = wv
@@ -165,9 +180,10 @@ class ScoreBugWindow(context: Context) {
          * 960dp, wide enough for two abbreviations, two scores and a channel
          * without wrapping.
          */
-        const val TV_WIDTH_DP = 520
-        const val TV_HEIGHT_DP = 92
-        const val PHONE_WIDTH_DP = 340
-        const val PHONE_HEIGHT_DP = 70
+        // 1.5.1: a compact pill (was 520x92 and 340x70), live games only.
+        const val TV_WIDTH_DP = 320
+        const val TV_HEIGHT_DP = 72
+        const val PHONE_WIDTH_DP = 260
+        const val PHONE_HEIGHT_DP = 60
     }
 }

@@ -23,8 +23,10 @@ import java.util.regex.Pattern;
  * who installed it (or let the icon pack's Art style toggle install it for
  * them) had nothing that said what it was, whether it was the right version,
  * or where the toggle lived. This is that answer, and it is deliberately the
- * only screen the package has: it is a resource pack, and the catalogue,
- * wallpapers and settings are the icon pack's.
+ * only screen a user opens: it is a resource pack, and the catalogue,
+ * wallpapers and settings are the icon pack's. (The other screen,
+ * {@link GlyphsPickerActivity}, only answers a launcher's single-icon pick
+ * when no icon pack is installed.)
  *
  * <p>The counts are read out of this package's own generated
  * {@code res/xml/drawable.xml} and {@code res/xml/appfilter.xml} rather than
@@ -63,13 +65,14 @@ public class GlyphsHomeActivity extends Activity {
      * sideloaded on its own, in which case say so rather than do nothing.
      */
     private void openIconPack() {
-        Intent open = getPackageManager().getLaunchIntentForPackage(
-                GlyphsActivity.iconPackFor(getPackageName()));
-        if (open == null) {
-            Toast.makeText(this, R.string.glyphs_home_missing_pack, Toast.LENGTH_LONG).show();
-            return;
+        for (String pkg : GlyphsActivity.iconPacksFor(getPackageName())) {
+            Intent open = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (open != null) {
+                startActivity(open);
+                return;
+            }
         }
-        startActivity(open);
+        Toast.makeText(this, R.string.glyphs_home_missing_pack, Toast.LENGTH_LONG).show();
     }
 
     /**

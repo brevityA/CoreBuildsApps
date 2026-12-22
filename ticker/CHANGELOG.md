@@ -8,6 +8,156 @@ The repo-root `CHANGELOG.md` is the icon pack's. Core Line keeps its own here.
 
 ## [Unreleased]
 
+## [1.5.1] — 2026-12-22
+
+Settings, setup, the crawl and the score bug get the 1.5.0 treatment, and two
+reported faults are fixed: 1.5.0's in-app update never installed, and large
+IPTV playlists were refused.
+
+### Fixed
+
+- **In-app updates install again.** 1.5.0's release had two different APKs:
+  the update feed carried one APK's SHA-256 but pointed at the other, so every
+  in-app update failed its checksum and silently never installed. One build
+  now makes every published file (see Internal). Already on 1.5.0? This
+  update itself has to come through Downloader code `7375676` once, because
+  1.5.0's updater still reads the broken feed entry.
+- **An update that cannot install says so.** It used to say "the installer
+  opens when ready" and then nothing happened. It now shows why (download
+  failed, did not match, signed differently) and the Downloader code.
+- **"That file is too large" for big playlists.** The TV playlist download
+  stopped at 64 MB; a provider's full M3U with movies and series is often
+  more. The limit is 512 MB (the importer still keeps at most 4,000 live
+  channels and reads line by line), and the error now names the limit.
+
+### Changed
+
+- **Settings is five groups** in the launcher's side-sheet style: Teams &
+  leagues, Home & display, Over other apps, Sources (RSS feeds, watch apps,
+  IPTV playlist and guide), Updates & about. Every setting is where its
+  group says; nothing was removed.
+- **Setup asks for leagues, then teams.** The RSS feed step is gone from
+  setup; feeds are in Settings › Sources.
+- **The crawl says what matters now:** live games with scores, then games
+  starting within 3 hours, then results for an hour after a game ends, your
+  teams first in each. At most two channels per game ("ESPN · TSN4 +2"). No
+  placeholder "Team vs Team" line: with nothing on it names the next start
+  time. The in-app crawl and the floating ticker follow the same rule.
+- **The crawl is slimmer and easier to read:** a solid plate, a shorter bar
+  (84 px on TV, was 108) and bigger, bolder type. The floating ticker over
+  other apps is 80 dp on a TV (was 112) with 10-foot type; it was 16 px.
+- **The score bug is a compact pill:** 320x72 dp on a TV (was 520x92), team
+  marks, abbreviations and scores over a slim LIVE · clock · league rail.
+  Live games only: it no longer shows "Next" games. While one of your teams
+  plays it stays on their game; otherwise it changes game every 10 seconds,
+  and it hides when nothing is live.
+
+### Internal
+
+- Suite release is the only workflow that publishes Core Line. It builds one
+  signed APK, attaches it to the versioned release and to the floating
+  `coreline` Downloader release, and only then syncs
+  `Latestrelease/coreline-version.json` to main. `core-line-apk.yml` still
+  builds and tests on the tag but publishes nothing; a test fails if it
+  starts again.
+- New `lib/crawl.mjs` (`crawlItems`, `crawlChannels`, `noteFinals`) with
+  `tests/crawl.test.mjs`; new `UpdateFailureTest.kt`.
+
+## [1.5.0] — 2026-12-21
+
+Home is rebuilt as rows, the Google TV way, and styled to match the Core
+Builds Launcher. Settings, setup and the crawl keep their 1.4 look until 1.5.1.
+
+### Changed
+
+- **Home is rows.** In order: Live now, Starting soon (the next 3 hours), My
+  teams, one row per league in your league order, More games, Results and
+  Headlines. Each row scrolls sideways, shows at most 24 cards and says
+  "24 of 31" when it has more; an empty row is not drawn. On a TV about four
+  cards fit across (1080p), on a phone two and a bit.
+- **The featured game holds still.** The banner was half the screen and
+  changed game every 12 seconds; it is now a two-line strip (status, league,
+  clock and channels, then the match) with Watch beside it. It changes only
+  when its game ends, it prefers your teams, and it is never repeated in a
+  row below.
+- **Search is a page.** The top bar's search field and the sport pills are
+  gone. Search opens from the new magnifier at the top of the rail (or `/`
+  on a keyboard), searches every game and headline today, and Back closes
+  it, returning you to where you were.
+- **Moving around with a remote.** Up and Down go row to row, landing on the
+  card you last had in that row; Left at the start of a row goes to the
+  rail; Right stops at the row's end. A card scrolled out of view is never
+  focused from the rail.
+- **Focus looks like the launcher's.** A focused card grows slightly and
+  lifts, with a single ring.
+- **Back closes what is open.** On Android, Back now closes search, setup, a
+  game's detail or settings before it leaves the app. In 1.4.5, Back during
+  setup left Core Line.
+- The top bar is shorter: today's date, the live count, source health and
+  the clock.
+
+### Fixed
+
+- Long names in the featured strip break between words ("Oklahoma / City…"),
+  and a long channel list ends in "…" instead of mid-name.
+
+### Internal
+
+- `lib/home-rows.mjs` (`pickFeatured`, `buildRows`) decides the featured game
+  and the rows; 9 new tests. 337 tests pass.
+- The `filter` bus event, the stored league tab (`leagueFilter`) and the
+  store's search query were removed; a 1.4 league tab no longer narrows
+  Home.
+- The browser smoke test now checks that the featured game holds still, is
+  not repeated in the rows, hands over when its game ends, and that search
+  opens, finds and closes.
+
+### Known gaps
+
+- Settings, first-run setup and the crawl/score bug are unchanged; their
+  regroup and restyle is 1.5.1.
+
+## [1.4.5] — 2026-12-20
+
+### Added
+
+- **Core Line's games on the Core Builds Launcher's Home (Android).** Core
+  Line now offers a Home feed: one row, "Core Line · Games", with live games
+  first, then the next 24 hours, then results from about the last 12 hours,
+  your favourite teams first in each, at most 20 cards. A card names both
+  teams, the score once play starts, and the channel: your own playlist's
+  channel for that network when Core Line matches one, else the network as
+  ESPN names it. The row reads ESPN itself, so it is current even when Core
+  Line has not been opened today; before Core Line is first opened it uses
+  the out-of-the-box leagues.
+- **OK on a card opens that game in Core Line.** The game's detail opens
+  straight away, whether Core Line was closed or already running; a game no
+  longer on the slate says so instead of opening another one. Opened this
+  way, the first-run welcome waits for the next normal open.
+- With the launcher's Customise › Scores › Score cards open set to Core Line,
+  a score card opens the same game.
+
+### Changed
+
+- **How often the row reads ESPN.** When Home asks for it, on the launcher's
+  own Scores schedule: every minute while a game is live, every 5 minutes
+  when one starts within the hour, otherwise every 30 minutes, 3 minutes
+  after a failure. While a game is live and Home is in front, the row also
+  updates itself at most every 2 minutes, and stops 10 minutes after the
+  launcher last read it.
+- The feed is readable by any app on the TV, so it carries game names,
+  scores and channel *names* only, never a stream link, the playlist address
+  or a login.
+
+### Fixed
+
+- **The XMLTV guide link box can be reached with the remote.** Up and Down
+  always leave a one-line box, Left and Right leave it at the start or end of
+  the text, and Left in a Settings section moves to the field beside it
+  before the side rail.
+- **"Playlist took too long to download" on big playlists.** The import now
+  allows 5 minutes for the download (the page waits up to 9).
+
 ## [1.4.4] — 2026-10-01
 
 ### Changed

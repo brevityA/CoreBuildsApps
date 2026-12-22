@@ -1,0 +1,17 @@
+{
+  "note": "One ESPN scoreboard reply as Core Line's page (lib/scoreboard.mjs), Core Line's Android side (EspnFeed.kt) and the launcher (Scores.kt) must each read it. networks: the names as ESPN wrote them (both Kotlin readers); channels: after normalizeChannel (the page, and EspnFeed with the alias table).",
+  "games": [
+    {"id": "401802001", "state": "live", "start": 1797724800000, "detail": "12:04 - 2nd",
+     "away": {"abbr": "MTL", "name": "Montreal Canadiens", "score": "1"},
+     "home": {"abbr": "TOR", "name": "Toronto Maple Leafs", "score": "2"},
+     "networks": ["SN", "TSN 4", "RDS"], "channels": ["SN", "TSN4", "RDS"]},
+    {"id": "401802002", "state": "upcoming", "start": 1797737400000, "detail": "12/19 - 10:30 PM EST",
+     "away": {"abbr": "EDM", "name": "Edmonton Oilers", "score": "0"},
+     "home": {"abbr": "VAN", "name": "Vancouver Canucks", "score": "0"},
+     "networks": ["Sportsnet"], "channels": ["SN"]},
+    {"id": "401802000", "state": "final", "start": 1797706800000, "detail": "Final/OT",
+     "away": {"abbr": "BOS", "name": "Boston Bruins", "score": "4"},
+     "home": {"abbr": "NYR", "name": "New York Rangers", "score": "3"},
+     "networks": ["ESPN+", "MSG"], "channels": ["ESPN+", "MSG"]}
+  ]
+}

@@ -122,7 +122,7 @@ async function open(path, viewport) {
   // it no longer matches.
   // The banner only draws a match line for a live or upcoming game with two
   // teams, and today's fixtures may have none (a quiet morning did exactly
-  // that) — so inject one, as the rotation block below does, rather than
+  // that) — so inject one, as the featured-game block below does, rather than
   // measure whatever happens to be on.
   await page.evaluate(() => {
     window.__CORELINE__.getEvents().unshift({
@@ -207,7 +207,7 @@ async function open(path, viewport) {
 
   // Open settings drawer via its rail trigger.
   await page.click('[data-action="settings"]');
-  await page.click('[data-action="drawer-section"][data-section="updates"]');
+  await page.click('[data-action="drawer-section"][data-section="about"]');
   await page.waitForSelector('#updatePanel', { timeout: 5000 });
   // Web build has no native version → should report an update is available.
   await page.click('[data-action="check-updates"]');
@@ -353,17 +353,40 @@ async function open(path, viewport) {
   });
   const heroId = () => page.locator('#hero [data-id]').first().getAttribute('data-id');
   const first = await heroId();
-  ok(Boolean(first), `rotation: the banner took a live game (${first})`);
-  await page.waitForTimeout(13500);
-  const second = await heroId();
-  ok(second !== first, `rotation: the banner advanced on its own (${first} → ${second})`);
+  ok(Boolean(first), `featured: the strip took a live game (${first})`);
 
-  // ...and holds still while the viewer has focus on it, because rotating then
-  // replaces the node they are reading.
-  await page.locator('#hero .focusable').first().focus();
-  const focused = await heroId();
-  await page.waitForTimeout(13500);
-  ok((await heroId()) === focused, 'rotation: the banner holds while focused');
+  // 1.5.0: the featured game holds still. It used to rotate every 12 s, which
+  // moved the thing the viewer was reading; now it changes only when its game
+  // stops being live. Re-rendering (a score tick does) must not move it.
+  await page.evaluate(() => window.__CORELINE__.render());
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => window.__CORELINE__.render());
+  ok((await heroId()) === first, 'featured: re-rendering keeps the same game');
+
+  // It is never shown twice: the rows below leave the featured game out.
+  const dup = await page.locator(`#rows [data-id="${first}"]`).count();
+  ok(dup === 0, `featured: not repeated in the rows (${dup} copies)`);
+
+  // When its game ends, the strip moves to another live game.
+  await page.evaluate((id) => {
+    const ev = window.__CORELINE__.getEvents().find((e) => e.id === id);
+    if (ev) ev.status = 'final';
+    window.__CORELINE__.render();
+  }, first);
+  const next = await heroId();
+  ok(Boolean(next) && next !== first, `featured: a finished game hands over (${first} → ${next})`);
+
+  // ---- search ----
+  // The top bar's search field became a page opened from the rail.
+  await page.locator('.rail [data-action="search-open"]').click();
+  await page.locator('#searchPage').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#search').fill('BOS');
+  await page.waitForTimeout(400); // the field debounces at 120 ms
+  const hits = await page.locator('#searchResults [data-id]').count();
+  ok(hits >= 1, `search: a team finds its game (${hits} result(s))`);
+  await page.keyboard.press('Escape');
+  await page.locator('#searchPage').waitFor({ state: 'hidden', timeout: 5000 });
+  ok(true, 'search: Escape closes the page');
 
   await page.close();
 }

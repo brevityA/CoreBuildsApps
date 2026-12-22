@@ -41,6 +41,15 @@
   --cb-panel: #1A2030;
   --cb-card: #151923;
   --cb-void: #04070F;
+  /* 1.5.1: the crawl's and the score pill's solid plate, and its fade. */
+  --cb-plate: #05070A;
+  --cb-plate-clear: rgba(5, 7, 10, 0);
+  --cb-plate-edge: rgba(255, 255, 255, 0.12);
+  --cb-live-plate: #2A0911;
+  /* An off step dot. Not --cb-hairline, which is written ARGB (#0FFFFFFF)
+     and reads in CSS as opaque cyan. */
+  --cb-dot-off: rgba(255, 255, 255, 0.18);
+  --cb-scrim: rgba(0, 0, 0, 0.65);
   --cb-slate: #8B949E;
   --cb-ink: #E6EDF3;
 
@@ -138,6 +147,16 @@
   --cb-focus-ring: 3px;
   --cb-focus-gap: 3px;
   --cb-focus-inset: 6px;
+  /* Home's rows (1.5.0), in the Core Builds Launcher's terms: a card grows a
+     little when focus lands on it, the way the launcher's tiles do, and each
+     row shows about five cards with room around them for the ring and the
+     growth inside the row's own sideways scroll. */
+  --cb-focus-grow: 1.05;
+  --cb-row-cols: 5;
+  --cb-row-pad: 12px;
+  --cb-hero-mark: 48px;
+  --cb-hero-score: var(--text-score); /* the featured strip's score */
+  --cb-search-width: 1040px;
 
   /* ---- Metrics: type scale ----------------------------------------------
      12px is the floor. Nothing in the app renders smaller, because a TV is
@@ -156,7 +175,8 @@
   --text-abbr: 3.1rem;
   --text-score: 3.4rem;
   --text-team: 1.55rem;
-  --text-ticker: 1.55rem;
+  --text-card-team: var(--text-team); /* a row card's abbreviations and score */
+  --text-ticker: 1.6rem;
   --text-clock: 1.7rem;
   --text-badge: 13px;
   --text-pill: 15px;
@@ -167,19 +187,18 @@
   --text-code: 2.2rem;
 
   /* ---- Surfaces: the chrome that isn't a token -------------------------- */
-  --chyron-h: 72px;
+  --chyron-h: 60px;
   /* The scoreboard bug (scorebug.html). Its window is sized natively
      (ScoreBugWindow.kt); these size what goes inside it. */
-  --sb-radius: 10px;
-  --sb-edge: 3px;
-  --sb-pad-x: 10px;
-  --sb-text-rail: 11px;
-  --sb-text-abbr: 22px;
-  --sb-text-score: 28px;
-  --sb-text-sep: 20px;
-  --sb-text-chan: 12px;
-  --sb-mark: 30px;
-  --sb-text-mark: 11px;
+  /* The 260x60 dp phone pill (ScoreBugWindow.kt); tv.css sizes the TV one. */
+  --sb-radius: 30px;
+  --sb-pad-x: 14px;
+  --sb-text-rail: 10px;
+  --sb-text-abbr: 18px;
+  --sb-text-score: 23px;
+  --sb-text-sep: 16px;
+  --sb-mark: 24px;
+  --sb-text-mark: 9px;
   --radius: 16px;
   /* ---- Overscan guard -------------------------------------------------
      A television shows less of the frame than it is sent. Android's TV
@@ -199,6 +218,7 @@
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
   --dur-fast: 0.12s;
   --dur: 0.18s;
+  --dur-focus: 0.16s; /* the launcher's focus motion */
 
   /* ---- Fonts ------------------------------------------------------------ */
   --font: "Barlow Condensed", "Arial Narrow", "Oswald", Impact, sans-serif;

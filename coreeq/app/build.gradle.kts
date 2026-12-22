@@ -134,10 +134,10 @@ dependencies {
     // android.jar's org.json is a stub on the JVM ("not mocked"), so the
     // profile JSON round trip (ProfileJsonTest) brings the real one, as Core
     // Line's tests do.
-    testImplementation("org.json:json:20260814")
+    testImplementation("org.json:json:20261213")
     // Screen tests: real layouts, real FocusFinder, real click handlers, and
     // renders, all on the JVM; there is no TV emulator in the PR gate.
-    testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("androidx.test.ext:junit:1.2.1")
 

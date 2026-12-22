@@ -230,11 +230,11 @@ class OverlayService : Service() {
             @Suppress("DEPRECATION")
             WindowManager.LayoutParams.TYPE_PHONE
         }
-        // Tall enough for the 2rem crawl used at 10-foot. The window is only
-        // the bar — not a clear WebView over the rest of the screen.
+        // Just the bar (1.5.1: 80 dp on TV, was 112): overlay.html's solid plate
+        // with 10-foot type fills it. Not a clear WebView over the screen.
         val isTv = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
             || packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TELEVISION)
-        val baseDp = if (isTv) 112 else 64
+        val baseDp = if (isTv) 80 else 56
         val height = (baseDp * resources.displayMetrics.density).toInt().coerceAtLeast(96)
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -309,6 +309,7 @@ class OverlayService : Service() {
         }
         val window = scoreWindow ?: ScoreBugWindow(this).also { scoreWindow = it }
         window.configure(scoreConfig)
+        window.setParked(scoresParked)
         if (!window.show()) {
             stopScores()
             return
@@ -487,6 +488,20 @@ class OverlayService : Service() {
 
         @Volatile
         private var instance: OverlayService? = null
+
+        /** Core Line is in front, so the score pill is hidden (MainActivity onResume/onPause). */
+        @Volatile
+        private var scoresParked = false
+
+        /**
+         * Park the score pill while Core Line's own screen is showing: over the
+         * board it covered the top bar and the setup card, and repeated scores
+         * the board already shows. Main thread (activity lifecycle callbacks).
+         */
+        fun parkScores(parked: Boolean) {
+            scoresParked = parked
+            instance?.scoreWindow?.setParked(parked)
+        }
 
         fun startTicker(context: Context, position: String? = null) {
             val intent = Intent(context, OverlayService::class.java).setAction(ACTION_START_TICKER)

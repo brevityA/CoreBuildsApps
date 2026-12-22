@@ -28,13 +28,15 @@ import { importPlaylist, clearPlaylist, hydrateNativePlaylist } from './data/pla
 import { applyGuide, initGuide, refreshGuide, saveGuideUrl, clearGuideUrl } from './data/guide.js';
 import { watchEvent, loadInstalledApps } from './data/watch.js';
 import { addFeed } from './data/feeds.js';
+import { syncHomeFeed, takeGameLink } from './data/home-feed.js';
+import { findLinkedGame } from '/lib/home-feed.mjs';
 import { initToasts } from './ui/toast.js';
 import {
   createTicker, getTicker, setSpeed, startChyron, tickClock, renderCrawl, setBug,
 } from './ui/chyron.js';
-import { renderStats, renderMyTeams, renderFilters, renderTeamPicker, refocusTeam, setFilter } from './ui/rail.js';
+import { renderStats, renderTeamPicker, refocusTeam } from './ui/rail.js';
 import { renderBoard } from './ui/board.js';
-import { initSearch, clearSearch, focusSearch } from './ui/search.js';
+import { initSearch, openSearch, closeSearch, refreshSearch } from './ui/search.js';
 import { openGameDetail, closeGameDetail, openMatched, watchDetail, watchDetailWeb, getDetailEvent } from './ui/detail.js';
 import {
   applyChrome, applyTicker, openDrawer, activateDrawerSection, wireSettings, initSettings, autoStartScoreBug,
@@ -43,7 +45,7 @@ import {
 import { maybeShowOnboarding, nextStep, finish as finishOnboarding } from './ui/onboarding.js';
 import { openCalibrate, closeCalibrate, isCalibrating } from './ui/calibrate.js';
 import { noteScores } from './ui/alerts.js';
-import { initTvNav } from './tv.js';
+import { initTvNav, closeTopLayer } from './tv.js';
 import { startWatchdog } from './watchdog.js';
 
 /* ---- environment ------------------------------------------------------- */
@@ -58,6 +60,12 @@ if (params.get('overlay') === '1') globalThis.CORELINE_OVERLAY = true;
 if (window.__CORELINE_BOOT) {
   window.__CORELINE_BOOT.ready = true;
   clearTimeout(window.__CORELINE_BOOT.t);
+  // A slow stick (or a busy one just after an install) can take longer than
+  // the guard's 4 s to reach this line. The guard has then already shown the
+  // "WebView too old" card, and it stayed up over a working app. Getting here
+  // proves the WebView is new enough: take the card down.
+  const fallback = document.getElementById('bootfallback');
+  if (fallback) fallback.hidden = true;
 }
 
 let wakeLock = null;
@@ -73,16 +81,15 @@ let wakeLock = null;
  */
 function render() {
   if (globalThis.CORELINE_OVERLAY) {
-    renderCrawl(visibleEvents());
+    renderCrawl(store.events);
     return;
   }
   const list = visibleEvents();
 
   renderStats();
-  renderMyTeams();
-  renderFilters();
   renderBoard(list);
-  renderCrawl(list);
+  refreshSearch();
+  renderCrawl(store.events);
   renderTeamPicker(teamListFromEvents());
 
   const live = store.events.filter((e) => e.status === 'live').length;
@@ -92,13 +99,39 @@ function render() {
   if (next) setText('bigNext', toTickerText(next));
 }
 
+/* ---- a game opened from the launcher's Home feed ------------------------ */
+
+// The link waits here until the first slate that is not the demo one painted at
+// start has landed, then opens that game's detail, or says why it cannot.
+let pendingLink = null;
+// null until then; 'live' for a loaded (or cached) slate, 'offline' for the stand-in one.
+let slateKind = null;
+// Opened from a Home card: the viewer came for that game, so the first-run welcome waits for the next open.
+let openedFromLink = false;
+
+function openLinkedGame() {
+  const fresh = takeGameLink();
+  if (fresh) { pendingLink = fresh; openedFromLink = true; }
+  if (!pendingLink || !slateKind) return;
+  const link = pendingLink;
+  pendingLink = null;
+  // The offline slate is a stand-in: a game matched on it would not be the real one.
+  const ev = slateKind === 'live' ? findLinkedGame(store.events, link) : null;
+  if (ev) { openGameDetail(ev); return; }
+  // Close whatever game is open, so the toast is not read as being about that one.
+  closeGameDetail();
+  emit('toast', slateKind === 'offline'
+    ? 'Core Line could not load today\'s games, so it cannot open that one'
+    : 'That game is not on Core Line\'s slate right now');
+}
+
 /* ---- bus wiring -------------------------------------------------------- */
 
 function wireBus() {
   initToasts();
   initSettings();
 
-  on('slate', () => {
+  on('slate', (payload) => {
     // Fold the TV guide in before anyone reads the slate: it names channels
     // the scoreboards left blank and adds the games they do not list.
     store.events = applyGuide(store.events);
@@ -106,16 +139,19 @@ function wireBus() {
     // they have to run before anything else re-reads the store.
     noteScores(store.events);
     render();
+    // Only a scoreboard refresh says what the slate is: a guide-only update keeps it as it was.
+    // A finished refresh that fell back to the demo slate is no real slate: a waiting link gets
+    // the offline answer, never a demo game.
+    if (!payload?.guide) slateKind = payload?.demo || payload?.offline ? 'offline' : 'live';
+    if (slateKind) openLinkedGame();
+    syncHomeFeed();
   });
   on('state', () => {
     applyChrome();
     render();
+    syncHomeFeed();
   });
-  on('filter', render);
-  on('feeds', () => {
-    renderFeeds();
-    renderFilters();
-  });
+  on('feeds', renderFeeds);
   on('speed', (px) => setSpeed(px));
   on('clock', tickClock);
   on('wakelock', syncWakeLock);
@@ -169,7 +205,11 @@ const ACTIONS = {
   'open-channels-settings': () => {
     closeGameDetail();
     openDrawer(true);
-    activateDrawerSection('channels');
+    activateDrawerSection('sources');
+    // Sources holds feeds and watch apps too: land on the playlist itself.
+    const field = document.getElementById('playlistUrl');
+    field?.scrollIntoView({ block: 'center' });
+    field?.focus();
   },
   'playlist-import': importPlaylist,
   'playlist-clear': clearPlaylist,
@@ -179,19 +219,10 @@ const ACTIONS = {
   'drawer-section': (el) => activateDrawerSection(el.dataset.section),
   'check-updates': () => emit('check-updates'),
   'install-update': () => emit('install-update'),
-  filter: (el) => setFilter(el.dataset.league),
-  'fav-filter': (el) => focusTeam(el.dataset.abbr),
-  'empty-clear': () => {
-    clearSearch();
-    setFilter('ALL');
-  },
+  'search-open': () => openSearch(),
+  'search-close': closeSearch,
   'onboard-next': nextStep,
   'onboard-skip': () => { if (isCalibrating()) closeCalibrate(); else finishOnboarding(); },
-  'onboard-add-feed': () => {
-    const url = $('onboardFeedUrl')?.value;
-    if (url) addFeed(url, $('onboardFeedUrl').dataset.label || 'RSS');
-    finishOnboarding();
-  },
 };
 
 function bindActions() {
@@ -232,7 +263,7 @@ function bindKeys() {
 
     if (event.key === '/' && !typing) {
       event.preventDefault();
-      focusSearch();
+      openSearch();
       return;
     }
     if (typing) return;
@@ -272,17 +303,6 @@ function toggleMode() {
   store.state.mode = store.state.mode === 'crawl' ? 'board' : 'crawl';
   persist();
   document.documentElement.dataset.mode = store.state.mode;
-}
-
-function focusTeam(abbr) {
-  // Reuses the search box rather than inventing a second filter mechanism:
-  // the query is visible, clearable, and works the same everywhere else.
-  const key = String(abbr).toUpperCase();
-  store.query = store.query.trim().toUpperCase() === key ? '' : key;
-  const input = $('search');
-  if (input) input.value = store.query;
-  renderMyTeams();
-  render();
 }
 
 function toggleTeam(abbr) {
@@ -329,6 +349,10 @@ async function init() {
   bindActions();
   bindKeys();
   if (!globalThis.CORELINE_OVERLAY) initTvNav($('app'));
+  // Android's Back (MainActivity.handleBack): close the top layer — search,
+  // setup, a game, settings — and 'exit' only when Home was all there was.
+  // Set before the first slate loads, so Back works from the first paint.
+  globalThis.coreLineBack = () => (closeTopLayer() ? 'closed' : 'exit');
 
   createTicker();
   startWatchdog({
@@ -366,13 +390,19 @@ async function init() {
 
   await loadSlate();
   armRefreshTimer();
+  if (isNativeShell() && !globalThis.CORELINE_OVERLAY) {
+    // The shell calls this when a feed card opens Core Line while it is already running.
+    globalThis.coreLineOpenGame = openLinkedGame;
+    openLinkedGame();
+    syncHomeFeed();
+  }
 
   if (isNativeShell() && !globalThis.CORELINE_OVERLAY) loadInstalledApps();
   if (!globalThis.CORELINE_OVERLAY) syncWakeLock();
   if ('serviceWorker' in navigator && !isNativeShell()) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
-  if (!globalThis.CORELINE_OVERLAY) maybeShowOnboarding();
+  if (!globalThis.CORELINE_OVERLAY && !openedFromLink) maybeShowOnboarding();
 
   paintHealth();
 }

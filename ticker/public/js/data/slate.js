@@ -16,9 +16,8 @@
  */
 
 import { buildClientSlate, isNativeShell } from '/lib/client-slate.mjs';
-import { compareEvents, buildDemoSlate, mergeEvents, LEAGUES, LEAGUE_LABELS, SPORT_GROUPS } from '/lib/scoreboard.mjs';
+import { compareEvents, buildDemoSlate, mergeEvents } from '/lib/scoreboard.mjs';
 import { parseFeed } from '/lib/parser.mjs';
-import { matchesQuery } from '/lib/query.mjs';
 import { cacheSlate, readCachedSlate } from '../state.js';
 import { store, persist } from '../core/store.js';
 import { emit } from '../core/bus.js';
@@ -29,13 +28,6 @@ export const MAX_FEEDS = 20;
 const REFRESH_TIMEOUT_MS = 25_000;
 
 const SAMPLE_FEED = { url: `${location.origin}/feeds/sample-sports.xml`, label: 'Sample' };
-
-export const LEAGUE_ORDER = ['ALL', 'LIVE', 'RSS', 'TV', ...LEAGUE_LABELS];
-
-/** sport-group id -> the set of league labels it covers. */
-export const SPORT_LABELS = Object.fromEntries(
-  SPORT_GROUPS.map((g) => [g.id, new Set(g.leagues.map((id) => LEAGUES[id]?.label).filter(Boolean))]),
-);
 
 let refreshTimer = null;
 let refreshGen = 0;
@@ -155,18 +147,7 @@ export function paintHealth() {
   el.textContent = text;
 }
 
-/* ---- filtering -------------------------------------------------------- */
-
-/** Does an event survive the current league tab? */
-export function matchesFilter(ev, filter) {
-  if (!filter || filter === 'ALL') return true;
-  if (filter === 'LIVE') return ev.status === 'live';
-  if (filter === 'RSS') return ev.source === 'rss';
-  if (filter === 'TV') return ev.source === 'epg';
-  if (filter.startsWith('sport:')) return SPORT_LABELS[filter]?.has(ev.league) ?? false;
-  if (filter.startsWith('feed:')) return ev.feed === filter.slice(5);
-  return ev.league === filter;
-}
+/* ---- the slate on screen ---------------------------------------------- */
 
 /**
  * The events the board should show right now: finals filtered by setting,
@@ -174,24 +155,19 @@ export function matchesFilter(ev, filter) {
  * then by league order, then by status (compareEvents).
  */
 export function visibleEvents() {
+  // 1.5.0: Home is rows, with no league tabs, and search is its own page, so
+  // neither a stored league tab nor a query narrows the board or the crawl. A
+  // tab saved by 1.4 would otherwise leave Home showing one league with no
+  // control left to change it.
   const favs = favSet(store.state);
-  const filter = store.state.leagueFilter;
   return store.events
     .filter((ev) => store.state.showFinals || ev.status !== 'final')
-    .filter((ev) => matchesFilter(ev, filter))
-    .filter((ev) => matchesQuery(ev, store.query))
     .sort((a, b) => {
       const af = isFav(a, favs) ? 0 : 1;
       const bf = isFav(b, favs) ? 0 : 1;
       if (af !== bf) return af - bf;
       return compareEvents(a, b);
     });
-}
-
-/** Every event on the crawl, regardless of the board's tab. */
-export function crawlEvents() {
-  const list = store.events.filter((ev) => store.state.showFinals || ev.status !== 'final');
-  return list.length ? list : [];
 }
 
 /** Abbreviations present in the current view, for the favourites picker. */

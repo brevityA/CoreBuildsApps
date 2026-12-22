@@ -9,9 +9,10 @@
 import { nativeBridge } from '../core/bridge.js';
 
 const POLL_MS = 750;
-// Past the native job's own ceiling (Importer.kt: 3 min budget + one
-// 150 s download), so the page never gives up on a job that is still going.
-const MAX_WAIT_MS = 7 * 60_000;
+// Past the native job's own ceiling (Importer.kt: 3 min guide budget + one
+// 5 min download, HttpOpener.DEADLINE_MS), so the page never gives up on a
+// job that is still going.
+const MAX_WAIT_MS = 9 * 60_000;
 
 export function canImportNatively() {
   const b = nativeBridge();

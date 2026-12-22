@@ -37,9 +37,15 @@
   --cb-rail-width: 80px;
   --cb-card-padding: 18px;
 
-  --cb-radius-card: 18px;
-  --cb-radius-card-inner: 12px;
-  --cb-radius-card-gap: 15px;
+  /* The launcher's card corner (16dp), so the two apps read as one family. */
+  --cb-radius-card: 16px;
+  --cb-radius-card-inner: 10px;
+  --cb-radius-card-gap: 13px;
+  --cb-row-pad: 14px;
+  --cb-hero-mark: 44px;
+  /* Below --text-score: "111–101" at full size left a long name ~75dp
+     ("Oklahor / City…"). This still reads as the biggest thing on Home. */
+  --cb-hero-score: 2.2rem;
   --cb-radius-button: 12px;
   --cb-radius-field: 12px;
 
@@ -62,7 +68,15 @@
   --text-abbr: 2.4rem;
   --text-score: 2.8rem;
   --text-team: 2rem;
-  --text-ticker: 2rem;
+  /* A row card on a 960-px TV page is ~150 px wide: the 10-foot floor for a
+     team (24 px) rather than the banner's size, so "NYI 2" fits beside a logo. */
+  --text-card-team: 24px;
+  /* Four cards and the edge of a fifth, which says the row scrolls. Five
+     whole cards on a 960-px TV page would be 134 px each: too narrow for a
+     24-px "OKC 104" beside its logo. */
+  --cb-row-cols: 4.2;
+  /* 1.5.1: a slimmer bar (84 px, was 108) with bigger, bolder type. */
+  --text-ticker: 2.15rem;
   --text-clock: 2rem;
   --text-badge: 1rem;
   --text-pill: 1rem;
@@ -73,15 +87,16 @@
   --text-code: 2.4rem;
 
   /* ---- Chrome ---------------------------------------------------------- */
-  --chyron-h: 108px;
-  --sb-pad-x: 14px;
-  --sb-text-rail: 14px;
-  --sb-text-abbr: 30px;
-  --sb-text-score: 38px;
-  --sb-text-sep: 26px;
-  --sb-text-chan: 15px;
-  --sb-mark: 40px;
-  --sb-text-mark: 14px;
+  --chyron-h: 84px;
+  /* The 320x72 dp pill (ScoreBugWindow.kt). */
+  --sb-radius: 36px;
+  --sb-pad-x: 18px;
+  --sb-text-rail: 12px;
+  --sb-text-abbr: 22px;
+  --sb-text-score: 28px;
+  --sb-text-sep: 20px;
+  --sb-mark: 30px;
+  --sb-text-mark: 11px;
   /* The documented 5%: 48dp on the sides, 27dp top and bottom at the
      960x540 baseline, where 1dp is 1 CSS px. Calibration starts here. */
   --overscan: 48px;
@@ -149,14 +164,14 @@
    TV mode always has the fixed rail, so the viewport width is the stage's
    width here, not a guess at it. */
 @media (max-width: 1279px) {
-  /* One line: Today, the counts, a health dot, search, the clock. The long
-     date, the RSS count and the health label wait for a wider panel. The
+  /* One line: Today, the live count, a health dot, the clock. The long
+     date and the health label wait for a wider panel. The
      dot's shape carries the state as well as its colour, since a D-pad
      never hovers a tooltip: round when all is well, a diamond when a source
      is degraded, a hollow ring on the demo slate. The label stays in the
      accessibility tree (#health is a live region). */
   [data-tv] .topbar__date,
-  [data-tv] .topbar__stats .stat:not(.stat--live):not(.stat--up) {
+  [data-tv] .topbar__stats .stat:not(.stat--live) {
     display: none;
   }
   [data-tv] .health {
@@ -184,12 +199,6 @@
   [data-tv] .hm .mark {
     --mark-size: 56px;
   }
-  /* The section labels cost ~60px of a 486px stage. The banner carries its
-     own LIVE badge and the top bar the live count, so on this panel they
-     are the thing to drop; a wider panel keeps them. */
-  [data-tv] .section-label {
-    display: none;
-  }
 }
 
 /* Card type on a TV: the abbreviation and score step down from the banner's
@@ -211,9 +220,39 @@
 
 /* ---- Drawer: two panes, like the board --------------------------------- */
 [data-tv] .drawer__panel {
-  width: min(900px, 96vw);
+  width: min(880px, 94vw);
   padding: var(--cb-space-xl) var(--cb-space-xl)
     calc(var(--chyron-h) + var(--cb-space-xl));
+}
+/* The rail reads as the launcher's panel rows: 56 dp tall, 14 dp corners, a
+   summary line, and focus as an accent wash with a 2 dp accent stroke. */
+[data-tv] .drawer__head {
+  margin-bottom: var(--cb-space-md);
+}
+[data-tv] .drawer__rail {
+  gap: 4px;
+}
+[data-tv] .drawer__rail .chip--row {
+  min-height: 56px;
+  border-radius: 14px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+}
+[data-tv] .drawer__rail .chip--row.is-active {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+[data-tv] .drawer__rail .chip--row:focus {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 26%, transparent), color-mix(in srgb, var(--accent) 8%, transparent));
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+[data-tv] .row__title {
+  font-size: 17px;
+  color: var(--cb-ink);
+}
+[data-tv] .row__meta {
+  display: block;
+  font-size: 13px;
 }
 [data-tv] .drawer__body {
   display: grid;

@@ -39,14 +39,18 @@ test('every element id the app looks up exists in index.html', () => {
 
 test('the rail is the menu, and the chrome lives in the stage header', () => {
   const rail = html.slice(html.indexOf('<aside class="rail"'), html.indexOf('</aside>'));
-  for (const action of ['refresh', 'mode', 'settings']) {
+  for (const action of ['search-open', 'refresh', 'mode', 'settings']) {
     assert.match(rail, new RegExp(`data-action="${action}"`), `rail has no ${action}`);
   }
-  assert.doesNotMatch(rail, /id="leagues"|id="statLive"|id="health"/, 'chrome is back in the rail');
+  assert.doesNotMatch(rail, /id="statLive"|id="health"/, 'chrome is back in the rail');
   const header = html.slice(html.indexOf('<header class="topbar"'), html.indexOf('<div class="stage__body'));
-  for (const id of ['statLive', 'statUp', 'health', 'search', 'topClock', 'leagues', 'myTeams']) {
+  for (const id of ['statLive', 'health', 'topClock']) {
     assert.match(header, new RegExp(`id="${id}"`), `${id} is not in the fixed header`);
   }
+  // 1.5.0: no text field on Home. A field there took focus on open and put
+  // the on-screen keyboard over half the screen; search is its own page.
+  assert.doesNotMatch(header, /<input/, 'a text field is back in the header');
+  assert.match(html, /<div class="searchpage" id="searchPage" hidden>[\s\S]*id="search"/, 'search is not on its own page');
 });
 
 test('only the stage body scrolls, so the header stays in view', () => {

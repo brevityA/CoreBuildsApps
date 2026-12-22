@@ -98,8 +98,21 @@ SCREENSHOTS = [
     ("inspector", "any app's unfiltered icon, and the file the pack would draw"),
     ("auditor", "which installed apps are covered, and one-press icon requests"),
     ("launcher-compat", "which launchers on this TV can apply the pack"),
-    ("suite", "the rest of the Core Builds apps on this TV"),
 ]
+
+# Frames drawn from the sideload build that show UI the Play build does not
+# have. A store screenshot of one would show something the app cannot do and,
+# for most of them, point at installing apps from outside Google Play. The
+# Suite frame shipped as a store screenshot until 2026-12-02 (Downloader codes
+# and "grab the APK from the GitHub release"). --check refuses any of these in
+# SCREENSHOTS; a Play variant of a frame gets its own name, as catalogue-play
+# did.
+SIDELOAD_ONLY_FRAMES = {
+    "catalogue": "the rail's Support row, which leads to tip links",
+    "catalogue-update": "the in-app APK update",
+    "suite": "Downloader codes and apps not installed on this TV",
+    "settings": "the Suite row's subtitle names Downloader codes",
+}
 
 CAPTION_H = 64  # build_app_ui_mockups.py: panel is 1920x1080, band below it
 
@@ -498,6 +511,10 @@ def render_screenshots() -> list[Path]:
     part of the app.
     """
     written = []
+    # Clear the last render first: a frame dropped from SCREENSHOTS must not
+    # leave its PNG behind for someone to upload from docs/play/.
+    for stale in PLAY.glob(f"tv-*-{SHOT_W}x{SHOT_H}.png"):
+        stale.unlink()
     for index, (name, _) in enumerate(SCREENSHOTS, start=1):
         src = DOCS / f"app-ui-{name}.png"
         if not src.exists():
@@ -628,6 +645,16 @@ def check() -> int:
     shots = assets.get("tv_screenshots", [])
     if not shots:
         problems.append("no TV screenshots: Play will not publish a TV listing")
+    for name, _ in SCREENSHOTS:
+        if name in SIDELOAD_ONLY_FRAMES:
+            problems.append(f"screenshot frame {name!r} shows sideload-only UI "
+                            f"({SIDELOAD_ONLY_FRAMES[name]}); the Play listing "
+                            f"must show the Play build")
+    listed = {entry.get("file") for entry in shots}
+    for path in sorted(PLAY.glob(f"tv-*-{SHOT_W}x{SHOT_H}.png")):
+        if path.name not in listed:
+            problems.append(f"{path.name} is in docs/play/ but not in the listing; "
+                            f"delete it so it cannot be uploaded")
     for entry in shots:
         path = PLAY / entry.get("file", "")
         if not path.exists():

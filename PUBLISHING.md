@@ -70,7 +70,20 @@ Gradle, so `coreeq-test` never offers an APK it could not install over itself.
    exception during preparation: leave its published feed unchanged until the
    tag workflow writes it from the downloadable signed APK. It may lag the build,
    never lead it.
-5. Run:
+5. For Icon Pack, run the emulator pass on an Android TV emulator kept for the
+   pack (it installs and uninstalls the pack and its glyphs twin):
+
+```bash
+./gradlew :app:assembleBannersDebug :glyphs:assembleDebug
+tools/emulator_pass.sh emulator-5560 [path/to/iconpack-play.apk]
+```
+
+   It covers what `device-check.yml` does (install, discovery, launch, the
+   count line) plus the glyphs twin's home screen and every pick path: through
+   the pack, through the twin, the twin with no icon pack, and, given the Play
+   APK, the twin falling back to the Play pack.
+
+6. Run:
 
 ```bash
 python tools/build_readme_badge.py
@@ -78,7 +91,7 @@ python tools/check_suite_truth.py
 python tools/audit_contract.py
 ```
 
-6. Let PR CI pass, merge the version-bump PR, and tag only a commit on `main`
+7. Let PR CI pass, merge the version-bump PR, and tag only a commit on `main`
    whose Gradle version matches the tag.
 
 ## Tagging

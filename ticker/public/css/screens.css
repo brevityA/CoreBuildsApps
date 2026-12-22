@@ -12,13 +12,17 @@
    ========================================================================== */
 
 /* ---- Settings drawer ---------------------------------------------------- */
+/* 1.5.1: the launcher's side sheet (Core launcher SidePanel.kt): a panel
+   that floats 16 px in from the right edge with rounded corners over a dark
+   scrim, rather than a slab bolted to the edge of the screen. */
 .drawer {
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: rgba(0, 0, 0, 0.62);
+  background: var(--cb-scrim);
   display: flex;
   justify-content: flex-end;
+  padding: 16px;
 }
 .drawer__panel {
   display: flex;
@@ -26,8 +30,9 @@
   width: min(560px, 100%);
   height: 100%;
   background: var(--surface-panel);
-  border-left: 1px solid var(--cb-hairline);
-  padding: var(--cb-space-lg) var(--safe-x) calc(var(--chyron-h) + var(--cb-space-lg));
+  border: 1px solid var(--cb-hairline);
+  border-radius: 24px;
+  padding: var(--cb-space-lg) var(--cb-space-lg) calc(var(--chyron-h) + var(--cb-space-lg));
   box-shadow: -28px 0 80px rgba(0, 0, 0, 0.55);
   animation: cb-drawer-in 0.22s var(--ease);
 }
@@ -75,6 +80,38 @@
 @keyframes cb-drawer-in {
   from { transform: translateX(28px); opacity: 0.5; }
   to { transform: none; opacity: 1; }
+}
+
+/* Group rows: a title with a one-line summary under it, like the launcher's
+   panel rows. On a narrow phone the rail scrolls sideways as chips, so the
+   summary is dropped there to keep each chip one line. */
+.drawer__rail .chip--row {
+  /* Never squeezed: the rail is a fixed-height flex column, and a shrunk row
+     clipped its own summary line. The rail scrolls instead. */
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+.row__title {
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.row__meta {
+  display: none;
+  /* overflow: hidden clips to the line box: at the inherited tight line
+     height that cut descenders and commas ("Leaaues. vour teams"). */
+  line-height: 1.4;
+  font-size: 0.8em;
+  font-weight: 400;
+  color: var(--cb-slate);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 /* ---- Blocks inside a section -------------------------------------------- */
@@ -588,7 +625,7 @@
 }
 .gt .who {
   font-family: var(--font);
-  font-size: var(--text-team);
+  font-size: var(--text-card-team);
   font-weight: 700;
   letter-spacing: 0.03em;
   overflow: hidden;
@@ -597,7 +634,7 @@
 }
 .gt .sc {
   font-family: var(--font);
-  font-size: var(--text-team);
+  font-size: var(--text-card-team);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -823,6 +860,118 @@
     display: none;
   }
 }
+/* ---- The featured strip (1.5.0) -----------------------------------------
+   Two slim lines instead of a half-screen banner: what it is and where it is
+   on, then the match line, with Watch at the right. It leaves the rows the
+   height of the screen. */
+.hero-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "meta watch" "match watch";
+  align-items: center;
+  gap: var(--cb-space-xs) var(--cb-space-lg);
+  padding: var(--cb-space-sm) var(--cb-space-lg);
+}
+.hero-strip .hero-meta {
+  grid-area: meta;
+  flex-wrap: nowrap;
+  min-width: 0;
+  white-space: nowrap;
+}
+.hero-strip .hero-meta__chans {
+  /* Block, not the flex of the older hero: text-overflow only trims text in
+     a block box, so a long channel list ends in "…" instead of mid-name. */
+  display: block;
+  min-width: 0;
+  margin-left: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.hero-strip .hm {
+  grid-area: match;
+  gap: var(--cb-space-sm);
+}
+.hero-strip .hm .mark {
+  --mark-size: var(--cb-hero-mark);
+}
+.hero-strip .hm__score {
+  font-size: var(--cb-hero-score);
+}
+.hero-strip__watch {
+  grid-area: watch;
+  min-width: 0;
+}
+/* Break a long name between words, never inside one ("Nashv / ille"), at
+   the label size so "Oklahoma City" fits beside its logo. */
+.hero-strip .hm__name {
+  overflow-wrap: normal;
+  font-size: var(--cb-text-label);
+}
+@media (max-width: 720px) {
+  .hero-strip {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "meta" "match" "watch";
+  }
+}
+
+/* ---- Search page (1.5.0) --------------------------------------------------
+   A page over Home rather than a field in the top bar, so the on-screen
+   keyboard only comes up when the viewer asked to search. Results reuse the
+   board's cards in a wrapping grid. */
+.searchpage {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  justify-content: center;
+  padding: var(--cb-space-lg);
+  background: var(--surface-night);
+}
+.searchpage[hidden] {
+  display: none;
+}
+.searchpage__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cb-space-sm);
+  width: min(var(--cb-search-width), 100%);
+  min-height: 0;
+  animation: cb-rise-in var(--dur) var(--ease);
+}
+.searchpage__head {
+  display: flex;
+  gap: var(--cb-space-sm);
+  align-items: center;
+}
+.searchpage__head .field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.searchpage__hint {
+  margin: 0;
+  color: var(--cb-slate);
+  font-size: var(--cb-text-data);
+}
+.searchpage__results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--cb-search-width) / 5 - var(--cb-space-sm)), 1fr));
+  /* max-content: a card clips its overflow, so to the grid its minimum
+     height is zero, and auto rows would squash to fit the panel and push
+     each card's channel line out under it. Rows take the card's full height
+     and the panel scrolls instead. */
+  grid-auto-rows: max-content;
+  gap: var(--cb-space-sm);
+  align-content: start;
+  overflow-y: auto;
+  min-height: 0;
+  padding: var(--cb-row-pad);
+  margin: calc(-1 * var(--cb-row-pad));
+}
+
 .pills {
   display: flex;
   flex-wrap: wrap;
@@ -889,8 +1038,8 @@
 
 /* ---- First-run onboarding ----------------------------------------------
    Shown once. It asks for the two things that make the board useful —
-   favourite teams and a feed — and never blocks: Skip is a first-class
-   button, because the bundled sample feed already fills the crawl. */
+   leagues, then favourite teams (1.5.1) — and never blocks: Skip is a
+   first-class button. */
 .onboard {
   position: fixed;
   inset: 0;
@@ -925,7 +1074,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--cb-hairline);
+  background: var(--cb-dot-off);
 }
 .onboard__dot.is-on {
   background: var(--accent);
@@ -940,7 +1089,9 @@
   min-height: 0;
   overflow-y: auto;
   padding: 10px;
-  margin: -10px;
+  /* No negative top margin: it pulled the scroll box up into the step dots'
+     row, so a scrolled title slid under the dots. */
+  margin: 0 -10px -10px;
 }
 .onboard__league {
   margin: var(--cb-space-md) 0 var(--cb-space-xs);
@@ -994,7 +1145,12 @@
   .split {
     grid-template-columns: minmax(0, 1fr);
   }
+  .drawer {
+    padding: 0;
+  }
   .drawer__panel {
     width: 100%;
+    border-radius: 0;
+    border-width: 0;
   }
 }

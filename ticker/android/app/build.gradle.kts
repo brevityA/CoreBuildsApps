@@ -12,8 +12,8 @@ android {
         applicationId = "dev.corebuilds.line"
         minSdk = 24
         targetSdk = 37
-        versionCode = 12
-        versionName = "1.4.4"
+        versionCode = 15
+        versionName = "1.5.1"
     }
 
     signingConfigs {
@@ -74,7 +74,7 @@ dependencies {
     // XmlPullParser and org.json, so the tests bring real implementations.
     testImplementation("junit:junit:4.13.2")
     testImplementation("net.sf.kxml:kxml2:2.3.0")
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20260814")
 }
 
 android.testOptions.unitTests.all {

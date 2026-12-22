@@ -87,6 +87,14 @@
   box-shadow: inset 0 0 0 var(--cb-focus-ring) var(--accent);
 }
 
+/* A drawn icon (the rail's Search) sits at the size of the text glyphs
+   beside it, in their colour.  */
+.btn--icon .icon {
+  width: 1.1em;
+  height: 1.1em;
+  display: block;
+  margin: auto;
+}
 /* Square icon button. 48dp minimum target, reached by size rather than
    padding so the visual chip stays square. */
 .btn--icon {
@@ -190,21 +198,6 @@
   box-shadow: inset 0 0 0 var(--cb-focus-ring) var(--accent-glow);
 }
 
-/* Chip with a count. The count is data, so it takes the data type size and
-   the slate colour rather than competing with the label. */
-.chip__count {
-  font-family: var(--ui);
-  font-size: var(--cb-text-kicker);
-  letter-spacing: 0.04em;
-  color: var(--cb-slate);
-  font-variant-numeric: tabular-nums;
-}
-.chip[aria-pressed="true"] .chip__count,
-.chip.is-active .chip__count {
-  color: inherit;
-  opacity: 0.75;
-}
-
 /* A chip in a vertical rail (leagues, settings sections) is a row, not a
    pill: 10-foot rails are walked with up/down, and a pill's rounded ends
    waste the left edge the eye aligns to. */
@@ -217,9 +210,6 @@
   letter-spacing: 0.01em;
   padding: var(--cb-space-sm) var(--cb-space-md);
   width: 100%;
-}
-.chip--row .chip__count {
-  margin-left: auto;
 }
 
 /* ---- Fields -------------------------------------------------------------
@@ -293,8 +283,8 @@ input[type="range"] {
   border: 1px solid var(--cb-hairline);
   background-color: var(--surface-card);
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
-  transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease),
-    box-shadow var(--dur) var(--ease);
+  transition: border-color var(--dur) var(--ease), transform var(--dur-focus) var(--ease),
+    box-shadow var(--dur-focus) var(--ease);
 }
 
 /* The league accent rides the left edge. It is identity, so it is set per
@@ -316,7 +306,17 @@ input[type="range"] {
 [data-tv] .card:focus {
   outline: var(--cb-focus-ring) solid var(--accent);
   outline-offset: var(--cb-focus-gap);
-  transform: translateY(-1px);
+  /* The launcher's focus: the card grows a little and lifts off the row.
+     One ring only: a glow spread would fill the ring's offset gap and read
+     as a second, darker ring inside it. */
+  transform: scale(var(--cb-focus-grow));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+@media (prefers-reduced-motion: reduce) {
+  .card:focus-visible,
+  [data-tv] .card:focus {
+    transform: none;
+  }
 }
 
 /* Hero tile: the featured game. Same geometry as a card, more ink. */
