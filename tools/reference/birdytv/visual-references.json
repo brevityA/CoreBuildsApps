@@ -1,0 +1,29 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://github.com/BIRDY141/birdy-patches (commit c6813db3e63c7e1135f779069b21444cfdac3f3d; patched YouTube TV, package app.birdytv.android.youtube.tv)",
+  "captured": "2026-12-22",
+  "references": [
+    {
+      "path": "ic_launcher-320.png",
+      "sha256": "22e4bf29ca4bcfd2787897dd44a5b90cc9027de8447f63b49d80b65436608603",
+      "size": [
+        320,
+        320
+      ],
+      "note": "the patch's launcher icon (patches/src/main/resources/youtubetv/branding/mipmap-xxxhdpi): a red faceted bird carrying a white play triangle, yellow beak"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the red bird",
+      "box": [
+        192,
+        76,
+        204,
+        88
+      ],
+      "path": "ic_launcher-320.png",
+      "color": "#F72C39"
+    }
+  ]
+}

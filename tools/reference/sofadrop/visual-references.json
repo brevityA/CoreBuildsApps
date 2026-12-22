@@ -1,0 +1,29 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://github.com/rfmarcos/sofadrop (commit 370eeb526bd63fbaa70e0a1036e8f4be2b2fb77d, docs/icon/sofadrop-icon.png; also on Google Play as com.rfmarcos.sofadrop)",
+  "captured": "2026-12-22",
+  "references": [
+    {
+      "path": "sofadrop-icon-1024.png",
+      "sha256": "caf6b28cdc957ae57b0909089e1c7930cd80b502b95c8c16b2ffbae806b0701d",
+      "size": [
+        1024,
+        1024
+      ],
+      "note": "the app icon: three orange-to-magenta cards dropping onto a white sofa, on near-black"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the coral middle of the cards' gradient",
+      "box": [
+        688,
+        240,
+        698,
+        250
+      ],
+      "path": "sofadrop-icon-1024.png",
+      "color": "#F23E4B"
+    }
+  ]
+}

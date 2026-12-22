@@ -11,6 +11,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -98,7 +99,9 @@ class IdentityTests(unittest.TestCase):
                           "linkstreams", "ipvio-stream", "haven", "st-tv", "filmbox-stream",
                           "realjf", "electric-eel", "nuvio-reseq",
                           "cinaura", "xbplayer", "alaraby-plus", "rts-planeta", "anis-fm",
-                          "tinycam-pro", "cinema-hq", "retro-weather", "backwhen-tv"):
+                          "tinycam-pro", "cinema-hq", "retro-weather", "backwhen-tv",
+                          "nos-tv", "reezn", "grayjay", "imd-tv", "spelunkr", "sportzfy",
+                          "vespertv", "vesper-home", "sofadrop", "birdytv"):
             root = ROOT / "tools/reference" / directory
             evidence = json.loads((root / "visual-references.json").read_text())
             self.assertTrue(evidence["usage"].startswith("reference-only"))
@@ -251,6 +254,71 @@ class IdentityTests(unittest.TestCase):
         # Plus, which could not (ALARABY came out 30 px), is a drawn mark.
         self.assertIsNone(getattr(GLYPHS["alarabyplus_canopy"], "wm", None))
         self.assertEqual(GLYPHS["cinemahq_wm"].wm, ("CHQ", None))
+
+    def test_late_december_requests_are_reviewed_marks(self):
+        # Folded into 2.7.3 (#546 #540 #543 #548 #537 #541 #549 #547 #544
+        # #542). Raster samples are the most common opaque pixel in the
+        # recorded box of the hashed reference, light colours included
+        # (Vesper Home's cream would fall to the older sampler's white
+        # filter); a vector sample is a quoted line of a hashed reference
+        # file. NOS TV is black on white, so it takes the pack's off-white.
+        from collections import Counter
+
+        def sampled(ref, sample):
+            path = ROOT / "tools/reference" / ref / sample["path"]
+            if "match" in sample:
+                self.assertIn(sample["match"], path.read_text())
+                hexes = re.findall(r"[0-9A-Fa-f]{6}(?![0-9A-Fa-f])", sample["match"])
+                return "#" + hexes[-1].upper()
+            with Image.open(path) as image:
+                pixels = [p[:3] for p in image.convert("RGBA").crop(tuple(sample["box"])).getdata()
+                          if p[3] == 255]
+            return "#{:02X}{:02X}{:02X}".format(*Counter(pixels).most_common(1)[0][0])
+
+        expected = {
+            # drawable: (glyph, accent, reference, issue, category)
+            "nos_tv": ("nostv_burst", LIGHT_INK, "nos-tv", 546, "LIVE"),
+            "reezn": ("reezn_r", "#EE1A24", "reezn", 540, "STREAM"),
+            "grayjay": ("grayjay_bird", "#01C9E6", "grayjay", 543, "VIDEO"),
+            "imd_tv": ("imdtv_chevron", "#8FB0FF", "imd-tv", 548, "LIVE"),
+            "spelunkr": ("spelunkr_s", "#FFFF00", "spelunkr", 537, "LIVE"),
+            "sportzfy": ("sportzfy_s", "#01CAFD", "sportzfy", 541, "SPORT"),
+            "vespertv": ("vespertv_v", "#F0C75E", "vespertv", 549, "LIVE"),
+            "vesper_home": ("vesperhome_star", "#F8EDDC", "vesper-home", 547, "LAUNCHER"),
+            "sofadrop": ("sofadrop_sofa", "#F23E4B", "sofadrop", 544, "APP"),
+            "birdytv": ("birdytv_bird", "#F72C39", "birdytv", 542, "VIDEO"),
+        }
+        for drawable, (glyph, accent, ref, issue, category) in expected.items():
+            with self.subTest(drawable=drawable):
+                icon = BY_ID[drawable]
+                self.assertEqual(icon["glyph"], glyph)
+                self.assertEqual(icon.get("style"), CORE_MONOLINE)
+                self.assertEqual(icon["color"], accent)
+                self.assertEqual(icon["category"], category)
+                self.assertEqual(icon["color_reviewed"], "2026-12-22")
+                self.assertIn(f"tools/reference/{ref}/", icon["glyph_source"])
+                self.assertIn(f"tools/reference/{ref}/", icon["color_source"])
+                self.assertIn(f"issue #{issue} (device-reported", icon["mapping_source"])
+                self.assertIn("pack 2.7.1", icon["mapping_source"])
+                self.assertIn(icon["components"][0], icon["mapping_source"])
+                self.assertEqual(len(icon["components"]), 1)
+                self.assertNotIn("unverified", icon)
+                self.assertNotIn("secondary", icon)
+                self.assertIsNone(getattr(GLYPHS[glyph], "wm", None))
+                samples = json.loads((ROOT / "tools/reference" / ref
+                                      / "visual-references.json").read_text())["color_samples"]
+                for sample in samples:
+                    self.assertEqual(sampled(ref, sample), sample["color"])
+                if accent == LIGHT_INK:
+                    # A black-on-white brand: the mark's sample is neutral.
+                    r, g, b = (int(samples[0]["color"][i:i + 2], 16) for i in (1, 3, 5))
+                    self.assertEqual(max(r, g, b) - min(r, g, b), 0)
+                    self.assertIn("monochrome brand", icon["color_source"])
+                else:
+                    self.assertEqual(samples[0]["color"], accent)
+
+        # The sunburst keeps NOS TV apart from the Dutch broadcaster NOS.
+        self.assertNotEqual(BY_ID["nos_tv"]["glyph"], BY_ID["nos"]["glyph"])
 
     def test_late_november_requests_are_reviewed_marks(self):
         # 2.7.1 (27 November): every accent is the colour its hashed reference

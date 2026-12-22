@@ -100,6 +100,7 @@
     <item drawable="betterxc" />
     <item drawable="binge" />
     <item drawable="binged" />
+    <item drawable="birdytv" />
     <item drawable="bitchord" />
     <item drawable="bitdefender" />
     <item drawable="bit_tv" />
@@ -332,6 +333,7 @@
     <item drawable="videos" />
     <item drawable="goplay" />
     <item drawable="gothamsports" />
+    <item drawable="grayjay" />
     <item drawable="great" />
     <item drawable="gridstreamr" />
     <item drawable="gtshare" />
@@ -376,6 +378,7 @@
     <item drawable="ici_tou_tv" />
     <item drawable="iflix" />
     <item drawable="clearchannel" />
+    <item drawable="imd_tv" />
     <item drawable="immich_tv" />
     <item drawable="myiptvonline" />
     <item drawable="instagram" />
@@ -555,6 +558,7 @@
     <item drawable="nordvpn" />
     <item drawable="norton_clean" />
     <item drawable="nos" />
+    <item drawable="nos_tv" />
     <item drawable="nostalgiatv" />
     <item drawable="notifications_for_android_tv" />
     <item drawable="notubetv" />
@@ -692,6 +696,7 @@
     <item drawable="nousguide" />
     <item drawable="reddish" />
     <item drawable="redream" />
+    <item drawable="reezn" />
     <item drawable="refreshrate" />
     <item drawable="dinhlap" />
     <item drawable="remote_starter_for_yatse" />
@@ -764,6 +769,7 @@
     <item drawable="smugmug" />
     <item drawable="snapcast" />
     <item drawable="snrt_live" />
+    <item drawable="sofadrop" />
     <item drawable="sofascore" />
     <item drawable="solidexplorer" />
     <item drawable="radiomg" />
@@ -773,12 +779,14 @@
     <item drawable="source_input" />
     <item drawable="sparkletv" />
     <item drawable="speedtesttv" />
+    <item drawable="spelunkr" />
     <item drawable="sport_fm_tv" />
     <item drawable="sport_tv" />
     <item drawable="sportseverywhere" />
     <item drawable="sportsfire" />
     <item drawable="sportsnet" />
     <item drawable="sportzx" />
+    <item drawable="sportzfy" />
     <item drawable="spotify" />
     <item drawable="srfplayer" />
     <item drawable="sstream" />
@@ -951,6 +959,8 @@
     <item drawable="veezie" />
     <item drawable="vega" />
     <item drawable="venevision" />
+    <item drawable="vesper_home" />
+    <item drawable="vespertv" />
     <item drawable="vewd_internet_browser" />
     <item drawable="viaplay" />
     <item drawable="vibra" />
