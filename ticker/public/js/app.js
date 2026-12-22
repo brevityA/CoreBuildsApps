@@ -60,6 +60,12 @@ if (params.get('overlay') === '1') globalThis.CORELINE_OVERLAY = true;
 if (window.__CORELINE_BOOT) {
   window.__CORELINE_BOOT.ready = true;
   clearTimeout(window.__CORELINE_BOOT.t);
+  // A slow stick (or a busy one just after an install) can take longer than
+  // the guard's 4 s to reach this line. The guard has then already shown the
+  // "WebView too old" card, and it stayed up over a working app. Getting here
+  // proves the WebView is new enough: take the card down.
+  const fallback = document.getElementById('bootfallback');
+  if (fallback) fallback.hidden = true;
 }
 
 let wakeLock = null;
@@ -75,7 +81,7 @@ let wakeLock = null;
  */
 function render() {
   if (globalThis.CORELINE_OVERLAY) {
-    renderCrawl(visibleEvents());
+    renderCrawl(store.events);
     return;
   }
   const list = visibleEvents();
@@ -83,7 +89,7 @@ function render() {
   renderStats();
   renderBoard(list);
   refreshSearch();
-  renderCrawl(list);
+  renderCrawl(store.events);
   renderTeamPicker(teamListFromEvents());
 
   const live = store.events.filter((e) => e.status === 'live').length;
@@ -199,7 +205,11 @@ const ACTIONS = {
   'open-channels-settings': () => {
     closeGameDetail();
     openDrawer(true);
-    activateDrawerSection('channels');
+    activateDrawerSection('sources');
+    // Sources holds feeds and watch apps too: land on the playlist itself.
+    const field = document.getElementById('playlistUrl');
+    field?.scrollIntoView({ block: 'center' });
+    field?.focus();
   },
   'playlist-import': importPlaylist,
   'playlist-clear': clearPlaylist,
@@ -213,11 +223,6 @@ const ACTIONS = {
   'search-close': closeSearch,
   'onboard-next': nextStep,
   'onboard-skip': () => { if (isCalibrating()) closeCalibrate(); else finishOnboarding(); },
-  'onboard-add-feed': () => {
-    const url = $('onboardFeedUrl')?.value;
-    if (url) addFeed(url, $('onboardFeedUrl').dataset.label || 'RSS');
-    finishOnboarding();
-  },
 };
 
 function bindActions() {

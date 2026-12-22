@@ -177,7 +177,7 @@
     <div class="drawer__panel">
       <header class="drawer__head">
         <div>
-          <div class="kicker">Setup</div>
+          <div class="kicker">Core Line</div>
           <h2 class="drawer__title">Settings</h2>
         </div>
         <button class="btn--icon focusable" data-action="close-settings" aria-label="Close">&#10005;</button>
@@ -185,54 +185,36 @@
 
       <div class="drawer__body">
         <nav class="drawer__rail" id="drawerRail" aria-label="Settings sections">
-          <button class="chip chip--row focusable is-active" data-action="drawer-section" data-section="feeds" aria-pressed="true">Feeds</button>
-          <button class="chip chip--row focusable" data-action="drawer-section" data-section="scoreboards" aria-pressed="false">Scoreboards</button>
-          <button class="chip chip--row focusable" data-action="drawer-section" data-section="ticker" aria-pressed="false">Ticker &amp; display</button>
-          <button class="chip chip--row focusable" data-action="drawer-section" data-section="watch" aria-pressed="false">Watch apps</button>
-          <button class="chip chip--row focusable" data-action="drawer-section" data-section="channels" aria-pressed="false">Channels</button>
-          <button class="chip chip--row focusable" data-action="drawer-section" data-section="updates" aria-pressed="false">Updates</button>
-          <button class="chip chip--row focusable" data-action="drawer-section" data-section="about" aria-pressed="false">Help &amp; about</button>
+          <button class="chip chip--row focusable is-active" data-action="drawer-section" data-section="teams" aria-pressed="true"><span class="row__title">Teams &amp; leagues</span><span class="row__meta">Leagues, your teams, score alerts</span></button>
+          <button class="chip chip--row focusable" data-action="drawer-section" data-section="display" aria-pressed="false"><span class="row__title">Home &amp; display</span><span class="row__meta">Theme, clock, ticker, screen fit</span></button>
+          <button class="chip chip--row focusable" data-action="drawer-section" data-section="overlays" aria-pressed="false"><span class="row__title">Over other apps</span><span class="row__meta">Scoreboard, floating ticker, VPN dot</span></button>
+          <button class="chip chip--row focusable" data-action="drawer-section" data-section="sources" aria-pressed="false"><span class="row__title">Sources</span><span class="row__meta">RSS feeds, watch apps, IPTV and guide</span></button>
+          <button class="chip chip--row focusable" data-action="drawer-section" data-section="about" aria-pressed="false"><span class="row__title">Updates &amp; about</span><span class="row__meta">Version, updates, help</span></button>
         </nav>
 
         <div class="drawer__sections scroll-y">
-          <section class="drawer__section is-active" data-panel="feeds">
-            <div class="block">
-              <h3 class="block__title">Your RSS feeds</h3>
-              <p class="hint">Paste any RSS, Atom, or JSON listing. Channel-list apps, sports blogs, or a homemade XML file all work. Core Line never plays video — it only reads names and channels.</p>
-              <div class="feed-add">
-                <input class="field focusable" id="feedUrl" type="url" placeholder="https://example.com/sports.xml" autocomplete="off" spellcheck="false">
-                <input class="field focusable" id="feedLabel" type="text" placeholder="Label" maxlength="24">
-                <button class="btn focusable" data-action="add-feed">Add</button>
-              </div>
-              <div class="pair" id="pairBox">
-                <button class="btn btn--ghost focusable" data-action="pair-start" id="pairStart">Add from phone (same Wi-Fi)</button>
-                <div class="pair__card" id="pairCard" hidden>
-                  <p class="hint">On your phone, same Wi-Fi as this TV. Scan or open the address. Type the code. Android may ask this TV to allow local-network access on first use. Do not type the RSS URL on the Stick.</p>
-                  <img class="pair__qr" id="pairQr" alt="QR to add a feed">
-                  <div class="pair__url" id="pairUrl"></div>
-                  <div class="pair__code" id="pairCode"></div>
-                  <button class="btn btn--ghost focusable" data-action="pair-stop">Stop pairing</button>
-                </div>
-              </div>
-              <ul class="feed-list" id="feedList"></ul>
-              <label class="check">
-                <input class="focusable" type="checkbox" id="sampleFeed" checked>
-                <span>Include the bundled sample feed so the crawl is never empty</span>
-              </label>
-            </div>
-          </section>
-
-          <section class="drawer__section" data-panel="scoreboards">
+          <section class="drawer__section is-active" data-panel="teams">
             <div class="block">
               <h3 class="block__title">Scoreboards</h3>
-              <p class="hint">Checked leagues are fetched from public scoreboards and shown as their own tabs. Unchecked leagues are hidden but stay available to re-enable.</p>
+              <p class="hint">Checked leagues are fetched from public scoreboards and fill the rows on Home. Unchecked leagues are hidden but stay available to re-enable.</p>
               <div class="chip-grid" id="leagueToggles"></div>
             </div>
-          </section>
-
-          <section class="drawer__section" data-panel="ticker">
             <div class="block">
-              <h3 class="block__title">Ticker &amp; display</h3>
+              <h3 class="block__title">Favorite teams</h3>
+              <label class="field-label">Favorites
+                <input class="field focusable" id="favorites" type="text" placeholder="TOR, LAL, KC, ARS">
+              </label>
+              <div class="chip-grid" id="teamPicker" role="group" aria-label="Teams in this slate" style="margin-top: var(--cb-space-sm)"></div>
+              <label class="check" style="margin-top: var(--cb-space-sm)">
+                <input class="focusable" type="checkbox" id="alerts" checked>
+                <span>Announce score changes for my teams</span>
+              </label>
+              <p class="hint hint--small">A short alert on the crawl when a favorite team scores or takes the lead.</p>
+            </div>
+          </section>
+          <section class="drawer__section" data-panel="display">
+            <div class="block">
+              <h3 class="block__title">Home &amp; display</h3>
               <div class="split">
                 <label class="field-label">Ticker speed
                   <span class="stepper">
@@ -294,90 +276,99 @@
                 </label>
                 <button class="btn btn--ghost focusable" data-action="calibrate" style="margin-top: var(--cb-space-xs)">Calibrate overscan</button>
               </div>
-
-              <div class="block" id="overlayBlock" hidden>
-                <h3 class="block__title">Floating ticker</h3>
-                <label class="check"><input class="focusable" type="checkbox" id="overlayEnabled"><span>Floating ticker over other apps</span></label>
-                <p class="hint hint--small" id="overlayHint">Draws the crawl on top of every app, edge to edge. Stop it from the notification or untick this box.</p>
-
-                <div class="block" style="margin-top: var(--cb-space-md)">
-                  <h3 class="block__title">Scoreboard at the top</h3>
-                  <p class="hint">One game at a time in a small score box at the top of the screen, over whatever you are watching: the live games in turn, your teams first, or the next game when nothing is on. It never takes the remote. On by default: it comes up with Core Line once “Display over other apps” is allowed. Untick this to turn it off for good; Stop in the notification hides it until you next open Core Line.</p>
-                  <label class="check"><input class="focusable" type="checkbox" id="scoreBugEnabled"><span>Show the scoreboard over other apps</span></label>
-                  <label class="field-label">Position
-                    <select class="field focusable" id="scoreBugPosition">
-                      <option value="top_center">Top centre</option>
-                      <option value="top_left">Top left</option>
-                      <option value="top_right">Top right</option>
-                    </select>
-                  </label>
-                  <label class="field-label">Brightness
-                    <span class="stepper">
-                      <button class="btn--mini focusable" data-action="score-bug-dim" aria-label="Dimmer">&minus;</button>
-                      <input class="field focusable" id="scoreBugOpacity" type="range" min="40" max="100" step="5" value="92" aria-label="Scoreboard brightness">
-                      <button class="btn--mini focusable" data-action="score-bug-bright" aria-label="Brighter">+</button>
-                    </span>
-                    <span class="speed-val" id="scoreBugOpacityVal">92%</span>
-                  </label>
-                </div>
-
-                <div class="block" style="margin-top: var(--cb-space-md)">
-                  <h3 class="block__title">VPN status dot</h3>
-                  <p class="hint">Android TV has no status bar, so once you are watching something there is no way to tell whether your VPN is still up. This draws one small dot in a corner of every app until you switch it off.</p>
-                  <label class="check"><input class="focusable" type="checkbox" id="vpnDotEnabled"><span>Show a VPN dot over other apps</span></label>
-                  <label class="field-label">Corner
-                    <select class="field focusable" id="vpnDotCorner">
-                      <option value="bottom_right">Bottom right</option>
-                      <option value="bottom_left">Bottom left</option>
-                      <option value="top_right">Top right</option>
-                      <option value="top_left">Top left</option>
-                    </select>
-                  </label>
-                  <label class="field-label">Brightness
-                    <span class="stepper">
-                      <button class="btn--mini focusable" data-action="vpn-dot-dim" aria-label="Dimmer">&minus;</button>
-                      <input class="field focusable" id="vpnDotOpacity" type="range" min="15" max="100" step="5" value="55" aria-label="Dot brightness">
-                      <button class="btn--mini focusable" data-action="vpn-dot-bright" aria-label="Brighter">+</button>
-                    </span>
-                    <span class="speed-val" id="vpnDotOpacityVal">55%</span>
-                  </label>
-                  <div class="split--checks">
-                    <label class="check"><input class="focusable" type="checkbox" id="vpnDotHideWhenOk"><span>Hide it while the VPN is up</span></label>
-                    <label class="check"><input class="focusable" type="checkbox" id="vpnDotBlink" checked><span>Pulse it when the VPN drops</span></label>
-                  </div>
-                  <p class="vpn-status" id="vpnStatusLine" role="status">
-                    <span class="vpn-dot is-down" id="vpnStatusDot" aria-hidden="true"></span>
-                    <span id="vpnStatusText">Checking the VPN…</span>
-                  </p>
-                  <p class="hint hint--small" id="vpnDotHint">Green means a tunnel is up and Core Line is inside it. Amber means a tunnel is up but this app is outside it (per-app VPN). Red means there is no tunnel.</p>
-                </div>
-              </div>
-            </div>
-
-            <div class="block">
-              <h3 class="block__title">Favorite teams</h3>
-              <label class="field-label">Favorites
-                <input class="field focusable" id="favorites" type="text" placeholder="TOR, LAL, KC, ARS">
-              </label>
-              <div class="chip-grid" id="teamPicker" role="group" aria-label="Teams in this slate" style="margin-top: var(--cb-space-sm)"></div>
-              <label class="check" style="margin-top: var(--cb-space-sm)">
-                <input class="focusable" type="checkbox" id="alerts" checked>
-                <span>Announce score changes for my teams</span>
-              </label>
-              <p class="hint hint--small">A short alert on the crawl when a favorite team scores or takes the lead.</p>
             </div>
           </section>
+          <section class="drawer__section" data-panel="overlays">
+            <p class="hint" id="overlaysNone" hidden>Showing scores over other apps needs the Core Line Android app on a TV or phone that allows it.</p>
+            <div class="block" id="overlayBlock" hidden>
+              <h3 class="block__title">Floating ticker</h3>
+              <label class="check"><input class="focusable" type="checkbox" id="overlayEnabled"><span>Floating ticker over other apps</span></label>
+              <p class="hint hint--small" id="overlayHint">Draws the crawl on top of every app, edge to edge. Stop it from the notification or untick this box.</p>
 
-          <section class="drawer__section" data-panel="watch">
+              <div class="block" style="margin-top: var(--cb-space-md)">
+                <h3 class="block__title">Scoreboard at the top</h3>
+                <p class="hint">A small score pill at the top of the screen, over whatever you are watching. Live games only, a new one every 10 seconds; while one of your teams plays it stays on their game, and it hides when nothing is live. It never takes the remote. On by default: it comes up with Core Line once “Display over other apps” is allowed. Untick this to turn it off for good; Stop in the notification hides it until you next open Core Line.</p>
+                <label class="check"><input class="focusable" type="checkbox" id="scoreBugEnabled"><span>Show the scoreboard over other apps</span></label>
+                <label class="field-label">Position
+                  <select class="field focusable" id="scoreBugPosition">
+                    <option value="top_center">Top centre</option>
+                    <option value="top_left">Top left</option>
+                    <option value="top_right">Top right</option>
+                  </select>
+                </label>
+                <label class="field-label">Brightness
+                  <span class="stepper">
+                    <button class="btn--mini focusable" data-action="score-bug-dim" aria-label="Dimmer">&minus;</button>
+                    <input class="field focusable" id="scoreBugOpacity" type="range" min="40" max="100" step="5" value="92" aria-label="Scoreboard brightness">
+                    <button class="btn--mini focusable" data-action="score-bug-bright" aria-label="Brighter">+</button>
+                  </span>
+                  <span class="speed-val" id="scoreBugOpacityVal">92%</span>
+                </label>
+              </div>
+
+              <div class="block" style="margin-top: var(--cb-space-md)">
+                <h3 class="block__title">VPN status dot</h3>
+                <p class="hint">Android TV has no status bar, so once you are watching something there is no way to tell whether your VPN is still up. This draws one small dot in a corner of every app until you switch it off.</p>
+                <label class="check"><input class="focusable" type="checkbox" id="vpnDotEnabled"><span>Show a VPN dot over other apps</span></label>
+                <label class="field-label">Corner
+                  <select class="field focusable" id="vpnDotCorner">
+                    <option value="bottom_right">Bottom right</option>
+                    <option value="bottom_left">Bottom left</option>
+                    <option value="top_right">Top right</option>
+                    <option value="top_left">Top left</option>
+                  </select>
+                </label>
+                <label class="field-label">Brightness
+                  <span class="stepper">
+                    <button class="btn--mini focusable" data-action="vpn-dot-dim" aria-label="Dimmer">&minus;</button>
+                    <input class="field focusable" id="vpnDotOpacity" type="range" min="15" max="100" step="5" value="55" aria-label="Dot brightness">
+                    <button class="btn--mini focusable" data-action="vpn-dot-bright" aria-label="Brighter">+</button>
+                  </span>
+                  <span class="speed-val" id="vpnDotOpacityVal">55%</span>
+                </label>
+                <div class="split--checks">
+                  <label class="check"><input class="focusable" type="checkbox" id="vpnDotHideWhenOk"><span>Hide it while the VPN is up</span></label>
+                  <label class="check"><input class="focusable" type="checkbox" id="vpnDotBlink" checked><span>Pulse it when the VPN drops</span></label>
+                </div>
+                <p class="vpn-status" id="vpnStatusLine" role="status">
+                  <span class="vpn-dot is-down" id="vpnStatusDot" aria-hidden="true"></span>
+                  <span id="vpnStatusText">Checking the VPN…</span>
+                </p>
+                <p class="hint hint--small" id="vpnDotHint">Green means a tunnel is up and Core Line is inside it. Amber means a tunnel is up but this app is outside it (per-app VPN). Red means there is no tunnel.</p>
+              </div>
+            </div>
+          </section>
+          <section class="drawer__section" data-panel="sources">
+            <div class="block">
+              <h3 class="block__title">Your RSS feeds</h3>
+              <p class="hint">Paste any RSS, Atom, or JSON listing. Channel-list apps, sports blogs, or a homemade XML file all work. Core Line never plays video — it only reads names and channels.</p>
+              <div class="feed-add">
+                <input class="field focusable" id="feedUrl" type="url" placeholder="https://example.com/sports.xml" autocomplete="off" spellcheck="false">
+                <input class="field focusable" id="feedLabel" type="text" placeholder="Label" maxlength="24">
+                <button class="btn focusable" data-action="add-feed">Add</button>
+              </div>
+              <div class="pair" id="pairBox">
+                <button class="btn btn--ghost focusable" data-action="pair-start" id="pairStart">Add from phone (same Wi-Fi)</button>
+                <div class="pair__card" id="pairCard" hidden>
+                  <p class="hint">On your phone, same Wi-Fi as this TV. Scan or open the address. Type the code. Android may ask this TV to allow local-network access on first use. Do not type the RSS URL on the Stick.</p>
+                  <img class="pair__qr" id="pairQr" alt="QR to add a feed">
+                  <div class="pair__url" id="pairUrl"></div>
+                  <div class="pair__code" id="pairCode"></div>
+                  <button class="btn btn--ghost focusable" data-action="pair-stop">Stop pairing</button>
+                </div>
+              </div>
+              <ul class="feed-list" id="feedList"></ul>
+              <label class="check">
+                <input class="focusable" type="checkbox" id="sampleFeed" checked>
+                <span>Include the bundled sample feed so the crawl is never empty</span>
+              </label>
+            </div>
             <div class="block">
               <h3 class="block__title">Open games in other apps</h3>
               <p class="hint">Assign an installed app to each league. Pressing <b>&#9654; Watch</b> on a game (or the W key) opens that app so you can watch; “Web browser” opens the game page on ESPN instead.</p>
               <div class="watch-list" id="watchList"></div>
               <p class="hint hint--small" id="watchAppsStatus"></p>
             </div>
-          </section>
-
-          <section class="drawer__section" data-panel="channels">
             <div class="block">
               <h3 class="block__title">IPTV playlist (M3U)</h3>
               <p class="hint">Import the M3U link from your IPTV provider (Xtream “m3u_plus” links work too). Game details then list your channels that carry the game, and open them in your player app — Core Line itself never plays video.</p>
@@ -405,16 +396,12 @@
               </div>
             </div>
           </section>
-
-          <section class="drawer__section" data-panel="updates">
+          <section class="drawer__section" data-panel="about">
             <div class="block">
               <h3 class="block__title">Updates</h3>
               <p class="hint">Core Line updates come from the GitHub release feed. On a TV, download the new APK and the system installer takes over — your settings are kept.</p>
               <div id="updatePanel" role="status" aria-live="polite"></div>
             </div>
-          </section>
-
-          <section class="drawer__section" data-panel="about">
             <div class="block">
               <h3 class="block__title">Help &amp; about</h3>
               <p class="hint">Core Line reads public scoreboards (ESPN, NHL, MLB) and your own RSS/JSON feeds. It never plays video — the Watch feature hands a game off to the app you choose.</p>

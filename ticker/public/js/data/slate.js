@@ -170,12 +170,6 @@ export function visibleEvents() {
     });
 }
 
-/** Every event on the crawl, regardless of the board's tab. */
-export function crawlEvents() {
-  const list = store.events.filter((ev) => store.state.showFinals || ev.status !== 'final');
-  return list.length ? list : [];
-}
-
 /** Abbreviations present in the current view, for the favourites picker. */
 export function teamListFromEvents() {
   // Follows the active filter so the picker stays short enough to walk with a

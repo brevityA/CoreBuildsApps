@@ -140,6 +140,29 @@ TV: five whole cards would be 134dp each, too narrow for a two-digit score
 beside a team at 10 ft). Off a TV a phone shows 2.3 across, and below 720px
 the rail becomes a row across the top.
 
+- **Settings** (since 1.5.1) is five groups in the launcher's side-sheet
+  style, a panel floating 16 px in from the right: Teams & leagues, Home &
+  display, Over other apps, Sources, Updates & about. The rail is the group
+  list (a title and a one-line summary per row, 56 px tall on TV); the pane
+  beside it is the group. Control ids did not change when the sections were
+  regrouped, and `activateDrawerSection` maps the 1.5.0 section names
+  (`feeds`, `channels`, `updates` and the rest) to the group that now holds
+  them.
+- **Setup** asks two things, both skippable: leagues, then teams from those
+  leagues. Feeds are not part of setup; they live in Settings › Sources.
+  The teams step fills in when the slate lands, because a league switched on
+  a moment ago has no teams until it is fetched.
+- **The crawl** says what matters now, by one rule for the in-app chyron and
+  the floating ticker (`crawlItems` in `lib/crawl.mjs`): live games, then
+  games starting within 3 hours, then results for an hour after a game ends
+  (with Show finals on), your teams first in each, at most two channels per
+  game ("ESPN · TSN4 +2"), and never a placeholder matchup. With nothing to
+  say it names the next start time. It sits on a solid plate.
+- **The score bug** is a pill (320x72dp on TV, 260x60 on a phone), live
+  games only (`scoreBugQueue` in `lib/scorebug.mjs`): while one of the
+  viewer's teams plays it stays on that game, otherwise it changes game every
+  10 s, and it hides when nothing is live.
+
 ## Focus
 
 `js/tv.js` is geometric D-pad navigation: it scores every visible `.focusable`

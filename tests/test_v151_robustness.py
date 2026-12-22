@@ -274,13 +274,26 @@ class VersionAndCiTests(unittest.TestCase):
         self.assertIn("--latest=false", stable)
 
     def test_core_line_never_becomes_repository_latest(self):
-        wf = read(".github/workflows/core-line-apk.yml")
-        self.assertEqual(
-            wf.count("--latest=false"),
-            2,
-            "both Core Line versioned and floating releases must opt out of Latest",
-        )
+        # Suite release publishes both Core Line releases (see the next test).
+        wf = read(".github/workflows/suite-release.yml")
+        self.assertIn("gh release edit \"$TAG\" --draft=false --latest=false", wf)
+        self.assertIn("gh release edit coreline --draft=false --latest=false", wf)
         self.assertNotIn("--latest ", wf)  # bare --latest would claim Latest
+
+    def test_core_line_has_one_publisher_and_the_feed_goes_last(self):
+        # 1.5.0: two workflows each built and published, so the floating APK
+        # the feed points at was not the file whose checksum the feed carried,
+        # and every in-app update failed its checksum.
+        apk = read(".github/workflows/core-line-apk.yml")
+        self.assertNotIn("gh release", apk)
+        self.assertNotIn("git push", apk)
+        suite = read(".github/workflows/suite-release.yml")
+        versioned = suite.index("- name: Publish GitHub Release assets")
+        floating = suite.index("- name: Publish the floating Core Line release")
+        feed = suite.index("- name: Sync updater metadata back to main")
+        self.assertLess(versioned, feed)
+        self.assertLess(floating, feed)
+        self.assertIn("dist/coreline-release.apk", suite[floating:feed])
 
 
 class MappingAndFocusTests(unittest.TestCase):

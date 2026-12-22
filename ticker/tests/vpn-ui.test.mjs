@@ -35,7 +35,7 @@ test('the VPN dot controls sit inside the native overlay block', () => {
   // overlays cannot be drawn at all. A dot toggle outside it would offer a
   // switch that can never do anything.
   const blockStart = indexHtml.indexOf('id="overlayBlock"');
-  const nextSection = indexHtml.indexOf('Favorite teams');
+  const nextSection = indexHtml.indexOf('data-panel="sources"');
   assert.ok(blockStart > 0 && nextSection > blockStart, 'overlay block not found');
   const block = indexHtml.slice(blockStart, nextSection);
   for (const id of ['vpnDotEnabled', 'vpnDotCorner', 'vpnDotOpacity', 'vpnDotHideWhenOk', 'vpnDotBlink', 'vpnStatusDot', 'vpnStatusText']) {

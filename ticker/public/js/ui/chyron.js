@@ -11,17 +11,15 @@
  */
 
 import { toTickerText } from '/lib/parser.mjs';
+import { crawlItems, crawlChannels, noteFinals } from '/lib/crawl.mjs';
 import { Ticker } from '../ticker.js';
 import { $, esc, setText } from '../core/dom.js';
 import { clockOptions } from '../core/format.js';
 import { store } from '../core/store.js';
 
 const SEPARATOR = '◆';
-const IDLE_ITEM = {
-  headline: 'Add an RSS feed in settings — Team vs Team · ESPN, TSN4, SN 3',
-  channels: [],
-  status: 'upcoming',
-};
+/** When each game was first seen final: a result crawls for an hour after (lib/crawl.mjs). */
+const finalSeen = new Map();
 
 let ticker = null;
 let clockTimer = null;
@@ -78,16 +76,44 @@ export function setBug(liveCount) {
   $('chyron')?.classList.toggle('is-live', liveCount > 0);
 }
 
-export function renderCrawl(list) {
+/**
+ * Paint the crawl from the whole slate. `events` is every event, not the
+ * board's view: lib/crawl.mjs decides what is worth a line (live, starting
+ * within 3 hours, results for an hour), the same rule as the floating ticker.
+ */
+export function renderCrawl(events) {
   if (!ticker) return;
-  const items = list.length ? list : [IDLE_ITEM];
-  ticker.setItems(items.map(tickHtml).join(''));
+  ticker.setItems(crawlHtml(events, store.state, finalSeen));
+}
+
+/** The crawl's markup for `events` under `state` (shared with overlay.js). */
+export function crawlHtml(events, state, seen, now = Date.now()) {
+  noteFinals(events, seen, now);
+  const { items, next } = crawlItems(events, {
+    favorites: state.favorites,
+    showFinals: state.showFinals,
+    finalSeen: seen,
+    now,
+  });
+  if (items.length) return items.map(tickHtml).join('');
+  return idleHtml(next, state.clockFmt);
+}
+
+/** Nothing worth crawling: say when the next game is, never a made-up matchup. */
+function idleHtml(next, clockFmt) {
+  const text = next
+    ? `Next game · ${new Date(next).toLocaleString([], {
+      weekday: next - Date.now() > 20 * 3600e3 ? 'short' : undefined,
+      ...clockOptions(clockFmt),
+    })}`
+    : 'No games on right now';
+  return `<span class="tick tick--idle">${esc(text)}<span class="tick__sep">${SEPARATOR}</span></span>`;
 }
 
 export function tickHtml(ev) {
   const kind = ev.status === 'live' ? 'LIVE' : ev.status === 'final' ? 'FINAL' : 'UP';
   const klass = ev.status === 'live' ? 'tick__k' : ev.status === 'final' ? 'tick__k tick__k--final' : 'tick__k tick__k--up';
-  const channels = (ev.channels || []).join('  ');
+  const channels = crawlChannels(ev.channels);
   const body = ev.away && ev.home
     ? `${esc(ev.away.abbr)}${ev.status !== 'upcoming' && ev.away.score != null ? ` ${esc(ev.away.score)}-${esc(ev.home.score)} ` : ' vs '}${esc(ev.home.abbr)}`
     : esc(ev.headline || ev.rawTitle || toTickerText(ev));
