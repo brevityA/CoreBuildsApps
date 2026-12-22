@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/apps-banner.png" alt="Core Builds Apps" width="720">
+<img src="docs/apps-banner.png" alt="Core Builds Apps: the Core Builds Icon Pack and Core Builds Launcher, then Core Line, Core Shift, Core Motion, Core Doctor and Core EQ" width="860">
 
 # Core Builds Apps
 
