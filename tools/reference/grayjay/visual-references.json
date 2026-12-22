@@ -1,0 +1,29 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://grayjay.app/",
+  "captured": "2026-12-22",
+  "references": [
+    {
+      "path": "webclip-256.png",
+      "sha256": "423ed6b96d61d0e4e7aacb39a5411cb44f841ae8121a0e279b4989fa5297b631",
+      "size": [
+        256,
+        256
+      ],
+      "note": "grayjay.app's web-clip icon: a white bird perched on a blue-to-cyan inverted triangle"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the cyan lower half of the triangle",
+      "box": [
+        134,
+        176,
+        142,
+        184
+      ],
+      "path": "webclip-256.png",
+      "color": "#01C9E6"
+    }
+  ]
+}

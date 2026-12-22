@@ -1,0 +1,29 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://github.com/NoXqc/VesperTV (repository NoXqc/vespertv, commit d71466f278e4d1988f48a0751850c9022bad8ccf; applicationId com.nox.nox_iptv kept from the app's NoXPlayer days)",
+  "captured": "2026-12-22",
+  "references": [
+    {
+      "path": "vespertv_launcher-192.png",
+      "sha256": "1f03551bb579f6c2efa7f37a8ce85104174ef3d9233d78d6c56396bda5190d5f",
+      "size": [
+        192,
+        192
+      ],
+      "note": "the app's launcher icon (android/app/src/main/res/mipmap-xxxhdpi): a gold V with a four-point star above its notch, on black"
+    },
+    {
+      "path": "brand-gold-excerpt.txt",
+      "sha256": "74ed2ac67a0572785480de740b1bacefa528218c74db8ff049a4df6b67a97194",
+      "note": "lib/utils/constants.dart excerpt: the default palette's primary, which the source calls VesperTV's brand gold"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the brand gold (the launcher art is a rendered gold gradient with no flat colour)",
+      "path": "brand-gold-excerpt.txt",
+      "match": "primary: Color(0xFFF0C75E)",
+      "color": "#F0C75E"
+    }
+  ]
+}

@@ -9990,3 +9990,143 @@ GLYPHS.update({"cinaura_c": cinaura_c, "xbplayer_pad": xbplayer_pad,
                "rtsplaneta_ring": rtsplaneta_ring, "anisfm_mic": anisfm_mic,
                "tinycam_cctv": tinycam_cctv, "retroweather_cloud": retroweather_cloud,
                "backwhentv_set": backwhentv_set})
+
+
+# ---- Late December 2026 requests, folded into 2.7.3
+# (#546 #540 #543 #548 #537 #541 #549 #547 #544 #542)
+
+def nostv_burst(c):
+    """NOS TV: N, a sunburst for the O, and S, as its Play icon sets them.
+
+    The icon is the word NOS in black on white, its O drawn as a ring of
+    radial rays. Monoline keeps the letters at either side and the rays as
+    twelve short spokes round an open centre; the sunburst O is what tells
+    it from the Dutch broadcaster NOS, which the pack draws as a wordmark.
+    The brand is black on white, so the icon takes the pack's off-white ink.
+    """
+    n = stroke_lockup("N", c, cap_h=132, max_w=108, cx=100)
+    s = stroke_lockup("S", c, cap_h=132, max_w=108, cx=412)
+    rays = []
+    for k in range(12):
+        a = math.radians(k * 30 + 15)
+        rays.append(f"M {256 + 50 * math.cos(a):.1f} {256 + 50 * math.sin(a):.1f} "
+                    f"L {256 + 92 * math.cos(a):.1f} {256 + 92 * math.sin(a):.1f}")
+    return n + s + f'<path d="{" ".join(rays)}" {_s(c, 21.8)}/>'
+
+
+def reezn_r(c):
+    """Reezn: a heavy R with a play triangle set in its counter.
+
+    reezn.net's app image is one solid red R whose counter is a play
+    triangle. Monoline draws the solid letter's outline and the triangle
+    inside it, so the play cue reads before the letter does.
+    """
+    return (f'<path d="M 152 104 L 292 104 C 362 104 392 152 392 200 C 392 244 368 276 332 290 '
+            f'L 396 408 L 314 408 L 258 300 L 232 300 L 232 408 L 152 408 Z" {_s(c, 30)}/>'
+            f'<path d="M 232 168 L 232 240 L 300 204 Z" {_s(c, 26.2)}/>')
+
+
+def grayjay_bird(c):
+    """Grayjay: a perched bird on an inverted triangle.
+
+    The web-clip icon is a white jay perched across the top edge of a
+    point-down triangle. Monoline draws the triangle open where the bird
+    sits on it, and the bird as one outline: tail, back, round head and
+    beak pointing right.
+    """
+    return (f'<path d="M 128 176 L 96 176 L 256 432 L 416 176 L 372 176" {_s(c, 30)}/>'
+            f'<path d="M 108 268 L 176 214 C 196 160 240 124 300 118 A 34 34 0 0 1 356 130 '
+            f'L 392 140 L 356 158 C 348 214 300 248 236 252 L 176 252 Z" {_s(c, 26.2)}/>')
+
+
+def imdtv_chevron(c):
+    """IMD TV: the letters IMD and the chevron that ends its wordmark.
+
+    The launcher icon is 'IMDTV' with the D drawn as a play triangle and a
+    light-blue chevron after the V. Five letters at tile size fall under the
+    type band, so the mark keeps IMD and the chevron, the part of the
+    wordmark the app colours.
+    """
+    return (stroke_lockup("IMD", c, cap_h=150, max_w=272, cx=200)
+            + f'<path d="M 368 186 L 428 256 L 368 326" {_s(c, 34)}/>')
+
+
+def spelunkr_s(c):
+    """Spelunkr: its pixel-art S, as a stepped outline.
+
+    The touch icon is a blocky yellow S built from square pixels. Monoline
+    traces the solid letter's edge with the stair-steps at its corners, so
+    it stays a pixel S rather than a typeset one.
+    """
+    return (f'<path d="M 160 96 L 376 96 L 376 160 L 200 160 L 200 224 L 352 224 L 352 248 L 376 248 '
+            f'L 376 392 L 352 392 L 352 416 L 136 416 L 136 352 L 312 352 L 312 288 L 160 288 '
+            f'L 160 264 L 136 264 L 136 120 L 160 120 Z" {_s(c, 26.2)}/>')
+
+
+def sportzfy_s(c):
+    """Sportzfy: an S whose upper end becomes an arrowhead.
+
+    The app icon is a glossy S that finishes in an arrowhead pointing up and
+    right. Monoline draws the S as one curve running into the outlined
+    arrowhead.
+    """
+    return (f'<path d="M 128 404 C 224 420 320 404 320 336 C 320 284 184 272 184 208 '
+            f'C 184 160 236 148 284 168 L 316 184" {_s(c, 34)}/>'
+            f'<path d="M 360 92 L 380 214 L 268 172 Z" {_s(c, 26.2)}/>')
+
+
+def vespertv_v(c):
+    """VesperTV: a V with the evening star set in its notch.
+
+    The launcher icon is a gold V with a four-point star rising from the
+    point where its arms meet. Monoline draws the V as an outline and the
+    star at that point.
+    """
+    return (f'<path d="M 80 120 L 184 120 L 256 288 L 328 120 L 432 120 L 300 408 L 212 408 Z" {_s(c, 30)}/>'
+            f'<path d="M 256 108 Q 261 154 282 164 Q 261 174 256 220 Q 251 174 230 164 Q 251 154 256 108 Z" '
+            f'{_s(c, 21.8)}/>')
+
+
+def vesperhome_star(c):
+    """Vesper Home: the four-point evening star alone.
+
+    The launcher's icon is one cream four-point star, its sides curving in
+    towards the centre (branding/vesper-mark.svg). Monoline draws that
+    outline; without VesperTV's V it is the launcher, not the player.
+    """
+    return (f'<path d="M 256 72 Q 282 230 412 256 Q 282 282 256 440 Q 230 282 100 256 Q 230 230 256 72 Z" '
+            f'{_s(c, 32)}/>')
+
+
+def sofadrop_sofa(c):
+    """Sofadrop: picture cards dropping onto a sofa.
+
+    The app icon stacks three tilted cards falling onto a white two-seat
+    sofa. Monoline keeps two cards at a tilt above the sofa's back, arms,
+    seat and legs.
+    """
+    return (f'<path d="M 166 118 L 326 90 A 18 18 0 0 1 347 105 L 363 195 A 18 18 0 0 1 348 216 '
+            f'L 188 244 A 18 18 0 0 1 167 229 L 151 139 A 18 18 0 0 1 166 118 Z" {_s(c, 26.2)}/>'
+            f'<path d="M 182 82 L 342 54 A 18 18 0 0 1 363 69 L 379 159" {_s(c, 21.8)}/>'
+            f'<path d="M 108 398 L 108 334 A 28 28 0 0 1 164 334 L 164 350 L 348 350 L 348 334 '
+            f'A 28 28 0 0 1 404 334 L 404 398 Z M 140 306 L 140 302 A 24 24 0 0 1 164 278 '
+            f'L 348 278 A 24 24 0 0 1 372 302 L 372 306 M 140 398 L 140 430 M 372 398 L 372 430" {_s(c, 26.2)}/>')
+
+
+def birdytv_bird(c):
+    """BirdyTV: a bird whose body is a play triangle.
+
+    The patch's launcher icon is a red faceted bird carrying a white play
+    triangle in its body. Monoline makes the triangle the body, with the
+    head and beak rising from its point, a raised wing and two tail strokes.
+    """
+    return (f'<path d="M 168 176 L 168 384 L 348 280 Z" {_s(c, 30)}/>'
+            f'<path d="M 230 212 L 300 120 L 360 136 L 416 128 L 372 170 L 348 280" {_s(c, 26.2)}/>'
+            f'<path d="M 168 300 L 96 348 M 168 344 L 112 412 M 168 176 L 132 120" {_s(c, 26.2)}/>')
+
+
+GLYPHS.update({"nostv_burst": nostv_burst, "reezn_r": reezn_r, "grayjay_bird": grayjay_bird,
+               "imdtv_chevron": imdtv_chevron, "spelunkr_s": spelunkr_s,
+               "sportzfy_s": sportzfy_s, "vespertv_v": vespertv_v,
+               "vesperhome_star": vesperhome_star, "sofadrop_sofa": sofadrop_sofa,
+               "birdytv_bird": birdytv_bird})

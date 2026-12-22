@@ -1,0 +1,40 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://github.com/KC900/vesper-home (commit a4df4dc566ff2f51e95a344c99633ac978310171; package com.vesper.home, HomeActivity is its HOME activity)",
+  "captured": "2026-12-22",
+  "references": [
+    {
+      "path": "icon-144.png",
+      "sha256": "312cdd4c2080b64ad8dbe1b36382417cf6c97f2419b043492538c09d2aa85683",
+      "size": [
+        144,
+        144
+      ],
+      "note": "the launcher's own icon (launcher/res/drawable-xxhdpi/icon.png): a cream four-point star on navy"
+    },
+    {
+      "path": "vesper-mark.svg",
+      "sha256": "083fdc1eecfb57f4c30c1066b5de28cdfa33843731d1bd506c635e78fec524ac",
+      "note": "branding/vesper-mark.svg: the same star as vector, one flat fill"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the cream star",
+      "box": [
+        88,
+        67,
+        94,
+        73
+      ],
+      "path": "icon-144.png",
+      "color": "#F8EDDC"
+    },
+    {
+      "part": "the vector mark's fill",
+      "path": "vesper-mark.svg",
+      "match": "fill=\"#F8EDDC\"",
+      "color": "#F8EDDC"
+    }
+  ]
+}

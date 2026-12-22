@@ -1,0 +1,29 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://play.google.com/store/apps/details?id=pt.nostv.tv",
+  "captured": "2026-12-22",
+  "references": [
+    {
+      "path": "play-icon-320.png",
+      "sha256": "925563fbdd8725acb78d8b16ad0eb9a5838e640055210961687d78c2a0aaa88a",
+      "size": [
+        320,
+        320
+      ],
+      "note": "the Google Play listing's icon at 320 px: black N, a radial sunburst for the O, and S on white"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the black S: the mark is black on white, so the icon takes the pack's off-white ink",
+      "box": [
+        260,
+        130,
+        268,
+        138
+      ],
+      "path": "play-icon-320.png",
+      "color": "#000000"
+    }
+  ]
+}

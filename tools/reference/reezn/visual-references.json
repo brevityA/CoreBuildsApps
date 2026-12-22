@@ -1,0 +1,38 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://reezn.net/",
+  "captured": "2026-12-22",
+  "references": [
+    {
+      "path": "site-icon-240.webp",
+      "sha256": "78b559978f5b0ea96b15fcef27258552b23c212200c6541bb2d0da28d3892970",
+      "size": [
+        240,
+        240
+      ],
+      "note": "the app image on reezn.net: a red R with a play triangle in its counter, on navy"
+    },
+    {
+      "path": "play-icon-320.png",
+      "sha256": "8baa33004e66c46a5802c8094d4d96e4b7fff44c3b1d29027a899a8a3a98944f",
+      "size": [
+        320,
+        320
+      ],
+      "note": "the Google Play listing for the same package (com.rmedia.rplayer, 'R Player' by r media): an R in a red play triangle"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the red R",
+      "box": [
+        164,
+        100,
+        176,
+        112
+      ],
+      "path": "site-icon-240.webp",
+      "color": "#EE1A24"
+    }
+  ]
+}

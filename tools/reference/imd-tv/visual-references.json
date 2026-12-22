@@ -1,0 +1,29 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://github.com/majorleeevil/imd-tv (commit 5d32af3a2aadfa4491dd9d11a2b180169e3ba68f, app/src/main/res/mipmap-xxxhdpi/ic_launcher.png; applicationId org.imdtv.iptvtv, MainActivity is the LEANBACK_LAUNCHER entry)",
+  "captured": "2026-12-22",
+  "references": [
+    {
+      "path": "ic_launcher-192.png",
+      "sha256": "bd0f16fdab7af4cbebe0afdec322a2bfad60e4ea8403ed4049cbf05b605bda49",
+      "size": [
+        192,
+        192
+      ],
+      "note": "the app's own launcher icon: 'IMDTV' with a play-triangle D and a chevron, light blue and white on blue"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the light-blue chevron",
+      "box": [
+        162,
+        91,
+        170,
+        99
+      ],
+      "path": "ic_launcher-192.png",
+      "color": "#8FB0FF"
+    }
+  ]
+}

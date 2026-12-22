@@ -312,6 +312,10 @@ class OctoberLauncherReports(unittest.TestCase):
         # the pack drew it only under the old Tegra Zone one.
         (531, "tegrazone3", "com.nvidia.geforcenow/com.nvidia.geforcenow.LaunchActivity",
          ("com.nvidia.tegrazone3/com.nvidia.geforcenow.LaunchActivity",)),
+        # PBS KIDS Video's TV build launches its own activity under .tv; the
+        # pack drew only the phone one.
+        (545, "pbs_kids", "org.pbskids.video/org.pbskids.video.tv.ui.root.MainActivity",
+         ("org.pbskids.video/org.pbskids.video.ui.root.MainActivity",)),
     )
 
     @classmethod

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Vesper evening-star mark. Four points, the vertical ones a little longer; each side curves in towards the
+     centre (quadratic curves through a control point at 14% of the height). Same geometry as
+     branding/render-assets.swift and Icon.VESPER_STAR in the app. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200" width="200" height="200">
+  <path fill="#F8EDDC" d="M0,-100 Q14,-14 76,0 Q14,14 0,100 Q-14,14 -76,0 Q-14,-14 0,-100 Z"/>
+</svg>

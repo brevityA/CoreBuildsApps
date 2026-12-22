@@ -1,0 +1,29 @@
+{
+  "usage": "reference-only: brand cues and colour sampling for an original Core monoline redraw; never shipped as art",
+  "source": "https://spelunkr.tv/",
+  "captured": "2026-12-22",
+  "references": [
+    {
+      "path": "touch-icon-1024.png",
+      "sha256": "e0c67cbdde54283e4bf79cf807de64f3a4f5f1bf7ce1f4326ae1cf6bc3aaf353",
+      "size": [
+        1024,
+        1024
+      ],
+      "note": "spelunkr.tv's touch icon: a yellow pixel-art S on deep purple"
+    }
+  ],
+  "color_samples": [
+    {
+      "part": "the yellow S",
+      "box": [
+        832,
+        800,
+        864,
+        832
+      ],
+      "path": "touch-icon-1024.png",
+      "color": "#FFFF00"
+    }
+  ]
+}

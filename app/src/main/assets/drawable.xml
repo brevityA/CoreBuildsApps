@@ -52,6 +52,7 @@
     <item drawable="realjf_banner" />
     <item drawable="realstream_tv_banner" />
     <item drawable="rectv_banner" />
+    <item drawable="reezn_banner" />
     <item drawable="battlelancer_banner" />
     <item drawable="sstream_banner" />
     <item drawable="streamflix_banner" />
@@ -146,6 +147,7 @@
     <item drawable="hdtv_player_banner" />
     <item drawable="heatlive_banner" />
     <item drawable="heatlive_backup_banner" />
+    <item drawable="imd_tv_banner" />
     <item drawable="myiptvonline_banner" />
     <item drawable="iptvdeck_banner" />
     <item drawable="iptvextremepro_banner" />
@@ -163,6 +165,7 @@
     <item drawable="m3u_iptv_banner" />
     <item drawable="myiptv_banner" />
     <item drawable="dcsapp_banner" />
+    <item drawable="nos_tv_banner" />
     <item drawable="oktv22_banner" />
     <item drawable="ott_navigator_banner" />
     <item drawable="ottnavigator_banner" />
@@ -171,6 +174,7 @@
     <item drawable="siptv_banner" />
     <item drawable="snrt_live_banner" />
     <item drawable="sparkletv_banner" />
+    <item drawable="spelunkr_banner" />
     <item drawable="st_tv_banner" />
     <item drawable="streamvault_banner" />
     <item drawable="strexo_banner" />
@@ -184,6 +188,7 @@
     <item drawable="tvplayer_banner" />
     <item drawable="tcl_tv_banner" />
     <item drawable="uyaniktv_banner" />
+    <item drawable="vespertv_banner" />
     <item drawable="wave_iptv_banner" />
     <item drawable="wavetv_banner" />
     <item drawable="nathnetwork_2_banner" />
@@ -219,8 +224,10 @@
     <item drawable="vstro_player_banner" />
     <item drawable="xiaomi_media_player_banner" />
     <category title="Banners · Video" />
+    <item drawable="birdytv_banner" />
     <item drawable="dailymotion_banner" />
     <item drawable="electric_eel_banner" />
+    <item drawable="grayjay_banner" />
     <item drawable="ok_video_banner" />
     <item drawable="rumble_banner" />
     <item drawable="s0undtv_banner" />
@@ -307,6 +314,7 @@
     <item drawable="sportsfire_banner" />
     <item drawable="sportsnet_banner" />
     <item drawable="sportzx_banner" />
+    <item drawable="sportzfy_banner" />
     <item drawable="sync_sports_banner" />
     <item drawable="streamfc_banner" />
     <item drawable="rlcplus_banner" />
@@ -467,6 +475,7 @@
     <item drawable="projectivy_banner" />
     <item drawable="projectivy_overflight_banner" />
     <item drawable="sideload_launcher_banner" />
+    <item drawable="vesper_home_banner" />
     <category title="Banners · VPN" />
     <item drawable="adguard_2_banner" />
     <item drawable="award_banner" />
@@ -925,6 +934,7 @@
     <item drawable="sling_tv_banner" />
     <item drawable="smugmug_banner" />
     <item drawable="snapcast_banner" />
+    <item drawable="sofadrop_banner" />
     <item drawable="sofascore_banner" />
     <item drawable="sonyliv_banner" />
     <item drawable="sooner_banner" />
