@@ -29,6 +29,17 @@ first sentence after a lead is its detail line.
 - **Setup asks more.** Make it yours' four questions, who watches (a profile
   each), and freeing memory are now part of setup, and the tour shows what is
   new. Anyone who already set Core up sees those once, as What's new.
+- **Rows below the layout.** In Control Room, Now Line and Hive, Down at the
+  bottom of the layout slides it up and brings in your rows, laid out as on
+  Rows: Continue watching, feeds, your own rows and All apps. Favourites and
+  inputs stay on the layout, so they are not repeated. Up from the first row,
+  Back or Home slide back. On by default; Customise › Home layout › Rows below
+  the layout turns it off. Asked for by a tester.
+- **Banners in Control Room.** The numbered sources along the bottom are now
+  16:9 banner tiles showing what Artwork picks: Core Builds banners, an icon
+  pack, or each app's own TV banner. An app with no banner shows its logo on a
+  dark tile. Up to 5 sources get 160 dp tiles; on a 1080p screen the bus
+  scrolls from 7.
 
 ### Fixed
 

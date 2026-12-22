@@ -1587,6 +1587,8 @@
     <string name="awidget_large">Large</string>
     <string name="setting_input_preview">Live input preview</string>
     <string name="setting_input_preview_meta">Control Room\'s monitor shows the HDMI input in focus, live</string>
+    <string name="setting_rows_below">Rows below the layout</string>
+    <string name="setting_rows_below_meta">Control Room, Now Line and Hive: press Down at the bottom for your rows</string>
     <string name="dream_name">Core Builds</string>
     <string name="dream_setting">Screensaver</string>
     <string name="dream_setting_meta">Choose Core Builds in the TV\'s screensaver settings: Home\'s background with the time</string>

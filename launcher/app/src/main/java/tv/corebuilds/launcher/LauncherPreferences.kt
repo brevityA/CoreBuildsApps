@@ -159,6 +159,8 @@ internal data class HomeSettings(
     val showWidgets: Boolean = true,
     /** Control Room for new installs; an install from before 0.8 keeps Rows until the user picks another. */
     val homeLayout: HomeLayout = HomeLayout.CONTROL_ROOM,
+    /** Control Room, Now Line and Hive: Down from the bottom of the layout goes on to the rows, laid out as Rows. */
+    val rowsBelow: Boolean = true,
     val widgets: List<WidgetKind> = WidgetKind.DEFAULTS,
     /** The music app the Radio widget follows; null until one is chosen. */
     val radioApp: String? = null,
@@ -244,6 +246,7 @@ internal object LauncherPreferences {
     private const val KEY_SHOW_ALL_APPS = "show_all_apps"
     private const val KEY_SHOW_WIDGETS = "show_widgets"
     private const val KEY_HOME_LAYOUT = "home_layout"
+    private const val KEY_ROWS_BELOW = "rows_below"
     private const val KEY_WIDGETS = "widgets"
     private const val KEY_WIDGET_PLACE = "widget_place"
     private const val KEY_RADIO_APP = "radio_app"
@@ -467,6 +470,7 @@ internal object LauncherPreferences {
             showAllApps = preferences.getBoolean(KEY_SHOW_ALL_APPS, defaults.showAllApps),
             showWidgets = preferences.getBoolean(KEY_SHOW_WIDGETS, defaults.showWidgets),
             homeLayout = homeLayout(preferences),
+            rowsBelow = preferences.getBoolean(KEY_ROWS_BELOW, defaults.rowsBelow),
             widgets = preferences.getString(KEY_WIDGETS, null)?.let(WidgetKind::parse) ?: defaults.widgets,
             radioApp = preferences.getString(KEY_RADIO_APP, null),
             widgetPlace = enumValue(preferences.getString(KEY_WIDGET_PLACE, null), defaults.widgetPlace),
@@ -566,6 +570,7 @@ internal object LauncherPreferences {
             .putBoolean(KEY_SHOW_ALL_APPS, settings.showAllApps)
             .putBoolean(KEY_SHOW_WIDGETS, settings.showWidgets)
             .putString(KEY_HOME_LAYOUT, settings.homeLayout.name)
+            .putBoolean(KEY_ROWS_BELOW, settings.rowsBelow)
             .putString(KEY_WIDGETS, WidgetKind.stored(settings.widgets))
             .putString(KEY_WIDGET_PLACE, settings.widgetPlace.name)
             .putString(KEY_RADIO_APP, settings.radioApp)

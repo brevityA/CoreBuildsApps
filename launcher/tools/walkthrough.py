@@ -31,24 +31,41 @@ DEFAULT_PACKAGE = "tv.corebuilds.launcher.prototype.beta"
 ACTIVITY = "tv.corebuilds.launcher.LauncherActivity"
 
 # (step name, keys to press, seconds to wait after). Keys are adb keyevent names.
+# Setup as of 0.13.0, 11 steps: welcome, Make it yours' four questions, look, layout, who
+# watches, extras, freeing memory, the tour. A question's answer moves on by itself; the
+# other pages' Next sits under their list, and Down past the end stays on it.
+DOWN_TO_NEXT = ["DPAD_DOWN"] * 12
+# The last answer on each Make it yours question is "Keep as it is": the defaults stay.
+KEEP = ["DPAD_DOWN"] * 8 + ["DPAD_CENTER"]
 SETUP_STEPS = [
     ("setup-welcome", [], 0),
-    ("setup-look", ["DPAD_CENTER"], 2),
-    # Each page's Next sits under its list: Down past the end stays on Next.
-    ("setup-layout", ["DPAD_DOWN"] * 8 + ["DPAD_CENTER"], 2),
-    ("setup-extras", ["DPAD_DOWN"] * 8 + ["DPAD_CENTER"], 2),
-    ("setup-tour", ["DPAD_DOWN"] * 12 + ["DPAD_CENTER"], 2),
+    ("setup-tv-for", ["DPAD_CENTER"], 2),
+    ("setup-busy", KEEP, 2),
+    ("setup-motion", KEEP, 2),
+    ("setup-behind", KEEP, 2),
+    ("setup-look", KEEP, 2),
+    ("setup-layout", DOWN_TO_NEXT + ["DPAD_CENTER"], 2),
+    ("setup-profiles", DOWN_TO_NEXT + ["DPAD_CENTER"], 2),
+    # "Just me", the first answer: "A few of us" asks for names with the keyboard.
+    ("setup-extras", ["DPAD_CENTER"], 2),
+    ("setup-memory", DOWN_TO_NEXT + ["DPAD_CENTER"], 2),
+    ("setup-tour", DOWN_TO_NEXT + ["DPAD_CENTER"], 2),
     # With no favourites the tour's focus starts on "Choose favourite apps", which opens the picker.
     ("favourites-picker", ["DPAD_CENTER"], 4),
     ("home-first", ["DPAD_CENTER", "DPAD_DOWN", "DPAD_DOWN", "DPAD_CENTER", "BACK"], 3),
 ]
+# Home on Control Room (new installs), its banner sources, then the rows below it.
 HOME_STEPS = [
     ("home-top", [], 0),
-    ("home-row-2", ["DPAD_DOWN"], 1),
-    ("home-row-3", ["DPAD_DOWN"], 1),
-    ("home-row-3-right", ["DPAD_RIGHT"] * 3, 1),
-    ("home-back-top", ["DPAD_UP"] * 6, 1),
-    ("customise", ["DPAD_UP"], 2),
+    ("home-cut", ["DPAD_RIGHT"] * 2, 1),
+    ("home-rows-below", ["DPAD_DOWN"], 2),
+    ("home-rows-row-2", ["DPAD_DOWN"], 1),
+    ("home-rows-right", ["DPAD_RIGHT"] * 3, 1),
+    ("home-rows-up", ["DPAD_UP"] * 6, 2),
+    ("home-rows-again", ["DPAD_DOWN"], 2),
+    ("home-back-to-layout", ["BACK"], 2),
+    # Up through the Preview column to the top bar's last button, Customise.
+    ("customise", ["DPAD_UP"] * 5 + ["DPAD_CENTER"], 2),
     ("customise-down", ["DPAD_DOWN"] * 3, 1),
     ("home-after-back", ["BACK", "BACK"], 2),
 ]

@@ -124,7 +124,8 @@ internal abstract class HomeStage(context: Context, protected val host: StageHos
 
     /**
      * One arrow from [from]. Returns false when the arrow leaves the layout (Up off its top goes
-     * to the top bar); an arrow with nowhere to go is kept (true) so focus never jumps away.
+     * to the top bar, Down off its bottom to the rows below when they are on); an arrow with
+     * nowhere to go is kept (true) so focus never jumps away.
      */
     abstract fun move(from: View?, direction: Int): Boolean
 
@@ -403,7 +404,7 @@ private fun CardArt.mark(): Bitmap? = icon ?: banner
  * the bottom. Focused, it fills with the accent; [cue] puts a green "preview" bar under it.
  */
 @SuppressLint("ViewConstructor")
-internal class SourceTile(context: Context, val source: StageSource, private val number: Int?) : View(context), HomeStage.Keyed {
+internal class SourceTile(context: Context, val source: StageSource, private val number: Int?, private val banner: Boolean = false) : View(context), HomeStage.Keyed {
     override val key get() = source.key
     var cue = false
         set(v) { field = v; invalidate() }
@@ -413,6 +414,8 @@ internal class SourceTile(context: Context, val source: StageSource, private val
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = HomeStage.mono(); letterSpacing = 0.12f }
     private val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = HomeStage.mono() }
     private val artRect = RectF()
+    private val clip = Path()
+    private val markBox = RectF()
 
     init {
         isFocusable = true
@@ -426,7 +429,79 @@ internal class SourceTile(context: Context, val source: StageSource, private val
     /** The focus lift, and Card opacity: see-through at rest, whole in focus. */
     fun lift(has: Boolean) = focusLift(if (has) 1.06f else 1f, 160, alphaTo = if (has) 1f else HomeStage.restAlpha)
 
+    private fun drawBanner(canvas: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val focused = isFocused
+        val d = context.dp(1).toFloat()
+        cutPath(path, 0f, 0f, w, h, min(10 * d, w * 0.08f))
+        (if (focused) Accent.primary else HomeStage.restFill())?.let { fill.color = it; canvas.drawPath(path, fill) }
+        val ink = if (focused) inkOnAccent() else 0xFFC9D1D9.toInt()
+        val frame = BannerBus.FRAME_DP * d
+        val labelH = BannerBus.LABEL_DP * d
+        artRect.set(frame, frame, w - frame, h - labelH)
+        val saved = canvas.save()
+        cutPath(clip, artRect.left, artRect.top, artRect.right, artRect.bottom, min(8 * d, artRect.width() * 0.07f))
+        canvas.clipPath(clip)
+        fill.color = BANNER_GROUND
+        canvas.drawRect(artRect, fill)
+        val art = source.art
+        val ban = art?.banner
+        val pad = artRect.height() * 0.18f
+        markBox.set(artRect.left + pad, artRect.top + pad, artRect.right - pad, artRect.bottom - pad)
+        when {
+            // A banner with its own ground fills the window; a pack's logo on a clear ground is fitted.
+            ban != null && ArtBounds.of(ban).filled -> canvas.drawCover(ban, artRect, this.art)
+            art != null && (ban != null || art.icon != null || art.glyph != null) -> canvas.drawMark(art, markBox, this.art)
+            source.allApps -> {
+                fill.color = 0xFFC9D1D9.toInt()
+                val box = markBox.height()
+                val g = box / 3f
+                val x0 = markBox.centerX() - box / 2f
+                for (r in 0 until 3) for (c in 0 until 3) canvas.drawRect(x0 + c * g + g * 0.18f, markBox.top + r * g + g * 0.18f,
+                    x0 + (c + 1) * g - g * 0.18f, markBox.top + (r + 1) * g - g * 0.18f, fill)
+            }
+            else -> {
+                fill.color = art?.tint ?: if (source.input != null) 0xFF4FACFE.toInt() else 0xFF30363D.toInt()
+                val side = markBox.height() * 0.7f
+                canvas.drawRect(markBox.centerX() - side / 2, markBox.centerY() - side / 2, markBox.centerX() + side / 2, markBox.centerY() + side / 2, fill)
+            }
+        }
+        number?.let {
+            val t = String.format(Locale.ROOT, "%02d", it)
+            small.textSize = 11 * d
+            val tw = small.measureText(t)
+            val tabR = artRect.right - 4 * d
+            fill.color = TAB_GROUND
+            canvas.drawRoundRect(tabR - tw - 10 * d, artRect.top + 4 * d, tabR, artRect.top + 4 * d + small.textSize + 7 * d, 4 * d, 4 * d, fill)
+            small.color = 0xFFE6EDF3.toInt()
+            canvas.drawText(t, tabR - tw - 5 * d, artRect.top + 4 * d + small.textSize + 2 * d, small)
+        }
+        canvas.restoreToCount(saved)
+        label.textSize = labelH * 0.46f
+        label.color = ink
+        var text = source.label.uppercase(Locale.getDefault())
+        val room = w - frame * 4
+        if (label.measureText(text) > room) {
+            while (text.length > 1 && label.measureText("$text…") > room) text = text.dropLast(1)
+            text = "$text…"
+        }
+        canvas.drawText(text, frame * 2, h - (labelH - label.textSize) / 2f - d, label)
+        if (cue && !focused) {
+            fill.color = HomeStage.GO
+            canvas.drawRect(10 * d, h - 3 * d, w - 10 * d, h, fill)
+        }
+    }
+
+    private companion object {
+        /** Behind a logo with no banner of its own, and round a banner that does not fill 16:9. */
+        const val BANNER_GROUND = 0xFF0B0F14.toInt()
+        /** The number's tab over the art. */
+        const val TAB_GROUND = 0xCC07090C.toInt()
+    }
+
     override fun onDraw(canvas: Canvas) {
+        if (banner) { drawBanner(canvas); return }
         val w = width.toFloat()
         val h = height.toFloat()
         val focused = isFocused
@@ -471,6 +546,25 @@ internal class SourceTile(context: Context, val source: StageSource, private val
             canvas.drawRect(context.dp(10).toFloat(), h - context.dp(3).toFloat(), w - context.dp(10).toFloat(), h, fill)
         }
     }
+}
+
+/**
+ * The banner bus's tile, drawn by [SourceTile] with banner = true: the source's 16:9 art (the
+ * Artwork setting's banner, Core Builds banners included) in a hex-cut window over the name, the
+ * number on a dark tab in the art's corner. A logo with no banner of its own sits centred on the
+ * dark ground; All apps and HDMI inputs keep their marks.
+ */
+internal object BannerBus {
+    const val MIN_DP = 120
+    const val MAX_DP = 160
+    const val GAP_DP = 10
+    /** The name's strip under the art. */
+    const val LABEL_DP = 26
+    /** The frame round the art: the accent shows through it in focus. */
+    const val FRAME_DP = 3
+
+    /** A tile [tileW] px wide: 16:9 art inside the frame, and the name's strip under it. */
+    fun height(tileW: Int, frame: Int, label: Int): Int = (tileW - frame * 2) * 9 / 16 + frame + label
 }
 
 /** A programme card: hex-cut slate, a mono eyebrow, the title, one meta line, and a time or figure top right. */
@@ -635,14 +729,17 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
         previewHead.compoundDrawablePadding = context.dp(10)
     }
 
+    /** The bus's tile height: banner tiles, sized by how many sources share the width. */
+    private var tileH = BannerBus.height(dpi(BannerBus.MAX_DP), dpi(BannerBus.FRAME_DP), dpi(BannerBus.LABEL_DP))
+
     override fun build(m: StageModel) {
         bus.strip.removeAllViews()
-        val tileH = dpi(68)
         // Few sources get wider tiles; many get narrower ones before they have to scroll.
         val screenW = if (width > 0) width else resources.displayMetrics.widthPixels
-        val tileW = TileFit.width(m.sources.size, screenW - host.sideInset * 2 - dpi(12), dpi(8), dpi(72), dpi(128))
+        val tileW = TileFit.width(m.sources.size, screenW - host.sideInset * 2 - dpi(12), dpi(BannerBus.GAP_DP), dpi(BannerBus.MIN_DP), dpi(BannerBus.MAX_DP))
+        tileH = BannerBus.height(tileW, dpi(BannerBus.FRAME_DP), dpi(BannerBus.LABEL_DP))
         m.sources.forEachIndexed { i, s ->
-            val tile = SourceTile(context, s, i + 1)
+            val tile = SourceTile(context, s, i + 1, banner = true)
             tile.setOnClickListener { host.openSource(s) }
             tile.setOnLongClickListener { host.sourceOptions(s); true }
             tile.setOnFocusChangeListener { v, has ->
@@ -653,7 +750,7 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
                 // goes too. Posted, so a step from one tile to the next does not stop it in between.
                 else post { if (bus.tiles.none { it.isFocused }) livePreview(null) }
             }
-            bus.strip.addView(tile, LinearLayout.LayoutParams(tileW, tileH).apply { marginEnd = dpi(8) })
+            bus.strip.addView(tile, LinearLayout.LayoutParams(tileW, tileH).apply { marginEnd = dpi(BannerBus.GAP_DP) })
         }
         preview.removeAllViews()
         val programmes = (listOfNotNull(m.next.firstOrNull()) + m.past.takeLast(1).reversed() + m.next.drop(1)).take(3)
@@ -789,6 +886,8 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
                     View.FOCUS_LEFT -> tiles.getOrNull(t - 1)?.requestFocus()
                     View.FOCUS_RIGHT -> tiles.getOrNull(t + 1)?.requestFocus()
                     View.FOCUS_UP -> cards.lastOrNull()?.requestFocus() ?: return false
+                    // Off the bottom of the bus: Home goes on to the rows below, when they are on.
+                    View.FOCUS_DOWN -> return false
                 }
             }
             c >= 0 -> when (direction) {
@@ -804,7 +903,7 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
     override fun arrange(w: Int, h: Int) {
         val side = host.sideInset
         val top = host.topInset
-        val busH = dpi(68)
+        val busH = tileH
         val busBottom = h - dpi(26)
         val busTop = busBottom - busH - dpi(6)
         val headH = dpi(16)
@@ -1157,6 +1256,7 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
                 View.FOCUS_LEFT -> tiles.getOrNull(t - 1)?.requestFocus()
                 View.FOCUS_RIGHT -> tiles.getOrNull(t + 1)?.requestFocus()
                 View.FOCUS_UP -> (nearestX(tiles[t], line) ?: return false).requestFocus()
+                View.FOCUS_DOWN -> return false
             }
             else -> entry()?.requestFocus()
         }
@@ -1419,7 +1519,8 @@ internal class HiveStage(context: Context, host: StageHost) : HomeStage(context,
         val i = cells.at(from)
         if (i < 0) { entry()?.requestFocus(); return true }
         val rows = HiveGeometry.rows(cells.size)
-        val target = HiveGeometry.step(rows, i, direction) ?: return direction != View.FOCUS_UP
+        // Off the top or the bottom of the comb: Home takes it (the top bar, or the rows below).
+        val target = HiveGeometry.step(rows, i, direction) ?: return direction != View.FOCUS_UP && direction != View.FOCUS_DOWN
         cells.getOrNull(target)?.requestFocus()
         return true
     }

@@ -1565,6 +1565,8 @@
     <string name="awidget_large">Grande</string>
     <string name="setting_input_preview">Vista previa en directo</string>
     <string name="setting_input_preview_meta">El monitor de Control Room muestra en directo la entrada HDMI seleccionada</string>
+    <string name="setting_rows_below">Filas bajo el diseño</string>
+    <string name="setting_rows_below_meta">Control Room, Now Line y Hive: pulsa Abajo al final para ver tus filas</string>
     <string name="dream_name">Core Builds</string>
     <string name="dream_setting">Salvapantallas</string>
     <string name="dream_setting_meta">Elige Core Builds en los ajustes del salvapantallas: el fondo de Inicio con la hora</string>

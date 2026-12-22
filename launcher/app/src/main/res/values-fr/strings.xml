@@ -1565,6 +1565,8 @@
     <string name="awidget_large">Grand</string>
     <string name="setting_input_preview">Aperçu en direct des entrées</string>
     <string name="setting_input_preview_meta">Le moniteur de Control Room montre en direct l\'entrée HDMI sélectionnée</string>
+    <string name="setting_rows_below">Rangées sous la disposition</string>
+    <string name="setting_rows_below_meta">Control Room, Now Line et Hive : appuie sur Bas tout en bas pour tes rangées</string>
     <string name="dream_name">Core Builds</string>
     <string name="dream_setting">Économiseur d\'écran</string>
     <string name="dream_setting_meta">Choisissez Core Builds dans les réglages d\'économiseur d\'écran : le fond de l\'accueil avec l\'heure</string>

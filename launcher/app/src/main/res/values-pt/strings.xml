@@ -1565,6 +1565,8 @@
     <string name="awidget_large">Grande</string>
     <string name="setting_input_preview">Pré-visualização ao vivo</string>
     <string name="setting_input_preview_meta">O monitor do Control Room mostra ao vivo a entrada HDMI em foco</string>
+    <string name="setting_rows_below">Linhas abaixo do layout</string>
+    <string name="setting_rows_below_meta">Control Room, Now Line e Hive: carregue em Baixo no fim para ver as suas linhas</string>
     <string name="dream_name">Core Builds</string>
     <string name="dream_setting">Proteção de ecrã</string>
     <string name="dream_setting_meta">Escolha Core Builds nas definições de proteção de ecrã: o fundo do Início com as horas</string>

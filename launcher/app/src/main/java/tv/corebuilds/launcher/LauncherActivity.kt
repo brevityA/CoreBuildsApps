@@ -632,7 +632,10 @@ class LauncherActivity : Activity() {
         if (panel.isOpen) panel.close()
         finishMove()
         // Home (or Back) on a layout of Core's own: back to its sources.
-        homeStage?.let { st -> st.entry()?.requestFocus(); return }
+        homeStage?.let { st ->
+            if (rowsPage) showRowsPage(false, focusEntry = true) else st.entry()?.requestFocus()
+            return
+        }
         val first = navRows.firstOrNull()?.cards?.firstOrNull()
         animateScroll(shelves, "scrollY", 0)
         navRows.firstOrNull()?.scroller?.let { animateScroll(it, "scrollX", 0) }
@@ -965,7 +968,7 @@ class LauncherActivity : Activity() {
 
         panel = SidePanel(this).apply {
             around = { label, action -> recorded(label, action) }
-            returnFocus = { (if (::folderOverlay.isInitialized && folderOverlay.isOpen) folderOverlay.focusTarget() else null) ?: homeStage?.entry() ?: cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton }
+            returnFocus = { (if (::folderOverlay.isInitialized && folderOverlay.isOpen) folderOverlay.focusTarget() else null) ?: stageEntry() ?: cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton }
             onPop = { endPreview(); stopLearning() }
             onPage = { page -> spotlight(spotFor(page)) }
             onItemFocus = { item -> if (staged) showCaption(item.title) }
@@ -1035,7 +1038,7 @@ class LauncherActivity : Activity() {
                 loadChannels()
                 shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
                 topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-                (homeStage?.entry() ?: cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton).requestFocus()
+                (stageEntry() ?: cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton).requestFocus()
             }
         }
         LiveTv.listeners += liveChanged
@@ -1056,7 +1059,7 @@ class LauncherActivity : Activity() {
                 shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
                 topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
                 // Opened from a list (the layouts' All apps), there is no card to go back to.
-                if (noOrigin) (homeStage?.entry() ?: cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton).requestFocus()
+                if (noOrigin) (stageEntry() ?: cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton).requestFocus()
             }
         }
         // Under the options panel, so holding OK on an app inside shows its options on top.
@@ -1415,7 +1418,7 @@ class LauncherActivity : Activity() {
         // Under the start-up intro Home is hidden; the intro shows it again when it lifts.
         infoBox.visibility = when {
             // Control Room, Now Line and Hive carry their own headline.
-            !headlineOn || homeStage != null -> View.GONE
+            !headlineOn || homeStage != null && !rowsPage -> View.GONE
             intro != null && infoBox.visibility == View.INVISIBLE -> View.INVISIBLE
             else -> View.VISIBLE
         }
@@ -1683,6 +1686,98 @@ class LauncherActivity : Activity() {
 
     /** Control Room, Now Line or Hive in place of the rows; null while Home is Rows. */
     private var homeStage: HomeStage? = null
+
+    /**
+     * Control Room, Now Line or Hive with Rows below the layout on: true while the second page,
+     * the rows laid out as Rows, is up. Down off the bottom of the layout brings it in; Up off
+     * the first row, Back or Home take it away again.
+     */
+    private var rowsPage = false
+    /** The layout's tile focus left from, for Up off the first row to come back to. */
+    private var rowsPageFrom: java.lang.ref.WeakReference<View>? = null
+
+    /** The rows a layout's second page has: every row but the widget layer. */
+    private fun pageRows() = navRows.filter { it.anchor !== widgetLayer && it.cards.isNotEmpty() }
+
+    /** Whether Down off the bottom of the layout has rows to go to. */
+    private fun rowsBelowOn() = homeStage != null && state.settings.rowsBelow && pageRows().isNotEmpty()
+
+    /** The layout's own focus, or null while its rows are up: focus then belongs to the rows. */
+    private fun stageEntry(): View? = homeStage?.takeIf { !rowsPage }?.entry()
+
+    /**
+     * Slides the layout up and its rows in ([on]), or back. [from]: the tile Down left, so Up off
+     * the first row returns to it; [focusEntry]: back to the layout's first source (Back, Home).
+     */
+    private fun showRowsPage(on: Boolean, from: View? = null, focusEntry: Boolean = false) {
+        val st = homeStage ?: run { rowsPage = false; return }
+        if (on == rowsPage) return
+        if (on && !rowsBelowOn()) return
+        rowsPage = on
+        val root = panel.parent as? ViewGroup
+        val h = (root?.height?.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels).toFloat()
+        val layers = listOf(shelves, widgetLayer)
+        val instant = Motion.off || root?.isLaidOut != true
+        val ms = Motion.ms(Motion.SHEET_MS + 60)
+        if (on) {
+            rowsPageFrom = from?.let { java.lang.ref.WeakReference(it) }
+            shelves.scrollY = 0
+            layers.forEach { it.visibility = View.VISIBLE }
+            // The info area follows applyLayout(): shown on this page as on Rows.
+            applyLayout(state.settings)
+            // The info area does not slide: it runs fades of its own (updateInfo), which would
+            // cut a slide short and leave it off the screen. It fades in with the card's details.
+            val pageLayers = layers
+            infoBox.translationY = 0f
+            if (instant) {
+                pageLayers.forEach { it.translationY = 0f }
+                st.translationY = -h
+                st.visibility = View.INVISIBLE
+            } else {
+                pageLayers.forEach { it.translationY = h; it.animate().translationY(0f).setDuration(ms).setInterpolator(Motion.EASE).start() }
+                st.animate().translationY(-h).setDuration(ms).setInterpolator(Motion.EASE)
+                    .withEndAction { if (rowsPage) st.visibility = View.INVISIBLE }.start()
+            }
+            // The rows were GONE until now, so they have no positions yet: the card under the tile
+            // Down left is chosen once they are laid out (before the first frame of the slide).
+            val focusRows = {
+                if (rowsPage) (pageRows().firstOrNull()?.let { row -> from?.let { nearest(row, it) } ?: row.cards.firstOrNull() } ?: customiseButton).requestFocus()
+            }
+            if (shelves.isLaidOut && !shelves.isLayoutRequested) focusRows()
+            else shelves.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    shelves.viewTreeObserver.removeOnPreDrawListener(this)
+                    focusRows()
+                    return true
+                }
+            })
+        } else {
+            st.visibility = View.VISIBLE
+            val back = rowsPageFrom?.get()?.takeIf { !focusEntry && it.isAttachedToWindow && st.isAncestorOf(it) } ?: st.entry()
+            rowsPageFrom = null
+            back?.requestFocus()
+            infoBox.visibility = View.GONE
+            val pageLayers = layers
+            fun hide() {
+                if (rowsPage) return
+                pageLayers.forEach { it.translationY = 0f }
+                applyHomeLayout(state.settings)
+                applyLayout(state.settings)
+            }
+            if (instant) { st.translationY = 0f; hide() }
+            else {
+                st.animate().translationY(0f).setDuration(ms).setInterpolator(Motion.EASE).start()
+                pageLayers.forEach { it.animate().translationY(h).setDuration(ms).setInterpolator(Motion.EASE).start() }
+                st.postDelayed({ hide() }, ms)
+            }
+        }
+    }
+
+    private fun ViewGroup.isAncestorOf(v: View): Boolean {
+        var p = v.parent
+        while (p != null) { if (p === this) return true; p = p.parent }
+        return false
+    }
     private var stageKey: String? = null
 
     private val stageHost = object : StageHost {
@@ -1765,16 +1860,26 @@ class LauncherActivity : Activity() {
             val root = panel.parent as ViewGroup
             homeStage?.let { root.removeView(it) }
             stageKey = null
+            rowsPage = false
+            rowsPageFrom = null
+            listOf(shelves, widgetLayer, infoBox).forEach { it.animate().cancel(); it.translationY = 0f }
             homeStage = HomeStage.create(this, want, stageHost)?.also {
                 root.addView(it, root.indexOfChild(widgetLayer) + 1,
                     FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             }
             if (loaded) renderStage(focus = !panel.isOpen)
         }
-        val rows = homeStage == null
+        // Rows below turned off, or no rows left to show: back to the layout.
+        if (rowsPage && !rowsBelowOn()) {
+            rowsPage = false
+            homeStage?.let { it.animate().cancel(); it.translationY = 0f; it.visibility = View.VISIBLE }
+            listOf(shelves, widgetLayer, infoBox).forEach { it.animate().cancel(); it.translationY = 0f }
+            stageEntry()?.let { if (!panel.isOpen) it.requestFocus() }
+        }
+        val rows = homeStage == null || rowsPage
         val shown = if (rows) View.VISIBLE else View.GONE
         shelves.visibility = shown
-        infoBox.visibility = shown
+        if (!rows) infoBox.visibility = shown
         widgetLayer.visibility = shown
         if (!rows) glanceText.visibility = View.GONE
     }
@@ -1837,7 +1942,7 @@ class LauncherActivity : Activity() {
             st.bind(m)
         } else st.tick(m)
         val current = window.currentFocus
-        if (focus || current == null || !current.isShown || current is FocusCard) {
+        if (!rowsPage && (focus || current == null || !current.isShown || current is FocusCard)) {
             if (!panel.isOpen && !setup.isOpen) st.entry()?.requestFocus()
         }
     }
@@ -1863,7 +1968,8 @@ class LauncherActivity : Activity() {
                 updateSettings { it.copy(homeLayout = l) }
                 panel.refresh()
             }
-        })
+        } + toggle(getString(R.string.setting_rows_below), state.settings.rowsBelow, getString(R.string.setting_rows_below_meta),
+            default = HomeSettings().rowsBelow) { v -> updateSettings { it.copy(rowsBelow = v) } })
     }
 
     private fun homeLayoutMeta(l: HomeLayout): String = getString(when (l) {
@@ -2074,6 +2180,8 @@ class LauncherActivity : Activity() {
         val order = if (split && rowShown(RowKind.CONTINUE)) listOf(RowKind.CONTINUE) + (settings.rowOrder - RowKind.CONTINUE) else settings.rowOrder
         var splitAt = -1
         for (kind in order) {
+        // Under Control Room, Now Line or Hive, favourites and inputs are the layout's own sources.
+        if (homeStage != null && (kind == RowKind.FAVOURITES || kind == RowKind.INPUTS)) continue
         if (split && splitAt < 0 && navRows.isNotEmpty()) splitAt = shelvesContent.childCount
         // Space the user left above this row (Move up or down the screen): a spacer of its own, so rows are reused as built.
         if (rowShown(kind) && kind != RowKind.WIDGETS) {
@@ -2193,7 +2301,13 @@ class LauncherActivity : Activity() {
         builtRows = nextBuilt
         renderFreeWidgets()
         if (homeStage != null) {
-            renderStage(focus = firstRender)
+            renderStage(focus = firstRender && !rowsPage)
+            // Rows page up: if this build left it no rows, applyHomeLayout() goes back to the layout.
+            if (rowsPage) applyHomeLayout(state.settings)
+            if (!rowsPage || panel.isOpen) return
+            // The rows page is up: keep focus on its rows, as Rows does after a rebuild.
+            val now = window.currentFocus
+            if (now == null || !now.isAttachedToWindow || !now.isShown) (cardFor(restore) ?: pageRows().firstOrNull()?.cards?.firstOrNull())?.requestFocus()
             return
         }
 
@@ -2790,10 +2904,14 @@ class LauncherActivity : Activity() {
         val bar = listOf(statusIcons.networkButton, statusIcons.bluetoothButton, profileButton, searchButton, quickButton, customiseButton)
             .filter { it.visibility == View.VISIBLE && (it.parent as? View)?.visibility != View.GONE }
         val at = bar.indexOfFirst { it === focused }
-        homeStage?.let { st ->
+        homeStage?.takeIf { !rowsPage }?.let { st ->
             if (at < 0) {
-                // Up off the top of the layout goes to the top bar, as from the first row.
-                if (!st.move(focused, direction) && direction == View.FOCUS_UP) (bar.lastOrNull() ?: customiseButton).requestFocus()
+                // Up off the top of the layout goes to the top bar, as from the first row; Down
+                // off its bottom to the rows below, when they are on.
+                if (!st.move(focused, direction)) when (direction) {
+                    View.FOCUS_UP -> (bar.lastOrNull() ?: customiseButton).requestFocus()
+                    View.FOCUS_DOWN -> if (rowsBelowOn()) showRowsPage(true, from = focused)
+                }
                 return
             }
             if (direction == View.FOCUS_DOWN) { st.entry()?.requestFocus(); return }
@@ -2825,7 +2943,10 @@ class LauncherActivity : Activity() {
         when (direction) {
             View.FOCUS_LEFT -> (row.cards.getOrNull(col - 1) ?: row.cards.lastOrNull()?.takeIf { carousel(row) })?.requestFocus()
             View.FOCUS_RIGHT -> (row.cards.getOrNull(col + 1) ?: row.cards.firstOrNull()?.takeIf { carousel(row) })?.requestFocus()
-            View.FOCUS_UP -> if (rowIndex == 0) { if (!state.settings.topBarPlace.bottom) customiseButton.requestFocus() }
+            View.FOCUS_UP -> if (rowIndex == 0) {
+                    // The layout's rows page: Up off the first row goes back to the layout.
+                    if (rowsPage) showRowsPage(false) else if (!state.settings.topBarPlace.bottom) customiseButton.requestFocus()
+                }
                 else navRows[rowIndex - 1].let { above -> (if (above.anchor === widgetLayer) lowestNear(above, card) else nearest(above, card))?.requestFocus() }
             View.FOCUS_DOWN -> navRows.getOrNull(rowIndex + 1)?.let { nearest(it, card)?.requestFocus() }
                 ?: if (state.settings.topBarPlace.bottom) customiseButton.requestFocus() else Unit

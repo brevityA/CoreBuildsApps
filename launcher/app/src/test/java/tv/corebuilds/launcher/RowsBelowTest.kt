@@ -1,0 +1,166 @@
+package tv.corebuilds.launcher
+
+import android.app.Application
+import android.view.KeyEvent
+import android.view.View
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * 0.13.0, from a tester's request: Control Room, Now Line and Hive go on to the rows below them
+ * (Down off the bottom of the layout), and Control Room's sources are banner tiles.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = HomeHarness.TV)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class RowsBelowTest {
+    private val app get() = ApplicationProvider.getApplicationContext<Application>()
+
+    @Before
+    fun tv() = HomeHarness.prepareTv()
+
+    private fun set(layout: HomeLayout, rowsBelow: Boolean = true) =
+        LauncherPreferences.saveSettings(app, LauncherPreferences.readSettings(app).copy(homeLayout = layout, rowsBelow = rowsBelow))
+
+    private fun stageOf(activity: LauncherActivity) =
+        HomeHarness.descendants(activity.window.decorView).filterIsInstance<HomeStage>().single()
+
+    private fun inStage(stage: HomeStage, v: View?) = generateSequence(v) { it.parent as? View }.any { it === stage }
+
+    /** Down until focus leaves the layout, at most [max] presses. */
+    private fun downOut(activity: LauncherActivity, stage: HomeStage, max: Int = 6) {
+        repeat(max) {
+            if (!inStage(stage, HomeHarness.focused(activity))) return
+            HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
+        }
+    }
+
+    private fun launch(layout: HomeLayout, rowsBelow: Boolean = true, body: (LauncherActivity, HomeStage) -> Unit) {
+        set(layout, rowsBelow)
+        ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                HomeHarness.waitForApps(activity, expectCards = false)
+                HomeHarness.settle()
+                val stage = stageOf(activity)
+                assertTrue("focus starts on the layout", inStage(stage, HomeHarness.focused(activity)))
+                body(activity, stage)
+            }
+        }
+    }
+
+    @Test
+    fun rowsBelowIsOnForNewInstallsAndKept() {
+        assertTrue(HomeSettings().rowsBelow)
+        LauncherPreferences.saveSettings(app, LauncherPreferences.readSettings(app).copy(rowsBelow = false))
+        assertFalse(LauncherPreferences.readSettings(app).rowsBelow)
+    }
+
+    @Test
+    fun controlRoomGoesDownToTheRowsAndBack() = launch(HomeLayout.CONTROL_ROOM) { activity, stage ->
+        val tile = HomeHarness.focused(activity)
+        HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
+        val card = HomeHarness.focused(activity)
+        assertTrue("Down off the bus lands on a row card, not ${HomeHarness.name(card)}", card is FocusCard && !inStage(stage, card))
+        assertEquals("the layout is out of the way", View.INVISIBLE, stage.visibility)
+        HomeHarness.render(activity, "rows-below-control-room")
+        // The info area shows the focused card, as on Rows, and is on the screen.
+        val info = HomeHarness.descendants(activity.window.decorView).filterIsInstance<android.widget.TextView>()
+            .filter { it.isShown && it.text.isNotBlank() && it !is FocusCard && generateSequence(it as View) { v -> v.parent as? View }.none { v -> v is FocusCard || v === stage } }
+            .filter { t -> generateSequence(t as View) { it.parent as? View }.all { it.translationY == 0f } }
+        assertTrue("the info area names the focused app", info.any { it.text.contains((card as AppCard).app.label, ignoreCase = true) })
+        // Favourites and inputs are the layout's own sources: no rows of them below it.
+        assertTrue(HomeHarness.appCards(activity, RowKind.FAVOURITES).isEmpty())
+        HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_UP)
+        assertSame("Up off the first row returns to the tile it left", tile, HomeHarness.focused(activity))
+        assertEquals(View.VISIBLE, stage.visibility)
+        assertEquals(0f, stage.translationY)
+    }
+
+    @Test
+    fun downLandsOnTheCardUnderTheTile() = launch(HomeLayout.CONTROL_ROOM) { activity, stage ->
+        HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_RIGHT)
+        HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_RIGHT)
+        val tile = HomeHarness.focused(activity)!!
+        val tileX = IntArray(2).also { tile.getLocationInWindow(it) }[0] + tile.width / 2
+        HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
+        val card = HomeHarness.focused(activity)!!
+        val row = HomeHarness.cards(activity).filter { it.parent === card.parent }
+        fun cx(v: View) = IntArray(2).also { v.getLocationInWindow(it) }[0] + v.width / 2
+        assertTrue("the rows have their places", row.map { cx(it) }.distinct().size == row.size)
+        assertSame("Down from the third tile lands on the card under it", row.minByOrNull { kotlin.math.abs(cx(it) - tileX) }, card)
+        assertFalse(card === row.first())
+    }
+
+    @Test
+    fun backFromTheRowsReturnsToTheLayout() = launch(HomeLayout.CONTROL_ROOM) { activity, stage ->
+        HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_RIGHT)
+        HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
+        HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
+        assertFalse(inStage(stage, HomeHarness.focused(activity)))
+        HomeHarness.press(activity, KeyEvent.KEYCODE_BACK)
+        assertSame("Back goes to the layout's first source", stage.entry(), HomeHarness.focused(activity))
+    }
+
+    @Test
+    fun withRowsBelowOffDownStaysOnTheLayout() = launch(HomeLayout.CONTROL_ROOM, rowsBelow = false) { activity, stage ->
+        val tile = HomeHarness.focused(activity)
+        HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
+        assertSame(tile, HomeHarness.focused(activity))
+        assertEquals(View.VISIBLE, stage.visibility)
+    }
+
+    @Test
+    fun nowLineGoesDownToTheRows() = launch(HomeLayout.NOW_LINE) { activity, stage ->
+        downOut(activity, stage)
+        assertTrue(HomeHarness.focused(activity) is FocusCard && !inStage(stage, HomeHarness.focused(activity)))
+        HomeHarness.render(activity, "rows-below-now-line")
+    }
+
+    @Test
+    fun hiveGoesDownToTheRows() = launch(HomeLayout.HIVE) { activity, stage ->
+        downOut(activity, stage)
+        assertTrue(HomeHarness.focused(activity) is FocusCard && !inStage(stage, HomeHarness.focused(activity)))
+    }
+
+    @Test
+    fun rowsLayoutKeepsItsFavourites() {
+        set(HomeLayout.ROWS)
+        ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                HomeHarness.waitForApps(activity)
+                assertTrue(HomeHarness.appCards(activity, RowKind.FAVOURITES).isNotEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun controlRoomSourcesAreBannerTiles() = launch(HomeLayout.CONTROL_ROOM) { activity, stage ->
+        val tiles = HomeHarness.descendants(stage).filterIsInstance<SourceTile>().toList()
+        assertTrue(tiles.isNotEmpty())
+        val d = activity.resources.displayMetrics.density
+        for (t in tiles) {
+            assertEquals(BannerBus.height(t.width, (BannerBus.FRAME_DP * d).toInt(), (BannerBus.LABEL_DP * d).toInt()).toFloat(), t.height.toFloat(), 2f)
+            assertTrue("${t.width} px within the banner bounds", t.width >= (BannerBus.MIN_DP * d).toInt() - 1 && t.width <= (BannerBus.MAX_DP * d).toInt() + 1)
+        }
+        HomeHarness.render(activity, "control-room-banners")
+    }
+
+    @Test
+    fun bannerTilesAre16by9OverTheirName() {
+        // 160 dp at xhdpi (2x): 320 px wide, a 6 px frame, a 52 px name strip.
+        assertEquals((320 - 12) * 9 / 16 + 6 + 52, BannerBus.height(320, 6, 52))
+        // Few sources take the widest tile; many the narrowest, then the bus scrolls.
+        assertEquals(320, TileFit.width(3, 1800, 20, 240, 320))
+        assertEquals(240, TileFit.width(20, 1800, 20, 240, 320))
+    }
+}

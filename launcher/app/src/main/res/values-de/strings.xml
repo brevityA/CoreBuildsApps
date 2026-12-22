@@ -1541,6 +1541,8 @@
     <string name="awidget_large">Groß</string>
     <string name="setting_input_preview">Live-Vorschau der Eingänge</string>
     <string name="setting_input_preview_meta">Der Monitor in Control Room zeigt den gewählten HDMI-Eingang live</string>
+    <string name="setting_rows_below">Reihen unter dem Layout</string>
+    <string name="setting_rows_below_meta">Control Room, Now Line und Hive: ganz unten nach unten drücken für deine Reihen</string>
     <string name="dream_name">Core Builds</string>
     <string name="dream_setting">Bildschirmschoner</string>
     <string name="dream_setting_meta">Wähle Core Builds in den Bildschirmschoner-Einstellungen: der Home-Hintergrund mit der Uhrzeit</string>
