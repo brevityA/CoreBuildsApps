@@ -66,6 +66,7 @@ class LauncherActivity : Activity() {
     private var rescanRequested = false
     private var userInteracted = false
     private var resetArmed = false
+    private var speedUpArmed = false
     /** The app whose artwork a pack browser or the image picker is choosing, across the round trip. */
     private var pendingArtApp: String? = null
         set(value) {
@@ -987,6 +988,7 @@ class LauncherActivity : Activity() {
                 backdrop.preview = null
                 previewKey = null
                 resetArmed = false
+                speedUpArmed = false
                 shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
                 topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
                 // A remap or the Home button just set up brings a resting Core Keys back.
@@ -5399,6 +5401,51 @@ class LauncherActivity : Activity() {
         }
     }
 
+    /** Every installed app compiled for this TV ([SpeedUp]): OK twice, because it can take a while. */
+    private fun speedUpItem(): PanelItem {
+        val running = SpeedUp.progress
+        val trusted = SelfAdb.trusted(this)
+        val last = SpeedUp.lastAt(this)
+        val meta = when {
+            running != null -> getString(R.string.speed_up_meta_running, running.done, running.total)
+            !trusted -> getString(R.string.speed_up_meta_needs)
+            speedUpArmed -> getString(R.string.speed_up_meta_confirm)
+            last > 0L -> getString(R.string.speed_up_meta_last, ago(last), SpeedUp.lastCount(this))
+            else -> getString(R.string.speed_up_meta_never)
+        }
+        return PanelItem(getString(R.string.speed_up), meta = meta) {
+            when {
+                SpeedUp.progress != null -> toast(getString(R.string.speed_up_busy))
+                !SelfAdb.trusted(this) -> panel.push { adbPage() }
+                SpeedUp.freeBytes() < SpeedUp.MIN_FREE_BYTES -> toast(getString(R.string.speed_up_low_storage,
+                    android.text.format.Formatter.formatShortFileSize(this, SpeedUp.MIN_FREE_BYTES),
+                    android.text.format.Formatter.formatShortFileSize(this, SpeedUp.freeBytes())))
+                !speedUpArmed -> { speedUpArmed = true; panel.refresh() }
+                else -> {
+                    speedUpArmed = false
+                    toast(getString(R.string.speed_up_started))
+                    val app = applicationContext
+                    Thread({
+                        val r = SpeedUp.run(app) { runOnUiThread { if (panel.isOpen) panel.refresh() } }
+                        runOnUiThread {
+                            when (r.outcome) {
+                                SpeedUp.Outcome.DONE -> toast(getString(R.string.speed_up_done, r.compiled, r.total))
+                                SpeedUp.Outcome.LINK_LOST -> toast(getString(R.string.speed_up_link_lost, r.compiled, r.total))
+                                SpeedUp.Outcome.LOW_STORAGE -> toast(getString(R.string.speed_up_low_storage,
+                                    android.text.format.Formatter.formatShortFileSize(this, SpeedUp.MIN_FREE_BYTES),
+                                    android.text.format.Formatter.formatShortFileSize(this, SpeedUp.freeBytes())))
+                                SpeedUp.Outcome.BUSY -> toast(getString(R.string.speed_up_busy))
+                                SpeedUp.Outcome.NOT_PAIRED -> toast(getString(R.string.speed_up_meta_needs))
+                            }
+                            if (panel.isOpen) panel.refresh()
+                        }
+                    }, "core-speed-up").start()
+                    panel.refresh()
+                }
+            }
+        }
+    }
+
     /** Core on this TV: each piece Core needs, whether it works, and the setting that fixes it. */
     private fun statusPage(): PanelPage {
         val on = getString(R.string.setup_status_on)
@@ -5453,6 +5500,7 @@ class LauncherActivity : Activity() {
             }
             if (keys != Bridge.Keys.MISSING) add(holdItem())
             optimisedItem()?.let { add(it) }
+            add(speedUpItem())
             if (keys != Bridge.Keys.MISSING) {
                 val told = RepairNotice.allowed(this@LauncherActivity)
                 add(PanelItem(getString(R.string.repair_setting), value = if (told) on else off, meta = getString(R.string.repair_setting_meta)) {

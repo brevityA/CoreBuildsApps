@@ -29,6 +29,8 @@ import java.security.interfaces.RSAPublicKey
 internal object SelfAdb {
     const val HOST = "127.0.0.1"
     const val PORT = 5555
+    /** How long a command may print nothing; [shell]'s default. */
+    const val QUIET_MS = 20_000
     private const val KEY_ALIAS = "core_self_adb"
 
     private const val A_CNXN = 0x4e584e43
@@ -144,9 +146,11 @@ internal object SelfAdb {
 
     /**
      * Runs one shell command as the shell user. Network and possibly a 30-second wait for
-     * the TV owner to press Allow: off the main thread.
+     * the TV owner to press Allow: off the main thread. [quietMs] is how long the command may
+     * print nothing before it counts as failed; a compile of a big app is silent for longer.
      */
-    fun shell(context: Context, command: String, allowWaitMs: Int = 30_000): Result = shellOnce(context, command, allowWaitMs).also { r ->
+    fun shell(context: Context, command: String, allowWaitMs: Int = 30_000, quietMs: Int = QUIET_MS): Result =
+        shellOnce(context, command, allowWaitMs, quietMs).also { r ->
         // Remembered for work no one asked for (freeing memory when idle): it only runs where the TV
         // already let Core in, so it never puts "Allow debugging?" on screen by itself.
         when (r) {
@@ -156,13 +160,13 @@ internal object SelfAdb {
         }
     }
 
-    private fun shellOnce(context: Context, command: String, allowWaitMs: Int): Result {
-        val plain = shellAt(context, HOST, PORT, command, allowWaitMs)
+    private fun shellOnce(context: Context, command: String, allowWaitMs: Int, quietMs: Int): Result {
+        val plain = shellAt(context, HOST, PORT, command, allowWaitMs, quietMs)
         if ((plain != Result.NoPort && plain != Result.NeedsTls) || !AdbWireless.paired(context)) {
             if (plain is Result.Ok) lastPath = Path.PORT
             return plain
         }
-        return wireless(context, command).also { if (it is Result.Ok) lastPath = Path.WIRELESS }
+        return wireless(context, command, quietMs).also { if (it is Result.Ok) lastPath = Path.WIRELESS }
     }
 
     private fun trust(context: Context) = context.getSharedPreferences("self_adb", Context.MODE_PRIVATE)
@@ -182,13 +186,13 @@ internal object SelfAdb {
      * Through Wireless debugging. Off after every restart on some TVs: with the settings
      * permission Core turns it on for the command and off again after.
      */
-    private fun wireless(context: Context, command: String): Result {
+    private fun wireless(context: Context, command: String, quietMs: Int): Result {
         // The port that worked last time, first: Wireless debugging keeps it until it is switched
         // off, and asking mDNS costs up to four seconds on every command. Only a command that ran
         // there counts: a port Wireless debugging gave up can be closed, held by something else or
         // refuse Core's key, and each of those is a reason to look the port up again, not an answer.
         AdbWireless.lastConnect(context)?.let { (host, port) ->
-            val r = shellAt(context, host, port, command, 10_000)
+            val r = shellAt(context, host, port, command, 10_000, quietMs)
             if (r is Result.Ok) return r
             AdbWireless.rememberConnect(context, null)
         }
@@ -202,7 +206,7 @@ internal object SelfAdb {
             val found = service ?: return Result.WirelessOff
             var last: Result = Result.NoPort
             for (host in AdbWireless.hostsFor(found.hosts)) {
-                last = shellAt(context, host, found.port, command, 10_000)
+                last = shellAt(context, host, found.port, command, 10_000, quietMs)
                 // Remembered only while Wireless debugging stays on: one Core switched on goes off after.
                 if (last is Result.Ok && !switched) AdbWireless.rememberConnect(context, host to found.port)
                 if (last != Result.NoPort) return last
@@ -213,7 +217,7 @@ internal object SelfAdb {
         }
     }
 
-    private fun shellAt(context: Context, host: String, port: Int, command: String, allowWaitMs: Int): Result {
+    private fun shellAt(context: Context, host: String, port: Int, command: String, allowWaitMs: Int, quietMs: Int): Result {
         val socket = Socket()
         try {
             socket.connect(InetSocketAddress(host, port), 1500)
@@ -260,7 +264,7 @@ internal object SelfAdb {
                 val local = 1
                 send(out, Message(A_OPEN, local, 0, "shell:$command\u0000".toByteArray()))
                 val output = ByteArrayOutputStream()
-                s.soTimeout = 20_000
+                s.soTimeout = quietMs
                 while (true) {
                     val m = read(input)
                     when (m.command) {

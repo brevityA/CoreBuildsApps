@@ -390,6 +390,17 @@
     <string name="status_optimised_meta_done">Compiled %1$s, after the last update: Core starts about a third faster</string>
     <string name="status_optimised_meta_waiting">Core compiles itself within minutes of an update, over the adb link from Pair Core with this TV. OK does it now</string>
     <string name="status_optimised_meta_needs">Needs Pair Core with this TV. Until Android\'s overnight pass compiles Core, it starts about a third slower after each update</string>
+    <string name="speed_up">Speed up all apps</string>
+    <string name="speed_up_meta_never">Compiles every app you installed for this TV now, instead of at Android\'s overnight pass, which many TVs never reach. The TV stays usable</string>
+    <string name="speed_up_meta_last">Last run %1$s: %2$d apps compiled. OK runs it again; apps already up to date are skipped</string>
+    <string name="speed_up_meta_confirm">Can take 20 minutes or more with many apps, and uses some storage. Press OK again to start</string>
+    <string name="speed_up_meta_running">Compiling: %1$d of %2$d apps</string>
+    <string name="speed_up_meta_needs">Needs Pair Core with this TV</string>
+    <string name="speed_up_started">Speeding up apps in the background</string>
+    <string name="speed_up_done">%1$d of %2$d apps compiled</string>
+    <string name="speed_up_low_storage">Needs %1$s of free storage; this TV has %2$s</string>
+    <string name="speed_up_link_lost">Stopped after %1$d of %2$d apps: the adb link closed</string>
+    <string name="speed_up_busy">Already speeding up apps</string>
     <string name="repair_text_stalled">Core Keys crashed, so Home goes to the stock screen. Select this to restart it from Core\'s status page.</string>
     <string name="repair_text_now">Android switched Core Keys off, so Home goes to the stock screen. Open Core to switch it back on.</string>
     <string name="keys_parked">Resting</string>

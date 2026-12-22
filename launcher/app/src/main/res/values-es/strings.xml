@@ -375,6 +375,17 @@
     <string name="status_optimised_meta_done">Compilado %1$s, tras la última actualización: Core arranca cerca de un tercio más rápido</string>
     <string name="status_optimised_meta_waiting">Core se compila solo pocos minutos después de una actualización, con la conexión adb de Emparejar Core con esta TV. OK lo hace ahora</string>
     <string name="status_optimised_meta_needs">Necesita Emparejar Core con esta TV. Hasta que Android compile Core por la noche, arranca cerca de un tercio más lento tras cada actualización</string>
+    <string name="speed_up">Acelerar todas las apps</string>
+    <string name="speed_up_meta_never">Compila ahora para esta TV cada app que instalaste, en vez de en la pasada nocturna de Android, a la que muchas TV nunca llegan. La TV se puede seguir usando</string>
+    <string name="speed_up_meta_last">Última vez %1$s: %2$d apps compiladas. OK lo repite; las apps ya al día se saltan</string>
+    <string name="speed_up_meta_confirm">Puede tardar 20 minutos o más con muchas apps y usa algo de almacenamiento. Pulsa OK otra vez para empezar</string>
+    <string name="speed_up_meta_running">Compilando: %1$d de %2$d apps</string>
+    <string name="speed_up_meta_needs">Necesita Emparejar Core con esta TV</string>
+    <string name="speed_up_started">Acelerando apps en segundo plano</string>
+    <string name="speed_up_done">%1$d de %2$d apps compiladas</string>
+    <string name="speed_up_low_storage">Necesita %1$s de almacenamiento libre; esta TV tiene %2$s</string>
+    <string name="speed_up_link_lost">Se detuvo tras %1$d de %2$d apps: se cerró la conexión adb</string>
+    <string name="speed_up_busy">Ya se están acelerando las apps</string>
     <string name="repair_text_stalled">Core Keys se cerró por un error, así que Inicio abre la pantalla de serie. Selecciona esto para reiniciarlo desde la página de estado de Core.</string>
     <string name="repair_text_now">Android desactivó Core Keys, así que Inicio abre la pantalla de serie. Abre Core para volver a activarlo.</string>
     <string name="keys_parked">En reposo</string>

@@ -375,6 +375,17 @@
     <string name="status_optimised_meta_done">Compilé %1$s, après la dernière mise à jour : Core démarre environ un tiers plus vite</string>
     <string name="status_optimised_meta_waiting">Core se compile lui-même quelques minutes après une mise à jour, via la liaison adb de Associer Core à ce téléviseur. OK le fait maintenant</string>
     <string name="status_optimised_meta_needs">Nécessite Associer Core à ce téléviseur. Tant qu\'Android ne compile pas Core pendant la nuit, il démarre environ un tiers plus lentement après chaque mise à jour</string>
+    <string name="speed_up">Accélérer toutes les applis</string>
+    <string name="speed_up_meta_never">Compile maintenant pour ce téléviseur chaque appli que vous avez installée, au lieu du passage nocturne d\'Android, que beaucoup de téléviseurs n\'atteignent jamais. Le téléviseur reste utilisable</string>
+    <string name="speed_up_meta_last">Dernière fois %1$s : %2$d applis compilées. OK relance ; les applis déjà à jour sont ignorées</string>
+    <string name="speed_up_meta_confirm">Peut prendre 20 minutes ou plus avec beaucoup d\'applis, et utilise un peu de stockage. Appuyez de nouveau sur OK pour lancer</string>
+    <string name="speed_up_meta_running">Compilation : %1$d sur %2$d applis</string>
+    <string name="speed_up_meta_needs">Nécessite Associer Core à ce téléviseur</string>
+    <string name="speed_up_started">Accélération des applis en arrière-plan</string>
+    <string name="speed_up_done">%1$d sur %2$d applis compilées</string>
+    <string name="speed_up_low_storage">Il faut %1$s de stockage libre ; ce téléviseur a %2$s</string>
+    <string name="speed_up_link_lost">Arrêté après %1$d sur %2$d applis : la connexion adb s\'est fermée</string>
+    <string name="speed_up_busy">Accélération des applis déjà en cours</string>
     <string name="repair_text_stalled">Core Keys a planté, donc Accueil ouvre l\'écran d\'origine. Sélectionnez ceci pour le relancer depuis la page d\'état de Core.</string>
     <string name="repair_text_now">Android a désactivé Core Keys, donc Accueil ouvre l\'écran d\'origine. Ouvrez Core pour le réactiver.</string>
     <string name="keys_parked">En veille</string>

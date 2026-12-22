@@ -55,6 +55,15 @@ first sentence after a lead is its detail line.
   itself and Core Keys for the TV a minute after each update instead of at
   Android's overnight pass. On the XGIMI-shaped emulator that took cold start
   from 892–1342 ms to 645–873 ms. Status shows when it ran.
+- **Speed up all apps.** Status › Speed up all apps compiles every app you
+  installed for this TV now, over the ADB link from Pair Core with this TV,
+  instead of waiting for Android's overnight pass, which many TVs never reach.
+  It uses `speed-profile`, Android's own choice, rather than full `speed`,
+  which can cost gigabytes on an 8 GB TV; apps already up to date are skipped,
+  so running it again is quick. Press OK twice to start: with many apps it can
+  take 20 minutes or more. It shows progress, needs 1.5 GB free and stops if
+  storage drops below that, and leaves Core and Core Keys to the compile after
+  each update. Suggested by a tester.
 
 ### Fixed
 
