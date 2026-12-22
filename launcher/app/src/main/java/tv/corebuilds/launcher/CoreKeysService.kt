@@ -40,6 +40,10 @@ class CoreKeysService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         Log.i(TAG, "connected")
+        // Boot: Google TV's own Home is already starting. Open Core now, from Core Keys' own
+        // copy of the setting: reading Core's settings starts Core's whole app first, which on
+        // a busy TV kept Google TV on screen for seconds. A dark cover hides it until Core draws.
+        if (android.os.SystemClock.elapsedRealtime() < BOOT_HOME_MS) fastBootHome()
         Bridge.syncLearning(this)
         stockHome = findStockHome()
         Log.i(TAG, "TV home: $stockHome")
@@ -55,9 +59,10 @@ class CoreKeysService : AccessibilityService() {
         // Start-up: once per boot when the service first connects, and on every wake if chosen.
         if (android.os.SystemClock.elapsedRealtime() < 10 * 60_000L) {
             val action = Startup.forBoot(this)
-            if (action != null) handler.postDelayed({ perform(action) }, 3000)
+            if (action != null) { dropBootCover(); handler.postDelayed({ perform(action) }, 3000) }
             else if (android.os.SystemClock.elapsedRealtime() < BOOT_HOME_MS) handler.postDelayed({ bootHome() }, 800)
         }
+        rememberForBoot()
         registerReceiver(wake, android.content.IntentFilter(Intent.ACTION_SCREEN_ON))
         registerReceiver(coreReplaced, android.content.IntentFilter(Intent.ACTION_PACKAGE_REPLACED).apply { addDataScheme("package") })
         pairPrefs = getSharedPreferences(Bridge.PREFS, MODE_PRIVATE).also { it.registerOnSharedPreferenceChangeListener(pairWatch) }
@@ -122,7 +127,7 @@ class CoreKeysService : AccessibilityService() {
             handler.post { try { disableSelf() } catch (e: RuntimeException) { Log.w(TAG, "could not step aside", e) } }
             return@OnSharedPreferenceChangeListener
         }
-        if (key != KeysPark.KEY_SETTINGS_SEEN && key != KeysPark.KEY_ON_SINCE && key != KeysPark.KEY_SWITCHED) pairChanged()
+        if (key != KeysPark.KEY_SETTINGS_SEEN && key != KeysPark.KEY_ON_SINCE && key != KeysPark.KEY_SWITCHED && key != Bridge.KEY_HEARD) pairChanged()
     }
     private val pairClose = Runnable { removePairBox() }
 
@@ -207,6 +212,7 @@ class CoreKeysService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        dropBootCover()
         try { unregisterReceiver(wake) } catch (_: Exception) {}
         try { unregisterReceiver(coreReplaced) } catch (_: Exception) {}
         pairPrefs?.unregisterOnSharedPreferenceChangeListener(pairWatch)
@@ -219,7 +225,19 @@ class CoreKeysService : AccessibilityService() {
         super.onDestroy()
     }
 
-    override fun onKeyEvent(event: KeyEvent): Boolean {
+    /**
+     * Never lets a key crash the service: Android waits up to 30 minutes to start a crashed
+     * accessibility service again, and stops after two crashes in two minutes. A key that
+     * fails here goes on to the app as if Core Keys were not there.
+     */
+    override fun onKeyEvent(event: KeyEvent): Boolean = try {
+        handleKey(event)
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "key ${event.keyCode} failed", e)
+        false
+    }
+
+    private fun handleKey(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             // Every press, with its remote's name: only with `setprop log.tag.CoreKeys DEBUG`, never by default.
             if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "key ${KeyEvent.keyCodeToString(event.keyCode)} scan=${event.scanCode} dev=${event.device?.name} front=$front maps=${KeyRemap.all(this).size}")
@@ -234,7 +252,7 @@ class CoreKeysService : AccessibilityService() {
             }
         }
         if (remapped(event)) return true
-        if (event.keyCode == KeyEvent.KEYCODE_HOME && homeButtonEnabled()) {
+        if (HomeKeys.isHome(event.keyCode, android.os.Build.MANUFACTURER) && homeButtonEnabled()) {
             // Home always lands on Core, from any app; the system launcher never sees it.
             if (event.action == KeyEvent.ACTION_UP) goHome()
             return true
@@ -250,7 +268,32 @@ class CoreKeysService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        try {
+            windowChanged(event)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "window event failed", e)
+        }
+    }
+
+    /** When this service last told Core it hears Core's windows. */
+    private var heardWritten = 0L
+
+    private fun windowChanged(event: AccessibilityEvent?) {
+        // Core's window (or a pane of it) reached us: tell Core this service is really getting
+        // events. Android can keep a crashed service bound but deaf, with no keys and no events.
+        if (event != null && event.packageName == Bridge.launcherPackage(this)) {
+            val now = System.currentTimeMillis()
+            if (now - heardWritten > HEARD_EVERY_MS) {
+                heardWritten = now
+                // Home's window: written once Home has drawn, as the write is a call into Core's
+                // process. A pane change is Core asking for proof after a repair: written at once.
+                val write = Runnable { pairPrefs?.edit()?.putLong(Bridge.KEY_HEARD, now)?.apply() }
+                if (isPaneEvent(event)) handler.post(write) else handler.postDelayed(write, HEARD_DELAY_MS)
+            }
+        }
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            // Core's Home is up: the boot cover has done its job.
+            if (bootCover != null && event.packageName == Bridge.launcherPackage(this)) handler.postDelayed(dropCover, COVER_AFTER_CORE_MS)
             if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "window ${event.packageName} ${event.className} change=${event.contentChangeTypes}")
             // Only a window coming forward says which app is in front. A pane event (a panel
             // closing in Core while it goes to the background) arrives after the next app's
@@ -268,8 +311,10 @@ class CoreKeysService : AccessibilityService() {
             // Monet, when its Home screen comes up (Home, Back out of an app, waking from
             // standby) Core opens instead. Only that screen: its other activities stay.
             val home = stockHome
-            if (home != null && event.packageName == home.packageName && event.className == home.className && homeButtonEnabled()) {
-                goHome()
+            if (home != null && event.packageName == home.packageName && event.className == home.className) {
+                val enabled = homeButtonEnabled()
+                if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "stock Home came up; Home button kept: $enabled")
+                if (enabled) goHome()
             }
         }
     }
@@ -336,6 +381,7 @@ class CoreKeysService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: Intent?): Boolean {
+        dropBootCover()
         sceneWorker.execute { scenes.restore() }
         inputs?.stop()
         inputs = null
@@ -472,8 +518,9 @@ class CoreKeysService : AccessibilityService() {
      */
     private fun bootHome() {
         val home = stockHome ?: return
-        if (!homeButtonEnabled()) return
         val now = front
+        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "boot: front is $now")
+        if (!homeButtonEnabled()) return
         if (now != null && now != home.packageName) return
         Log.i(TAG, "boot: opening Core over $home")
         goHome()
@@ -482,8 +529,76 @@ class CoreKeysService : AccessibilityService() {
     /** Core is Home is on, and the TV's Home is a stock launcher or Core, not one the user picked. */
     private fun homeButtonEnabled(): Boolean = try {
         LauncherPreferences.readSettings(this).homeButton && OnlyHome.otherHome(this, Bridge.launcherPackage(this)) == null
-    } catch (_: RuntimeException) {
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "could not read the Home button setting", e)
         false
+    }
+
+    // ------------------------------------------------ boot, without waiting for Core's app
+
+    /** Core Keys' own preferences (the service's context reads Core's): what boot needs, kept here. */
+    private fun bootLocal() = applicationContext.getSharedPreferences(BOOT_LOCAL, MODE_PRIVATE)
+
+    /** Copies what boot needs from Core's settings, read the usual way once Core answers. */
+    private fun rememberForBoot() {
+        val home = homeButtonEnabled()
+        val startup = try { Startup.whenRuns(this).let { it == StartupWhen.BOOT || it == StartupWhen.BOTH } } catch (_: RuntimeException) { true }
+        val p = bootLocal()
+        if (p.getBoolean(KEY_BOOT_HOME, false) != home || p.getBoolean(KEY_BOOT_STARTUP, true) != startup) {
+            p.edit().putBoolean(KEY_BOOT_HOME, home).putBoolean(KEY_BOOT_STARTUP, startup).apply()
+        }
+    }
+
+    /**
+     * Once per boot, when Core Keys first connects: Core opens over the TV's own Home straight
+     * away, under a dark cover. Only when the copy says Core is Home and no start-up app or
+     * input is chosen (those open something else). The usual path runs after and finds Core up.
+     */
+    private fun fastBootHome() {
+        val p = bootLocal()
+        val boot = try { android.provider.Settings.Global.getInt(contentResolver, android.provider.Settings.Global.BOOT_COUNT, -1) } catch (_: Exception) { -1 }
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            Log.d(TAG, "boot: kept Home ${p.getBoolean(KEY_BOOT_HOME, false)}, start-up ${p.getBoolean(KEY_BOOT_STARTUP, true)}, boot $boot, done ${p.getInt(KEY_BOOT_DONE, -2)}")
+        }
+        if (!p.getBoolean(KEY_BOOT_HOME, false) || p.getBoolean(KEY_BOOT_STARTUP, true)) return
+        if (boot != -1 && p.getInt(KEY_BOOT_DONE, -2) == boot) return
+        p.edit().putInt(KEY_BOOT_DONE, boot).apply()
+        showBootCover()
+        Log.i(TAG, "boot: opening Core straight away")
+        if (!goHome()) dropBootCover()
+    }
+
+    private var bootCover: View? = null
+    private val dropCover = Runnable { dropBootCover() }
+
+    /** A plain dark screen over everything, taking no keys or touches, gone within [COVER_MAX_MS]. */
+    private fun showBootCover() {
+        if (bootCover != null) return
+        val wm = getSystemService(WindowManager::class.java) ?: return
+        val cover = View(this).apply { setBackgroundColor(getColor(R.color.cb_night)) }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            PixelFormat.OPAQUE,
+        ).apply { title = "Core boot cover" }
+        try {
+            wm.addView(cover, params)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "boot cover refused", e)
+            return
+        }
+        bootCover = cover
+        handler.postDelayed(dropCover, COVER_MAX_MS)
+    }
+
+    private fun dropBootCover() {
+        handler.removeCallbacks(dropCover)
+        val cover = bootCover ?: return
+        bootCover = null
+        try { getSystemService(WindowManager::class.java)?.removeViewImmediate(cover) } catch (_: RuntimeException) {}
     }
 
     /** Opens Core as Home. False when Android refused (Core mid-update, or not installed). */
@@ -594,6 +709,18 @@ class CoreKeysService : AccessibilityService() {
         private const val TAG = "CoreKeys"
         /** How long after boot the service still puts Core over the TV's own Home. */
         private const val BOOT_HOME_MS = 3 * 60_000L
+        private const val BOOT_LOCAL = "keys_boot"
+        /** At most one "heard" write to Core's settings per this long. */
+        private const val HEARD_EVERY_MS = 1_000L
+        /** How long after Core's window the "heard" write waits, to stay out of Home's first frames. */
+        private const val HEARD_DELAY_MS = 700L
+        private const val KEY_BOOT_HOME = "home"
+        private const val KEY_BOOT_STARTUP = "startup"
+        private const val KEY_BOOT_DONE = "boot_done"
+        /** The cover never stays longer than this, whatever happens to Core. */
+        private const val COVER_MAX_MS = 10_000L
+        /** Core's window is up; its first frame follows. */
+        private const val COVER_AFTER_CORE_MS = 400L
 
         private const val PANE_CHANGES = AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_TITLE or
             AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_APPEARED or AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_DISAPPEARED

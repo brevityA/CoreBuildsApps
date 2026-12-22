@@ -75,10 +75,21 @@ internal object Bridge {
         STOPPED,
         /** Core switched it off while none of its jobs was set up ([KeysPark]); it comes back with one. */
         PARKED,
+        /**
+         * On the list but not running: it crashed and Android waits up to 30 minutes before
+         * starting it again. Home goes to the TV's own screen meanwhile. [HomeHold] restarts it.
+         */
+        STALLED,
         ON,
     }
 
     private const val KEY_SEEN_ON = "keys_seen_on"
+    /** When Core Keys last saw one of Core's windows: written by Core Keys, read by [HomeHold]. */
+    const val KEY_HEARD = "keys_heard_at"
+
+    fun heardAt(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_HEARD, 0L)
+    /** This TV's accessibility manager has once listed Core Keys as running: its "not running" can be believed. */
+    private const val KEY_SEEN_BOUND = "keys_seen_bound"
     private const val KEY_KEEP_ON = "keep_keys_on"
 
     /** Launcher side; also remembers that Core Keys was on, which is how [Keys.STOPPED] is told from [Keys.OFF]. */
@@ -87,7 +98,14 @@ internal object Bridge {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (keysOn(context)) {
             if (!p.getBoolean(KEY_SEEN_ON, false)) p.edit().putBoolean(KEY_SEEN_ON, true).apply()
-            return Keys.ON
+            // Listed is not running: a crashed service stays listed. Unknown counts as running, and
+            // so does "not running" until this TV's list has once shown Core Keys running: a
+            // firmware whose list never shows it would otherwise have it restarted every 10 minutes.
+            return when (keysBound(context)) {
+                true -> { if (!p.getBoolean(KEY_SEEN_BOUND, false)) p.edit().putBoolean(KEY_SEEN_BOUND, true).apply(); Keys.ON }
+                false -> if (p.getBoolean(KEY_SEEN_BOUND, false)) Keys.STALLED else Keys.ON
+                null -> Keys.ON
+            }
         }
         return when {
             KeysPark.parked(context) -> Keys.PARKED
@@ -166,6 +184,20 @@ internal object Bridge {
     } catch (e: RuntimeException) {
         Log.w(TAG, "could not switch Core Keys ${if (on) "on" else "off"}", e)
         false
+    }
+
+    /**
+     * Core Keys is bound, that is running, as Android's accessibility manager sees it: its list of
+     * enabled services holds only bound ones, while the setting also keeps a crashed one. Null
+     * when Android would not say.
+     */
+    fun keysBound(context: Context): Boolean? = try {
+        val am = context.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+        val addon = addonPackage(context)
+        am?.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+            ?.any { it.resolveInfo?.serviceInfo?.packageName == addon }
+    } catch (_: RuntimeException) {
+        null
     }
 
     /** The add-on's media listener is allowed in Notification access. */

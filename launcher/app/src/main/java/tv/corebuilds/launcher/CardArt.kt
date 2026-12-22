@@ -34,6 +34,16 @@ internal class CardArt(
     @Volatile private var small: Bitmap? = null
 
     /**
+     * An icon pack's or the user's own art on a clear ground (a cut-out logo, not a picture with its
+     * own background): every layout draws it as it is, with no tile, plate, frame, edge light or
+     * shadow behind it, whatever Behind icons says. Focus shows as the lift and a soft glow. An
+     * app's own art keeps its plate: its transparent corners are the TV's icon mask, not a design.
+     */
+    val clear: Boolean by lazy {
+        source != ArtSource.APP && (banner ?: icon)?.let { !ArtBounds.of(it).filled } == true
+    }
+
+    /**
      * The art at [height] px tall for the side panel's small thumbnails (the
      * favourites picker, per-app pages). Card-size art squeezed into 32 dp in
      * one step looked pixelated: a hardware bitmap is sampled without mipmaps,
@@ -110,7 +120,8 @@ internal object CardArtFactory {
     ): CardArt {
         // A user's own pick stays what they chose; a pack's banner steps aside in an icons-only look.
         if (packArt != null && !(spec.iconsOnly && packSource != ArtSource.CUSTOM && isBanner(packArt))) {
-            return if (isBanner(packArt)) bannerArt(spec, packArt, packSource) else iconArt(spec, packArt, packSource)
+            // [clear] read here, off the main thread, not when the first card is built.
+            return (if (isBanner(packArt)) bannerArt(spec, packArt, packSource) else iconArt(spec, packArt, packSource)).also { it.clear }
         }
         if (!spec.iconsOnly) appBanner()?.let { return bannerArt(spec, it, ArtSource.APP) }
         return iconArt(spec, appIcon(), ArtSource.APP)

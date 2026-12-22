@@ -81,7 +81,7 @@ internal object HomeCache {
                     lastUpdateTime = o.getLong("updated"),
                     art = CardArt(gpu("banner"), gpu("icon"), o.getInt("tint"), bmp("backdrop"),
                         ArtSource.entries.firstOrNull { it.name == o.optString("source") } ?: ArtSource.APP,
-                        glyph = gpu("glyph"), plate = if (o.has("plate")) o.getInt("plate") else null),
+                        glyph = gpu("glyph"), plate = if (o.has("plate")) o.getInt("plate") else null).also { it.clear },
                     artKey = o.optString("artKey"),
                     utility = o.optBoolean("utility"),
                     artCacheKey = o.optString("ck"),

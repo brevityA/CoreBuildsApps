@@ -16,6 +16,9 @@ class BootRepair : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         CoreRefresh.schedule(context)
+        CoreRefresh.scheduleHold(context)
+        // Updated: compiled for this TV within minutes, when Core may run adb on itself.
+        if (Optimise.due(context)) CoreRefresh.scheduleCompile(context)
         val keys = Bridge.keys(context)
         val restored = Bridge.restoreKeys(context)
         // Off and staying off: say so, so the TV owner is not left on the stock Home wondering why.

@@ -23,7 +23,7 @@ internal object RepairNotice {
     fun allowed(context: Context) = context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
 
     /** True when the notice was posted. */
-    fun post(context: Context): Boolean {
+    fun post(context: Context, text: Int = R.string.repair_text): Boolean {
         if (!allowed(context)) return false
         val nm = context.getSystemService(NotificationManager::class.java) ?: return false
         return try {
@@ -35,8 +35,8 @@ internal object RepairNotice {
             val n = Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.qs_input)
                 .setContentTitle(context.getString(R.string.repair_title))
-                .setContentText(context.getString(R.string.repair_text))
-                .setStyle(Notification.BigTextStyle().bigText(context.getString(R.string.repair_text)))
+                .setContentText(context.getString(text))
+                .setStyle(Notification.BigTextStyle().bigText(context.getString(text)))
                 .setContentIntent(tap)
                 .setAutoCancel(true)
                 .build()

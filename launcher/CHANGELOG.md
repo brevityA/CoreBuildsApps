@@ -40,9 +40,38 @@ first sentence after a lead is its detail line.
   pack, or each app's own TV banner. An app with no banner shows its logo on a
   dark tile. Up to 5 sources get 160 dp tiles; on a 1080p screen the bus
   scrolls from 7.
+- **Transparent icons, everywhere.** Icon-pack or your own art on a clear
+  ground (a cut-out logo) now shows as it is in every layout: no tile, plate,
+  frame, edge light or shadow behind it, whatever Behind icons says. Focus
+  shows as the lift and a soft glow in your accent. An app's own art keeps its
+  plate.
+- **Core keeps the Home button.** Core now checks that Core Keys is running
+  when Home opens, when the TV wakes and every 30 minutes, not only after a
+  restart. A crashed Core Keys stays switched on in Android's list, but Android
+  waits up to 30 minutes to start it again; Core restarts it within seconds.
+  Silent with Keep Core Keys on; otherwise one notification a day. Customise ›
+  Status shows the last check and the last fix.
+- **Optimised for this TV.** With Pair Core with this TV set up, Core compiles
+  itself and Core Keys for the TV a minute after each update instead of at
+  Android's overnight pass. On the XGIMI-shaped emulator that took cold start
+  from 892–1342 ms to 645–873 ms. Status shows when it ran.
 
 ### Fixed
 
+- **Less Google TV at start-up.** Android starts Google TV's own Home first
+  at every boot, even with Core as Home. Core Keys now opens Core as soon as
+  it starts, from its own copy of the setting, instead of starting Core's whole
+  app just to read it, and covers the screen in dark until Core draws (10
+  seconds at most). Before, the XGIMI showed Google TV for about 5 seconds.
+- **Xiaomi remotes' Home button opens Core.** Their Home button sends All
+  apps; on Xiaomi devices Core Keys now takes it as Home while Core is Home.
+  A mapping you set for that button still wins.
+- **Keep Core running also allows auto-start on TCL and Xiaomi.** Their
+  firmware blocks apps from starting on their own and stopped Core Keys in
+  standby; the ADB step now allows it there too.
+- **Core Keys passes a key on instead of crashing.** Android stops restarting
+  a service that crashes twice in two minutes; a key or window event that fails
+  now goes to the app as if Core Keys were not there.
 - **The App switcher lists apps again without the ADB link.** It used the
   Recent row's list, which leaves out favourites and hidden apps, so after a
   fresh install it could be empty; it now uses every app Core opened.

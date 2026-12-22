@@ -299,6 +299,24 @@ internal fun Canvas.drawMark(art: CardArt, box: RectF, paint: Paint, left: Boole
     drawFit(bmp, box, paint, left = left, balance = balance, ink = ink)
 }
 
+private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+/**
+ * Focus for clear art ([CardArt.clear]), which has no tile to light up: a soft accent bloom
+ * centred on [box], fading to nothing inside its edges so no box shows.
+ */
+internal fun Canvas.drawFocusGlow(box: RectF) {
+    if (box.width() <= 0f || box.height() <= 0f) return
+    val a = Accent.primary
+    val r = box.height() * 0.62f
+    glowPaint.shader = android.graphics.RadialGradient(box.centerX(), box.centerY(), r,
+        intArrayOf(Accent.withAlpha(a, 0x8C), Accent.withAlpha(a, 0x28), 0), floatArrayOf(0f, 0.55f, 1f), android.graphics.Shader.TileMode.CLAMP)
+    val saved = save()
+    scale(max(1f, box.width() / box.height() * 0.85f), 1f, box.centerX(), box.centerY())
+    drawCircle(box.centerX(), box.centerY(), r, glowPaint)
+    restoreToCount(saved)
+}
+
 /** The part of a picture that is not transparent, found once per bitmap. */
 internal object ArtBounds {
     /** Where a picture's drawn part is, its main colour (null when unknown), and whether it fills that part. */
@@ -434,23 +452,33 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         val h = height.toFloat()
         val focused = isFocused
         val d = context.dp(1).toFloat()
+        val art = source.art
+        // Clear pack art: no tile, frame or ground, only the art; focus is the lift and a glow.
+        val clear = art?.clear == true
         cutPath(path, 0f, 0f, w, h, min(10 * d, w * 0.08f))
-        (if (focused) Accent.primary else HomeStage.restFill())?.let { fill.color = it; canvas.drawPath(path, fill) }
-        val ink = if (focused) inkOnAccent() else 0xFFC9D1D9.toInt()
+        if (!clear) (if (focused) Accent.primary else HomeStage.restFill())?.let { fill.color = it; canvas.drawPath(path, fill) }
+        val ink = when {
+            clear -> if (focused) Accent.primary else 0xFFC9D1D9.toInt()
+            focused -> inkOnAccent()
+            else -> 0xFFC9D1D9.toInt()
+        }
         val frame = BannerBus.FRAME_DP * d
         val labelH = BannerBus.LABEL_DP * d
         artRect.set(frame, frame, w - frame, h - labelH)
+        if (clear && focused) canvas.drawFocusGlow(artRect)
         val saved = canvas.save()
         cutPath(clip, artRect.left, artRect.top, artRect.right, artRect.bottom, min(8 * d, artRect.width() * 0.07f))
         canvas.clipPath(clip)
-        fill.color = BANNER_GROUND
-        canvas.drawRect(artRect, fill)
-        val art = source.art
+        if (!clear) {
+            fill.color = BANNER_GROUND
+            canvas.drawRect(artRect, fill)
+        }
         val ban = art?.banner
         val pad = artRect.height() * 0.18f
         markBox.set(artRect.left + pad, artRect.top + pad, artRect.right - pad, artRect.bottom - pad)
         when {
             // A banner with its own ground fills the window; a pack's logo on a clear ground is fitted.
+            clear -> { markBox.set(artRect); markBox.inset(artRect.width() * 0.04f, artRect.height() * 0.06f); canvas.drawMark(art!!, markBox, this.art, balance = false) }
             ban != null && ArtBounds.of(ban).filled -> canvas.drawCover(ban, artRect, this.art)
             art != null && (ban != null || art.icon != null || art.glyph != null) -> canvas.drawMark(art, markBox, this.art)
             source.allApps -> {
@@ -505,9 +533,14 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         val w = width.toFloat()
         val h = height.toFloat()
         val focused = isFocused
+        val clear = source.art?.clear == true
         cutPath(path, 0f, 0f, w, h, min(context.dp(10).toFloat(), w * 0.12f))
-        (if (focused) Accent.primary else HomeStage.restFill())?.let { fill.color = it; canvas.drawPath(path, fill) }
-        val ink = if (focused) inkOnAccent() else 0xFFC9D1D9.toInt()
+        if (!clear) (if (focused) Accent.primary else HomeStage.restFill())?.let { fill.color = it; canvas.drawPath(path, fill) }
+        val ink = when {
+            clear -> if (focused) Accent.primary else 0xFFC9D1D9.toInt()
+            focused -> inkOnAccent()
+            else -> 0xFFC9D1D9.toInt()
+        }
         val pad = h * 0.13f
         val box = h * 0.36f
         small.textSize = h * 0.11f
@@ -516,7 +549,8 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         val numberRoom = if (number != null) small.measureText("00") + pad * 0.5f else 0f
         artRect.set(pad, pad, w - pad - numberRoom, h - pad - label.textSize - h * 0.1f)
         val bmp = source.art?.mark()
-        if (bmp != null) canvas.drawMark(source.art!!, artRect, art, left = true, onAccent = focused)
+        if (clear && focused) canvas.drawFocusGlow(artRect)
+        if (bmp != null) canvas.drawMark(source.art!!, artRect, art, left = true, onAccent = focused && !clear)
         else if (source.allApps) {
             // All apps: a 3 × 3 grid of small hex-cut squares in the label's colour.
             fill.color = ink
@@ -1702,14 +1736,18 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
     override fun onDraw(canvas: Canvas) {
         val focused = isFocused
         val stroke = context.dp(if (focused) 3f else 1.5f).toFloat()
+        // Clear pack art: no cell, outline or fill, only the art over the name; focus glows.
+        val clear = source?.art?.clear == true
         hex(stroke)
-        paint.style = Paint.Style.FILL
-        // An app's cell follows Behind icons; with no plate, a faint fill marks the focused one.
-        (widget?.fill ?: HomeStage.restFill() ?: if (focused) FOCUS_VEIL else null)?.let { paint.color = it; canvas.drawPath(path, paint) }
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = stroke
-        paint.color = if (focused) Accent.primary else HomeStage.SLATE_LINE
-        canvas.drawPath(path, paint)
+        if (!clear) {
+            paint.style = Paint.Style.FILL
+            // An app's cell follows Behind icons; with no plate, a faint fill marks the focused one.
+            (widget?.fill ?: HomeStage.restFill() ?: if (focused) FOCUS_VEIL else null)?.let { paint.color = it; canvas.drawPath(path, paint) }
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = stroke
+            paint.color = if (focused) Accent.primary else HomeStage.SLATE_LINE
+            canvas.drawPath(path, paint)
+        }
         paint.style = Paint.Style.FILL
         val cx = width / 2f
         val cy = height / 2f
@@ -1727,6 +1765,7 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
             val bmp = source.art?.icon ?: source.art?.banner
             // The art takes the cell's width above the name.
             rect.set(cx - r * 0.66f, cy - r * 0.6f, cx + r * 0.66f, cy + r * 0.1f)
+            if (clear && focused) canvas.drawFocusGlow(rect)
             if (bmp != null) canvas.drawMark(source.art!!, rect, paint)
             else if (source.allApps) {
                 paint.color = if (focused) Accent.primary else HomeStage.TEXT2

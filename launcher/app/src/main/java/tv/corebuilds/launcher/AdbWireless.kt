@@ -159,7 +159,24 @@ internal object AdbCommands {
             add(Command(HOME, R.string.adb_home_role, "cmd role add-role-holder android.app.role.HOME $launcher", holdsHomeRole(context)))
             // Off the TV's battery and memory saving list, so it does not stop Core Keys or Core's refreshes.
             val keep = listOfNotNull(launcher, addon.takeIf { keys })
-            add(Command(KEEP, R.string.adb_keep_running, keep.joinToString(" ; ") { "dumpsys deviceidle whitelist +$it" }, keep.all { exempt(context, it) }))
+            add(Command(KEEP, R.string.adb_keep_running, keepShell(keep, android.os.Build.MANUFACTURER), keep.all { exempt(context, it) }))
+        }
+    }
+
+    /** Makers whose firmware has its own auto-start block, which stops Core Keys in standby. */
+    private val AUTO_START_MAKERS = setOf("tcl", "xiaomi")
+
+    /**
+     * Off the battery saving list; on TCL and Xiaomi also allowed to start on its own (their
+     * firmware's auto-start block). That op is the makers' own: elsewhere, or under the other
+     * name, adb says it does not know it, which is ignored. Core cannot read it back, so this
+     * step counts as done by the battery exemption alone.
+     */
+    internal fun keepShell(packages: List<String>, manufacturer: String?): String = packages.joinToString(" ; ") { pkg ->
+        if (manufacturer?.lowercase() in AUTO_START_MAKERS) {
+            "dumpsys deviceidle whitelist +$pkg ; cmd appops set $pkg AUTO_START allow 2>/dev/null ; cmd appops set $pkg APP_AUTO_START allow 2>/dev/null"
+        } else {
+            "dumpsys deviceidle whitelist +$pkg"
         }
     }
 

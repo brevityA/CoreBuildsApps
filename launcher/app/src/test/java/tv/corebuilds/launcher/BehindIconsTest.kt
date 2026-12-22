@@ -51,15 +51,43 @@ class BehindIconsTest {
     private fun colour(d: Drawable?) = (d as GradientDrawable).color?.defaultColor
 
     @Test
-    fun aPackBannerFollowsBehindIconsAndAnAppsOwnBannerKeepsItsPlate() {
+    fun aClearPackBannerHasNoPlateWhateverBehindIconsSaysAndAnAppsOwnBannerKeepsItsPlate() {
         val night = context.getColor(R.color.cb_night)
-        // Before: every banner sat on the night plate, whatever Behind icons said.
-        assertEquals(night, colour(card(packBanner(), IconPlate.SOLID).background))
-        assertEquals(Palette.glass(0x8C), colour(card(packBanner(), IconPlate.GLASS).background))
-        assertTrue(card(packBanner(), IconPlate.NONE).background is StateListDrawable)
-        assertNull(card(packBanner(), IconPlate.LOGO).background)
+        // Transparent pack art shows as it is, on every plate: no plate, edge, shadow or ring; focus glows.
+        for (plate in IconPlate.entries) {
+            val card = card(packBanner(), plate)
+            assertNull(plate.name, card.background)
+            assertTrue(plate.name, !card.showsEdge && !card.castsShadow && !card.showsRing)
+        }
         // An app's own banner covers its card, so the night plate behind it stays.
         assertEquals(night, colour(card(appBanner(), IconPlate.NONE).background))
+        // A pack's banner with its own ground is not clear: it keeps the night plate on Solid.
+        assertEquals(night, colour(card(appBanner(), IconPlate.SOLID).background))
+    }
+
+    @Test
+    fun onlyPackOrOwnArtOnAClearGroundIsClear() {
+        assertTrue(CardArt(packBanner(), null, 0, null, ArtSource.PACK).clear)
+        assertTrue(CardArt(packBanner(), null, 0, null, ArtSource.CUSTOM).clear)
+        // An app's own art keeps its plate: its clear corners are the icon mask.
+        assertTrue(!CardArt(packBanner(), null, 0, null, ArtSource.APP).clear)
+        assertTrue(!CardArt(appBanner(), null, 0, null, ArtSource.PACK).clear)
+    }
+
+    @Test
+    fun theLayoutsDrawNoTileBehindClearArt() {
+        val art = CardArt(packBanner(), null, 0xFF2893D3.toInt(), null, ArtSource.PACK)
+        val source = StageSource("app:example", "Example", art)
+        for (plate in IconPlate.entries) {
+            HomeStage.plate = plate
+            // Control Room's banner bus: nothing behind the art, in the frame or the art's window corner.
+            val bus = drawn(SourceTile(context, source, 1, banner = true), 192, 135)
+            assertEquals(plate.name, 0, bus.getPixel(1, 1))
+            assertEquals(plate.name, 0, bus.getPixel(12, 20))
+            // Now Line's tile and Hive's cell: no fill where a tile would be.
+            assertEquals(plate.name, 0, drawn(SourceTile(context, source, 1), 200, 100).getPixel(190, 50))
+            assertEquals(plate.name, 0, drawn(HexCell(context, source, null), 200, 200).getPixel(45, 100))
+        }
     }
 
     private fun drawn(view: View, w: Int, h: Int): Bitmap {

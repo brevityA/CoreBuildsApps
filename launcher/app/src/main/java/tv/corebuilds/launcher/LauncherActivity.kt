@@ -200,6 +200,7 @@ class LauncherActivity : Activity() {
         android.util.Log.i("CoreStart", "built at ${since()}ms")
         setContentView(home)
         CoreRefresh.schedule(applicationContext)
+        CoreRefresh.scheduleHold(applicationContext)
         fadeFrom?.let { shot ->
             fadeFrom = null
             val cover = android.widget.ImageView(this).apply { setImageBitmap(shot); scaleType = android.widget.ImageView.ScaleType.FIT_XY }
@@ -295,7 +296,7 @@ class LauncherActivity : Activity() {
         if (returningFromApp) ticker.postDelayed(tidyAfterApp, IdleTidy.AFTER_APP_MS)
         armIdleTidy()
         if (!screenReceiverOn) {
-            val f = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_DREAMING_STARTED) }
+            val f = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_DREAMING_STARTED); addAction(Intent.ACTION_SCREEN_ON) }
             // Sent only by the system; not exported.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) registerReceiver(screenGone, f, RECEIVER_NOT_EXPORTED)
             else registerReceiver(screenGone, f)
@@ -310,8 +311,8 @@ class LauncherActivity : Activity() {
             registerPluginReceiver(f)
             pluginReceiverOn = true
         }
-        // Android switches an accessibility service off on a force-stop; with the user's grant, Core puts it back.
-        Bridge.restoreKeys(this)
+        // Core Keys switched off by a force-stop, or listed but crashed: with the user's grant, Core puts it back.
+        HomeHold.checkAsync(this, "home", shownAt = System.currentTimeMillis(), poke = ::pokeKeys) { runOnUiThread { if (panel.isOpen) panel.refresh() } }
         // Core Keys idle for a day steps aside (other apps' accessibility work stops); with work again it comes back.
         runLocal { if (KeysPark.check(applicationContext)) runOnUiThread { if (panel.isOpen) panel.refresh() } }
         getSharedPreferences(Bridge.NOW_PLAYING, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(nowPlayingChanged)
@@ -3215,6 +3216,8 @@ class LauncherActivity : Activity() {
 
     private val screenGone = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            // Waking: the TV's cleaner or standby may have stopped Core Keys while it slept.
+            if (intent.action == Intent.ACTION_SCREEN_ON) { HomeHold.checkAsync(context, "screen on"); return }
             tidyNow(if (intent.action == Intent.ACTION_DREAMING_STARTED) IdleTidy.Reason.SCREENSAVER else IdleTidy.Reason.SCREEN_OFF)
         }
     }
@@ -5338,11 +5341,63 @@ class LauncherActivity : Activity() {
     private fun statusProblems(): Int {
         val keys = Bridge.keys(this)
         val home = isHomeApp() || (keys == Bridge.Keys.ON && state.settings.homeButton && OnlyHome.otherHome(this, packageName) == null)
-        return listOf(!home, keys == Bridge.Keys.STOPPED || keys == Bridge.Keys.RESTRICTED).count { it } + TvStatus.otherKeyListeners(this).size
+        return listOf(!home, keys == Bridge.Keys.STOPPED || keys == Bridge.Keys.STALLED || keys == Bridge.Keys.RESTRICTED).count { it } + TvStatus.otherKeyListeners(this).size
     }
 
     private fun openAccessibilitySettings() =
         try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
+
+    /**
+     * Makes Home's window send Core Keys an event (a pane title that comes and goes), so
+     * [HomeHold] can tell a Core Keys that hears from one Android keeps bound but deaf.
+     */
+    private fun pokeKeys() = runOnUiThread {
+        val v = window?.decorView ?: return@runOnUiThread
+        v.accessibilityPaneTitle = getString(R.string.status_hold)
+        v.postDelayed({ v.accessibilityPaneTitle = null }, 300)
+    }
+
+    private fun ago(ms: Long): String =
+        android.text.format.DateUtils.getRelativeTimeSpanString(ms, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString()
+
+    /** What [HomeHold] last saw and fixed. */
+    private fun holdItem(): PanelItem {
+        val checked = HomeHold.checkedAt(this)
+        val fixed = HomeHold.fixedAt(this)
+        val why = when (HomeHold.fixedWhy(this)) {
+            HomeHold.Why.STOPPED -> getString(R.string.hold_why_stopped)
+            HomeHold.Why.STALLED -> getString(R.string.hold_why_stalled)
+            HomeHold.Why.DEAF -> getString(R.string.hold_why_deaf)
+            null -> ""
+        }
+        val meta = when {
+            checked == 0L -> getString(R.string.status_hold_meta_never)
+            fixed == 0L -> getString(R.string.status_hold_meta_ok, ago(checked))
+            else -> getString(R.string.status_hold_meta_fixed, ago(checked), ago(fixed), why)
+        }
+        return PanelItem(getString(R.string.status_hold), value = getString(if (Bridge.keys(this) == Bridge.Keys.ON) R.string.setup_status_on else R.string.setup_status_off), meta = meta) {
+            HomeHold.checkAsync(this, "status", poke = ::pokeKeys) { runOnUiThread { if (panel.isOpen) panel.refresh() } }
+            toast(getString(R.string.hold_checking))
+        }
+    }
+
+    /** Whether Core runs compiled for this TV ([Optimise]); hidden in the debug build, which Android never compiles. */
+    private fun optimisedItem(): PanelItem? {
+        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) return null
+        val at = Optimise.compiledAt(this)
+        val trusted = SelfAdb.trusted(this)
+        val meta = when {
+            at > 0L -> getString(R.string.status_optimised_meta_done, ago(at))
+            trusted -> getString(R.string.status_optimised_meta_waiting)
+            else -> getString(R.string.status_optimised_meta_needs)
+        }
+        return PanelItem(getString(R.string.status_optimised), value = getString(if (at > 0L) R.string.setup_status_on else R.string.setup_status_off), meta = meta) {
+            if (at == 0L && trusted) {
+                toast(getString(R.string.hold_checking))
+                Thread({ if (Optimise.run(applicationContext)) runOnUiThread { if (panel.isOpen) panel.refresh() } }, "core-compile").start()
+            }
+        }
+    }
 
     /** Core on this TV: each piece Core needs, whether it works, and the setting that fixes it. */
     private fun statusPage(): PanelPage {
@@ -5367,6 +5422,7 @@ class LauncherActivity : Activity() {
                 Bridge.Keys.STOPPED -> getString(R.string.setup_status_stopped)
                 Bridge.Keys.RESTRICTED -> getString(R.string.setup_status_blocked)
                 Bridge.Keys.PARKED -> getString(R.string.keys_parked)
+                Bridge.Keys.STALLED -> getString(R.string.setup_status_stalled)
                 Bridge.Keys.ON -> on
             }, meta = getString(when (keys) {
                 Bridge.Keys.MISSING -> R.string.addon_install_meta
@@ -5374,10 +5430,15 @@ class LauncherActivity : Activity() {
                 Bridge.Keys.STOPPED -> R.string.remote_service_stopped_meta
                 Bridge.Keys.RESTRICTED -> R.string.remote_service_restricted_meta
                 Bridge.Keys.PARKED -> R.string.keys_parked_meta
+                Bridge.Keys.STALLED -> R.string.remote_service_stalled_meta
                 Bridge.Keys.ON -> R.string.status_keys_on
             })) {
                 when (keys) {
                     Bridge.Keys.MISSING -> startAddon()
+                    Bridge.Keys.STALLED, Bridge.Keys.STOPPED -> if (Bridge.canWriteSecure(this@LauncherActivity) && Bridge.keepKeysOn(this@LauncherActivity)) {
+                        toast(getString(R.string.hold_fixing))
+                        HomeHold.checkAsync(this@LauncherActivity, "status", poke = ::pokeKeys) { runOnUiThread { if (panel.isOpen) panel.refresh() } }
+                    } else openAccessibilitySettings()
                     Bridge.Keys.RESTRICTED -> try {
                         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + Bridge.addonPackage(this@LauncherActivity))))
                     } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
@@ -5390,6 +5451,8 @@ class LauncherActivity : Activity() {
                     panel.push { remotePage() }
                 })
             }
+            if (keys != Bridge.Keys.MISSING) add(holdItem())
+            optimisedItem()?.let { add(it) }
             if (keys != Bridge.Keys.MISSING) {
                 val told = RepairNotice.allowed(this@LauncherActivity)
                 add(PanelItem(getString(R.string.repair_setting), value = if (told) on else off, meta = getString(R.string.repair_setting_meta)) {
@@ -6079,10 +6142,12 @@ class LauncherActivity : Activity() {
             SetupChoice(getString(R.string.setup_keys), when {
                 !addon -> needs
                 keysState == Bridge.Keys.STOPPED -> getString(R.string.remote_service_stopped_meta)
+                keysState == Bridge.Keys.STALLED -> getString(R.string.remote_service_stalled_meta)
                 keysState == Bridge.Keys.RESTRICTED -> getString(R.string.remote_service_restricted_meta)
                 else -> getString(R.string.setup_keys_meta)
             }, when (keysState) {
                 Bridge.Keys.STOPPED -> getString(R.string.setup_status_stopped)
+                Bridge.Keys.STALLED -> getString(R.string.setup_status_stalled)
                 Bridge.Keys.RESTRICTED -> getString(R.string.setup_status_blocked)
                 else -> status(keys)
             }, keys) {
@@ -6256,6 +6321,12 @@ class LauncherActivity : Activity() {
                 })
                 Bridge.Keys.STOPPED -> add(PanelItem(getString(R.string.remote_service_stopped), meta = getString(R.string.remote_service_stopped_meta)) { openAccessibility() })
                 Bridge.Keys.PARKED -> add(PanelItem(getString(R.string.keys_parked_title), meta = getString(R.string.keys_parked_meta)) { openAccessibility() })
+                Bridge.Keys.STALLED -> add(PanelItem(getString(R.string.remote_service_stalled), meta = getString(R.string.remote_service_stalled_meta)) {
+                    if (Bridge.canWriteSecure(this@LauncherActivity) && Bridge.keepKeysOn(this@LauncherActivity)) {
+                        toast(getString(R.string.hold_fixing))
+                        HomeHold.checkAsync(this@LauncherActivity, "remote", poke = ::pokeKeys) { runOnUiThread { if (panel.isOpen) panel.refresh() } }
+                    } else openAccessibility()
+                })
                 Bridge.Keys.ON -> {}
             }
             if (keys != Bridge.Keys.MISSING) {
