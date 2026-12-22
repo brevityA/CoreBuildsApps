@@ -207,7 +207,7 @@ async function open(path, viewport) {
 
   // Open settings drawer via its rail trigger.
   await page.click('[data-action="settings"]');
-  await page.click('[data-action="drawer-section"][data-section="updates"]');
+  await page.click('[data-action="drawer-section"][data-section="about"]');
   await page.waitForSelector('#updatePanel', { timeout: 5000 });
   // Web build has no native version → should report an update is available.
   await page.click('[data-action="check-updates"]');

@@ -485,3 +485,11 @@ test('no stylesheet reaches outside the origin either', () => {
     );
   }
 });
+
+test('a late boot takes the "WebView too old" card back down', () => {
+  // On a slow stick app.js can run after the guard's 4 s timer has shown the
+  // card; it used to stay up over a working app.
+  const app = read('public/js/app.js');
+  const boot = app.slice(app.indexOf('if (window.__CORELINE_BOOT)'));
+  assert.match(boot.slice(0, 700), /getElementById\('bootfallback'\)[\s\S]*hidden = true/);
+});

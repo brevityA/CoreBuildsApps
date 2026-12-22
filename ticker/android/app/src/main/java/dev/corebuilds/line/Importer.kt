@@ -255,10 +255,17 @@ class Importer(
 
     companion object {
         const val MAX_GUIDE_URLS = 4
-        const val MAX_PLAYLIST_BYTES = 64L * 1024 * 1024
+        /**
+         * A provider's full M3U, movies and series included, is commonly well
+         * past 64 MB (1.5.0 refused one with "too large"). The parser streams
+         * line by line, keeps at most MAX_CHANNELS live channels and stops once
+         * it has them, so the size costs download time, not memory: the cap
+         * is the guide's, bounded by the 5-minute download deadline.
+         */
+        const val MAX_PLAYLIST_BYTES = 512L * 1024 * 1024
         const val MAX_GUIDE_BYTES = 400L * 1024 * 1024
         /** Decompressed ceilings: a gzip bomb passes the download cap. */
-        const val MAX_PLAYLIST_TEXT_BYTES = 256L * 1024 * 1024
+        const val MAX_PLAYLIST_TEXT_BYTES = 1536L * 1024 * 1024
         const val MAX_GUIDE_XML_BYTES = 1536L * 1024 * 1024
         private const val GUIDE_BUDGET_MS = 3 * 60_000L
         private const val WINDOW_BEFORE_MS = 4 * 3600_000L
@@ -330,7 +337,7 @@ class HttpOpener(
                 )
             }
             val len = conn.contentLengthLong
-            if (len > maxBytes) { conn.disconnect(); throw Importer.ImportError("That file is too large.") }
+            if (len > maxBytes) { conn.disconnect(); throw Importer.ImportError("That file is too large (over ${maxBytes / (1024 * 1024)} MB).") }
             return Guarded(conn.inputStream, maxBytes, deadline, cancelled) { conn.disconnect() }
         }
         throw Importer.ImportError("The link redirects too many times.")
@@ -348,7 +355,7 @@ class HttpOpener(
 
         private fun check(n: Int): Int {
             if (n > 0) total += n
-            if (total > maxBytes) throw Importer.ImportError("That file is too large.")
+            if (total > maxBytes) throw Importer.ImportError("That file is too large (over ${maxBytes / (1024 * 1024)} MB).")
             if (System.currentTimeMillis() > deadline) throw Importer.ImportError("The download took too long.")
             if (cancelled()) throw Importer.ImportError("Cancelled.")
             return n

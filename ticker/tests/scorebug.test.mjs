@@ -41,15 +41,15 @@ const game = (id, status, away, home, extra = {}) => ({
 
 /* ---- Queue ---------------------------------------------------------------- */
 
-test('live games fill the bug, the viewer’s teams first, finals never', () => {
+test('live games fill the bug, finals and upcoming never', () => {
   const events = [
     game('a', 'live', 'BOS', 'NYR'),
     game('b', 'final', 'TOR', 'MTL'),
     game('c', 'live', 'EDM', 'CGY'),
     game('d', 'upcoming', 'VAN', 'SEA', { inMin: 30 }),
   ];
-  const q = scoreBugQueue(events, { favorites: 'CGY', now: NOW });
-  assert.deepEqual(q.map((e) => e.id), ['c', 'a'], 'favourite first, no final, no upcoming while games are live');
+  const q = scoreBugQueue(events, { now: NOW });
+  assert.deepEqual(q.map((e) => e.id), ['a', 'c'], 'live only: no final, no upcoming');
 });
 
 test('a scoreboard game outranks a feed item that only says LIVE', () => {
@@ -58,18 +58,26 @@ test('a scoreboard game outranks a feed item that only says LIVE', () => {
   assert.deepEqual(q.map((e) => e.id), ['s', 'r']);
 });
 
-test('with nothing live it shows the next games within the lookahead, soonest first', () => {
+test('live only: a game five minutes away never takes the bug (1.5.1)', () => {
   const events = [
-    game('late', 'upcoming', 'A', 'B', { inMin: 13 * 60 }), // past 12 h
     game('soon', 'upcoming', 'C', 'D', { inMin: 20 }),
     game('sooner', 'upcoming', 'E', 'F', { inMin: 5 }),
-    game('headline', 'upcoming', null, null, { away: null, home: null, inMin: 1 }),
   ];
-  const q = scoreBugQueue(events, { now: NOW });
-  assert.deepEqual(q.map((e) => e.id), ['sooner', 'soon']);
+  assert.deepEqual(scoreBugQueue(events, { now: NOW }), []);
 });
 
-test('nothing on and nothing soon: an empty queue, so the window shows nothing', () => {
+test('the viewer’s team stays on the bug while it plays', () => {
+  const events = [
+    game('a', 'live', 'BOS', 'NYR'),
+    game('c', 'live', 'EDM', 'CGY'),
+    game('d', 'live', 'VAN', 'SEA'),
+  ];
+  assert.deepEqual(scoreBugQueue(events, { favorites: 'CGY' }).map((e) => e.id), ['c']);
+  assert.deepEqual(scoreBugQueue(events, { favorites: 'CGY VAN' }).map((e) => e.id), ['c', 'd']);
+  assert.deepEqual(scoreBugQueue(events, { favorites: 'TOR' }).map((e) => e.id), ['a', 'c', 'd']);
+});
+
+test('nothing live: an empty queue, so the window shows nothing', () => {
   assert.deepEqual(scoreBugQueue([game('f', 'final', 'A', 'B')], { now: NOW }), []);
   assert.deepEqual(scoreBugQueue(null, { now: NOW }), []);
   assert.equal(scoreBugAt([], 3), null);
@@ -84,8 +92,8 @@ test('the rotation wraps in both directions', () => {
 
 /* ---- Markup --------------------------------------------------------------- */
 
-test('a live game reads like a broadcast bug: LIVE, league, clock, abbreviations, scores, channel', () => {
-  const html = scoreBugHtml(game('a', 'live', 'TOR', 'MTL'), { position: 0, total: 3 });
+test('a live game reads as a compact pill: marks, abbreviations, scores, then LIVE, clock, league', () => {
+  const html = scoreBugHtml(game('a', 'live', 'TOR', 'MTL'));
   assert.match(html, /class="sb is-live"/);
   assert.match(html, />LIVE</);
   assert.match(html, />NHL</);
@@ -94,17 +102,22 @@ test('a live game reads like a broadcast bug: LIVE, league, clock, abbreviations
   assert.match(html, /sb__abbr">MTL</);
   assert.match(html, /sb__score">1</);
   assert.match(html, /sb__score">2</);
-  assert.match(html, />TSN4</);
-  assert.match(html, />1<\/span>\/<span|1\/3/);
+  // The pill drops the channel and the 1/3 count: both crowded the score.
+  assert.doesNotMatch(html, /TSN4|sb__chan|sb__count/);
+  assert.ok(html.indexOf('sb__line') < html.indexOf('sb__rail'), 'the score line sits above the rail');
 });
 
-test('an upcoming game says when, and shows no 0–0', () => {
-  const html = scoreBugHtml(game('u', 'upcoming', 'VAN', 'SEA'), { startLabel: () => '7:00 PM' });
-  assert.match(html, /class="sb is-next"/);
-  assert.match(html, /Next · 7:00 PM/);
-  assert.doesNotMatch(html, /sb__score/);
-  assert.match(html, /sb__sep">@</);
-  assert.equal(scoreBugStatus(game('u', 'upcoming', 'A', 'B')), 'Next');
+test('a live game with no clock says LIVE, and a missing score reads 0', () => {
+  const ev = game('a', 'live', 'TOR', 'MTL', { detail: '' });
+  ev.home.score = null;
+  assert.equal(scoreBugStatus(ev), 'LIVE');
+  assert.match(scoreBugHtml(ev), /sb__score">0</);
+});
+
+test('the native window is the 320x72 dp pill on a TV', () => {
+  const kt = read('android/app/src/main/java/dev/corebuilds/line/ScoreBugWindow.kt');
+  assert.match(kt, /TV_WIDTH_DP = 320\b/);
+  assert.match(kt, /TV_HEIGHT_DP = 72\b/);
 });
 
 test('every remote value is inert', () => {
@@ -115,7 +128,7 @@ test('every remote value is inert', () => {
     channels: [evil],
   });
   ev.away.score = evil;
-  const html = scoreBugHtml(ev, { position: 0, total: 1 });
+  const html = scoreBugHtml(ev);
   assert.doesNotMatch(html, /<img src=x/);
   assert.doesNotMatch(html, /<[^>]*onerror=/, 'an attribute survived escaping');
   assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/, 'the text is still shown, as text');
@@ -147,7 +160,7 @@ const serviceKt = read('android/app/src/main/java/dev/corebuilds/line/OverlaySer
 
 test('the scoreboard controls exist and sit inside the native overlay block', () => {
   const blockStart = indexHtml.indexOf('id="overlayBlock"');
-  const nextSection = indexHtml.indexOf('Favorite teams');
+  const nextSection = indexHtml.indexOf('data-panel="sources"');
   const block = indexHtml.slice(blockStart, nextSection);
   for (const id of ['scoreBugEnabled', 'scoreBugPosition', 'scoreBugOpacity', 'scoreBugOpacityVal']) {
     assert.ok(block.includes(`id="${id}"`), `${id} is missing or outside the overlay block`);
@@ -223,4 +236,16 @@ test('it comes up with the app only when it can, and never asks for the permissi
   assert.match(auto, /canDrawOverlays/);
   assert.match(auto, /if \(go\) bridge\?\.startScoreBug/);
   assert.match(appJs, /autoStartScoreBug\(\)/, 'app.js never calls it');
+});
+
+test('the pill parks while Core Line itself is in front', () => {
+  // Over the board it covered the top bar and the setup card, and repeated
+  // scores the board already shows.
+  const main = read('android/app/src/main/java/dev/corebuilds/line/MainActivity.kt');
+  const resume = main.slice(main.indexOf('override fun onResume()'), main.indexOf('override fun onPause()'));
+  assert.match(resume, /OverlayService\.parkScores\(true\)/);
+  const pause = main.slice(main.indexOf('override fun onPause()'));
+  assert.match(pause.slice(0, 300), /OverlayService\.parkScores\(false\)/);
+  const svc = read('android/app/src/main/java/dev/corebuilds/line/OverlayService.kt');
+  assert.match(svc, /window\.setParked\(scoresParked\)/, 'a pill started while parked must start hidden');
 });

@@ -1,21 +1,26 @@
 /**
  * First run.
  *
- * Two questions, both skippable: which teams do you follow, and do you have a
- * feed. The bundled sample feed already fills the crawl, so nothing here is
- * blocking — Skip is a first-class button, not a buried one, because an
+ * Two questions, both skippable: which leagues do you watch, then which of
+ * their teams do you follow. 1.5.1 asks for leagues first because the teams
+ * step can only offer teams from leagues that are on, and it drops the RSS
+ * step: a feed is an advanced source, and Settings › Sources is where it
+ * lives. Skip is a first-class button, not a buried one, because an
  * onboarding flow that has to be completed before the product works is a
  * product that does not work yet.
  */
 
+import { LEAGUES } from '/lib/scoreboard.mjs';
 import { store, persist } from '../core/store.js';
-import { emit } from '../core/bus.js';
+import { emit, on } from '../core/bus.js';
 import { $, $$, esc, setHidden, restoreFocus } from '../core/dom.js';
 import { favSet } from '../core/format.js';
-import { teamListFromEvents } from '../data/slate.js';
+import { teamListFromEvents, refresh } from '../data/slate.js';
 
 let step = 0;
 let returnFocus = null;
+/** The leagues as they were when the leagues step opened: Next refetches only on a change. */
+let leaguesAtStart = '';
 const STEPS = 2;
 
 export function maybeShowOnboarding() {
@@ -29,8 +34,8 @@ export function maybeShowOnboarding() {
     persist();
     return;
   }
-  // Only offer team choice when there is actually a slate to choose from.
-  if (step === 0 && teamListFromEvents().length === 0) step = 1;
+  step = 0;
+  leaguesAtStart = store.state.leagues.join(',');
   returnFocus = document.activeElement;
   render();
   setHidden('onboard', false);
@@ -42,6 +47,11 @@ export function isOnboarding() {
 }
 
 export function nextStep() {
+  if (step === 0 && store.state.leagues.join(',') !== leaguesAtStart) {
+    // The teams step lists teams from the slate, so fetch the leagues just
+    // switched on; the step repaints when the slate lands (below).
+    refresh();
+  }
   step += 1;
   if (step >= STEPS) return finish();
   render();
@@ -49,6 +59,9 @@ export function nextStep() {
 }
 
 export function finish() {
+  // Skipped (or Back) on the leagues step after changing them: fetch them now
+  // rather than leave Home on the old leagues until the next refresh.
+  if (step === 0 && store.state.leagues.join(',') !== leaguesAtStart) refresh();
   store.state.onboarded = true;
   persist();
   setHidden('onboard', true);
@@ -57,13 +70,32 @@ export function finish() {
   returnFocus = null;
 }
 
+// A slate that lands while the teams step is open fills it in, keeping focus
+// on the chip the viewer was on (or the first one, if they were on nothing).
+on('slate', () => {
+  if (!isOnboarding() || step !== 1) return;
+  const focused = document.activeElement?.dataset?.abbr;
+  render();
+  const chips = $$('#onboardBody [data-abbr]');
+  const again = focused ? chips.find((c) => c.dataset.abbr === focused) : null;
+  if (again) again.focus();
+  else if (!$('onboard')?.contains(document.activeElement)) $('onboard')?.querySelector('.focusable')?.focus();
+});
+
 function render() {
   $$('#onboardStep .onboard__dot').forEach((dot, i) => {
     dot.classList.toggle('is-on', i === step);
   });
-  $('onboardBody').innerHTML = step === 0 ? teamsStep() : feedsStep();
+  $('onboardBody').innerHTML = step === 0 ? leaguesStep() : teamsStep();
   $('onboardNext').textContent = step === STEPS - 1 ? 'Start watching' : 'Next';
 
+  $('onboardBody').querySelectorAll('[data-league-id]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      toggleLeague(chip.dataset.leagueId);
+      render();
+      $$('#onboardBody [data-league-id]').find((c) => c.dataset.leagueId === chip.dataset.leagueId)?.focus();
+    });
+  });
   $('onboardBody').querySelectorAll('[data-abbr]').forEach((chip) => {
     chip.addEventListener('click', () => {
       toggleTeam(chip.dataset.abbr);
@@ -71,6 +103,23 @@ function render() {
       $$('#onboardBody [data-abbr]').find((c) => c.dataset.abbr === chip.dataset.abbr)?.focus();
     });
   });
+}
+
+function leaguesStep() {
+  const enabled = new Set(store.state.leagues);
+  const chips = Object.keys(LEAGUES).map((id) => {
+    const league = LEAGUES[id];
+    const pressed = enabled.has(id);
+    return `
+        <button class="chip focusable" data-league-id="${esc(id)}" aria-pressed="${pressed}">
+          ${pressed ? '✓' : '+'} ${esc(league.label)}
+        </button>`;
+  }).join('');
+  return `
+    <div class="kicker">Step 1 of 2</div>
+    <h2 class="onboard__title">Which leagues do you watch?</h2>
+    <p class="hint">Each one gets its own row on Home and a place on the crawl. Change them any time in Settings › Teams &amp; leagues.</p>
+    <div class="chip-grid">${chips}</div>`;
 }
 
 function teamsStep() {
@@ -90,29 +139,29 @@ function teamsStep() {
         <button class="chip focusable" data-abbr="${esc(t.abbr)}" aria-pressed="${set.has(t.abbr)}" title="${esc(t.name)}">
           ${set.has(t.abbr) ? '★' : '☆'} ${esc(t.abbr)}
         </button>`;
-  // Leagues in the viewer's own order (Settings → Leagues), feeds last.
-  const order = store.state.leagues.map((id) => String(id).toUpperCase());
-  const rank = (l) => (order.indexOf(l) + 1 || order.length + 1);
+  // Leagues in the viewer's own order (Settings › Teams & leagues), feeds last.
+  const order = store.state.leagues.map((id) => String(LEAGUES[id]?.label || id).toUpperCase());
+  const rank = (l) => (order.indexOf(String(l).toUpperCase()) + 1 || order.length + 1);
   const groups = [...byLeague].sort((a, b) => rank(a[0]) - rank(b[0])).map(([league, teams]) => `
     <div class="kicker onboard__league">${esc(league)}</div>
     <div class="chip-grid">${teams.map(chip).join('')}</div>`).join('');
-  return `
-    <div class="kicker">Step 1 of 2</div>
-    <h2 class="onboard__title">Which teams do you follow?</h2>
-    <p class="hint">Picked teams get their own My teams row on Home, lead the crawl, and get a score alert when something happens.</p>
-    ${groups || '<span class="hint">No teams yet — skip and pick them later in Settings.</span>'}`;
-}
-
-function feedsStep() {
+  const empty = store.state.leagues.length
+    ? 'Teams appear here as the scoreboards load. Only teams with a game in the slate are listed; pick more later in Settings › Teams &amp; leagues.'
+    : 'No leagues are on. Go back a step, or pick teams later in Settings › Teams &amp; leagues.';
   return `
     <div class="kicker">Step 2 of 2</div>
-    <h2 class="onboard__title">Have a listings feed?</h2>
-    <p class="hint">Core Line reads any RSS, Atom, or JSON listing — including the channel apps that already publish one. You can add it now or later in Settings.</p>
-    <div class="feed-add" style="grid-template-columns: minmax(0, 1fr) auto">
-      <input class="field focusable" id="onboardFeedUrl" type="url" placeholder="https://example.com/sports.xml" autocomplete="off" spellcheck="false">
-      <button class="btn focusable" data-action="onboard-add-feed">Add</button>
-    </div>
-    <p class="hint hint--small">The bundled sample feed keeps the crawl running either way.</p>`;
+    <h2 class="onboard__title">Which teams do you follow?</h2>
+    <p class="hint">Picked teams get their own My teams row on Home, lead the crawl, stay on the scoreboard while they play, and get a score alert when something happens.</p>
+    ${groups || `<p class="hint" role="status">${empty}</p>`}`;
+}
+
+function toggleLeague(id) {
+  if (!LEAGUES[id]) return;
+  store.state.leagues = store.state.leagues.includes(id)
+    ? store.state.leagues.filter((x) => x !== id)
+    : [...store.state.leagues, id];
+  persist();
+  emit('state');
 }
 
 function toggleTeam(abbr) {

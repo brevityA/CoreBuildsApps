@@ -8,6 +8,61 @@ The repo-root `CHANGELOG.md` is the icon pack's. Core Line keeps its own here.
 
 ## [Unreleased]
 
+## [1.5.1] — 2026-12-22
+
+Settings, setup, the crawl and the score bug get the 1.5.0 treatment, and two
+reported faults are fixed: 1.5.0's in-app update never installed, and large
+IPTV playlists were refused.
+
+### Fixed
+
+- **In-app updates install again.** 1.5.0's release had two different APKs:
+  the update feed carried one APK's SHA-256 but pointed at the other, so every
+  in-app update failed its checksum and silently never installed. One build
+  now makes every published file (see Internal). Already on 1.5.0? This
+  update itself has to come through Downloader code `7375676` once, because
+  1.5.0's updater still reads the broken feed entry.
+- **An update that cannot install says so.** It used to say "the installer
+  opens when ready" and then nothing happened. It now shows why (download
+  failed, did not match, signed differently) and the Downloader code.
+- **"That file is too large" for big playlists.** The TV playlist download
+  stopped at 64 MB; a provider's full M3U with movies and series is often
+  more. The limit is 512 MB (the importer still keeps at most 4,000 live
+  channels and reads line by line), and the error now names the limit.
+
+### Changed
+
+- **Settings is five groups** in the launcher's side-sheet style: Teams &
+  leagues, Home & display, Over other apps, Sources (RSS feeds, watch apps,
+  IPTV playlist and guide), Updates & about. Every setting is where its
+  group says; nothing was removed.
+- **Setup asks for leagues, then teams.** The RSS feed step is gone from
+  setup; feeds are in Settings › Sources.
+- **The crawl says what matters now:** live games with scores, then games
+  starting within 3 hours, then results for an hour after a game ends, your
+  teams first in each. At most two channels per game ("ESPN · TSN4 +2"). No
+  placeholder "Team vs Team" line: with nothing on it names the next start
+  time. The in-app crawl and the floating ticker follow the same rule.
+- **The crawl is slimmer and easier to read:** a solid plate, a shorter bar
+  (84 px on TV, was 108) and bigger, bolder type. The floating ticker over
+  other apps is 80 dp on a TV (was 112) with 10-foot type; it was 16 px.
+- **The score bug is a compact pill:** 320x72 dp on a TV (was 520x92), team
+  marks, abbreviations and scores over a slim LIVE · clock · league rail.
+  Live games only: it no longer shows "Next" games. While one of your teams
+  plays it stays on their game; otherwise it changes game every 10 seconds,
+  and it hides when nothing is live.
+
+### Internal
+
+- Suite release is the only workflow that publishes Core Line. It builds one
+  signed APK, attaches it to the versioned release and to the floating
+  `coreline` Downloader release, and only then syncs
+  `Latestrelease/coreline-version.json` to main. `core-line-apk.yml` still
+  builds and tests on the tag but publishes nothing; a test fails if it
+  starts again.
+- New `lib/crawl.mjs` (`crawlItems`, `crawlChannels`, `noteFinals`) with
+  `tests/crawl.test.mjs`; new `UpdateFailureTest.kt`.
+
 ## [1.5.0] — 2026-12-21
 
 Home is rebuilt as rows, the Google TV way, and styled to match the Core

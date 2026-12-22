@@ -6,6 +6,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import java.io.File
@@ -30,6 +31,8 @@ import java.net.URL
 object UpdateManager {
     private const val TAG = "CoreLineUpdate"
     private const val MAX_APK_BYTES = 80L * 1024 * 1024
+    /** suite.json's Downloader code for the floating `coreline` APK. */
+    private const val DOWNLOADER_CODE = "7375676"
     private const val MAX_REDIRECTS = 5
 
     /** Only the GitHub release CDN is a legitimate download source. */
@@ -70,20 +73,40 @@ object UpdateManager {
         val apk = File(cacheDir, "coreline-update-${System.currentTimeMillis()}.apk")
         val main = ContextCompat.getMainExecutor(context)
         Thread {
-            val ok = try {
-                download(rawUrl, apk)
+            val failure: String? = try {
+                if (!download(rawUrl, apk)) throw IllegalStateException("download failed")
                 verifyDownloadedApk(context.applicationContext, apk, expectedVersionCode, expectedSha256)
-                true
+                null
             } catch (err: Exception) {
                 Log.w(TAG, "update download failed", err)
-                false
+                failureMessage(err)
             }
             main.execute {
-                if (ok) launchInstaller(context, apk)
-                else apk.delete()
+                if (failure == null) {
+                    launchInstaller(context, apk)
+                } else {
+                    apk.delete()
+                    // The page has already said "the installer opens when
+                    // ready"; without this, a failed update just never
+                    // arrives (1.5.0, where the checksum did not match).
+                    Toast.makeText(context.applicationContext, failure, Toast.LENGTH_LONG).show()
+                }
             }
         }.start()
         return true
+    }
+
+    /** What the viewer is told when an update does not install, in plain words. */
+    internal fun failureMessage(err: Exception): String {
+        val why = err.message.orEmpty()
+        val reason = when {
+            why.contains("checksum") -> "the download did not match the published update"
+            why.contains("signature") -> "it is signed differently from the installed app"
+            why.contains("version") -> "the download is not the expected version"
+            why.contains("larger than") -> "the download is too large"
+            else -> "the download failed"
+        }
+        return "Update not installed: $reason. You can install it with Downloader code $DOWNLOADER_CODE."
     }
 
     private fun download(rawUrl: String, apk: File): Boolean {

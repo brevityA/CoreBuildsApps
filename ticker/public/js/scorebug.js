@@ -4,13 +4,12 @@
  * What to show and how it reads is `lib/scorebug.mjs`; where the window sits
  * and how it stays out of the remote's way is `ScoreBugWindow.kt`. This file
  * only joins them: it shares the crawl's slate (`overlay-slate.js`), rotates
- * every SCOREBUG_ROTATE_MS, and hides the bug entirely when nothing is on or
- * about to be — an empty box over a film is worse than no box.
+ * every SCOREBUG_ROTATE_MS, and hides the bug entirely when nothing is live —
+ * an empty box over a film is worse than no box.
  */
 
 import { loadState } from './state.js';
 import { startOverlaySlate } from './overlay-slate.js';
-import { startLabel } from './core/format.js';
 import { scoreBugQueue, scoreBugAt, scoreBugHtml, SCOREBUG_ROTATE_MS } from '/lib/scorebug.mjs';
 
 const params = new URLSearchParams(location.search);
@@ -45,7 +44,7 @@ function paint() {
     return;
   }
   shownId = ev.id;
-  bug.innerHTML = scoreBugHtml(ev, { position: index % queue.length, total: queue.length, startLabel });
+  bug.innerHTML = scoreBugHtml(ev);
   bug.hidden = false;
 }
 

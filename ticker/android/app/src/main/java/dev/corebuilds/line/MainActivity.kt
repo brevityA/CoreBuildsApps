@@ -449,9 +449,11 @@ class MainActivity : Activity() {
         super.onResume()
         hideSystemUi()
         webView.onResume()
+        OverlayService.parkScores(true)
     }
 
     override fun onPause() {
+        OverlayService.parkScores(false)
         webView.onPause()
         super.onPause()
     }

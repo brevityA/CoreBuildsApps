@@ -13,12 +13,14 @@
 #
 # After `tag`, the APK reaches the release one of two ways:
 #
-#   A. CI (normal). core-line-apk.yml runs on the tag: it builds and signs the
+#   A. CI (normal). suite-release.yml runs on the tag: it builds and signs the
 #      release APK with the repo's existing KEYSTORE_* secrets, publishes the
-#      versioned release, and moves the floating `coreline` Downloader channel
-#      (7375676). Nothing to set up. Watch it, then run `metadata`.
-#      suite-release.yml also fires on coreline-v* and has failed at
-#      setup-android since 2026-09-13; that does not block A.
+#      versioned release, moves the floating `coreline` Downloader channel
+#      (7375676) to the same file, and only then syncs
+#      Latestrelease/coreline-version.json to main, so `metadata` is not
+#      needed. core-line-apk.yml also runs on the tag but only builds and
+#      tests: since 1.5.1 it publishes nothing (two publishers made 1.5.0's
+#      floating APK differ from the feed's checksum).
 #
 #   B. By hand, only if CI cannot publish. `release` does what
 #      core-line-apk.yml does, on your machine. It needs your own copy of the
