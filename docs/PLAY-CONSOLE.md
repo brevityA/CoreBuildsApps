@@ -96,7 +96,13 @@ Play Console → **Grow → Store presence → Main store listing**.
 - **Feature graphic**: `docs/play/feature-graphic-1024x500.png`
 - **TV banner**: `docs/play/tv-banner-1280x720.png` — required for a TV listing
 - **TV screenshots**: `docs/play/tv-*.png` (Play wants at least one; the
-  six committed files are 1920×1080, named by the frame they depict)
+  five committed files are 1920×1080, named by the frame they depict). Upload
+  exactly these and nothing else. Until 2026-12-02 there was a sixth,
+  `tv-6-suite`: the sideload build's Suite screen, showing Downloader codes
+  and *"grab the APK from the GitHub release"*, none of which the Play build
+  shows. **If it is in Console, delete it.** `build_play_listing.py --check`
+  now refuses any frame in `SIDELOAD_ONLY_FRAMES` and any screenshot left in
+  `docs/play/` that the listing does not name
 
 **Phone screenshots.** Console marks the phone section required (\*) on the
 default listing even for a TV-only app (seen 2026-10-21, before the Android TV
@@ -242,14 +248,39 @@ and factual — what changed, and anything a user must do.
 
 ## 7a. Production access: what Google reviews
 
-**Where this app stands (2026-11-14).** The first application was reviewed on
-14 November 2026 and answered *"Your app requires more testing to access
-Google Play production"*. The checklist kept *Publish a closed testing
-release* and *Have at least 12 testers opted in* ticked, and reset the third
-step to *Run your closed test with at least 12 testers for 14 more days
-starting from the review date*. So: apply again **no earlier than 28 November
-2026**, and only if at least 12 testers stayed opted in on every one of those
-days. Recruit 15 or more, so one tester leaving does not restart the count.
+**Where this app stands (2026-12-02).** Two applications, two identical
+answers: *"Your app requires more testing to access Google Play
+production"*, reviewed on 14 November and again on 28 November 2026. Each
+time the checklist kept *Publish a closed testing release* and *Have at least
+12 testers opted in* ticked and reset the third step to *Run your closed test
+with at least 12 testers for 14 more days starting from the review date*. On
+29 November it read *"12 testers have currently been opted in for 1 day"*.
+So: apply again **no earlier than 12 December 2026**, and only if at least 12
+testers stayed opted in on every one of those days. Neither answer is a
+policy finding: those arrive on *Policy status* and in the Console inbox.
+Look at both before applying again.
+
+**What the second test actually produced, from the repo.** Between 14 and
+28 November the Play build filed **2** reports through the request service
+(#489 and #490), both on 15 November from one Xiaomi TV still on pack 2.6.0,
+and **0** through About → Send feedback (no issue has ever carried the
+`feedback` label). The 20 other requests in that window came from people
+filing the GitHub forms by hand: the sideload build's users, whom Google
+cannot see. The community was engaged; the closed test was not. So, this
+round:
+
+- **Recruit 15–20 testers, from the people already using the pack.** The
+  GitHub accounts that filed requests in November, r/CoreBuilds and Discord.
+  Twelve is the floor, and one tester leaving restarts the count. A tester
+  who joins counts only after 14 days opted in.
+- **Ship 2.7.1 to the closed track now, and one more update before applying**,
+  naming the tester reports each one answers.
+- **Give testers a feedback route without a GitHub account.** Send feedback
+  on Play was a QR code to a GitHub form, which needs an account on the
+  tester's phone; it filed nothing in two tests.
+- **In the application, count only what came from the closed test.** The
+  November answers cited 22 scanner reports; 2 came from the Play build.
+  Name the sideload community separately, as context.
 
 **Why Google says this happens.** Google's help page for new personal
 accounts names two reasons: fewer than 12 opted-in testers, or *"insufficient
