@@ -117,6 +117,20 @@ class AssetLimits(unittest.TestCase):
                 self.assertLessEqual(max(im.width, im.height) / min(im.width, im.height),
                                      2.0, "Play caps the aspect ratio at 2:1")
 
+    def test_no_screenshot_shows_sideload_only_ui(self):
+        # The Suite frame went to Play as a store screenshot showing Downloader
+        # codes and "grab the APK from the GitHub release", none of which the
+        # Play build shows. A listing must depict the build it sells.
+        frames = {entry["frame"] for entry in SPEC["assets"]["tv_screenshots"]}
+        self.assertEqual(frames & set(listing.SIDELOAD_ONLY_FRAMES), set())
+        self.assertIn("suite", listing.SIDELOAD_ONLY_FRAMES)
+
+    def test_no_orphan_screenshot_is_left_to_upload(self):
+        listed = {entry["file"] for entry in SPEC["assets"]["tv_screenshots"]}
+        on_disk = {p.name for p in PLAY.glob("tv-*-1920x1080.png")}
+        self.assertEqual(on_disk - listed, set(),
+                         "a screenshot dropped from the listing is still in docs/play/")
+
     def test_screenshots_have_no_caption_band(self):
         # The mockups carry a strip under the panel naming the values they
         # invent. That belongs in documentation, not in a store screenshot.
