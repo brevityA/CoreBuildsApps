@@ -12,8 +12,8 @@ tools/catalog.json and Wallpapers/manifest.json, so the hero cannot fall
 behind a release the way the hand-written four-app version did (it still
 read "921 icons + 70 wallpapers" at 983 and 102). The launcher has no
 suite.json entry: it ships as a public beta on the `launcher` pre-release
-lane, with no Downloader code, so its panel says "public beta" and nothing
-this script cannot check.
+lane, and its name, line and Downloader code (9745273, which resolves to
+launcher/core-builds-launcher.apk) are stated in LAUNCHER below.
 
 Reading the counts at build time was not enough on its own: nothing re-ran
 the script, and the hero still read "983 icons + 102 wallpapers" at 1045
@@ -49,11 +49,12 @@ ART = {
     "doctor": ("Core Doctor", "#3fb950", "coredoctor", "Streaming diagnostics"),
     "eq": ("Core EQ", "#db61a2", "coreeq", "Room EQ from the remote"),
 }
-# Not a suite.json app (see launcher/README.md): stated here, chip included.
+# Not a suite.json app: a public beta on the `launcher` pre-release lane, so
+# its words and its Downloader code are stated here.
 LAUNCHER = {
     "name": "Core Builds Launcher",
-    "tagline": "Android TV home screen with a live TV guide",
-    "code": "public beta",
+    "tagline": "Android TV home screen with a live TV guide · beta",
+    "code": "9745273",
     "color": "#ffb020",  # Brand Guide Amber: apart from the pack's cyan
     "glyph": "launcher",
 }
