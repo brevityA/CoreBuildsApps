@@ -285,6 +285,7 @@
     <string name="channels_choose_meta">Escolha quais fileiras de apps aparecem</string>
     <string name="feed_live">AO VIVO</string>
     <string name="feed_final">Final</string>
+    <string name="feed_ended">Encerrado</string>
     <string name="feed_today">Hoje %1$s</string>
     <string name="feed_tomorrow">Amanhã %1$s</string>
     <string name="feed_guide">Guia de TV</string>
@@ -1530,6 +1531,8 @@
     <string name="scores_rows_meta">Uma fileira por liga com jogos hoje, até %1$d</string>
     <string name="scores_opener">Placares abrem</string>
     <string name="scores_opener_meta">Sem canal de TV ao vivo para o jogo: este app, ou o outro se não estiver instalado</string>
+    <string name="scores_get_stadium">Instalar o Stadium Sync</string>
+    <string name="scores_get_stadium_meta">Não está nesta TV, e os cartões de jogo abrem o app. Abre o Downloader: digite o código %1$s</string>
     <string name="scores_widget">Widget de placares</string>
     <string name="scores_widget_meta">Passa pelos jogos em andamento, um novo a cada poucos segundos</string>
     <string name="scores_row_name">Placares · %1$s</string>

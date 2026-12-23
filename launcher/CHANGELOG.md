@@ -7,8 +7,16 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### Added
+
+- **Matchup cards.** A home feed game with no poster but both teams' badges now shows the two badges on a split field in each team's colour, home on the left, instead of the app's logo. Stadium Sync 3.121 sends badges and no poster for every game (86 of 86 on the test emulator), so its games in Up next and in its own rows now show who is playing. Feeds can send `home_color` and `away_color`; without them the colour comes from the badge. Badges load over `https` only, like posters.
+- **Get Stadium Sync.** Score cards open Stadium Sync by default; when it is not on the TV, Customise › Scores now says so and opens Downloader with its code, `1065209`.
+
 ### Fixed
 
+- **Radio named once.** Now playing showed "Anon.FM · Anon.FM": Stadium Sync 3.121's radio, which now shares its playback with Core, names the station as both title and artist. A second line that repeats the first is dropped.
+- **No progress bar on games.** A home feed's `progress` now draws a bar only on replays, as the feed spec says. Stadium Sync sends 99 on upcoming games and 100 on results, which drew a nearly full bar on cards that had not started.
+- **Ended, not upcoming.** A feed game still marked upcoming after its end time (Stadium Sync's feed goes stale while the app is closed: 23 games, five hours on) now reads "Ended" instead of showing with no time at all. A feed's `league` column now counts as its `category`, so Stadium Sync's leagues are found without relying on the subtitle.
 - **Search no longer stalls Home.** Search read all of Customise in one go to find settings by name: 390 rows held the main thread for 904 ms on the XGIMI test emulator, the keyboard stuttered as it came up, and on a busy Google TV one slow system read inside it froze Core long enough for Android to report it as not responding. Customise is now read a slice per frame (at most 12 ms each), the last read answers while a new one is under way, and setting results join the list as soon as it is done. A setting found while Simple mode is on now opens in the full Customise instead of on the wrong page, and a result whose row has moved since the read stops at the last matching page instead of pressing whatever row is there now.
 
 ## [0.13.0] — 2026-12-23

@@ -303,6 +303,7 @@
     <string name="channels_choose_meta">Choose which app rows appear</string>
     <string name="feed_live">LIVE</string>
     <string name="feed_final">Final</string>
+    <string name="feed_ended">Ended</string>
     <string name="feed_today">Today %1$s</string>
     <string name="feed_tomorrow">Tomorrow %1$s</string>
     <string name="feed_guide">TV Guide</string>
@@ -1550,6 +1551,8 @@
     <string name="scores_rows_meta">One row per league with games today, up to %1$d</string>
     <string name="scores_opener">Score cards open</string>
     <string name="scores_opener_meta">With no Live TV channel for the game: this app, or the other if it is not installed</string>
+    <string name="scores_get_stadium">Get Stadium Sync</string>
+    <string name="scores_get_stadium_meta">Not on this TV, and score cards open it. Opens Downloader: enter code %1$s</string>
     <string name="scores_opener_stadium" translatable="false">Stadium Sync</string>
     <string name="scores_opener_line" translatable="false">Core Line</string>
     <string name="scores_widget">Scores widget</string>

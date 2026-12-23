@@ -76,16 +76,21 @@ internal object AppFeeds {
                     val start = c.long("start_time")
                     val end = c.long("end_time")
                     val live = state == "live" || (state == "upcoming" && start in 1..now && (end == 0L || now < end))
+                    val kind = kindOf(state, live, start, end, now)
                     val line = listOfNotNull(
                         when {
                             live -> null
                             state == "final" -> context.getString(R.string.feed_final)
                             start > now -> whenText(context, start, now)
+                            // Still "upcoming" after its end time: the app has not updated its feed since.
+                            state == "upcoming" && kind == Kind.RESULT -> context.getString(R.string.feed_ended)
                             else -> null
                         },
                         c.text("subtitle"),
                     ).joinToString(" · ")
-                    val progress = c.long("progress").coerceIn(0, 100)
+                    // A bar for replays and recordings only, as the feed spec says: Stadium Sync 3.121
+                    // sends 99 on upcoming games and 100 on results, which drew a nearly full bar.
+                    val progress = if (kind == Kind.REPLAY) c.long("progress").coerceIn(0, 100) else 0L
                     val item = WatchItem(
                         id = c.long("_id").takeIf { it != 0L } ?: (rowId(source.authority, row) * 1000 - index),
                         title = title,
@@ -95,7 +100,7 @@ internal object AppFeeds {
                         positionMs = progress,
                         durationMs = if (progress > 0) 100 else 0,
                         packageName = source.packageName,
-                        art = c.text("poster_uri"),
+                        art = c.text("poster_uri") ?: Matchup.uri(c.text("home_badge"), c.text("away_badge"), c.text("home_color"), c.text("away_color")),
                         intentUri = launchUri(c.text("intent_uri"), source.packageName),
                         badge = when {
                             live -> context.getString(R.string.feed_live)
@@ -109,8 +114,7 @@ internal object AppFeeds {
                         start > now -> 1
                         else -> 2
                     }
-                    val kind = kindOf(state, live, start, end, now)
-                    rows.getOrPut(row) { ArrayList() } += Card(rank, item.copy(startMs = start, endMs = end), category(c.text("category"), c.text("subtitle")), kind,
+                    rows.getOrPut(row) { ArrayList() } += Card(rank, item.copy(startMs = start, endMs = end), category(c.text("category") ?: c.text("league"), c.text("subtitle")), kind,
                         listOfNotNull(title, c.text("subtitle")).joinToString(" "))
                     index++
                 }

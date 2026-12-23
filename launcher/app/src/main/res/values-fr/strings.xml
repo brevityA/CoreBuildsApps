@@ -285,6 +285,7 @@
     <string name="channels_choose_meta">Choisir quelles rangées d\'applis apparaissent</string>
     <string name="feed_live">EN DIRECT</string>
     <string name="feed_final">Terminé</string>
+    <string name="feed_ended">Terminé</string>
     <string name="feed_today">Aujourd\'hui %1$s</string>
     <string name="feed_tomorrow">Demain %1$s</string>
     <string name="feed_guide">Guide TV</string>
@@ -1530,6 +1531,8 @@
     <string name="scores_rows_meta">Une rangée par ligue qui joue aujourd\'hui, jusqu\'à %1$d</string>
     <string name="scores_opener">Les scores ouvrent</string>
     <string name="scores_opener_meta">Sans chaîne TV en direct pour le match : cette app, ou l’autre si elle n’est pas installée</string>
+    <string name="scores_get_stadium">Installer Stadium Sync</string>
+    <string name="scores_get_stadium_meta">Absente de cette TV, et les cartes de match l\'ouvrent. Ouvre Downloader : saisissez le code %1$s</string>
     <string name="scores_widget">Widget des scores</string>
     <string name="scores_widget_meta">Fait défiler les matchs en cours, un nouveau toutes les quelques secondes</string>
     <string name="scores_row_name">Scores · %1$s</string>

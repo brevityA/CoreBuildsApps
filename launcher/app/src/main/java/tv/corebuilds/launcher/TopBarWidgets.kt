@@ -332,8 +332,8 @@ internal object NowPlayingReader {
             val meta = c.metadata ?: return@mapNotNull null
             val title = meta.getString(android.media.MediaMetadata.METADATA_KEY_TITLE)
                 ?: meta.getString(android.media.MediaMetadata.METADATA_KEY_DISPLAY_TITLE) ?: return@mapNotNull null
-            val sub = meta.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST)
-                ?: meta.getString(android.media.MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
+            val sub = subtitle(title, meta.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST)
+                ?: meta.getString(android.media.MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE))
             NowPlaying(title, sub, c.packageName, c.playbackState?.state == PlaybackState.STATE_PLAYING)
         }
         withTitle.firstOrNull { it.playing } ?: withTitle.firstOrNull()
@@ -342,4 +342,8 @@ internal object NowPlayingReader {
     } catch (_: RuntimeException) {
         null
     }
+
+    /** The second line under [title]: none when blank, or when it only repeats the title (a radio station named as both, as Stadium Sync 3.121 does). */
+    fun subtitle(title: String, sub: String?): String? =
+        sub?.takeUnless { it.isBlank() || it.trim().equals(title.trim(), ignoreCase = true) }
 }

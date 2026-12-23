@@ -6669,12 +6669,29 @@ class LauncherActivity : Activity() {
             items += toggle(getString(R.string.scores_rows), Scores.rowsOn(this), meta = getString(R.string.scores_rows_meta, Scores.MAX_ROWS)) { v -> Scores.setRowsOn(this, v); panel.refresh() }
             items += cycle(getString(R.string.scores_opener), Scores.Opener.entries, Scores.opener(this), ::scoresOpenerLabel,
                 meta = getString(R.string.scores_opener_meta), default = Scores.Opener.STADIUM) { v -> Scores.setOpener(this, v); panel.refresh() }
+            // Score cards open Stadium Sync by default: say how to get it when it is not on this TV.
+            if (apps.none { it.packageName == Scores.Opener.STADIUM.packageName }) {
+                items += PanelItem(getString(R.string.scores_get_stadium), meta = getString(R.string.scores_get_stadium_meta, Scores.STADIUM_DOWNLOADER)) {
+                    openDownloader(Scores.STADIUM_DOWNLOADER)
+                }
+            }
             items += toggle(getString(R.string.scores_widget), s.showWidgets && WidgetKind.SCORES in s.widgets, meta = getString(R.string.scores_widget_meta)) { v ->
                 updateSettings { st -> st.copy(showWidgets = st.showWidgets || v, widgets = if (v) (st.widgets + WidgetKind.SCORES).distinct() else st.widgets - WidgetKind.SCORES) }
                 panel.refresh()
             }
         }
         return page(getString(R.string.scores_title), items, body = getString(R.string.scores_body))
+    }
+
+    /** Downloader opens on its own code box; Core names the code and fetches nothing. */
+    private fun openDownloader(code: String) {
+        val launch = packageManager.getLeanbackLaunchIntentForPackage(SmartSearch.DOWNLOADER)
+            ?: packageManager.getLaunchIntentForPackage(SmartSearch.DOWNLOADER)
+        if (launch != null) {
+            startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            returningFromApp = true
+            toast(getString(R.string.search_downloader_type, code))
+        } else toast(getString(R.string.search_downloader_missing))
     }
 
     private fun scoresOpenerLabel(opener: Scores.Opener) = getString(when (opener) {
@@ -6993,16 +7010,7 @@ class LauncherActivity : Activity() {
                 SmartSearch.CorePageId.UPDATES -> openPanel { systemPage() }
             }
             is SmartSearch.Target.CoreSetting -> openSettingAt(t)
-            is SmartSearch.Target.Downloader -> {
-                // Downloader opens on its own code box; Core names the code and fetches nothing.
-                val launch = packageManager.getLeanbackLaunchIntentForPackage(SmartSearch.DOWNLOADER)
-                    ?: packageManager.getLaunchIntentForPackage(SmartSearch.DOWNLOADER)
-                if (launch != null) {
-                    startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    returningFromApp = true
-                    toast(getString(R.string.search_downloader_type, t.code))
-                } else toast(getString(R.string.search_downloader_missing))
-            }
+            is SmartSearch.Target.Downloader -> openDownloader(t.code)
             is SmartSearch.Target.Web -> try {
                 startActivity(SmartSearch.webIntent(t.query).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 returningFromApp = true

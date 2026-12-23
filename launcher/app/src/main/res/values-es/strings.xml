@@ -285,6 +285,7 @@
     <string name="channels_choose_meta">Elige qué filas de apps aparecen</string>
     <string name="feed_live">EN DIRECTO</string>
     <string name="feed_final">Final</string>
+    <string name="feed_ended">Terminado</string>
     <string name="feed_today">Hoy %1$s</string>
     <string name="feed_tomorrow">Mañana %1$s</string>
     <string name="feed_guide">Guía de TV</string>
@@ -1530,6 +1531,8 @@
     <string name="scores_rows_meta">Una fila por liga con partidos hoy, hasta %1$d</string>
     <string name="scores_opener">Los marcadores abren</string>
     <string name="scores_opener_meta">Sin canal de TV en directo para el partido: esta app, o la otra si no está instalada</string>
+    <string name="scores_get_stadium">Instalar Stadium Sync</string>
+    <string name="scores_get_stadium_meta">No está en esta TV y las tarjetas de partidos la abren. Abre Downloader: escribe el código %1$s</string>
     <string name="scores_widget">Widget de marcadores</string>
     <string name="scores_widget_meta">Recorre los partidos en juego, uno nuevo cada pocos segundos</string>
     <string name="scores_row_name">Marcadores · %1$s</string>

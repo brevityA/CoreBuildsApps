@@ -84,6 +84,11 @@ internal object WatchNext {
         override fun sizeOf(key: String, value: Bitmap) = maxOf(value.allocationByteCount, value.width * value.height * 4)
     }
     private const val ART_CACHE_BYTES = 40 * 1024 * 1024
+
+    /** Team badges as downloaded: a team plays in many games, and nothing else caches the download. */
+    private val badgeBytes = object : android.util.LruCache<String, ByteArray>(512 * 1024) {
+        override fun sizeOf(key: String, value: ByteArray) = value.size
+    }
     /** The most bytes read for one image, whether or not the server says how many it is sending. */
     private const val MAX_ART_BYTES = 6_000_000
 
@@ -173,7 +178,7 @@ internal object WatchNext {
         when {
             level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
                 level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
-                level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> artCache.evictAll()
+                level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> { artCache.evictAll(); badgeBytes.evictAll() }
             level == android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> artCache.trimToSize(artCache.maxSize() / 2)
             else -> return false
         }
@@ -185,6 +190,13 @@ internal object WatchNext {
     fun art(context: Context, item: WatchItem, maxWidth: Int = Performance.posterWidth): Bitmap? {
         val uri = item.art ?: return null
         artCache.get(uri)?.let { return it }
+        if (Matchup.isMatchup(uri)) {
+            val drawn = Matchup.draw(uri, maxWidth) { url, height -> badge(url, height) } ?: return null
+            val gpu = GpuBitmaps.of(drawn) ?: drawn
+            AppChannels.backdrop(gpu, pixels = drawn)
+            artCache.put(uri, gpu)
+            return gpu
+        }
         // Posters stay on https (cleartext is allowed only for Live TV's providers): an http link
         // is tried over https, which most image hosts serve.
         val fetch = if (uri.startsWith("http://")) "https://" + uri.removePrefix("http://") else uri
@@ -220,6 +232,21 @@ internal object WatchNext {
         AppChannels.backdrop(gpu, pixels = bitmap)
         artCache.put(uri, gpu)
         return gpu
+    }
+
+    /** A team badge for [Matchup], about [height] tall: https only, as posters are. */
+    private fun badge(url: String, height: Int): Bitmap? = try {
+        (badgeBytes.get(url) ?: download(url)?.also { badgeBytes.put(url, it) })?.let { bytes ->
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            var sample = 1
+            while (bounds.outHeight / (sample * 2) >= height) sample *= 2
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+        }
+    } catch (_: Exception) {
+        null
+    } catch (_: OutOfMemoryError) {
+        null
     }
 
     private fun download(url: String): ByteArray? {

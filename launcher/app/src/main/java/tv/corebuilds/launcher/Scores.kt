@@ -121,6 +121,9 @@ internal object Scores {
     /** Which sports app OK on a score card opens when the game has no Live TV channel to play. */
     enum class Opener(val packageName: String) { STADIUM("com.sportio.tv"), LINE("dev.corebuilds.line") }
 
+    /** Downloader's code for the latest Stadium Sync build; its maker keeps it pointed at each release. */
+    const val STADIUM_DOWNLOADER = "1065209"
+
     fun opener(context: Context): Opener =
         prefs(context).getString("opener", null)?.let { name -> Opener.entries.firstOrNull { it.name == name } } ?: Opener.STADIUM
 

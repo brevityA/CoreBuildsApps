@@ -21,7 +21,7 @@ Wireless debugging (0.6.0) stays on the TV too. Pair Core with this TV looks for
 
 Two features fetch from addresses that other apps on the TV supply. Core does not pick these hosts and sends nothing but a `GET`.
 
-- **Continue watching posters.** An app's Watch Next entry names its own poster address, for example on `image.tmdb.org` or `i.ytimg.com`. Core downloads it over `https` (an `http` address is upgraded) to draw the card. Turn the row off in Customise › Rows › Continue watching.
+- **Continue watching posters.** An app's Watch Next entry names its own poster address, for example on `image.tmdb.org` or `i.ytimg.com`. Core downloads it over `https` (an `http` address is upgraded) to draw the card. Turn the row off in Customise › Rows › Continue watching. A home feed's cards work the same way: their poster, or for a game with no poster its two team badges (`home_badge`, `away_badge`), come from addresses the app names, over `https` only.
 - **Wallpaper plugins.** An installed wallpaper plugin app hands Core `https` picture addresses. Only plugins you add are asked.
 
 ## Live TV: the provider you add
