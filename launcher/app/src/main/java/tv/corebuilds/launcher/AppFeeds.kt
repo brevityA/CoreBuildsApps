@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.format.DateFormat
 import android.util.Log
+import org.json.JSONObject
 import java.util.Calendar
 import java.util.Locale
 
@@ -63,65 +64,73 @@ internal object AppFeeds {
         sources(context).filter { it.packageName == packageName }
             .flatMap { readRows(context, it, Uri.parse("content://${it.authority}"), null, now)?.values?.flatten().orEmpty() }
 
-    /** Each card with its rank, its category (a league, say) and its kind, by row; null when the feed can't be read. */
-    private fun readRows(context: Context, source: Source, base: Uri, infoTitle: String?, now: Long): LinkedHashMap<String, MutableList<Card>>? {
+    /**
+     * Each card with its rank, its category (a league, say) and its kind, by row; null when the feed can't
+     * be read. [saved], when given, gets each row's columns as sent, for [FeedStore].
+     */
+    private fun readRows(context: Context, source: Source, base: Uri, infoTitle: String?, now: Long, saved: MutableList<JSONObject>? = null): LinkedHashMap<String, MutableList<Card>>? = try {
+        context.contentResolver.query(base.buildUpon().appendPath("items").build(), null, null, null, null)
+            ?.use { c -> parseRows(context, source, c, infoTitle, now, saved) } ?: LinkedHashMap()
+    } catch (e: Exception) {
+        Log.w(TAG, "feed ${source.authority} unreadable", e)
+        null
+    }
+
+    private fun parseRows(context: Context, source: Source, c: Cursor, infoTitle: String?, now: Long, saved: MutableList<JSONObject>?): LinkedHashMap<String, MutableList<Card>> {
         val rows = LinkedHashMap<String, MutableList<Card>>()
-        try {
-            context.contentResolver.query(base.buildUpon().appendPath("items").build(), null, null, null, null)?.use { c ->
-                var index = 0
-                while (c.moveToNext()) {
-                    val title = c.text("title") ?: continue
-                    val row = c.text("row") ?: infoTitle ?: ""
-                    val state = c.text("state")?.lowercase(Locale.ROOT)
-                    val start = c.long("start_time")
-                    val end = c.long("end_time")
-                    val live = state == "live" || (state == "upcoming" && start in 1..now && (end == 0L || now < end))
-                    val kind = kindOf(state, live, start, end, now)
-                    val line = listOfNotNull(
-                        when {
-                            live -> null
-                            state == "final" -> context.getString(R.string.feed_final)
-                            start > now -> whenText(context, start, now)
-                            // Still "upcoming" after its end time: the app has not updated its feed since.
-                            state == "upcoming" && kind == Kind.RESULT -> context.getString(R.string.feed_ended)
-                            else -> null
-                        },
-                        c.text("subtitle"),
-                    ).joinToString(" · ")
-                    // A bar for replays and recordings only, as the feed spec says: Stadium Sync 3.121
-                    // sends 99 on upcoming games and 100 on results, which drew a nearly full bar.
-                    val progress = if (kind == Kind.REPLAY) c.long("progress").coerceIn(0, 100) else 0L
-                    val item = WatchItem(
-                        id = c.long("_id").takeIf { it != 0L } ?: (rowId(source.authority, row) * 1000 - index),
-                        title = title,
-                        season = null,
-                        episode = null,
-                        episodeTitle = line.ifEmpty { null },
-                        positionMs = progress,
-                        durationMs = if (progress > 0) 100 else 0,
-                        packageName = source.packageName,
-                        art = c.text("poster_uri") ?: Matchup.uri(c.text("home_badge"), c.text("away_badge"), c.text("home_color"), c.text("away_color")),
-                        intentUri = launchUri(c.text("intent_uri"), source.packageName),
-                        badge = when {
-                            live -> context.getString(R.string.feed_live)
-                            else -> null
-                        },
-                        live = live,
-                    )
-                    // Live first, then what starts soonest; finished and on-demand keep the app's order after.
-                    val rank = when {
-                        live -> 0
-                        start > now -> 1
-                        else -> 2
-                    }
-                    rows.getOrPut(row) { ArrayList() } += Card(rank, item.copy(startMs = start, endMs = end), category(c.text("category") ?: c.text("league"), c.text("subtitle")), kind,
-                        listOfNotNull(title, c.text("subtitle")).joinToString(" "))
-                    index++
-                }
+        var index = 0
+        while (c.moveToNext()) {
+            val title = c.text("title") ?: continue
+            saved?.add(FeedStore.columns(c))
+            val row = c.text("row") ?: infoTitle ?: ""
+            val state = c.text("state")?.lowercase(Locale.ROOT)
+            val start = c.long("start_time")
+            val end = c.long("end_time")
+            val live = state == "live" || (state == "upcoming" && start in 1..now && (end == 0L || now < end))
+            val kind = kindOf(state, live, start, end, now)
+            // Still "upcoming" long after its end time: the app has not refreshed its feed since, and a
+            // game that ended hours ago does not belong among what is on and what is next.
+            if (state == "upcoming" && kind == Kind.RESULT && now - end > ENDED_SHOWN_MS) continue
+            val line = listOfNotNull(
+                when {
+                    live -> null
+                    state == "final" -> context.getString(R.string.feed_final)
+                    start > now -> whenText(context, start, now)
+                    // Past its end time but not marked final (a feed not refreshed since, or one with no state).
+                    kind == Kind.RESULT -> context.getString(R.string.feed_ended)
+                    else -> null
+                },
+                c.text("subtitle"),
+            ).joinToString(" · ")
+            // A bar for replays and recordings only, as the feed spec says: Stadium Sync 3.121
+            // sends 99 on upcoming games and 100 on results, which drew a nearly full bar.
+            val progress = if (kind == Kind.REPLAY) c.long("progress").coerceIn(0, 100) else 0L
+            val item = WatchItem(
+                id = c.long("_id").takeIf { it != 0L } ?: (rowId(source.authority, row) * 1000 - index),
+                title = title,
+                season = null,
+                episode = null,
+                episodeTitle = line.ifEmpty { null },
+                positionMs = progress,
+                durationMs = if (progress > 0) 100 else 0,
+                packageName = source.packageName,
+                art = c.text("poster_uri") ?: Matchup.uri(c.text("home_badge"), c.text("away_badge"), c.text("home_color"), c.text("away_color")),
+                intentUri = launchUri(c.text("intent_uri"), source.packageName),
+                badge = when {
+                    live -> context.getString(R.string.feed_live)
+                    else -> null
+                },
+                live = live,
+            )
+            // Live first, then what starts soonest; finished and on-demand keep the app's order after.
+            val rank = when {
+                live -> 0
+                start > now -> 1
+                else -> 2
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "feed ${source.authority} unreadable", e)
-            return null
+            rows.getOrPut(row) { ArrayList() } += Card(rank, item.copy(startMs = start, endMs = end), category(c.text("category") ?: c.text("league"), c.text("subtitle")), kind,
+                listOfNotNull(title, c.text("subtitle")).joinToString(" "))
+            index++
         }
         return rows
     }
@@ -142,7 +151,9 @@ internal object AppFeeds {
         } catch (_: Exception) {
             // A feed may have no info.
         }
-        val rows = readRows(context, source, base, infoTitle, now) ?: return emptyList()
+        val saved = ArrayList<JSONObject>()
+        var rows = readRows(context, source, base, infoTitle, now, saved) ?: return emptyList()
+        var fromDisk = false
         // A feed that answers with nothing (its app mid-refresh, say, or just opened to play a game) keeps
         // its last rows for half an hour rather than leaving only the guide card. Games that have ended since
         // drop out; results that had already ended stay.
@@ -156,7 +167,20 @@ internal object AppFeeds {
                     return withGuide(context, still.toMutableList(), source, infoTitle, guideTitle, guideUri)
                 }
             }
-        }
+            // Nothing from this feed since Core started (the TV or Core has restarted, and an app's feed can
+            // answer empty until the app has run): the copy saved last time, read again at [now], so what has
+            // started since is live and what has ended since drops out.
+            if (kept == null) FeedStore.load(context, source.authority, now)?.let { (savedAt, cursor) ->
+                val back = cursor.use { parseRows(context, source, it, infoTitle, now, null) }
+                back.values.forEach { cards -> cards.removeAll { it.item.endMs in (savedAt + 1)..now } }
+                back.values.removeAll { it.isEmpty() }
+                if (back.isNotEmpty()) {
+                    Log.i(TAG, "feed ${source.authority} came back empty: showing its rows saved ${(now - savedAt) / 60_000} min ago")
+                    rows = back
+                    fromDisk = true
+                }
+            }
+        } else FeedStore.save(context, source.authority, now, saved)
         val teams = FeedFilters.teams(context)
         val out = rows.entries.take(MAX_ROWS).flatMap { (name, all) ->
             val base = rowId(source.authority, name)
@@ -181,7 +205,7 @@ internal object AppFeeds {
                 } + (if (only.isEmpty()) listOf(channel(base, name, items.filter { it.category == null }, categories, label)) else emptyList())
             } else listOf(channel(base, name, if (only.isEmpty()) items else items.filter { it.category in only }, categories, label))
         }.filter { it.items.isNotEmpty() }.toMutableList()
-        if (out.isNotEmpty()) synchronized(lastGood) { lastGood[source.authority] = now to out.toList() }
+        if (out.isNotEmpty() && !fromDisk) synchronized(lastGood) { lastGood[source.authority] = now to out.toList() }
         return withGuide(context, out, source, infoTitle, guideTitle, guideUri)
     }
 
@@ -230,6 +254,14 @@ internal object AppFeeds {
     /** The last rows each feed gave, and when: what an empty answer falls back to. */
     private val lastGood = HashMap<String, Pair<Long, List<AppChannel>>>()
     private const val KEEP_MS = 30 * 60_000L
+    /** How long a game still marked upcoming after its end time stays on Home, labelled Ended. */
+    private const val ENDED_SHOWN_MS = 2 * 3_600_000L
+
+    /** As if Core had just started: for tests of what a restart shows. */
+    internal fun forget() {
+        synchronized(lastGood) { lastGood.clear() }
+        FeedStore.forget()
+    }
 
     private fun withGuide(context: Context, out: MutableList<AppChannel>, source: Source, infoTitle: String?, guideTitle: String?, guideUri: String?): List<AppChannel> {
         val guide = launchUri(guideUri, source.packageName)

@@ -569,6 +569,8 @@ class LauncherActivity : Activity() {
 
     override fun onDestroy() {
         rescanRequested = false
+        // A settings read under way would go on building Customise pages for this closed screen.
+        dropSettingIndex()
         if (pluginReceiverOn) { try { unregisterReceiver(pluginUpdated) } catch (_: IllegalArgumentException) { }; pluginReceiverOn = false }
         if (screenReceiverOn) { try { unregisterReceiver(screenGone) } catch (_: IllegalArgumentException) { }; screenReceiverOn = false }
         AppFeeds.stop(this, feedObserver)
@@ -1025,6 +1027,8 @@ class LauncherActivity : Activity() {
             artFor = { pkg -> apps.firstOrNull { it.packageName == pkg }?.art }
             onRun = { runSearchResult(it) }
             onClosed = {
+                // A read that stopped at a failed page is not kept past this search.
+                if (settingIndexPartial) dropSettingIndex()
                 shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
                 topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
                 searchButton.requestFocus()
@@ -6671,7 +6675,9 @@ class LauncherActivity : Activity() {
                 meta = getString(R.string.scores_opener_meta), default = Scores.Opener.STADIUM) { v -> Scores.setOpener(this, v); panel.refresh() }
             // Score cards open Stadium Sync by default: say how to get it when it is not on this TV.
             if (apps.none { it.packageName == Scores.Opener.STADIUM.packageName }) {
-                items += PanelItem(getString(R.string.scores_get_stadium), meta = getString(R.string.scores_get_stadium_meta, Scores.STADIUM_DOWNLOADER)) {
+                val hasDownloader = apps.any { it.packageName == SmartSearch.DOWNLOADER }
+                items += PanelItem(getString(R.string.scores_get_stadium),
+                    meta = getString(if (hasDownloader) R.string.scores_get_stadium_meta else R.string.scores_get_stadium_meta_store, Scores.STADIUM_DOWNLOADER)) {
                     openDownloader(Scores.STADIUM_DOWNLOADER)
                 }
             }
@@ -6683,7 +6689,10 @@ class LauncherActivity : Activity() {
         return page(getString(R.string.scores_title), items, body = getString(R.string.scores_body))
     }
 
-    /** Downloader opens on its own code box; Core names the code and fetches nothing. */
+    /**
+     * Downloader opens on its own code box; Core names the code and fetches nothing. Without Downloader,
+     * its Google Play page opens instead (a TV with no Play Store says Downloader is missing).
+     */
     private fun openDownloader(code: String) {
         val launch = packageManager.getLeanbackLaunchIntentForPackage(SmartSearch.DOWNLOADER)
             ?: packageManager.getLaunchIntentForPackage(SmartSearch.DOWNLOADER)
@@ -6691,7 +6700,15 @@ class LauncherActivity : Activity() {
             startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             returningFromApp = true
             toast(getString(R.string.search_downloader_type, code))
-        } else toast(getString(R.string.search_downloader_missing))
+            return
+        }
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${SmartSearch.DOWNLOADER}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            returningFromApp = true
+            toast(getString(R.string.downloader_from_play, code))
+        } catch (_: android.content.ActivityNotFoundException) {
+            toast(getString(R.string.search_downloader_missing))
+        }
     }
 
     private fun scoresOpenerLabel(opener: Scores.Opener) = getString(when (opener) {
@@ -6946,6 +6963,8 @@ class LauncherActivity : Activity() {
     /** The last complete read, kept while a fresh one is under way: names rarely change between reads. */
     private var lastSettingIndex: List<SmartSearch.SettingRow> = emptyList()
     private var settingCrawl: SidePanel.Crawl? = null
+    /** The read in [settingIndex] stopped at a page that failed: it serves this search, and the next one reads again. */
+    private var settingIndexPartial = false
 
     /**
      * Every row of Customise for search, read from the pages themselves so it never goes stale.
@@ -6958,18 +6977,21 @@ class LauncherActivity : Activity() {
         if (settingIndex != null || settingCrawl != null) return
         val started = android.os.SystemClock.uptimeMillis()
         val self = getString(R.string.customise_search)
-        settingCrawl = panel.crawlInSlices({ customisePage() }) { found ->
+        settingCrawl = panel.crawlInSlices({ customisePage() }) { found, complete ->
             settingCrawl = null
-            android.util.Log.i("CoreSearch", "read ${found.size} Customise rows in ${android.os.SystemClock.uptimeMillis() - started} ms, in slices")
+            android.util.Log.i("CoreSearch", "read ${found.size} Customise rows in ${android.os.SystemClock.uptimeMillis() - started} ms, in slices" +
+                if (complete) "" else ", stopped at a page that failed")
             val rows = found.filter { it.title != self }.map { SmartSearch.SettingRow(it.title, it.meta, it.trail, it.path.toList(), it.names.toList()) }
             settingIndex = rows
-            lastSettingIndex = rows
+            settingIndexPartial = !complete
+            if (complete) lastSettingIndex = rows
             searchSheet.settingsReady()
         }
     }
 
     private fun dropSettingIndex() {
         settingIndex = null
+        settingIndexPartial = false
         settingCrawl?.cancel()
         settingCrawl = null
     }
@@ -7083,11 +7105,12 @@ class LauncherActivity : Activity() {
                 val item = Widgets.upcoming(channels, System.currentTimeMillis()).firstOrNull()
                 val cached = item?.let { WatchNext.cachedArt(it) }
                 card.showArt(cached ?: item?.packageName?.let { appArt(it) })
-                if (item != null && cached == null && item.art != null) {
+                val uri = item?.art
+                if (uri != null && WatchNext.needsArt(item)) {
                     val now = android.os.SystemClock.elapsedRealtime()
-                    val last = artAsked[item.art]
+                    val last = artAsked[uri]
                     if (last == null || now - last >= ART_RETRY_MS) {
-                        artAsked[item.art] = now
+                        artAsked[uri] = now
                         try {
                             artLoader.execute {
                                 val bitmap = WatchNext.art(applicationContext, item) ?: return@execute
@@ -8337,7 +8360,7 @@ class LauncherActivity : Activity() {
         val now = android.os.SystemClock.elapsedRealtime()
         val missing = pills.filter { pill ->
             val uri = pill.item.art ?: return@filter false
-            if (WatchNext.cachedArt(pill.item) != null) return@filter false
+            if (!WatchNext.needsArt(pill.item)) return@filter false
             val last = artAsked[uri]
             if (last != null && now - last < ART_RETRY_MS) return@filter false
             artAsked[uri] = now

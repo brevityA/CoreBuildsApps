@@ -1509,6 +1509,8 @@
     <string name="scores_opener_meta">Ohne Live-TV-Sender für das Spiel: diese App, oder die andere, wenn sie fehlt</string>
     <string name="scores_get_stadium">Stadium Sync holen</string>
     <string name="scores_get_stadium_meta">Nicht auf diesem Fernseher, und Spielkarten öffnen es. Öffnet Downloader: Code %1$s eingeben</string>
+    <string name="scores_get_stadium_meta_store">Nicht auf diesem Fernseher, und Spielkarten öffnen es. Erst Downloader aus Google Play holen, dann Code %1$s eingeben</string>
+    <string name="downloader_from_play">Downloader ist nicht installiert: Google Play wird geöffnet. Installieren, dann %1$s eingeben</string>
     <string name="scores_widget">Ergebnis-Widget</string>
     <string name="scores_widget_meta">Zeigt die laufenden Spiele nacheinander, alle paar Sekunden ein neues</string>
     <string name="scores_row_name">Ergebnisse · %1$s</string>

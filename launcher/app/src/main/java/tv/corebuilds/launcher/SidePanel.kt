@@ -375,9 +375,10 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
      * The same read as [crawl], a few pages at a time so Home keeps drawing and the remote keeps
      * working: each slice runs for at most [SLICE_MS], then the rest waits for the next turn of the
      * main thread. [crawling] is true only inside a slice, so nothing the user does between slices
-     * meets a crawl. [done] gets the rows unless the read is cancelled first.
+     * meets a crawl. [done] gets the rows unless the read is cancelled first, and whether it read every
+     * page: false when a page failed to build, so what came before it is all there is.
      */
-    fun crawlInSlices(root: () -> PanelPage, done: (List<Found>) -> Unit): Crawl {
+    fun crawlInSlices(root: () -> PanelPage, done: (rows: List<Found>, complete: Boolean) -> Unit): Crawl {
         val walk = CrawlWalk(4, 160)
         return Crawl(iterator { with(walk) { page(root, emptyList(), emptyList()) } }, walk, done).also { slices.post(it) }
     }
@@ -386,7 +387,8 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     private val slices = android.os.Handler(android.os.Looper.getMainLooper())
 
     /** A read started by [crawlInSlices]. */
-    inner class Crawl internal constructor(private val pages: Iterator<Unit>, private val walk: CrawlWalk, private val done: (List<Found>) -> Unit) : Runnable {
+    inner class Crawl internal constructor(private val pages: Iterator<Unit>, private val walk: CrawlWalk, private val done: (List<Found>, Boolean) -> Unit) : Runnable {
+        private var complete = true
         private var cancelled = false
         fun cancel() { cancelled = true; slices.removeCallbacks(this) }
         override fun run() {
@@ -398,29 +400,41 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
                 while (more && android.os.SystemClock.uptimeMillis() < until) {
                     if (pages.hasNext()) pages.next() else more = false
                 }
-            } catch (_: RuntimeException) {
+            } catch (e: RuntimeException) {
+                android.util.Log.w("CoreSearch", "a Customise page failed to build after ${walk.out.size} rows: settings search has the rows before it", e)
+                complete = false
                 more = false
             } finally { crawling = false; captured = null }
             if (cancelled) return
-            if (more) slices.post(this) else { cancelled = true; done(walk.out) }
+            if (more) slices.post(this) else { cancelled = true; done(walk.out, complete && walk.failed == 0) }
         }
     }
 
     /** One crawl's rows and page count; [page] stops after each page it builds, which is where a slice may end. */
     inner class CrawlWalk(private val maxDepth: Int, private val maxPages: Int) {
         val out = ArrayList<Found>()
+        /** Pages that failed to build or to open: their rows are missing from [out]. */
+        var failed = 0
+            private set
         private var pages = 0
         suspend fun SequenceScope<Unit>.page(builder: () -> PanelPage, path: List<Int>, names: List<String>) {
             if (pages >= maxPages) return
             pages++
-            val page = try { builder() } catch (_: RuntimeException) { return }
+            val page = try { builder() } catch (e: RuntimeException) {
+                failed++
+                android.util.Log.w("CoreSearch", "Customise page under ${names.joinToString(" › ")} failed to build: its rows are not searchable", e)
+                return
+            }
             yield(Unit)
             val here = names + page.title
             page.items.forEachIndexed { i, item ->
                 out += Found(item.title, item.meta, here, (path + i).toIntArray(), here.toTypedArray())
                 if (item.kind != ItemKind.NAV || page.rail || here.size > maxDepth) return@forEachIndexed
                 captured = null
-                try { item.onSelect() } catch (_: CrawlStop) { } catch (_: RuntimeException) { }
+                try { item.onSelect() } catch (_: CrawlStop) { } catch (e: RuntimeException) {
+                    failed++
+                    android.util.Log.w("CoreSearch", "Customise row ${(here + item.title).joinToString(" › ")} failed to open: its page is not searchable", e)
+                }
                 val next = captured ?: return@forEachIndexed
                 captured = null
                 page(next, path + i, here)

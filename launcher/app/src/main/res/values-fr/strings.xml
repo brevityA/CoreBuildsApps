@@ -1533,6 +1533,8 @@
     <string name="scores_opener_meta">Sans chaîne TV en direct pour le match : cette app, ou l’autre si elle n’est pas installée</string>
     <string name="scores_get_stadium">Installer Stadium Sync</string>
     <string name="scores_get_stadium_meta">Absente de cette TV, et les cartes de match l\'ouvrent. Ouvre Downloader : saisissez le code %1$s</string>
+    <string name="scores_get_stadium_meta_store">Absente de cette TV, et les cartes de match l\'ouvrent. Installez d\'abord Downloader depuis Google Play, puis saisissez le code %1$s</string>
+    <string name="downloader_from_play">Downloader n\'est pas installé : ouverture de Google Play. Installez-le, puis saisissez %1$s</string>
     <string name="scores_widget">Widget des scores</string>
     <string name="scores_widget_meta">Fait défiler les matchs en cours, un nouveau toutes les quelques secondes</string>
     <string name="scores_row_name">Scores · %1$s</string>

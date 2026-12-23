@@ -35,7 +35,7 @@ optional except `title`.
 | `row` | text | Names the row the card goes in. Rows appear in the order they're first seen (for example "Live & upcoming", then "Results"). Core shows up to 6 rows of up to 20 cards each. |
 | `title` | text | Card title, e.g. `Toulouse vs Paris Saint-Germain`. |
 | `subtitle` | text | Second line, e.g. `Top 14`, `88 – 79 · 2nd half`, `NBC Sports`. |
-| `state` | text | `live`, `upcoming`, `final` or `vod`. A `live` card gets a red **LIVE** badge and moves to the front. An `upcoming` card shows "Today 19:30", "Tomorrow 19:30" or "Sat 19:30" in the viewer's own clock format, sorted soonest first. Once its start time has passed it counts as live. A `final` card is shown as "Final · …". An `upcoming` card whose `end_time` has passed is shown as "Ended · …": keep `state` current, or Core can only guess. |
+| `state` | text | `live`, `upcoming`, `final` or `vod`. A `live` card gets a red **LIVE** badge and moves to the front. An `upcoming` card shows "Today 19:30", "Tomorrow 19:30" or "Sat 19:30" in the viewer's own clock format, sorted soonest first. Once its start time has passed it counts as live. A `final` card is shown as "Final · …". An `upcoming` card whose `end_time` has passed is shown as "Ended · …", and two hours after `end_time` it leaves Home: keep `state` current, or Core can only guess. A card with no `state` past its `end_time` is shown as "Ended" too. |
 | `start_time`, `end_time` | long, UTC ms | Used for the kick-off text, the sort order and live detection. |
 | `poster_uri` | text | `https://…` or `content://…`, ideally 16:9 at about 960 px wide. |
 | `intent_uri` | text | What OK opens. A plain link such as `sports://events?id=123` opens in your app (Core sets the package, so there's no chooser). An `intent:` URI is used exactly as given. |
@@ -60,6 +60,13 @@ context.contentResolver.notifyChange(Uri.parse("content://${context.packageName}
 
 Call this after each sync and on score changes. Core reloads about 1.5
 seconds later. It also re-reads the feed every time Home opens.
+
+If your provider answers with no items (mid-sync, or before your app has
+loaded its data after a restart), Core keeps showing your last rows: for
+30 minutes from memory, or after Core or the TV restarts, from a copy it
+saved, for up to 12 hours, read again at the current time. Better still,
+answer the first query from data you have already saved, and call
+`notifyChange` once fresh data has loaded.
 
 ## Example (Kotlin)
 

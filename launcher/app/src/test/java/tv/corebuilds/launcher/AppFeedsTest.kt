@@ -83,6 +83,7 @@ class AppFeedsTest {
     fun anEmptyAnswerKeepsTheLastRows() {
         register()
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        AppFeeds.forget()
         AppFeeds.load(context, NOW)
         empty = true
         // The app answers with no games: its rows stay, results included, guide card once.
@@ -92,6 +93,28 @@ class AppFeedsTest {
         assertEquals(listOf("Old game"), rows[1].items.map { it.title })
         // Past half an hour, only the guide is left.
         assertEquals(listOf("TV Guide"), AppFeeds.load(context, NOW + 31 * 60_000L).flatMap { ch -> ch.items.map { it.title } })
+    }
+
+    @Test
+    fun aRestartShowsTheSavedRowsWhileTheAppAnswersEmpty() {
+        register()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        AppFeeds.forget()
+        AppFeeds.load(context, NOW)
+        // Core (or the TV) restarts, and the app answers with nothing until it has run.
+        AppFeeds.forget()
+        empty = true
+        val hour = 3_600_000L
+        val rows = AppFeeds.load(context, NOW + 2 * hour)
+        // Read again two hours on: the early game has started, so it is live; the derby and the game whose
+        // kick-off had passed have ended since, so they are gone; the result that had already ended stays.
+        assertEquals(listOf("Live & upcoming", "Results"), rows.map { it.name })
+        assertEquals(listOf("Early game", "Late game", "TV Guide"), rows[0].items.map { it.title })
+        assertTrue(rows[0].items[0].live)
+        assertEquals(listOf("Old game"), rows[1].items.map { it.title })
+        // A copy past twelve hours old is not shown: only the guide.
+        AppFeeds.forget()
+        assertEquals(listOf("TV Guide"), AppFeeds.load(context, NOW + 13 * hour).flatMap { ch -> ch.items.map { it.title } })
     }
 
     @Test

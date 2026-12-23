@@ -1553,6 +1553,8 @@
     <string name="scores_opener_meta">With no Live TV channel for the game: this app, or the other if it is not installed</string>
     <string name="scores_get_stadium">Get Stadium Sync</string>
     <string name="scores_get_stadium_meta">Not on this TV, and score cards open it. Opens Downloader: enter code %1$s</string>
+    <string name="scores_get_stadium_meta_store">Not on this TV, and score cards open it. Get Downloader from Google Play first, then enter code %1$s</string>
+    <string name="downloader_from_play">Downloader is not installed: opening it in Google Play. Install it, then enter %1$s</string>
     <string name="scores_opener_stadium" translatable="false">Stadium Sync</string>
     <string name="scores_opener_line" translatable="false">Core Line</string>
     <string name="scores_widget">Scores widget</string>

@@ -1533,6 +1533,8 @@
     <string name="scores_opener_meta">Sin canal de TV en directo para el partido: esta app, o la otra si no está instalada</string>
     <string name="scores_get_stadium">Instalar Stadium Sync</string>
     <string name="scores_get_stadium_meta">No está en esta TV y las tarjetas de partidos la abren. Abre Downloader: escribe el código %1$s</string>
+    <string name="scores_get_stadium_meta_store">No está en esta TV y las tarjetas de partidos la abren. Primero instala Downloader desde Google Play y escribe el código %1$s</string>
+    <string name="downloader_from_play">Downloader no está instalado: se abre Google Play. Instálalo y escribe %1$s</string>
     <string name="scores_widget">Widget de marcadores</string>
     <string name="scores_widget_meta">Recorre los partidos en juego, uno nuevo cada pocos segundos</string>
     <string name="scores_row_name">Marcadores · %1$s</string>

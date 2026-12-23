@@ -12,6 +12,7 @@ import android.graphics.Color
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -40,9 +41,15 @@ class StadiumFeedTest {
                 "items" -> MatrixCursor(cols).apply {
                     addRow(arrayOf(1, "NBA — Live & upcoming", "Hawks vs Pistons", "NBA", "upcoming", NOW + 5 * hour, NOW + 8 * hour, null, "sportio://events?id=1", 0,
                         "https://img.example/nba/23.png", "https://img.example/nba/25.png", "Atlanta Hawks", "Detroit Pistons", null, "c8102e", "NBA"))
-                    // The feed had not been refreshed: still "upcoming" five hours after it ended, at 99.
-                    addRow(arrayOf(2, "NBA — Live & upcoming", "Wizards vs Raptors", "NBA", "upcoming", NOW - 8 * hour, NOW - 5 * hour, null, "sportio://events?id=2", 99,
+                    // The feed had not been refreshed: still "upcoming" an hour after it ended, at 99.
+                    addRow(arrayOf(2, "NBA — Live & upcoming", "Wizards vs Raptors", "NBA", "upcoming", NOW - 4 * hour, NOW - hour, null, "sportio://events?id=2", 99,
                         "https://img.example/nba/50.png", "https://img.example/nba/34.png", "Washington Wizards", "Toronto Raptors", null, null, "NBA"))
+                    // And five hours after (23 of 86 on the emulator): long over.
+                    addRow(arrayOf(5, "NBA — Live & upcoming", "Magic vs Hornets", "NBA", "upcoming", NOW - 8 * hour, NOW - 5 * hour, null, "sportio://events?id=5", 99,
+                        null, null, null, null, null, null, "NBA"))
+                    // No state at all, past its end time.
+                    addRow(arrayOf(6, "Other", "Stateless game", "NHL", null, NOW - 4 * hour, NOW - hour, null, "sportio://events?id=6", 0,
+                        null, null, null, null, null, null, null))
                     addRow(arrayOf(3, "NBA — Results", "Thunder vs Pistons", "NBA", "final", NOW - 20 * hour, NOW - 17 * hour, null, "sportio://events?id=3", 100,
                         null, null, null, null, null, null, "NBA"))
                     addRow(arrayOf(4, "Replays", "Cup final replay", "Football", "vod", 0, 0, "https://img.example/poster.jpg", "sportio://events?id=4", 40,
@@ -106,12 +113,15 @@ class StadiumFeedTest {
     }
 
     @Test
-    fun aStaleUpcomingGameSaysItEnded() {
+    fun aStaleUpcomingGameSaysItEndedThenGoes() {
         val c = cards()
         val stale = c.getValue("Wizards vs Raptors")
         assertEquals(AppFeeds.Kind.RESULT, stale.kind)
         assertTrue(stale.item.episodeTitle!!.startsWith(context.getString(R.string.feed_ended)))
         assertTrue(c.getValue("Thunder vs Pistons").item.episodeTitle!!.startsWith(context.getString(R.string.feed_final)))
+        assertTrue(c.getValue("Stateless game").item.episodeTitle!!.startsWith(context.getString(R.string.feed_ended)))
+        // Five hours past its end and still "upcoming": not on Home at all.
+        assertTrue("Magic vs Hornets" !in c)
     }
 
     @Test
@@ -125,15 +135,20 @@ class StadiumFeedTest {
         assertEquals("#FFFFFF", Matchup.colour("#fff"))
         assertNull(Matchup.colour("red"))
         assertNull(Matchup.colour("#12345"))
-        assertNull(Matchup.uri("http://plain.example/a.png", null, null, null))
+        // An http badge is tried over https, as posters are; anything else is no badge.
+        assertEquals("https://plain.example/a.png", Uri.parse(Matchup.uri("http://plain.example/a.png", null, null, null)).getQueryParameter("h"))
+        assertNull(Matchup.uri("ftp://plain.example/a.png", "content://x/y", null, null))
         val badge = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(200, 16, 46)) }
         val uri = Matchup.uri("https://img.example/h.png", "https://img.example/a.png", null, null)!!
         val asked = mutableListOf<String>()
         val drawn = Matchup.draw(uri, 320) { url, _ -> asked += url; if (url.endsWith("h.png")) badge.copy(Bitmap.Config.ARGB_8888, false) else null }
         assertNotNull(drawn)
-        assertEquals(320, drawn!!.width)
-        assertEquals(180, drawn.height)
+        assertEquals(320, drawn!!.bitmap.width)
+        assertEquals(180, drawn.bitmap.height)
         assertEquals(listOf("https://img.example/h.png", "https://img.example/a.png"), asked)
+        // The away badge was not had: drawn, but worth trying again.
+        assertFalse(drawn.complete)
+        assertTrue(Matchup.draw(uri, 320) { _, _ -> badge.copy(Bitmap.Config.ARGB_8888, false) }!!.complete)
         // Neither badge to be had: no art, so the card falls back to the app's.
         assertNull(Matchup.draw(uri, 320) { _, _ -> null })
     }

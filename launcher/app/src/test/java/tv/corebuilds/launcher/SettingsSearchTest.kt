@@ -89,7 +89,7 @@ class SettingsSearchTest {
         val whole = panel.crawl({ root() }).map { it.title to it.path.toList() }
         built = 0
         var sliced: List<Pair<String, List<Int>>>? = null
-        panel.crawlInSlices({ root() }) { found -> sliced = found.map { it.title to it.path.toList() } }
+        panel.crawlInSlices({ root() }) { found, _ -> sliced = found.map { it.title to it.path.toList() } }
         val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
         var slices = 0
         while (sliced == null && slices < 20) {
@@ -103,11 +103,31 @@ class SettingsSearchTest {
         assertTrue("one page per slice, got $slices slices", slices >= 4)
     }
 
+    /** A page that fails to build leaves its rows out: the read says so, so search reads again next time. */
+    @Test
+    fun aSlicedCrawlSaysWhenAPageFailed() {
+        val panel = SidePanel(context)
+        var result: Pair<List<String>, Boolean>? = null
+        fun root() = PanelPage("E", "Customise", items = listOf(
+            PanelItem("Fine", kind = ItemKind.NAV) { panel.push { PanelPage("E", "Fine", items = listOf(PanelItem("Row A") {})) } },
+            PanelItem("Broken", kind = ItemKind.NAV) { panel.push { throw IllegalStateException("no such setting") } },
+        ))
+        panel.crawlInSlices({ root() }) { found, complete -> result = found.map { it.title } to complete }
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertEquals(listOf("Fine", "Row A", "Broken"), result!!.first)
+        assertFalse(result!!.second)
+        // And a read with nothing broken is complete.
+        var whole: Boolean? = null
+        panel.crawlInSlices({ PanelPage("E", "Customise", items = listOf(PanelItem("Row") {})) }) { _, complete -> whole = complete }
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertTrue(whole!!)
+    }
+
     @Test
     fun aCancelledSlicedCrawlDeliversNothing() {
         val panel = SidePanel(context)
         var delivered = false
-        val crawl = panel.crawlInSlices({ PanelPage("E", "Customise", items = listOf(PanelItem("Row") {})) }) { delivered = true }
+        val crawl = panel.crawlInSlices({ PanelPage("E", "Customise", items = listOf(PanelItem("Row") {})) }) { _, _ -> delivered = true }
         crawl.cancel()
         org.robolectric.shadows.ShadowLooper.idleMainLooper()
         assertFalse(delivered)

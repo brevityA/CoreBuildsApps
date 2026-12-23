@@ -169,6 +169,22 @@ internal object WatchNext {
     fun cachedArt(item: WatchItem): Bitmap? = item.art?.let { artCache.get(it) }
 
     /**
+     * True when [item]'s art is worth asking [art] for: not drawn yet, or a matchup card drawn with a
+     * badge missing (its host down, say) a while ago, which is tried again rather than kept half-drawn.
+     */
+    fun needsArt(item: WatchItem): Boolean {
+        val uri = item.art ?: return false
+        return artCache.get(uri) == null || retryDue(uri)
+    }
+
+    /** Matchup cards drawn with a badge missing, and when (elapsed time): [needsArt] asks again after [PARTIAL_RETRY_MS]. */
+    private val partial = android.util.LruCache<String, Long>(256)
+    private const val PARTIAL_RETRY_MS = 2 * 60_000L
+
+    private fun retryDue(uri: String): Boolean =
+        partial.get(uri)?.let { android.os.SystemClock.elapsedRealtime() - it >= PARTIAL_RETRY_MS } == true
+
+    /**
      * Android is short of memory: hand back the posters. Hidden, half of them go; running low,
      * or Core in the background, all of them. [shown] are the posters cards still hold: dropping
      * those frees nothing, and they go straight back in, so nothing on screen is fetched again.
@@ -189,11 +205,14 @@ internal object WatchNext {
     /** The item's artwork at most [maxWidth] wide, from a content URI or an https URL. */
     fun art(context: Context, item: WatchItem, maxWidth: Int = Performance.posterWidth): Bitmap? {
         val uri = item.art ?: return null
-        artCache.get(uri)?.let { return it }
+        artCache.get(uri)?.let { if (!retryDue(uri)) return it }
         if (Matchup.isMatchup(uri)) {
-            val drawn = Matchup.draw(uri, maxWidth) { url, height -> badge(url, height) } ?: return null
-            val gpu = GpuBitmaps.of(drawn) ?: drawn
-            AppChannels.backdrop(gpu, pixels = drawn)
+            val drawn = Matchup.draw(uri, maxWidth) { url, height -> badge(url, height) }
+            // Neither badge this time: keep what was drawn before, if anything, and try again later.
+            if (drawn == null) return artCache.get(uri)?.also { partial.put(uri, android.os.SystemClock.elapsedRealtime()) }
+            if (drawn.complete) partial.remove(uri) else partial.put(uri, android.os.SystemClock.elapsedRealtime())
+            val gpu = GpuBitmaps.of(drawn.bitmap) ?: drawn.bitmap
+            AppChannels.backdrop(gpu, pixels = drawn.bitmap)
             artCache.put(uri, gpu)
             return gpu
         }
@@ -236,7 +255,7 @@ internal object WatchNext {
 
     /** A team badge for [Matchup], about [height] tall: https only, as posters are. */
     private fun badge(url: String, height: Int): Bitmap? = try {
-        (badgeBytes.get(url) ?: download(url)?.also { badgeBytes.put(url, it) })?.let { bytes ->
+        badgeData(url)?.let { bytes ->
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
             var sample = 1
@@ -247,6 +266,20 @@ internal object WatchNext {
         null
     } catch (_: OutOfMemoryError) {
         null
+    }
+
+    private val badgeLocks = java.util.concurrent.ConcurrentHashMap<String, Any>()
+
+    /** A badge's bytes: from [badgeBytes], else downloaded once, however many cards ask for it at the same moment. */
+    private fun badgeData(url: String): ByteArray? {
+        badgeBytes.get(url)?.let { return it }
+        val fresh = Any()
+        val lock = badgeLocks.putIfAbsent(url, fresh) ?: fresh
+        return try {
+            synchronized(lock) { badgeBytes.get(url) ?: download(url)?.also { badgeBytes.put(url, it) } }
+        } finally {
+            badgeLocks.remove(url, lock)
+        }
     }
 
     private fun download(url: String): ByteArray? {
