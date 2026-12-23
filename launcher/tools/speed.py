@@ -53,12 +53,18 @@ def main():
     started = int(time.time() * 1000)
     home = f"{pkg}/{ACTIVITY}"
 
-    # Open once so profileinstaller writes the profile, then compile as Optimise does.
+    # As Optimise does: Core loads its startup profile and is compiled from it, Core Keys (no
+    # profile) is compiled whole. "Success" proves nothing, so the state is read back.
     adb(serial, "am", "start", "-W", "-n", home)
     time.sleep(8)
-    for p in (pkg, keys):
+    adb(serial, "am", "broadcast", "-a", "androidx.profileinstaller.action.INSTALL_PROFILE",
+        "-n", f"{pkg}/androidx.profileinstaller.ProfileInstallReceiver")
+    for p, mode in ((pkg, "speed-profile"), (keys, "speed")):
         if f"package:{p}" in adb(serial, "pm", "list", "packages", p):
-            print(f"compile {p}: {adb(serial, 'cmd', 'package', 'compile', '-m', 'speed-profile', p).strip()}")
+            adb(serial, "cmd", "package", "compile", "-m", mode, p)
+            state = re.search(r"\[" + re.escape(p) + r"\]\s+path: .*\s+\S+: \[status=([a-z-]+)\]", adb(serial, "dumpsys", "-t", "60", "package", "dexopt"))
+            state = state.group(1) if state else "not listed"
+            print(f"compile {p}: {state}" + ("" if state == mode else f"  (wanted {mode}: the numbers below are for an uncompiled app)"))
 
     cold = []
     for _ in range(3):

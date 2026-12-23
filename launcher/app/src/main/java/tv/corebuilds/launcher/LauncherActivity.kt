@@ -5439,7 +5439,13 @@ class LauncherActivity : Activity() {
         return PanelItem(getString(R.string.status_optimised), value = getString(if (at > 0L) R.string.setup_status_on else R.string.setup_status_off), meta = meta) {
             if (at == 0L && trusted) {
                 toast(getString(R.string.hold_checking))
-                Thread({ if (Optimise.run(applicationContext)) runOnUiThread { if (panel.isOpen) panel.refresh() } }, "core-compile").start()
+                Thread({
+                    val ok = Optimise.run(applicationContext, asked = true)
+                    runOnUiThread {
+                        if (!ok) toast(getString(R.string.status_optimised_failed))
+                        if (panel.isOpen) panel.refresh()
+                    }
+                }, "core-compile").start()
             }
         }
     }
@@ -5448,12 +5454,13 @@ class LauncherActivity : Activity() {
     private fun speedUpItem(): PanelItem {
         val running = SpeedUp.progress
         val trusted = SelfAdb.trusted(this)
-        val last = SpeedUp.lastAt(this)
+        val last = SpeedUp.last(this)
         val meta = when {
-            running != null -> getString(R.string.speed_up_meta_running, running.done, running.total)
+            running != null -> getString(if (running.profiles) R.string.speed_up_meta_profiles else R.string.speed_up_meta_running, running.done, running.total)
             !trusted -> getString(R.string.speed_up_meta_needs)
             speedUpArmed -> getString(R.string.speed_up_meta_confirm)
-            last > 0L -> getString(R.string.speed_up_meta_last, ago(last), SpeedUp.lastCount(this))
+            last != null -> getString(if (last.compiled < last.total) R.string.speed_up_meta_last_some else R.string.speed_up_meta_last,
+                ago(last.at), last.compiled, last.total)
             else -> getString(R.string.speed_up_meta_never)
         }
         return PanelItem(getString(R.string.speed_up), meta = meta) {
@@ -5473,7 +5480,8 @@ class LauncherActivity : Activity() {
                         runOnUiThread {
                             when (r.outcome) {
                                 SpeedUp.Outcome.DONE -> toast(getString(R.string.speed_up_done, r.compiled, r.total))
-                                SpeedUp.Outcome.LINK_LOST -> toast(getString(R.string.speed_up_link_lost, r.compiled, r.total))
+                                SpeedUp.Outcome.UNREAD -> toast(getString(R.string.speed_up_unread))
+                                SpeedUp.Outcome.LINK_LOST -> toast(getString(R.string.speed_up_link_lost, r.done, r.total))
                                 SpeedUp.Outcome.LOW_STORAGE -> toast(getString(R.string.speed_up_low_storage,
                                     android.text.format.Formatter.formatShortFileSize(this, SpeedUp.MIN_FREE_BYTES),
                                     android.text.format.Formatter.formatShortFileSize(this, SpeedUp.freeBytes())))

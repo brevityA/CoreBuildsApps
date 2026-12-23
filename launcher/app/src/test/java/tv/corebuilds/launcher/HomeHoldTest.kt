@@ -127,7 +127,11 @@ class HomeHoldTest {
 
     @Test
     fun theCompileCoversBothApps() {
-        assertEquals("cmd package compile -m speed-profile ${Bridge.launcherPackage(context)} ; cmd package compile -m speed-profile ${Bridge.addonPackage(context)}",
+        val core = Bridge.launcherPackage(context)
+        // Core from the startup profile it ships, Core Keys whole because it has none, then what Android made of it.
+        assertEquals("am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE -n $core/androidx.profileinstaller.ProfileInstallReceiver" +
+            " ; cmd package compile -m speed-profile $core ; cmd package compile -m speed ${Bridge.addonPackage(context)}" +
+            " ; dumpsys -t 60 package dexopt",
             Optimise.command(context))
         // Not trusted to run adb on itself: nothing is due, so nothing can prompt.
         assertFalse(Optimise.due(context))
