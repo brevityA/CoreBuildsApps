@@ -31,7 +31,7 @@ DEFAULT_PACKAGE = "tv.corebuilds.launcher.prototype.beta"
 ACTIVITY = "tv.corebuilds.launcher.LauncherActivity"
 
 # (step name, keys to press, seconds to wait after). Keys are adb keyevent names.
-# Setup as of 0.13.0, 11 steps: welcome, Make it yours' four questions, look, layout, who
+# Setup as of 0.13.0, 12 steps: welcome, Simple or full, Make it yours' four questions, look, layout, who
 # watches, extras, freeing memory, the tour. A question's answer moves on by itself; the
 # other pages' Next sits under their list, and Down past the end stays on it.
 DOWN_TO_NEXT = ["DPAD_DOWN"] * 12
@@ -39,6 +39,8 @@ DOWN_TO_NEXT = ["DPAD_DOWN"] * 12
 KEEP = ["DPAD_DOWN"] * 8 + ["DPAD_CENTER"]
 SETUP_STEPS = [
     ("setup-welcome", [], 0),
+    # Full, the first answer: Simple skips the four questions, look, layout and who watches.
+    ("setup-how-much", ["DPAD_CENTER"], 2),
     ("setup-tv-for", ["DPAD_CENTER"], 2),
     ("setup-busy", KEEP, 2),
     ("setup-motion", KEEP, 2),

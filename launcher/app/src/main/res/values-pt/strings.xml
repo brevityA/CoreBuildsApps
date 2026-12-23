@@ -1826,4 +1826,20 @@
         <item quantity="many">%1$s libertados, %2$d apps</item>
         <item quantity="other">%1$s libertados, %2$d apps</item>
     </plurals>
+    <string name="status_keys_taken">Botões que o Core Keys usa</string>
+    <string name="status_keys_taken_meta">Só %1$s. Todos os outros botões vão direto para a TV e para o app na tela</string>
+    <string name="simple_title">Simples</string>
+    <string name="simple_meta_on">Uma tela inicial simples e só as configurações essenciais. OK desliga; a tela inicial fica como está</string>
+    <string name="simple_meta_off">Uma tela inicial simples (Favoritos, Continuar assistindo, todos os apps) e só as configurações essenciais aqui</string>
+    <string name="simple_show_all">Mostrar todas as configurações</string>
+    <string name="simple_show_all_meta">Todas as configurações, até fechar Personalizar. O Simples continua ligado</string>
+    <string name="simple_setup_title">Simples ou completo?</string>
+    <string name="simple_setup_body">Dá para mudar depois em Personalizar.</string>
+    <string name="simple_setup_full">Completo</string>
+    <string name="simple_setup_full_meta">Quatro perguntas, depois aparência, layout e perfis: todas as opções</string>
+    <string name="simple_setup_simple">Simples</string>
+    <string name="simple_setup_simple_meta">Uma tela inicial simples (Favoritos, Continuar assistindo, todos os apps) e só as configurações essenciais</string>
+    <string name="shortcut_gemini">Assistente</string>
+    <string name="shortcut_gemini_meta">Gemini ou o Google Assistente, por voz</string>
+    <string name="shortcut_no_info">Um atalho não tem informações de app próprias</string>
 </resources>

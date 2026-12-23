@@ -31,6 +31,11 @@ class CoreKeysService : AccessibilityService() {
 
     /** The app in front, from window changes: Auto-switch's "only from Home" reads it. */
     private var front: String? = null
+    /** Last voice/assistant/search key and last time the assistant app was in front ([VoiceGrace]). */
+    private var voiceKeyAt = 0L
+    private var assistantAt = 0L
+    /** The TV's voice assistant app (katniss on Google TV), read once when the service connects. */
+    private var assistant: String? = null
     private var inputs: AutoInput.Watcher? = null
 
     /** Per-app scenes: set while their app is in front, put back after. Off the main thread. */
@@ -46,6 +51,7 @@ class CoreKeysService : AccessibilityService() {
         if (android.os.SystemClock.elapsedRealtime() < BOOT_HOME_MS) fastBootHome()
         Bridge.syncLearning(this)
         stockHome = findStockHome()
+        assistant = findAssistant()
         Log.i(TAG, "TV home: $stockHome")
         inputs = AutoInput.Watcher(this, { front }) { input ->
             try {
@@ -238,6 +244,7 @@ class CoreKeysService : AccessibilityService() {
     }
 
     private fun handleKey(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && VoiceGrace.isVoiceKey(event.keyCode)) voiceKeyAt = System.currentTimeMillis()
         if (event.action == KeyEvent.ACTION_DOWN) {
             // Every press, with its remote's name: only with `setprop log.tag.CoreKeys DEBUG`, never by default.
             if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "key ${KeyEvent.keyCodeToString(event.keyCode)} scan=${event.scanCode} dev=${event.device?.name} front=$front maps=${KeyRemap.all(this).size}")
@@ -305,6 +312,7 @@ class CoreKeysService : AccessibilityService() {
                     try { scenes.onFront(pkg, Scenes.all(this)[pkg]) } catch (e: RuntimeException) { Log.w(TAG, "scene failed", e) }
                 }
                 front = pkg
+                if (pkg == assistant) assistantAt = System.currentTimeMillis()
             }
             // Google TV keeps its own launcher as Home even when Core holds the Home role
             // (launcherx's Home filter has priority 2, every other launcher's 0). So, like
@@ -313,8 +321,9 @@ class CoreKeysService : AccessibilityService() {
             val home = stockHome
             if (home != null && event.packageName == home.packageName && event.className == home.className) {
                 val enabled = homeButtonEnabled()
-                if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "stock Home came up; Home button kept: $enabled")
-                if (enabled) goHome()
+                val answer = VoiceGrace.holdBack(System.currentTimeMillis(), voiceKeyAt, assistantAt)
+                if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "stock Home came up; Home button kept: $enabled; voice answer: $answer")
+                if (enabled && !answer) goHome()
             }
         }
     }
@@ -323,6 +332,14 @@ class CoreKeysService : AccessibilityService() {
 
     /** The TV's own Home screen when it is not Core, read once when the service connects. */
     private var stockHome: android.content.ComponentName? = null
+
+    /** The app that answers the voice key (katniss on Google TV), or null. */
+    private fun findAssistant(): String? = try {
+        // The same lookup as the Assistant tile: VOICE_COMMAND can name a third-party app (Tasker).
+        Shortcuts.assistant(packageManager)?.first
+    } catch (_: RuntimeException) {
+        null
+    }
 
     private fun findStockHome(): android.content.ComponentName? = try {
         val info = packageManager.resolveActivity(
@@ -500,7 +517,9 @@ class CoreKeysService : AccessibilityService() {
                     ?.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_TOGGLE_MUTE, android.media.AudioManager.FLAG_SHOW_UI)
                 is KeyAction.OpenApp -> {
                     quick?.takeIf { it.isOpen }?.close()
-                    val launch = packageManager.getLeanbackLaunchIntentForPackage(action.packageName)
+                    // A Google shortcut (Gemini, the screensaver) mapped to a button opens like an app.
+                    val launch = Shortcuts.kindOf(action.packageName)?.let { Shortcuts.intent(this, it) }
+                        ?: packageManager.getLeanbackLaunchIntentForPackage(action.packageName)
                         ?: packageManager.getLaunchIntentForPackage(action.packageName)
                     launch?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }

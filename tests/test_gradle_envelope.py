@@ -897,6 +897,9 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
             ("android.media.browse.MediaBrowserService", None),
             # Apps that offer Android widgets (AndroidWidgets.kt, 0.9.2).
             ("android.appwidget.action.APPWIDGET_UPDATE", None),
+            # The Assistant shortcut, found as Core's voice search finds it (Shortcuts.kt, 0.13.0).
+            ("android.speech.action.WEB_SEARCH", None),
+            ("android.intent.action.VOICE_ASSIST", None),
         })
         view_types = {d.get(f"{{{self.ANDROID}}}mimeType") for node in self.manifest.findall("queries/intent")
                       if node.find("action").get(f"{{{self.ANDROID}}}name") == "android.intent.action.VIEW"

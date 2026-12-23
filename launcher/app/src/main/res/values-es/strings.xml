@@ -1826,4 +1826,20 @@
         <item quantity="many">%1$s liberados, %2$d apps</item>
         <item quantity="other">%1$s liberados, %2$d apps</item>
     </plurals>
+    <string name="status_keys_taken">Botones que usa Core Keys</string>
+    <string name="status_keys_taken_meta">Solo %1$s. Cualquier otro botón va directo a la TV y a la app en pantalla</string>
+    <string name="simple_title">Sencillo</string>
+    <string name="simple_meta_on">Una pantalla de inicio sencilla y solo los ajustes esenciales. OK lo desactiva; el inicio se queda como está</string>
+    <string name="simple_meta_off">Una pantalla de inicio sencilla (Favoritos, Seguir viendo, todas las apps) y aquí solo los ajustes esenciales</string>
+    <string name="simple_show_all">Mostrar todos los ajustes</string>
+    <string name="simple_show_all_meta">Todos los ajustes, hasta cerrar Personalizar. Sencillo sigue activo</string>
+    <string name="simple_setup_title">¿Sencillo o completo?</string>
+    <string name="simple_setup_body">Puedes cambiarlo más tarde en Personalizar.</string>
+    <string name="simple_setup_full">Completo</string>
+    <string name="simple_setup_full_meta">Cuatro preguntas y después aspecto, diseño y perfiles: todas las opciones</string>
+    <string name="simple_setup_simple">Sencillo</string>
+    <string name="simple_setup_simple_meta">Una pantalla de inicio sencilla (Favoritos, Seguir viendo, todas las apps) y solo los ajustes esenciales</string>
+    <string name="shortcut_gemini">Asistente</string>
+    <string name="shortcut_gemini_meta">Gemini o el Asistente de Google, por voz</string>
+    <string name="shortcut_no_info">Un acceso directo no tiene información de app propia</string>
 </resources>

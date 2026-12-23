@@ -153,6 +153,17 @@ internal object KeyRemap {
             .joinToString(" ") { it.lowercase(Locale.ROOT).replaceFirstChar(Char::uppercase) }
     }
 
+    /**
+     * Every button Core Keys acts on, by name: Home while Core keeps it, the Settings button,
+     * and each button with a mapping. Everything else goes on to the TV untouched; the Status
+     * page says so, so a user can see voice, volume and app buttons are not Core's.
+     */
+    fun taken(mappings: List<KeyMapping>, homeKept: Boolean): List<String> = buildList {
+        if (homeKept) add(keyName(KeyEvent.KEYCODE_HOME))
+        add(keyName(KeyEvent.KEYCODE_SETTINGS))
+        mappings.map { it.keyCode }.distinct().sorted().forEach { add(keyName(it)) }
+    }.distinct()
+
     /** True when the add-on's key service is switched on in Accessibility (it is what sees every button). */
     fun serviceOn(context: Context): Boolean = Bridge.keysOn(context)
 }

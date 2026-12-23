@@ -40,7 +40,11 @@ class SetupShots {
                 HomeHarness.render(activity, "setup-1-welcome")
 
                 HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
-                // Make it yours' four questions come first; each can be kept as it is.
+                // Simple or full: Full, the first answer, asks everything.
+                assertTrue(texts(activity).contains(activity.getString(R.string.simple_setup_title)))
+                HomeHarness.render(activity, "setup-1a-how-much")
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+                // Make it yours' four questions come next; each can be kept as it is.
                 assertTrue(texts(activity).contains(activity.getString(R.string.yours_use_title)))
                 HomeHarness.render(activity, "setup-1b-yours")
                 val setup = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SetupScreen>().single()
@@ -114,6 +118,34 @@ class SetupShots {
                 HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
                 assertTrue(Setup.done(activity))
                 assertFalse(texts(activity).contains("Your TV, the Core Builds way"))
+            }
+        }
+    }
+
+    @Test
+    fun simpleSetupSkipsTheFineTuning() {
+        ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                HomeHarness.waitForApps(activity)
+                HomeHarness.settle()
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+                assertTrue(texts(activity).contains(activity.getString(R.string.simple_setup_title)))
+                // Down to Simple, then OK: straight on to Connect, counted as step 3 of 5.
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+                assertTrue(texts(activity).contains("Connect the extras"))
+                assertTrue(texts(activity).contains(activity.getString(R.string.setup_step, 3, 5).uppercase()))
+                val s = LauncherPreferences.readSettings(activity)
+                assertTrue(s.simple)
+                assertEquals(HomeLayout.ROWS, s.homeLayout)
+                // Back comes to the question, not to the skipped steps.
+                HomeHarness.press(activity, KeyEvent.KEYCODE_BACK)
+                assertTrue(texts(activity).contains(activity.getString(R.string.simple_setup_title)))
+                // Full from here asks the four questions again.
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_UP)
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+                assertFalse(LauncherPreferences.readSettings(activity).simple)
+                assertTrue(texts(activity).contains(activity.getString(R.string.yours_use_title)))
             }
         }
     }

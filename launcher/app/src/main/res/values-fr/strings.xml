@@ -1826,4 +1826,20 @@
         <item quantity="many">%1$s libérés, %2$d applis</item>
         <item quantity="other">%1$s libérés, %2$d applis</item>
     </plurals>
+    <string name="status_keys_taken">Boutons gérés par Core Keys</string>
+    <string name="status_keys_taken_meta">Seulement %1$s. Tous les autres boutons vont directement au téléviseur et à l\'appli affichée</string>
+    <string name="simple_title">Simple</string>
+    <string name="simple_meta_on">Un écran d\'accueil épuré et seulement les réglages essentiels. OK le désactive ; l\'accueil reste tel quel</string>
+    <string name="simple_meta_off">Un écran d\'accueil épuré (Favoris, Reprendre, toutes les applis) et seulement les réglages essentiels ici</string>
+    <string name="simple_show_all">Afficher tous les réglages</string>
+    <string name="simple_show_all_meta">Tous les réglages, jusqu\'à la fermeture de Personnaliser. Simple reste activé</string>
+    <string name="simple_setup_title">Simple ou complet ?</string>
+    <string name="simple_setup_body">Vous pourrez changer plus tard dans Personnaliser.</string>
+    <string name="simple_setup_full">Complet</string>
+    <string name="simple_setup_full_meta">Quatre questions, puis apparence, disposition et profils : toutes les options</string>
+    <string name="simple_setup_simple">Simple</string>
+    <string name="simple_setup_simple_meta">Un écran d\'accueil épuré (Favoris, Reprendre, toutes les applis) et seulement les réglages essentiels</string>
+    <string name="shortcut_gemini">Assistant</string>
+    <string name="shortcut_gemini_meta">Gemini ou l\'Assistant Google, à la voix</string>
+    <string name="shortcut_no_info">Un raccourci n\'a pas d\'infos d\'appli à lui</string>
 </resources>

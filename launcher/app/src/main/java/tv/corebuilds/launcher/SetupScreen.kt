@@ -56,6 +56,8 @@ internal class SetupScreen(context: Context, onFinish: () -> Unit) : FrameLayout
     /** What finishing does: first-run setup's own end, or Make it yours'. */
     var onFinish: () -> Unit = onFinish
     private var steps: List<() -> SetupStep> = emptyList()
+    /** Steps this run leaves out, by index (Simple setup skips the fine-tuning). Asked again at each move. */
+    private var skip: (Int) -> Boolean = { false }
     var index = 0
         private set
     private val buttons = ArrayList<View>()
@@ -120,9 +122,11 @@ internal class SetupScreen(context: Context, onFinish: () -> Unit) : FrameLayout
     }
 
     /** [focusSelected]: land on the step's chosen option (setup reopened after a rebuild), not its first button. */
-    fun open(steps: List<() -> SetupStep>, start: Int = 0, focusSelected: Boolean = false) {
+    fun open(steps: List<() -> SetupStep>, start: Int = 0, focusSelected: Boolean = false, skip: (Int) -> Boolean = { false }) {
         this.steps = steps
+        this.skip = skip
         index = start.coerceIn(0, steps.lastIndex)
+        while (index < steps.lastIndex && skip(index)) index++
         visibility = VISIBLE
         if (!focusSelected) {
             alpha = 0f
@@ -132,12 +136,14 @@ internal class SetupScreen(context: Context, onFinish: () -> Unit) : FrameLayout
     }
 
     fun next() {
-        if (index < steps.lastIndex) { index++; render(focus = 0) } else finish()
+        val to = (index + 1..steps.lastIndex).firstOrNull { !skip(it) }
+        if (to != null) { index = to; render(focus = 0) } else finish()
     }
 
     /** Back: the previous step, or out of setup from the first. */
     fun back() {
-        if (index > 0) { index--; render(focus = 0) } else finish()
+        val to = (index - 1 downTo 0).firstOrNull { !skip(it) }
+        if (to != null) { index = to; render(focus = 0) } else finish()
     }
 
     fun finish() {
@@ -171,9 +177,11 @@ internal class SetupScreen(context: Context, onFinish: () -> Unit) : FrameLayout
     private fun render(focus: Int) {
         val step = steps[index]()
         val c = context
-        stepLabel.text = c.getString(R.string.setup_step, index + 1, steps.size).uppercase()
+        // Counted over the steps this run shows: Simple setup is shorter.
+        val shown = steps.indices.filter { it == index || !skip(it) }
+        stepLabel.text = c.getString(R.string.setup_step, shown.indexOf(index) + 1, shown.size).uppercase()
         dots.removeAllViews()
-        for (i in steps.indices) {
+        for (i in shown) {
             // Core Signal's step marks: done and to-come steps as diamonds, this one a cut accent bar.
             dots.addView(View(c).apply {
                 background = if (i == index) HexPlate(c, Accent.primary, cutDp = 3f)

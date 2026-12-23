@@ -152,8 +152,8 @@ class HomeLayoutsTest {
             scenario.onActivity { activity ->
                 HomeHarness.settle()
                 val setup = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SetupScreen>().single()
-                // Welcome, Make it yours' four questions, the look, then the layout.
-                repeat(6) { setup.next() }
+                // Welcome, Simple or full, Make it yours' four questions, the look, then the layout.
+                repeat(7) { setup.next() }
                 HomeHarness.settle()
                 val shown = HomeHarness.descendants(setup).filterIsInstance<android.widget.TextView>().map { it.text.toString() }
                 assertTrue("the layout step: $shown", shown.contains(activity.getString(R.string.setup_layout_title)))

@@ -1844,4 +1844,20 @@
         <item quantity="one">Freed %1$s, %2$d app</item>
         <item quantity="other">Freed %1$s, %2$d apps</item>
     </plurals>
+    <string name="status_keys_taken">Buttons Core Keys acts on</string>
+    <string name="status_keys_taken_meta">Only %1$s. Every other button goes straight to the TV and the app in front</string>
+    <string name="simple_title">Simple</string>
+    <string name="simple_meta_on">A plain Home and only the essential settings. OK switches it off; Home stays as it is</string>
+    <string name="simple_meta_off">A plain Home (Favourites, Continue watching, all apps) and only the essential settings here</string>
+    <string name="simple_show_all">Show all settings</string>
+    <string name="simple_show_all_meta">Every setting, until Customise closes. Simple stays on</string>
+    <string name="simple_setup_title">Simple or full?</string>
+    <string name="simple_setup_body">Either can be changed later in Customise.</string>
+    <string name="simple_setup_full">Full</string>
+    <string name="simple_setup_full_meta">Four questions, then look, layout and profiles: every option</string>
+    <string name="simple_setup_simple">Simple</string>
+    <string name="simple_setup_simple_meta">A plain Home (Favourites, Continue watching, all apps) and only the essential settings</string>
+    <string name="shortcut_gemini">Assistant</string>
+    <string name="shortcut_gemini_meta">Gemini or Google Assistant, by voice</string>
+    <string name="shortcut_no_info">A shortcut has no app info of its own</string>
 </resources>

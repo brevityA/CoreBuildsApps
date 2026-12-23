@@ -1798,4 +1798,20 @@
         <item quantity="one">%1$s frei, %2$d App</item>
         <item quantity="other">%1$s frei, %2$d Apps</item>
     </plurals>
+    <string name="status_keys_taken">Tasten, auf die Core Keys reagiert</string>
+    <string name="status_keys_taken_meta">Nur %1$s. Alle anderen Tasten gehen direkt an den TV und die App im Vordergrund</string>
+    <string name="simple_title">Einfach</string>
+    <string name="simple_meta_on">Ein schlichter Startbildschirm und nur die wichtigsten Einstellungen. OK schaltet es aus; der Startbildschirm bleibt, wie er ist</string>
+    <string name="simple_meta_off">Ein schlichter Startbildschirm (Favoriten, Weiterschauen, alle Apps) und hier nur die wichtigsten Einstellungen</string>
+    <string name="simple_show_all">Alle Einstellungen zeigen</string>
+    <string name="simple_show_all_meta">Alle Einstellungen, bis „Anpassen“ geschlossen wird. Einfach bleibt an</string>
+    <string name="simple_setup_title">Einfach oder vollständig?</string>
+    <string name="simple_setup_body">Beides lässt sich später unter „Anpassen“ ändern.</string>
+    <string name="simple_setup_full">Vollständig</string>
+    <string name="simple_setup_full_meta">Vier Fragen, dann Aussehen, Layout und Profile: alle Optionen</string>
+    <string name="simple_setup_simple">Einfach</string>
+    <string name="simple_setup_simple_meta">Ein schlichter Startbildschirm (Favoriten, Weiterschauen, alle Apps) und nur die wichtigsten Einstellungen</string>
+    <string name="shortcut_gemini">Assistent</string>
+    <string name="shortcut_gemini_meta">Gemini oder Google Assistant, per Sprache</string>
+    <string name="shortcut_no_info">Eine Verknüpfung hat keine eigenen App-Infos</string>
 </resources>

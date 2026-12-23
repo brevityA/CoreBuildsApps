@@ -989,6 +989,7 @@ class LauncherActivity : Activity() {
                 previewKey = null
                 resetArmed = false
                 speedUpArmed = false
+                showAllCustomise = false
                 shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
                 topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
                 // A remap or the Home button just set up brings a resting Core Keys back.
@@ -3279,7 +3280,11 @@ class LauncherActivity : Activity() {
     }
 
     private fun openApp(app: LaunchableApp) {
-        val intent = Intent(Intent.ACTION_MAIN)
+        val shortcut = Shortcuts.kindOf(app.packageName)
+        if (shortcut == null && Shortcuts.isShortcut(app.packageName)) return
+        val intent = if (shortcut != null) Shortcuts.intent(this, shortcut) ?: run {
+            toast(getString(R.string.app_no_longer_available, app.label)); return
+        } else Intent(Intent.ACTION_MAIN)
             .addCategory(if (app.tvOptimized) Intent.CATEGORY_LEANBACK_LAUNCHER else Intent.CATEGORY_LAUNCHER)
             .setComponent(ComponentName(app.packageName, app.activityName))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -3315,6 +3320,8 @@ class LauncherActivity : Activity() {
     }
 
     private fun openAppInfo(app: LaunchableApp) {
+        // A shortcut has no package of its own to show.
+        if (Shortcuts.isShortcut(app.packageName)) { toast(getString(R.string.shortcut_no_info)); return }
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.fromParts("package", app.packageName, null)
         }
@@ -4204,33 +4211,64 @@ class LauncherActivity : Activity() {
     }
 
     /** Every area with what it is set to now, so the first page already tells the story. */
+    /** Simple's Customise shows everything until the panel closes ([Simple]). */
+    private var showAllCustomise = false
+
     private fun customisePage(): PanelPage {
         val s = state.settings
         val mapped = KeyRemap.keys(this).size
-        return PanelPage(
-            eyebrow = getString(R.string.customise_eyebrow),
-            title = getString(R.string.customise_title),
-            items = listOf(
-                // Not walked by the settings crawl (it is not a page), and leaves Customise for the search sheet.
-                PanelItem(getString(R.string.customise_search), meta = getString(R.string.customise_search_meta), icon = R.drawable.set_search) { openCoreSearch() },
-                PanelItem(getString(R.string.yours_title), meta = getString(R.string.yours_meta), icon = R.drawable.set_theme) { if (!panel.crawling) openMakeItYours() },
-                lookItem().copy(section = getString(R.string.section_appearance)),
-                backgroundItem(),
-                layoutItem(),
-                PanelItem(getString(R.string.group_apps), value = resources.getQuantityString(R.plurals.setting_favourites_value, state.favourites.size, state.favourites.size), meta = getString(R.string.group_apps_meta), kind = ItemKind.NAV, icon = R.drawable.set_apps, section = getString(R.string.section_content)) { panel.push { appsPage() } },
+        // Not walked by the settings crawl (it is not a page), and leaves Customise for the search sheet.
+        val search = PanelItem(getString(R.string.customise_search), meta = getString(R.string.customise_search_meta), icon = R.drawable.set_search) { openCoreSearch() }
+        val yours = PanelItem(getString(R.string.yours_title), meta = getString(R.string.yours_meta), icon = R.drawable.set_theme) { if (!panel.crawling) openMakeItYours() }
+        val look = lookItem().copy(section = getString(R.string.section_appearance))
+        val background = backgroundItem()
+        val apps = PanelItem(getString(R.string.group_apps), value = resources.getQuantityString(R.plurals.setting_favourites_value, state.favourites.size, state.favourites.size), meta = getString(R.string.group_apps_meta), kind = ItemKind.NAV, icon = R.drawable.set_apps, section = getString(R.string.section_content)) { panel.push { appsPage() } }
+        val inputs = PanelItem(getString(R.string.group_inputs), value = autoSwitchLabel(AutoInput.read(this).mode), meta = getString(R.string.group_inputs_meta),
+            kind = ItemKind.NAV, icon = R.drawable.set_input, section = getString(R.string.section_controls)) { panel.push { inputsPage() } }
+        val remote = PanelItem(getString(R.string.group_remote), value = if (mapped == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.remote_mapped, mapped, mapped), meta = getString(R.string.group_remote_meta), kind = ItemKind.NAV, icon = R.drawable.set_remote) { panel.push { remotePage() } }
+        val system = PanelItem(getString(R.string.group_system), meta = getString(R.string.group_system_meta), kind = ItemKind.NAV, icon = R.drawable.set_info, section = getString(R.string.section_about)) { panel.push { systemPage() } }
+        val simple = PanelItem(getString(R.string.simple_title), value = getString(if (s.simple) R.string.setup_status_on else R.string.setup_status_off),
+            meta = getString(if (s.simple) R.string.simple_meta_on else R.string.simple_meta_off)) {
+            updateSettings { if (it.simple) Simple.leave(it) else Simple.apply(it) }
+            showAllCustomise = false
+            panel.refresh()
+        }
+        val items = if (s.simple && !showAllCustomise && !panel.crawling) {
+            Simple.ESSENTIALS.map { item ->
+                when (item) {
+                    Simple.Item.SEARCH -> search
+                    Simple.Item.LOOK -> look
+                    Simple.Item.BACKGROUND -> background
+                    Simple.Item.APPS -> apps
+                    Simple.Item.INPUTS -> inputs
+                    Simple.Item.REMOTE -> remote
+                    Simple.Item.SYSTEM -> system
+                }
+            } + PanelItem(getString(R.string.simple_show_all), meta = getString(R.string.simple_show_all_meta)) {
+                showAllCustomise = true
+                panel.refresh()
+            }
+        } else {
+            listOf(
+                search, yours, look, background, layoutItem(), apps,
                 PanelItem(getString(R.string.live_title), value = liveStatusLabel(), meta = getString(R.string.live_menu_meta), kind = ItemKind.NAV, icon = R.drawable.set_input) { panel.push { livePage() } },
                 PanelItem(getString(R.string.scores_title), value = scoresStatusLabel(), meta = getString(R.string.scores_menu_meta), kind = ItemKind.NAV, icon = R.drawable.set_info) { panel.push { scoresPage() } },
                 topBarItem(),
-                PanelItem(getString(R.string.group_inputs), value = autoSwitchLabel(AutoInput.read(this).mode), meta = getString(R.string.group_inputs_meta),
-                    kind = ItemKind.NAV, icon = R.drawable.set_input, section = getString(R.string.section_controls)) { panel.push { inputsPage() } },
+                inputs,
                 PanelItem(getString(R.string.group_startup), value = startupSummary(), meta = getString(R.string.group_startup_meta),
                     kind = ItemKind.NAV, icon = R.drawable.set_motion) { panel.push { startupPage() } },
-                PanelItem(getString(R.string.group_remote), value = if (mapped == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.remote_mapped, mapped, mapped), meta = getString(R.string.group_remote_meta), kind = ItemKind.NAV, icon = R.drawable.set_remote) { panel.push { remotePage() } },
+                remote,
                 PanelItem(getString(R.string.qs_setting), value = qsSizeLabel(QsConfig.read(this).size), meta = getString(R.string.qs_setting_meta), kind = ItemKind.NAV, icon = R.drawable.set_tune) { panel.push { qsPage() } },
                 PanelItem(getString(R.string.profiles_title), value = profilesValue(), meta = getString(R.string.profiles_meta), kind = ItemKind.NAV, icon = R.drawable.set_profiles) { panel.push { profilesPage() } },
-                PanelItem(getString(R.string.group_system), meta = getString(R.string.group_system_meta), kind = ItemKind.NAV, icon = R.drawable.set_info, section = getString(R.string.section_about)) { panel.push { systemPage() } },
+                system,
                 PanelItem(getString(R.string.group_advanced), meta = getString(R.string.group_advanced_meta), kind = ItemKind.NAV, icon = R.drawable.set_advanced) { panel.push { advancedPage() } },
-            ) + listOfNotNull(undoItem()),
+                simple,
+            )
+        }
+        return PanelPage(
+            eyebrow = getString(R.string.customise_eyebrow),
+            title = getString(R.string.customise_title),
+            items = items + listOfNotNull(undoItem()),
         )
     }
 
@@ -5499,6 +5537,11 @@ class LauncherActivity : Activity() {
                 })
             }
             if (keys != Bridge.Keys.MISSING) add(holdItem())
+            if (keys == Bridge.Keys.ON) {
+                val taken = KeyRemap.taken(KeyRemap.all(this@LauncherActivity), state.settings.homeButton)
+                add(PanelItem(getString(R.string.status_keys_taken), value = taken.size.toString(),
+                    meta = getString(R.string.status_keys_taken_meta, taken.joinToString(", "))) { panel.push { remotePage() } })
+            }
             optimisedItem()?.let { add(it) }
             add(speedUpItem())
             if (keys != Bridge.Keys.MISSING) {
@@ -6003,10 +6046,11 @@ class LauncherActivity : Activity() {
         favouritesAfterSetup = false
         yoursWallpaper = false
         setup.onFinish = { setupFinished() }
-        // Make it yours' four questions first; Look and Layout then fine-tune what they set, and
-        // profiles made next start from all of it.
-        setup.open(listOf(::setupWelcome, ::yoursUse, ::yoursBusy, ::yoursMoves, ::yoursBehind, ::setupLook, ::setupLayout,
-            ::setupWho, ::setupConnect, ::setupTidy, ::setupTour), start, focusSelected)
+        // Simple or Full first. Full: Make it yours' four questions; Look and Layout then fine-tune
+        // what they set, and profiles made next start from all of it. Simple skips those.
+        val fullOnly = listOf(::yoursUse, ::yoursBusy, ::yoursMoves, ::yoursBehind, ::setupLook, ::setupLayout, ::setupWho)
+        val steps = listOf(::setupWelcome, ::setupHowMuch) + fullOnly + listOf(::setupConnect, ::setupTidy, ::setupTour)
+        setup.open(steps, start, focusSelected, skip = { i -> state.settings.simple && i in 2 until 2 + fullOnly.size })
     }
 
     /** Setup's new steps once, for anyone who finished setup before they existed. */
@@ -6114,6 +6158,23 @@ class LauncherActivity : Activity() {
         // A version found while setup was open: offer it now, not at the next visit.
         if (!favouritesAfterSetup) Updates.checkQuietly(this) { offer -> promptUpdate(offer) }
     }
+
+    /** Simple (a plain Home, the essential settings) or Full (every question). Either can change later in Customise. */
+    private fun setupHowMuch() = SetupStep(
+        eyebrow = getString(R.string.setup_welcome_eyebrow),
+        title = getString(R.string.simple_setup_title),
+        body = getString(R.string.simple_setup_body),
+        choices = listOf(
+            SetupChoice(getString(R.string.simple_setup_full), getString(R.string.simple_setup_full_meta), primary = true, selected = !state.settings.simple) {
+                if (state.settings.simple) updateSettings { Simple.leave(it) }
+                setup.next()
+            },
+            SetupChoice(getString(R.string.simple_setup_simple), getString(R.string.simple_setup_simple_meta), selected = state.settings.simple) {
+                updateSettings { Simple.apply(it) }
+                setup.next()
+            },
+        ),
+    )
 
     private fun setupWelcome() = SetupStep(
         eyebrow = getString(R.string.setup_welcome_eyebrow),
@@ -9124,6 +9185,7 @@ class LauncherActivity : Activity() {
         QsTile.CUSTOMISE -> R.string.customise
         QsTile.THEME -> R.string.qs_theme
         QsTile.SWITCHER -> R.string.switcher_tile
+        QsTile.ASSISTANT -> R.string.shortcut_gemini
     })
 
     private fun qsPage(): PanelPage {
@@ -9853,7 +9915,8 @@ class LauncherActivity : Activity() {
         const val ART_MAX_DENSITY = 2f
         val WEATHER_BACKOFF_MS = longArrayOf(60_000L, 5 * 60_000L, 30 * 60_000L)
         /** The rundown's place among the setup steps (Customise › System opens it on its own). */
-        const val SETUP_TOUR = 4
+        /** The tour is setup's last step; open() clamps this to it, however many steps come before. */
+        const val SETUP_TOUR = Int.MAX_VALUE
         /** Just past the rows' gentle rise on return from an app (riseRows: 380 ms). */
         private const val RESUME_LOADS_DELAY_MS = 400L
         private const val REQUEST_LISTINGS = 44

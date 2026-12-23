@@ -109,7 +109,9 @@ internal object LauncherAppCatalog {
                 utility = SystemApps.isUtility(packageName, label, activity.applicationInfo?.flags ?: 0), artCacheKey = cacheKey)
         }
         synchronized(artCache) { artCache.keys.retainAll(liveKeys) }
-        return apps.sortedWith(
+        // Gemini and the screensaver as cards of their own, where the TV has them (Shortcuts).
+        val shortcuts = try { Shortcuts.cards(context, spec, custom, names) } catch (_: RuntimeException) { emptyList() }
+        return (apps + shortcuts).sortedWith(
             compareBy<LaunchableApp, String>(String.CASE_INSENSITIVE_ORDER) { it.label }.thenBy { it.packageName },
         )
     }

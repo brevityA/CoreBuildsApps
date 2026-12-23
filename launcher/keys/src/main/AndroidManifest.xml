@@ -36,6 +36,14 @@
         <intent>
             <action android:name="com.android.tv.settings.action.KEYSTONE_SETTING" />
         </intent>
+        <!-- The voice assistant (katniss on Google TV): its answers open in the TV's Home screen,
+             which Core Keys must then leave alone (VoiceGrace). -->
+        <intent>
+            <action android:name="android.speech.action.WEB_SEARCH" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VOICE_ASSIST" />
+        </intent>
         <!-- The TV's own Home screen, so Core Keys can open Core in its place (Google TV keeps it as Home). -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
