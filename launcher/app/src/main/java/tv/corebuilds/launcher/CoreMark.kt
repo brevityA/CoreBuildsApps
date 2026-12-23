@@ -1,6 +1,7 @@
 package tv.corebuilds.launcher
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -44,6 +45,7 @@ internal class CoreMark(context: Context) : View(context) {
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        picture = null
         val size = minOf(w, h).toFloat()
         unit = size / 512f
         val ox = (w - size) / 2f
@@ -83,8 +85,30 @@ internal class CoreMark(context: Context) : View(context) {
         halo.maskFilter = BlurMaskFilter((size * 0.08f).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
     }
 
+    /**
+     * The mark as a picture, made once per size and colour. Drawn live, its blurs and gradients took
+     * 12 of the GPU programs Home has to build when Core starts, for something that never moves: on
+     * the emulator half of the longest frame.
+     */
+    private var picture: Bitmap? = null
+    /** Room round the mark for its glow, which reaches past the view where the parent lets it. */
+    private var room = 0
+
     override fun onDraw(canvas: Canvas) {
-        if (width == 0) return
+        if (width == 0 || height == 0) return
+        val made = picture ?: run {
+            room = (minOf(width, height) * 0.3f).toInt()
+            Bitmap.createBitmap(width + room * 2, height + room * 2, Bitmap.Config.ARGB_8888).also {
+                val c = Canvas(it)
+                c.translate(room.toFloat(), room.toFloat())
+                drawMark(c)
+                picture = it
+            }
+        }
+        canvas.drawBitmap(made, -room.toFloat(), -room.toFloat(), null)
+    }
+
+    private fun drawMark(canvas: Canvas) {
         val cx = width / 2f
         val cy = height / 2f
 

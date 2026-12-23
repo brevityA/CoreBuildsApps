@@ -104,6 +104,10 @@ internal abstract class HomeStage(context: Context, protected val host: StageHos
 
     abstract val layout: HomeLayout
 
+    /** For Home's first draw ([FirstDraw]): views of one kind draw with the same GPU programs, so they come in together. */
+    fun parts(): List<FirstDraw.Part> = (0 until childCount).map { getChildAt(it) }
+        .groupBy { it.javaClass.simpleName }.map { (kind, views) -> FirstDraw.Part("layout $kind", views) }
+
     open fun bind(m: StageModel) {
         val focusedKey = (findFocus() as? Keyed)?.key
         model = m

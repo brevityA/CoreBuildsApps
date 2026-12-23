@@ -70,6 +70,10 @@ internal class SetupScreen(context: Context, onFinish: () -> Unit) : FrameLayout
 
     val isOpen: Boolean get() = visibility == VISIBLE
 
+    /** For the first draw after Core starts ([FirstDraw]): the background, the side column, then the step a kind at a time. */
+    fun parts(): List<FirstDraw.Part> = listOf(FirstDraw.Part("setup", listOf(this)), FirstDraw.Part("setup side", listOf(side, divider))) +
+        (0 until content.childCount).map { content.getChildAt(it) }.groupBy { it.javaClass.simpleName }.map { (kind, views) -> FirstDraw.Part("setup $kind", views) }
+
     init {
         visibility = GONE
         isClickable = true

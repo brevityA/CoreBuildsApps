@@ -200,8 +200,11 @@ class LauncherActivity : Activity() {
         val home = traced("Core.buildHome") { buildHome() }
         android.util.Log.i("CoreStart", "built at ${since()}ms")
         setContentView(home)
-        CoreRefresh.schedule(applicationContext)
-        CoreRefresh.scheduleHold(applicationContext)
+        // Not while the screen is being made: on a busy TV Android can take seconds to answer.
+        runLocal {
+            CoreRefresh.schedule(applicationContext)
+            CoreRefresh.scheduleHold(applicationContext)
+        }
         fadeFrom?.let { shot ->
             fadeFrom = null
             val cover = android.widget.ImageView(this).apply { setImageBitmap(shot); scaleType = android.widget.ImageView.ScaleType.FIT_XY }
@@ -217,8 +220,15 @@ class LauncherActivity : Activity() {
         traced("Core.bindCachedApps") { showCachedHome() }
         val setupAt = intent?.getIntExtra(EXTRA_SETUP_STEP, -1) ?: -1
         intent?.removeExtra(EXTRA_SETUP_STEP)
-        if (setupAt >= 0) setup.post { openSetup(setupAt, focusSelected = true) }
-        else if (!Setup.done(this)) setup.post { if (!Setup.done(this)) openSetup() }
+        if (setupAt >= 0 || !Setup.done(this)) {
+            // Known now, opened once Home is laid out: Home behind it is not drawn meanwhile.
+            setupDue = true
+            setup.post {
+                if (setupAt >= 0) openSetup(setupAt, focusSelected = true) else if (!Setup.done(this)) openSetup()
+                setupDue = false
+                (home as? HomeRoot)?.prepareSoon()
+            }
+        }
         else if (!Setup.seenNew(this)) setup.post { if (!Setup.seenNew(this) && !setup.isOpen) openWhatsNew() }
         android.util.Log.i("CoreStart", "created at ${since()}ms")
         // One line when the first frame is drawn, then the listener goes.
@@ -653,7 +663,7 @@ class LauncherActivity : Activity() {
     /**
      * The start-up intro: once per process, on a real start (not a recreate),
      * not before first-run setup, not with animations off or the setting off.
-     * Home is hidden under it so only the intro is painted, then shown as it fades.
+     * Home is not drawn under it, so only the intro is painted; it comes in as the intro fades ([FirstDraw]).
      */
     private fun maybePlayIntro(root: FrameLayout, saved: Bundle?, setupAt: Int) {
         val skip = when {
@@ -668,13 +678,10 @@ class LauncherActivity : Activity() {
         BootIntro.played = true
         android.util.Log.i("CoreStart", "intro ${skip?.let { "skipped: $it" } ?: "playing"}")
         if (skip != null) return
-        val hidden = (0 until root.childCount).map { root.getChildAt(it) }.filter { it.visibility == View.VISIBLE }
-        hidden.forEach { it.visibility = View.INVISIBLE }
         val view = BootIntro(this).apply {
             onReveal = {
                 android.util.Log.i("CoreStart", "intro reveal at ${since()}ms")
-                // Only what is still hidden: a view Home took away meanwhile (the headline with no room) stays away.
-                hidden.forEach { if (it.visibility == View.INVISIBLE) it.visibility = View.VISIBLE }
+                (root as? HomeRoot)?.prepareSoon()
                 if (navRows.isNotEmpty()) riseRows(gentle = false)
             }
             onDone = { intro = null; android.util.Log.i("CoreStart", "intro done at ${since()}ms") }
@@ -684,9 +691,34 @@ class LauncherActivity : Activity() {
         view.playOnFirstFrame()
     }
 
+    /** First-run setup is about to open. */
+    private var setupDue = false
+
+    /** What the first draw after a start brings in, and in what order ([FirstDraw]). */
+    private fun firstScene(): FirstDraw.Scene {
+        val stage = homeStage
+        val home = listOf(
+            FirstDraw.Part("background", listOf(motion, backdrop, androidWidgets)),
+            FirstDraw.Part("brand", listOf(topBar, topBrand)),
+            FirstDraw.Part("status", listOf(topRight, topCentre, glanceText)),
+        ) + listOfNotNull(stage?.let { FirstDraw.Part("layout", listOf(it)) }) + stage?.parts().orEmpty() + listOf(
+            FirstDraw.Part("headline", listOf(infoBox)),
+            FirstDraw.Part("widgets", listOf(widgetLayer)),
+            FirstDraw.Part("rows", listOf(shelves)),
+        )
+        return when {
+            // The start-up intro covers the whole screen, and so does first-run setup once it is open.
+            intro?.isPlaying == true || setupDue -> FirstDraw.Scene(emptyList(), behind = home.flatMap { it.views })
+            setup.isOpen -> FirstDraw.Scene(setup.parts(), behind = home.flatMap { it.views })
+            // Over only once the apps are in: their layout is most of what there is to draw.
+            else -> FirstDraw.Scene(home.mapNotNull { p -> p.views.filter { it.visibility == View.VISIBLE }.takeIf { it.isNotEmpty() }?.let { FirstDraw.Part(p.key, it) } }, home = loaded)
+        }
+    }
+
     private fun buildHome(): View {
-        val root = FrameLayout(this)
+        val root = HomeRoot(this)
         root.setBackgroundColor(CardArtFactory.VOID)
+        if (!FirstDraw.done) root.firstDraw = FirstDraw(::firstScene)
         motion = MotionView(this)
         root.addView(motion, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         backdrop = BackdropView(this).apply { drift = Motion.full && Performance.drift }
@@ -1424,13 +1456,8 @@ class LauncherActivity : Activity() {
             }
         }
         val headlineOn = settings.showHeadline && infoH >= (if (hub) HUB_INFO_DP else MIN_INFO_DP) && infoW >= MIN_INFO_W_DP
-        // Under the start-up intro Home is hidden; the intro shows it again when it lifts.
-        infoBox.visibility = when {
-            // Control Room, Now Line and Hive carry their own headline.
-            !headlineOn || homeStage != null && !rowsPage -> View.GONE
-            intro != null && infoBox.visibility == View.INVISIBLE -> View.INVISIBLE
-            else -> View.VISIBLE
-        }
+        // Control Room, Now Line and Hive carry their own headline.
+        infoBox.visibility = if (!headlineOn || homeStage != null && !rowsPage) View.GONE else View.VISIBLE
         (topBar.layoutParams as FrameLayout.LayoutParams).let {
             it.leftMargin = dp(sideDp(settings.sideMargin)); it.rightMargin = it.leftMargin
             it.gravity = if (barBottom) Gravity.BOTTOM else Gravity.TOP
