@@ -278,13 +278,16 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     /**
      * Walks a [route] back down from the first page, opening each page the way OK did, then focuses
      * the row that had focus. Stops where a page's title no longer matches, so a changed menu leaves
-     * you on the last page that does rather than somewhere else.
+     * you on the last page that does rather than somewhere else. With [navOnly] (a route from
+     * settings search, which may be a little older than Customise) it also stops at a row that is
+     * not a page link instead of running it.
      */
-    fun follow(path: IntArray, names: Array<String>) {
+    fun follow(path: IntArray, names: Array<String>, navOnly: Boolean = false) {
         if (!isOpen || path.isEmpty() || names.size != path.size) return
         for (depth in 0 until path.size - 1) {
             if (titles.getOrNull(depth) != names[depth]) return
             val item = currentItems.getOrNull(path[depth]) ?: return
+            if (navOnly && item.kind != ItemKind.NAV) return
             rows.getOrNull(path[depth])?.requestFocus()
             val before = stack.size
             item.onSelect()
@@ -361,12 +364,57 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
      * picker and settings-app steps). A–Z app lists are listed but not walked into.
      */
     fun crawl(root: () -> PanelPage, maxDepth: Int = 4, maxPages: Int = 160): List<Found> {
+        val walk = CrawlWalk(maxDepth, maxPages)
+        val pages = iterator { with(walk) { page(root, emptyList(), emptyList()) } }
+        crawling = true
+        try { while (pages.hasNext()) pages.next() } finally { crawling = false; captured = null }
+        return walk.out
+    }
+
+    /**
+     * The same read as [crawl], a few pages at a time so Home keeps drawing and the remote keeps
+     * working: each slice runs for at most [SLICE_MS], then the rest waits for the next turn of the
+     * main thread. [crawling] is true only inside a slice, so nothing the user does between slices
+     * meets a crawl. [done] gets the rows unless the read is cancelled first.
+     */
+    fun crawlInSlices(root: () -> PanelPage, done: (List<Found>) -> Unit): Crawl {
+        val walk = CrawlWalk(4, 160)
+        return Crawl(iterator { with(walk) { page(root, emptyList(), emptyList()) } }, walk, done).also { slices.post(it) }
+    }
+
+    /** The main thread's queue, not the view's: a view's post waits for it to be attached to a window. */
+    private val slices = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** A read started by [crawlInSlices]. */
+    inner class Crawl internal constructor(private val pages: Iterator<Unit>, private val walk: CrawlWalk, private val done: (List<Found>) -> Unit) : Runnable {
+        private var cancelled = false
+        fun cancel() { cancelled = true; slices.removeCallbacks(this) }
+        override fun run() {
+            if (cancelled) return
+            val until = android.os.SystemClock.uptimeMillis() + SLICE_MS
+            var more = true
+            crawling = true
+            try {
+                while (more && android.os.SystemClock.uptimeMillis() < until) {
+                    if (pages.hasNext()) pages.next() else more = false
+                }
+            } catch (_: RuntimeException) {
+                more = false
+            } finally { crawling = false; captured = null }
+            if (cancelled) return
+            if (more) slices.post(this) else { cancelled = true; done(walk.out) }
+        }
+    }
+
+    /** One crawl's rows and page count; [page] stops after each page it builds, which is where a slice may end. */
+    inner class CrawlWalk(private val maxDepth: Int, private val maxPages: Int) {
         val out = ArrayList<Found>()
-        var pages = 0
-        fun walk(builder: () -> PanelPage, path: List<Int>, names: List<String>) {
+        private var pages = 0
+        suspend fun SequenceScope<Unit>.page(builder: () -> PanelPage, path: List<Int>, names: List<String>) {
             if (pages >= maxPages) return
             pages++
             val page = try { builder() } catch (_: RuntimeException) { return }
+            yield(Unit)
             val here = names + page.title
             page.items.forEachIndexed { i, item ->
                 out += Found(item.title, item.meta, here, (path + i).toIntArray(), here.toTypedArray())
@@ -375,12 +423,9 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
                 try { item.onSelect() } catch (_: CrawlStop) { } catch (_: RuntimeException) { }
                 val next = captured ?: return@forEachIndexed
                 captured = null
-                walk(next, path + i, here)
+                page(next, path + i, here)
             }
         }
-        crawling = true
-        try { walk(root, emptyList(), emptyList()) } finally { crawling = false; captured = null }
-        return out
     }
 
     /** Up and Down walk the rows and stop at the ends; Left and Right do nothing in a panel. */
@@ -763,5 +808,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         /** The sheet beside the live preview: narrower, so Home shows larger. */
         const val BESIDE_WIDTH_DP = 372
         private const val NIGHT = 0xFF0D1217.toInt()
+        /** The longest one slice of [crawlInSlices] runs: under a frame at 60 Hz with room to draw it. */
+        const val SLICE_MS = 12L
     }
 }

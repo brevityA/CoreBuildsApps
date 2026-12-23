@@ -73,6 +73,47 @@ class SettingsSearchTest {
         assertEquals(1, found.count { it.title == "Card size" })
     }
 
+    /** Search reads Customise a slice per frame (904 ms in one go on core_xgimi): the same rows, and no crawl between slices. */
+    @Test
+    fun aSlicedCrawlFindsTheSameRowsAndLetsTheUserInBetween() {
+        val panel = SidePanel(context)
+        var built = 0
+        fun slow(page: PanelPage): PanelPage {
+            built++
+            // Each page takes longer than a slice, so every page gets a slice of its own.
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(SidePanel.SLICE_MS + 8))
+            return page
+        }
+        fun leaf(n: Int) = slow(PanelPage("E", "Page $n", items = listOf(PanelItem("Row $n") {})))
+        fun root() = slow(PanelPage("E", "Customise", items = (1..3).map { n -> PanelItem("Open $n", kind = ItemKind.NAV) { panel.push { leaf(n) } } }))
+        val whole = panel.crawl({ root() }).map { it.title to it.path.toList() }
+        built = 0
+        var sliced: List<Pair<String, List<Int>>>? = null
+        panel.crawlInSlices({ root() }) { found -> sliced = found.map { it.title to it.path.toList() } }
+        val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+        var slices = 0
+        while (sliced == null && slices < 20) {
+            looper.runOneTask()
+            slices++
+            // Between slices nothing is being crawled: a PIN or a page the user opens works as usual.
+            assertFalse(panel.crawling)
+        }
+        assertEquals(whole, sliced)
+        assertEquals(4, built)
+        assertTrue("one page per slice, got $slices slices", slices >= 4)
+    }
+
+    @Test
+    fun aCancelledSlicedCrawlDeliversNothing() {
+        val panel = SidePanel(context)
+        var delivered = false
+        val crawl = panel.crawlInSlices({ PanelPage("E", "Customise", items = listOf(PanelItem("Row") {})) }) { delivered = true }
+        crawl.cancel()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertFalse(delivered)
+        assertFalse(panel.crawling)
+    }
+
     /**
      * Every NAV row in Customise either only opens a page, or its first step is one the crawl stops at.
      * A new row that does something else first must add its own `panel.crawling` guard.

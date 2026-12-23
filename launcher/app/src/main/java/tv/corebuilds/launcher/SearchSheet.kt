@@ -25,9 +25,10 @@ internal class SearchSheet(context: Context) : FrameLayout(context) {
     /** What the sheet searches: refreshed by the launcher each time it opens. */
     var source: () -> Pair<List<SmartSearch.AppEntry>, List<SmartSearch.InputEntry>> = { emptyList<SmartSearch.AppEntry>() to emptyList() }
     var artFor: (String) -> CardArt? = { null }
-    /** Customise's rows, read once per opening and only when something is typed. */
+    /** Customise's rows as last read: never waits, and may be empty until [warmSettings] has finished. */
     var settings: () -> List<SmartSearch.SettingRow> = { emptyList() }
-    private var settingRows: List<SmartSearch.SettingRow>? = null
+    /** Starts reading Customise, a slice per frame; the launcher calls [settingsReady] when it has. */
+    var warmSettings: () -> Unit = {}
     var onRun: (SmartSearch.Result) -> Unit = {}
     var onClosed: () -> Unit = {}
 
@@ -81,14 +82,19 @@ internal class SearchSheet(context: Context) : FrameLayout(context) {
     }
 
     fun open() {
-        settingRows = null
         visibility = VISIBLE
         field.setText("")
         render("")
         field.requestFocus()
         field.post { context.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, 0) }
         // Read Customise while the keyboard comes up, not on the first letter typed.
-        postDelayed({ if (isOpen && settingRows == null) settingRows = settings() }, PREFETCH_MS)
+        postDelayed({ if (isOpen) warmSettings() }, PREFETCH_MS)
+    }
+
+    /** Customise has been read: what is typed is searched again, unless the user is already down in the results. */
+    fun settingsReady() {
+        val query = field.text?.toString().orEmpty()
+        if (isOpen && field.hasFocus() && query.isNotBlank()) render(query)
     }
 
     fun close() {
@@ -125,7 +131,7 @@ internal class SearchSheet(context: Context) : FrameLayout(context) {
 
     internal fun render(query: String) {
         val (apps, inputs) = source()
-        val rows = if (query.isBlank()) emptyList() else settingRows ?: settings().also { settingRows = it }
+        val rows = if (query.isBlank()) emptyList() else { warmSettings(); settings() }
         results = SmartSearch.search(context, query, apps, inputs, rows)
         list.removeAllViews()
         if (query.isBlank()) {

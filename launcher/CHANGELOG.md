@@ -7,6 +7,10 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Search no longer stalls Home.** Search read all of Customise in one go to find settings by name: 390 rows held the main thread for 904 ms on the XGIMI test emulator, the keyboard stuttered as it came up, and on a busy Google TV one slow system read inside it froze Core long enough for Android to report it as not responding. Customise is now read a slice per frame (at most 12 ms each), the last read answers while a new one is under way, and setting results join the list as soon as it is done. A setting found while Simple mode is on now opens in the full Customise instead of on the wrong page, and a result whose row has moved since the read stops at the last matching page instead of pressing whatever row is there now.
+
 ## [0.13.0] — 2026-12-23
 
 A Home for each person, and a Core that keeps hold of the TV: profiles with their own favourites, look and PIN, Undo across all of Customise, rows below every Core layout, transparent icons everywhere, a Simple mode, Google TV's Assistant as a tile, and freeing memory when Home sits idle. Core now notices when Core Keys has stopped or gone deaf and brings it back, opens over Google TV's own Home at start-up, compiles itself after each update, and can compile every app you installed. Checked with 377 Robolectric tests and emulator runs; the Home hold and boot cover are not yet measured on a TV.

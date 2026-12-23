@@ -977,7 +977,7 @@ class LauncherActivity : Activity() {
             onOpened = { if (::perfWatch.isInitialized) perfWatch.paused = true; if (state.settings.livePreview) stage(true) else recede(true); hideHero() }
             onClosed = {
                 // Customise may have changed what its pages hold: search reads them afresh next time.
-                settingIndex = null
+                dropSettingIndex()
                 if (::perfWatch.isInitialized) perfWatch.paused = false
                 stage(false)
                 recede(false)
@@ -1021,6 +1021,7 @@ class LauncherActivity : Activity() {
         searchSheet = SearchSheet(this).apply {
             source = { searchSource() }
             settings = { settingRows() }
+            warmSettings = { warmSettingRows() }
             artFor = { pkg -> apps.firstOrNull { it.packageName == pkg }?.art }
             onRun = { runSearchResult(it) }
             onClosed = {
@@ -3582,7 +3583,7 @@ class LauncherActivity : Activity() {
      * the label is the row it was made on.
      */
     private fun updateSettings(undoLabel: String? = null, change: (HomeSettings) -> HomeSettings) {
-        settingIndex = null
+        dropSettingIndex()
         val saved = previewBase ?: state.settings
         previewBase = null
         val next = change(saved)
@@ -4210,10 +4211,10 @@ class LauncherActivity : Activity() {
             items = items + listOfNotNull(reset, undoItem()))
     }
 
-    /** Every area with what it is set to now, so the first page already tells the story. */
-    /** Simple's Customise shows everything until the panel closes ([Simple]). */
+    /** Simple's Customise shows everything until the panel closes ([Simple]), and so does a search result. */
     private var showAllCustomise = false
 
+    /** Every area with what it is set to now, so the first page already tells the story. */
     private fun customisePage(): PanelPage {
         val s = state.settings
         val mapped = KeyRemap.keys(this).size
@@ -6923,18 +6924,37 @@ class LauncherActivity : Activity() {
         return shown to inputs
     }
 
-    /** Customise's rows as last read; dropped when a setting changes or Customise closes. */
+    /** Customise's rows as read since the last change; null once a setting changes or Customise closes. */
     private var settingIndex: List<SmartSearch.SettingRow>? = null
+    /** The last complete read, kept while a fresh one is under way: names rarely change between reads. */
+    private var lastSettingIndex: List<SmartSearch.SettingRow> = emptyList()
+    private var settingCrawl: SidePanel.Crawl? = null
 
-    /** Every row of Customise for search, read from the pages themselves so it never goes stale. */
-    private fun settingRows(): List<SmartSearch.SettingRow> = settingIndex ?: readSettingRows().also { settingIndex = it }
+    /**
+     * Every row of Customise for search, read from the pages themselves so it never goes stale.
+     * Never waits: the main thread blocked for 904 ms reading 390 rows at once on core_xgimi.
+     */
+    private fun settingRows(): List<SmartSearch.SettingRow> = settingIndex ?: lastSettingIndex
 
-    private fun readSettingRows(): List<SmartSearch.SettingRow> {
+    /** Reads Customise a slice per frame, unless a read is fresh or already under way. */
+    private fun warmSettingRows() {
+        if (settingIndex != null || settingCrawl != null) return
         val started = android.os.SystemClock.uptimeMillis()
-        val found = try { panel.crawl({ customisePage() }) } catch (_: RuntimeException) { emptyList() }
-        android.util.Log.i("CoreSearch", "read ${found.size} Customise rows in ${android.os.SystemClock.uptimeMillis() - started} ms")
         val self = getString(R.string.customise_search)
-        return found.filter { it.title != self }.map { SmartSearch.SettingRow(it.title, it.meta, it.trail, it.path.toList(), it.names.toList()) }
+        settingCrawl = panel.crawlInSlices({ customisePage() }) { found ->
+            settingCrawl = null
+            android.util.Log.i("CoreSearch", "read ${found.size} Customise rows in ${android.os.SystemClock.uptimeMillis() - started} ms, in slices")
+            val rows = found.filter { it.title != self }.map { SmartSearch.SettingRow(it.title, it.meta, it.trail, it.path.toList(), it.names.toList()) }
+            settingIndex = rows
+            lastSettingIndex = rows
+            searchSheet.settingsReady()
+        }
+    }
+
+    private fun dropSettingIndex() {
+        settingIndex = null
+        settingCrawl?.cancel()
+        settingCrawl = null
     }
 
     /** Opens Customise at a row found by search, and puts focus on it. */
@@ -6943,8 +6963,10 @@ class LauncherActivity : Activity() {
             askPin(getString(R.string.customise_title)) { AppLock.unlocked = true; openSettingAt(t) }
             return
         }
+        // Search reads every page, so its route starts from the full list, not Simple's essentials.
+        showAllCustomise = true
         openCustomise()
-        panel.follow(t.path.toIntArray(), t.names.toTypedArray())
+        panel.follow(t.path.toIntArray(), t.names.toTypedArray(), navOnly = true)
     }
 
     private fun runSearchResult(r: SmartSearch.Result) {
