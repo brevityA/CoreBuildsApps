@@ -1,61 +1,93 @@
 {
-  "versionCode": 23,
-  "versionName": "0.12.0",
-  "releaseDate": "2026-12-20",
+  "versionCode": 25,
+  "versionName": "0.13.1",
+  "releaseDate": "2026-12-24",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "1d5732f6dc9cf0f32c38f2f6de02301424413745418d48d1e7c062d964c627cc",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.12.0",
+  "apkSha256": "c92516aa2671460c57502568580b6af28657d46855d520bab40c963a7029f45c",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.13.1",
   "minSdk": 30,
   "addon": {
-    "versionCode": 23,
-    "versionName": "0.12.0",
+    "versionCode": 25,
+    "versionName": "0.13.1",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "02882aded73cde550bf0624f4033a779d938cd06c3de600d54b4eae2a57a8068"
+    "apkSha256": "ad4b5a50391959359b92997951a07c2a5f8414b3bae24cbdca8472bd88475dea"
   },
   "highlights": [
-    "App opening.",
-    "Find any setting by name.",
-    "A page for each app.",
-    "Menu edits what you are looking at.",
-    "Undo.",
-    "Make it yours.",
-    "An idle Home does far less.",
-    "Live TV keeps loading big lists."
+    "Profiles.",
+    "Undo reaches everywhere in Customise.",
+    "Free memory when idle.",
+    "Rows below the layout.",
+    "Speed up all apps.",
+    "Google TV's Assistant as a tile.",
+    "Transparent icons, everywhere.",
+    "Matchup cards."
   ],
   "new": [
     {
-      "title": "App opening",
-      "detail": "Customise \u203a Look \u203a App opening: Grow (the default), Card zoom, Reveal, Zoom, Slide up, Cover drawn by Core, or Fade."
+      "title": "Profiles",
+      "detail": "Customise \u203a Profiles keeps a Home for each person, up to 6: favourites and hidden apps, layout and look, feed rows and teams, Quick settings and remote buttons."
     },
     {
-      "title": "Find any setting by name",
-      "detail": "Customise \u203a Search settings reads every Customise page, so typing \"clock\" or \"opacity\" goes straight to the row."
+      "title": "Undo reaches everywhere in Customise",
+      "detail": "Changes on each app's page, remote buttons, Quick settings, folders, feed rows and profiles can be taken back too, not only Home's own settings."
     },
     {
-      "title": "A page for each app",
-      "detail": "Hold OK on an app \u203a its page: rename it, choose how it opens, or reset it, with its settings grouped in sections."
+      "title": "Free memory when idle",
+      "detail": "When Home sits untouched (10 minutes by default), the screen turns off, a screensaver starts, or 30 seconds after you come back to Home, Core lets go of its\u2026"
     },
     {
-      "title": "Menu edits what you are looking at",
-      "detail": "Menu on a card, row, widget or the top bar opens that thing's settings."
+      "title": "Rows below the layout",
+      "detail": "In Control Room, Now Line and Hive, Down at the bottom of the layout slides it up and brings in your rows, laid out as on Rows: Continue watching, feeds, your\u2026"
     },
     {
-      "title": "Undo",
-      "detail": "The last 12 changes made in Customise can be taken back from the Undo row at the foot of each page; changes to one row within 4 seconds count as one."
+      "title": "Speed up all apps",
+      "detail": "Status \u203a Speed up all apps compiles every app you installed for this TV now, over the ADB link from Pair Core with this TV, instead of waiting for Android's\u2026"
     },
     {
-      "title": "Make it yours",
-      "detail": "Customise \u203a Make it yours asks four questions (what the TV is for, how busy Home should be, how much it moves, what goes behind it) and sets Home up to match."
+      "title": "Google TV's Assistant as a tile",
+      "detail": "Assistant (Gemini or Google Assistant, the app Core's voice search opens) can be a favourite, sit in rows and folders, open from Quick settings, or go on a\u2026"
     },
     {
-      "title": "An idle Home does far less",
-      "detail": "The widgets were rebuilt every second, even when not on screen; now only the This TV widget updates each second, and the rest when the minute turns or a key\u2026"
+      "title": "Transparent icons, everywhere",
+      "detail": "Icon-pack or your own art on a clear ground (a cut-out logo) now shows as it is in every layout: no tile, plate, frame, edge light or shadow behind it,\u2026"
+    },
+    {
+      "title": "Matchup cards",
+      "detail": "A home feed game with no poster but both teams' badges now shows the two badges on a split field in each team's colour, home on the left, instead of the app's\u2026"
     }
   ],
   "fixed": [
     {
-      "title": "Live TV keeps loading big lists",
-      "detail": "A provider playlist or guide that was still downloading after 4 minutes was cut off with \"The download took too long.\" It now gets 5 minutes; a server that\u2026"
+      "title": "Fewer freezes at start-up",
+      "detail": "On a busy device Core could stop responding while its first screen was being drawn."
+    },
+    {
+      "title": "Home feeds survive a restart",
+      "detail": "After the TV or Core restarted, a feed whose app answers with nothing until it has run (Stadium Sync 3.121 does) left its rows empty, with only the guide card."
+    },
+    {
+      "title": "Radio named once",
+      "detail": "Now playing showed \"Anon.FM \u00b7 Anon.FM\": Stadium Sync 3.121's radio, which now shares its playback with Core, names the station as both title and artist."
+    },
+    {
+      "title": "No progress bar on games",
+      "detail": "A home feed's progress now draws a bar only on replays, as the feed spec says."
+    },
+    {
+      "title": "Ended, not upcoming",
+      "detail": "A feed game still marked upcoming after its end time (Stadium Sync's feed goes stale while the app is closed: 23 games, five hours on) now reads \"Ended\"\u2026"
+    },
+    {
+      "title": "Search no longer stalls Home",
+      "detail": "Search read all of Customise in one go to find settings by name: 390 rows held the main thread for 904 ms on the XGIMI test emulator, the keyboard stuttered\u2026"
+    },
+    {
+      "title": "Voice answers stay open",
+      "detail": "Google TV shows some voice results in its own Home, which Core sent straight back to Core; for 10 seconds after the voice button or the Assistant, Core now\u2026"
+    },
+    {
+      "title": "Less Google TV at start-up",
+      "detail": "Android starts Google TV's own Home first at every boot, even with Core as Home."
     }
   ]
 }
