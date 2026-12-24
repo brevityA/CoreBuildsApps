@@ -376,6 +376,10 @@ internal data class StyleSettings(
     val cardShape: CardShape = CardShape.LOOK,
     val diamonds: DiamondStyle = DiamondStyle.EMBER,
     val launch: LaunchStyle = LaunchStyle.GROW,
+    /** Customise › Look › Transparent icons. */
+    val iconEffect: IconEffect = IconEffect.SOFT,
+    val effectColour: EffectColour = EffectColour.AUTO,
+    val effectStrength: EffectStrength = EffectStrength.STANDARD,
 ) {
     fun row(kind: RowKind) = rows[kind] ?: RowStyle()
 
@@ -400,6 +404,9 @@ internal data class StyleSettings(
             .putString(KEY_DIAMONDS, diamonds.name)
             .putString(KEY_CARD_SHAPE, cardShape.name)
             .putString(KEY_LAUNCH, launch.name)
+            .putString(KEY_ICON_EFFECT, iconEffect.name)
+            .putString(KEY_EFFECT_COLOUR, effectColour.name)
+            .putString(KEY_EFFECT_STRENGTH, effectStrength.name)
     }
 
     companion object {
@@ -422,6 +429,9 @@ internal data class StyleSettings(
         const val KEY_CARD_SHAPE = "card_shape"
         private const val KEY_DIAMONDS = "diamonds"
         const val KEY_LAUNCH = "launch_style"
+        private const val KEY_ICON_EFFECT = "icon_effect"
+        private const val KEY_EFFECT_COLOUR = "icon_effect_colour"
+        private const val KEY_EFFECT_STRENGTH = "icon_effect_strength"
 
         fun read(p: SharedPreferences): StyleSettings {
             val d = StyleSettings()
@@ -447,6 +457,9 @@ internal data class StyleSettings(
                 cardShape = CardShape.entries.firstOrNull { it.name == p.getString(KEY_CARD_SHAPE, null) } ?: d.cardShape,
                 diamonds = DiamondStyle.entries.firstOrNull { it.name == p.getString(KEY_DIAMONDS, null) } ?: d.diamonds,
                 launch = LaunchStyle.entries.firstOrNull { it.name == p.getString(KEY_LAUNCH, null) } ?: d.launch,
+                iconEffect = IconEffect.entries.firstOrNull { it.name == p.getString(KEY_ICON_EFFECT, null) } ?: d.iconEffect,
+                effectColour = EffectColour.entries.firstOrNull { it.name == p.getString(KEY_EFFECT_COLOUR, null) } ?: d.effectColour,
+                effectStrength = EffectStrength.entries.firstOrNull { it.name == p.getString(KEY_EFFECT_STRENGTH, null) } ?: d.effectStrength,
             )
         }
     }

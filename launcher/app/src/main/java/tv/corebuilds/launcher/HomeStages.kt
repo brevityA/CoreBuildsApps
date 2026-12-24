@@ -258,9 +258,9 @@ private fun Canvas.drawCover(bitmap: Bitmap, dst: RectF, paint: Paint) {
     drawBitmap(bitmap, artSrc, dst, paint)
 }
 
-/** Draws [bitmap] inside [box], whole, centred. */
-private fun Canvas.drawFit(bitmap: Bitmap, box: RectF, paint: Paint, left: Boolean = false, balance: Boolean = false, ink: Int? = null) {
-    if (box.width() <= 0f || box.height() <= 0f || bitmap.width <= 0 || bitmap.height <= 0) return
+/** Where [bitmap]'s drawn part goes inside [box], whole, centred (or at the left); false when there is nothing to draw. */
+private fun fitInto(bitmap: Bitmap, box: RectF, left: Boolean, balance: Boolean, out: RectF): Boolean {
+    if (box.width() <= 0f || box.height() <= 0f || bitmap.width <= 0 || bitmap.height <= 0) return false
     // Icon-pack banners are mostly empty margin around the logo: fit what is drawn, not the margin.
     val src = ArtBounds.of(bitmap).rect
     val fit = min(box.width() / src.width(), box.height() / src.height())
@@ -269,10 +269,16 @@ private fun Canvas.drawFit(bitmap: Bitmap, box: RectF, paint: Paint, left: Boole
     val w = src.width() * scale
     val h = src.height() * scale
     val x = if (left) box.left else box.centerX() - w / 2
-    artDst.set(x, box.centerY() - h / 2, x + w, box.centerY() + h / 2)
+    out.set(x, box.centerY() - h / 2, x + w, box.centerY() + h / 2)
+    return true
+}
+
+/** Draws [bitmap] inside [box], whole, centred. */
+private fun Canvas.drawFit(bitmap: Bitmap, box: RectF, paint: Paint, left: Boolean = false, balance: Boolean = false, ink: Int? = null) {
+    if (!fitInto(bitmap, box, left, balance, artDst)) return
     val before = paint.colorFilter
     if (ink != null) paint.colorFilter = android.graphics.PorterDuffColorFilter(ink, android.graphics.PorterDuff.Mode.SRC_IN)
-    drawBitmap(bitmap, src, artDst, paint)
+    drawBitmap(bitmap, ArtBounds.of(bitmap).rect, artDst, paint)
     paint.colorFilter = before
 }
 
@@ -287,18 +293,28 @@ internal fun Canvas.drawMark(art: CardArt, box: RectF, paint: Paint, left: Boole
     drawFit(bmp, box, paint, left = left, balance = balance, ink = ink)
 }
 
+/** An icon with no tile, as Transparent icons draws it: over a soft light in focus, or with the chosen effect, kept inside [room]. */
+internal fun Canvas.drawFloating(view: View, art: CardArt, box: RectF, room: RectF, paint: Paint, focused: Boolean, left: Boolean = false, balance: Boolean = true) {
+    val bmp = art.icon ?: art.banner ?: return
+    if (!IconFx.drawn) {
+        if (focused) drawFocusGlow(room, art)
+        drawMark(art, box, paint, left = left, balance = balance)
+    } else if (fitInto(bmp, box, left, balance, artDst)) IconFx.draw(this, view, bmp, artDst, room, art.tint, if (focused) 1f else 0f)
+}
+
 private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
 /**
  * Focus for clear art ([CardArt.clear]), which has no tile to light up: a soft accent bloom
  * centred on [box], fading to nothing inside its edges so no box shows.
  */
-internal fun Canvas.drawFocusGlow(box: RectF) {
+internal fun Canvas.drawFocusGlow(box: RectF, art: CardArt) {
     if (box.width() <= 0f || box.height() <= 0f) return
-    val a = Accent.primary
+    val a = IconFx.light(art.icon ?: art.banner, art.tint)
+    val k = IconFx.strength.factor
     val r = box.height() * 0.62f
     glowPaint.shader = android.graphics.RadialGradient(box.centerX(), box.centerY(), r,
-        intArrayOf(Accent.withAlpha(a, 0x8C), Accent.withAlpha(a, 0x28), 0), floatArrayOf(0f, 0.55f, 1f), android.graphics.Shader.TileMode.CLAMP)
+        intArrayOf(Accent.withAlpha(a, (0x8C * k).toInt().coerceAtMost(0xFF)), Accent.withAlpha(a, (0x28 * k).toInt()), 0), floatArrayOf(0f, 0.55f, 1f), android.graphics.Shader.TileMode.CLAMP)
     val saved = save()
     scale(max(1f, box.width() / box.height() * 0.85f), 1f, box.centerX(), box.centerY())
     drawCircle(box.centerX(), box.centerY(), r, glowPaint)
@@ -307,8 +323,8 @@ internal fun Canvas.drawFocusGlow(box: RectF) {
 
 /** The part of a picture that is not transparent, found once per bitmap. */
 internal object ArtBounds {
-    /** Where a picture's drawn part is, its main colour (null when unknown), and whether it fills that part. */
-    class Info(val rect: android.graphics.Rect, val color: Int?, val filled: Boolean = false)
+    /** Where a picture's drawn part is, its main colour (null when unknown), whether it fills that part, and its brand colour ([vividColor]). */
+    class Info(val rect: android.graphics.Rect, val color: Int?, val filled: Boolean = false, val vivid: Int? = null)
 
     private val known = java.util.WeakHashMap<Bitmap, Info>()
 
@@ -347,7 +363,7 @@ internal object ArtBounds {
         finally { if (readable !== b) readable.recycle() }
         val box = if (b.hasAlpha()) trimmed(px, b.width, b.height) else null
         val rect = box?.let { android.graphics.Rect(it[0], it[1], it[2], it[3]) } ?: whole
-        return Info(rect, mainColor(px), !b.hasAlpha() || filled(px, b.width, rect.left, rect.top, rect.right, rect.bottom))
+        return Info(rect, mainColor(px), !b.hasAlpha() || filled(px, b.width, rect.left, rect.top, rect.right, rect.bottom), vividColor(px))
     }
 
     /** True when nearly every pixel in the box (left, top, right, bottom) is opaque: a picture with its own ground, not a logo on a clear one. */
@@ -380,6 +396,27 @@ internal object ArtBounds {
         }
         if (n == 0L) return null
         return (0xFF shl 24) or ((r / n).toInt() shl 16) or ((g / n).toInt() shl 8) or (bl / n).toInt()
+    }
+
+    /**
+     * The mean colour weighted by how colourful each pixel is, so white lettering beside a red
+     * mark leaves the red; null for a picture with next to no colour.
+     */
+    internal fun vividColor(px: IntArray): Int? {
+        var r = 0.0; var g = 0.0; var b = 0.0; var weight = 0.0; var n = 0
+        val step = maxOf(1, px.size / 4096)
+        var i = 0
+        while (i < px.size) {
+            val p = px[i]
+            i += step
+            if ((p ushr 24) <= 128) continue
+            val pr = (p shr 16) and 0xFF; val pg = (p shr 8) and 0xFF; val pb = p and 0xFF
+            val chroma = (maxOf(pr, pg, pb) - minOf(pr, pg, pb)) / 255.0
+            val w = chroma * chroma
+            r += pr * w; g += pg * w; b += pb * w; weight += w; n++
+        }
+        if (n == 0 || weight / n < 0.01) return null
+        return (0xFF shl 24) or ((r / weight).toInt() shl 16) or ((g / weight).toInt() shl 8) or (b / weight).toInt()
     }
 
     /** The smallest box (left, top, right, bottom) holding every pixel more than faintly visible; null when none is, or nothing would be cut. */
@@ -442,7 +479,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         val d = context.dp(1).toFloat()
         val art = source.art
         // Clear pack art: no tile, frame or ground, only the art; focus is the lift and a glow.
-        val clear = art?.clear == true
+        val clear = IconFx.floats(art, HomeStage.plate)
         cutPath(path, 0f, 0f, w, h, min(10 * d, w * 0.08f))
         if (!clear) (if (focused) Accent.primary else HomeStage.restFill())?.let { fill.color = it; canvas.drawPath(path, fill) }
         val ink = when {
@@ -453,7 +490,6 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         val frame = BannerBus.FRAME_DP * d
         val labelH = BannerBus.LABEL_DP * d
         artRect.set(frame, frame, w - frame, h - labelH)
-        if (clear && focused) canvas.drawFocusGlow(artRect)
         val saved = canvas.save()
         cutPath(clip, artRect.left, artRect.top, artRect.right, artRect.bottom, min(8 * d, artRect.width() * 0.07f))
         canvas.clipPath(clip)
@@ -467,7 +503,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         markBox.set(artRect.left + pad, artRect.top + pad, artRect.right - pad, artRect.bottom - pad)
         when {
             // A banner with its own ground fills the window; a pack's logo on a clear ground is fitted.
-            clear -> { markBox.set(artRect); markBox.inset(artRect.width() * 0.04f, artRect.height() * 0.06f); canvas.drawMark(art!!, markBox, this.art, balance = ban == null) }
+            clear -> { markBox.set(artRect); markBox.inset(artRect.width() * 0.04f, artRect.height() * 0.06f); canvas.drawFloating(this, art!!, markBox, artRect, this.art, focused, balance = ban == null) }
             ban != null && ArtBounds.of(ban).filled -> canvas.drawCover(ban, artRect, this.art)
             art != null && (ban != null || art.icon != null) -> canvas.drawMark(art, markBox, this.art)
             source.allApps -> {
@@ -522,7 +558,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         val w = width.toFloat()
         val h = height.toFloat()
         val focused = isFocused
-        val clear = source.art?.clear == true
+        val clear = IconFx.floats(source.art, HomeStage.plate)
         cutPath(path, 0f, 0f, w, h, min(context.dp(10).toFloat(), w * 0.12f))
         if (!clear) (if (focused) Accent.primary else HomeStage.restFill())?.let { fill.color = it; canvas.drawPath(path, fill) }
         val ink = when {
@@ -538,8 +574,12 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         val numberRoom = if (number != null) small.measureText("00") + pad * 0.5f else 0f
         artRect.set(pad, pad, w - pad - numberRoom, h - pad - label.textSize - h * 0.1f)
         val bmp = source.art?.mark()
-        if (clear && focused) canvas.drawFocusGlow(artRect)
-        if (bmp != null) canvas.drawMark(source.art!!, artRect, art, left = true, onAccent = focused && !clear)
+        if (clear) {
+            // The soft light keeps to the art's own space; an effect may use the tile's edges too.
+            markBox.set(artRect)
+            if (IconFx.drawn) markBox.set(0f, 0f, w, h - pad - label.textSize)
+            canvas.drawFloating(this, source.art!!, artRect, markBox, art, focused, left = true)
+        } else if (bmp != null) canvas.drawMark(source.art!!, artRect, art, left = true, onAccent = focused)
         else if (source.allApps) {
             // All apps: a 3 × 3 grid of small hex-cut squares in the label's colour.
             fill.color = ink
@@ -1723,6 +1763,7 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = HomeStage.mono(); letterSpacing = 0.15f; textAlign = Paint.Align.CENTER }
     private val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Type.outfit(context, 700); textAlign = Paint.Align.CENTER }
     private val rect = RectF()
+    private val room = RectF()
 
     init {
         isFocusable = true
@@ -1759,7 +1800,7 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
         val focused = isFocused
         val stroke = context.dp(if (focused) 3f else 1.5f).toFloat()
         // Clear pack art: no cell, outline or fill, only the art over the name; focus glows.
-        val clear = source?.art?.clear == true
+        val clear = IconFx.floats(source?.art, HomeStage.plate)
         hex(stroke)
         if (!clear) {
             paint.style = Paint.Style.FILL
@@ -1787,8 +1828,11 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
             val bmp = source.art?.icon ?: source.art?.banner
             // The art takes the cell's width above the name.
             rect.set(cx - r * 0.66f, cy - r * 0.6f, cx + r * 0.66f, cy + r * 0.1f)
-            if (clear && focused) canvas.drawFocusGlow(rect)
-            if (bmp != null) canvas.drawMark(source.art!!, rect, paint)
+            if (clear) {
+                room.set(rect)
+                if (IconFx.drawn) room.set(0f, 0f, width.toFloat(), cy + r * 0.3f - label.textSize)
+                canvas.drawFloating(this, source.art!!, rect, room, paint, focused)
+            } else if (bmp != null) canvas.drawMark(source.art!!, rect, paint)
             else if (source.allApps) {
                 paint.color = if (focused) Accent.primary else HomeStage.TEXT2
                 val g = box / 3f

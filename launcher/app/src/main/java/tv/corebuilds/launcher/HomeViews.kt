@@ -460,17 +460,22 @@ internal class AppCard(
      */
     private val clearBanner = transparent || plate != IconPlate.SOLID && app.art.banner?.let { !ArtBounds.of(it).filled } == true
 
+    /** Transparent icons' effect, on an icon or logo with no plate: drawn by [IconFx], and no plate, frame or shadow with it. */
+    private val fx = IconFx.drawn && (transparent || (plate == IconPlate.NONE || plate == IconPlate.LOGO) && (app.art.banner == null || clearBanner))
+    private val floating = transparent || fx
+    private var fxView: IconFxView? = null
+
     /** The edge light in the app's own colour, lifted until it reads on the night canvas. */
     override val edgeAccent: Int get() = Palette.readable(app.art.tint, context.getColor(R.color.cb_night), 3.0)
 
-    override val castsShadow: Boolean get() = !transparent && plate == IconPlate.SOLID && super.castsShadow
-    override val showsEdge: Boolean get() = !transparent && ((app.art.banner != null && !clearBanner) || (plate != IconPlate.NONE && plate != IconPlate.LOGO))
+    override val castsShadow: Boolean get() = !floating && plate == IconPlate.SOLID && super.castsShadow
+    override val showsEdge: Boolean get() = !floating && ((app.art.banner != null && !clearBanner) || (plate != IconPlate.NONE && plate != IconPlate.LOGO))
 
     /** Logo + glow: the logo floats with no plate, and focus blooms a soft accent light behind it instead of a ring. */
-    private val glows = transparent || plate == IconPlate.LOGO && (app.art.banner == null || clearBanner)
+    private val glows = floating || plate == IconPlate.LOGO && (app.art.banner == null || clearBanner)
     /** A banner (its own art, edge to edge) glows from outside instead: an accent halo under the lifted card. */
     private val halo = !transparent && plate == IconPlate.LOGO && app.art.banner != null && !clearBanner
-    override val showsRing: Boolean get() = !glows && !halo
+    override val showsRing: Boolean get() = !glows && !halo || Palette.boldFocus
     private var glow = 0f
     private var glowAnim: android.animation.ValueAnimator? = null
     private val glowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
@@ -487,18 +492,19 @@ internal class AppCard(
         glowAnim = android.animation.ValueAnimator.ofFloat(glow, if (gainFocus) 1f else 0f).apply {
             duration = Motion.ms(if (gainFocus) 260 else 160)
             interpolator = Motion.EASE
-            addUpdateListener { glow = it.animatedValue as Float; invalidate() }
+            addUpdateListener { glow = it.animatedValue as Float; fxView?.let { v -> v.focus = glow } ?: invalidate() }
             start()
         }
     }
 
     override fun dispatchDraw(canvas: Canvas) {
-        if (glows && glow > 0f && width > 0) {
+        if (glows && !fx && glow > 0f && width > 0) {
             // An ellipse the card's shape that fades to nothing inside its edges, so no box shows.
-            val a = Accent.primary
+            val a = IconFx.light(app.art.icon ?: app.art.banner, app.art.tint)
+            val k = glow * IconFx.strength.factor
             val r = height * 0.5f
             glowPaint.shader = android.graphics.RadialGradient(width / 2f, height / 2f, r,
-                intArrayOf(Accent.withAlpha(a, (0xA6 * glow).toInt()), Accent.withAlpha(a, (0x30 * glow).toInt()), 0), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+                intArrayOf(Accent.withAlpha(a, (0xA6 * k).toInt().coerceAtMost(0xFF)), Accent.withAlpha(a, (0x30 * k).toInt()), 0), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
             canvas.save()
             canvas.scale(width.toFloat() / height * 0.9f, 1f, width / 2f, height / 2f)
             canvas.drawCircle(width / 2f, height / 2f, r, glowPaint)
@@ -513,36 +519,45 @@ internal class AppCard(
         if (art.banner != null) {
             // Solid keeps the night plate a pack's banner was drawn for; the other plates show the wallpaper.
             background = when {
-                transparent -> null
+                floating -> null
                 clearBanner -> plateBackground(art.tint)
                 else -> roundedBackground(context.getColor(R.color.cb_night))
             }
-            addView(ImageView(context).apply {
+            if (fx) addView(IconFxView(context, art.banner, art.tint) { _, _ -> }.also { fxView = it }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            else addView(ImageView(context).apply {
                 setImageBitmap(art.banner)
                 // Clear art is shown whole, never cropped by a card it no longer sits on.
                 scaleType = if (transparent) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         } else {
-            background = if (transparent) null else plateBackground(art.tint)
+            background = if (floating) null else plateBackground(art.tint)
+            // Under the icon's own place in the column, over the whole card, so its light has room.
+            var name: View? = null
+            if (fx && art.icon != null) addView(IconFxView(context, art.icon, art.tint) { at, room ->
+                iconView?.let { at.set(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()) }
+                name?.let { room.bottom = it.top.toFloat() }
+            }.also { fxView = it }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
             val column = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 setPadding(context.dp(8), context.dp(6), context.dp(8), context.dp(6))
             }
             column.addView(ImageView(context).apply {
-                setImageBitmap(art.icon)
+                if (fxView == null) setImageBitmap(art.icon)
+                else addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fxView?.invalidate() }
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
             }.also { iconView = it }, LinearLayout.LayoutParams(0, 0))
             // The focused app's name is the headline above the rows, so the card needs none by default.
-            val nameColour = if (transparent || plate == IconPlate.NONE || plate == IconPlate.LOGO) Palette.text(context) else Palette.onSurface(context)
+            val nameColour = if (floating || plate == IconPlate.NONE || plate == IconPlate.LOGO) Palette.text(context) else Palette.onSurface(context)
             // Studio and Line name every icon card, in the mono caps of their row titles.
             if (showName || Look.current.labels) column.addView((if (Look.current.labels) context.eyebrow(app.label, nameColour, sizeSp = 10f, tracking = 0.16f).apply {
                 ellipsize = android.text.TextUtils.TruncateAt.END
             } else context.text(app.label, 12f, nameColour, weight = 500)).apply {
                 gravity = Gravity.CENTER
                 tag = CARD_LABEL
+                name = this
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = context.dp(6)
             })

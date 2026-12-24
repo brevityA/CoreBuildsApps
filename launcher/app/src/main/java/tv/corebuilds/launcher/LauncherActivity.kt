@@ -1556,6 +1556,9 @@ class LauncherActivity : Activity() {
         Motion.level = Performance.motion(s.motion)
         Motion.feel = s.feel
         Motion.launch = s.launch
+        IconFx.effect = s.iconEffect
+        IconFx.colour = s.effectColour
+        IconFx.strength = s.effectStrength
         if (::backdrop.isInitialized) backdrop.drift = Motion.full && Performance.drift
         Fonts.use(this, s.headlineFont, s.bodyFont)
         val before = Palette.highContrast
@@ -1981,7 +1984,8 @@ class LauncherActivity : Activity() {
         val key = listOf(m.sources.joinToString { it.key + it.app?.renderKey },
             m.now?.title, m.past.joinToString { it.title + it.progress }, m.next.joinToString { it.title + it.timeMs + it.live },
             m.opened.joinToString { it.packageName + it.timeMs }, m.scores != null,
-            state.settings.iconPlate, state.settings.cardOpacity, stageTileScale()).joinToString("|")
+            state.settings.iconPlate, state.settings.cardOpacity, stageTileScale(),
+            state.settings.style.iconEffect, state.settings.style.effectColour, state.settings.style.effectStrength).joinToString("|")
         if (key != stageKey) {
             stageKey = key
             st.bind(m)

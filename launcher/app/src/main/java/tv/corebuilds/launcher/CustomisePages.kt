@@ -313,6 +313,7 @@ internal fun LauncherActivity.lookPage(): PanelPage {
         },
         PanelItem(getString(R.string.setting_card_size), value = cardSizeLabel(s.cardSize), kind = ItemKind.NAV, icon = R.drawable.set_cards) { panel.push { cardSizePage() } },
         cycle(getString(R.string.cards_plate), IconPlate.entries, s.iconPlate, this@lookPage::plateLabel, getString(R.string.cards_plate_meta), default = HomeSettings().iconPlate) { v -> updateSettings { it.copy(iconPlate = v) } },
+        PanelItem(getString(R.string.icon_fx_title), value = effectLabel(s.style.iconEffect), meta = getString(R.string.icon_fx_meta), kind = ItemKind.NAV, icon = R.drawable.set_cards) { panel.push { iconEffectsPage() } },
         slider(getString(R.string.cards_opacity), s.cardOpacity, OPACITY_MIN, 100, 10, getString(R.string.cards_opacity_meta)) { v -> updateSettings { it.copy(cardOpacity = v) } },
         toggle(getString(R.string.rows_card_names), s.showNames, default = HomeSettings().showNames) { v -> updateSettings { it.copy(showNames = v) } },
         cycle(getString(R.string.setting_motion), MotionLevel.entries, s.style.motion, this@lookPage::motionLabel, getString(R.string.setting_motion_meta), default = StyleSettings().motion) { v -> updateStyle { it.copy(motion = v) } },
@@ -325,6 +326,57 @@ internal fun LauncherActivity.lookPage(): PanelPage {
         toggle(getString(R.string.setting_boot_intro), s.bootIntro, getString(R.string.setting_boot_intro_meta), default = HomeSettings().bootIntro) { v -> updateSettings { it.copy(bootIntro = v) } },
     ))
 }
+
+/** Transparent icons: the effect (each shown on Home as it gets focus), its colour and its strength. */
+internal fun LauncherActivity.iconEffectsPage(): PanelPage {
+    val s = state.settings.style
+    return page(getString(R.string.icon_fx_title), listOf(
+        PanelItem(getString(R.string.icon_fx_effect), value = effectLabel(s.iconEffect), meta = effectMeta(s.iconEffect), kind = ItemKind.NAV, icon = R.drawable.set_cards) { panel.push { iconEffectPage() } },
+        cycle(getString(R.string.icon_fx_colour), EffectColour.entries, s.effectColour, { c -> getString(when (c) {
+            EffectColour.AUTO -> R.string.icon_fx_colour_auto
+            EffectColour.ACCENT -> R.string.icon_fx_colour_accent
+            EffectColour.APP -> R.string.icon_fx_colour_app
+            EffectColour.WHITE -> R.string.icon_fx_colour_white
+        }) }, getString(R.string.icon_fx_colour_meta), default = StyleSettings().effectColour) { v -> updateStyle { it.copy(effectColour = v) } },
+        cycle(getString(R.string.icon_fx_strength), EffectStrength.entries, s.effectStrength, { g -> getString(when (g) {
+            EffectStrength.SUBTLE -> R.string.icon_fx_subtle
+            EffectStrength.STANDARD -> R.string.icon_fx_standard
+            EffectStrength.STRONG -> R.string.icon_fx_strong
+        }) }, getString(R.string.icon_fx_strength_meta), default = StyleSettings().effectStrength) { v -> updateStyle { it.copy(effectStrength = v) } },
+    ), body = getString(R.string.icon_fx_body))
+}
+
+internal fun LauncherActivity.iconEffectPage(): PanelPage = choicePage(
+    getString(R.string.icon_fx_effect),
+    IconEffect.entries.map { e ->
+        PanelItem(effectLabel(e), meta = effectMeta(e), selected = (previewBase ?: state.settings).style.iconEffect == e,
+            onFocus = { preview { it.copy(style = it.style.copy(iconEffect = e)) } }) {
+            updateStyle { it.copy(iconEffect = e) }
+        }
+    },
+)
+
+internal fun LauncherActivity.effectLabel(e: IconEffect) = getString(when (e) {
+    IconEffect.SOFT -> R.string.icon_fx_soft
+    IconEffect.OUTLINE -> R.string.icon_fx_outline
+    IconEffect.NEON -> R.string.icon_fx_neon
+    IconEffect.LIFTED -> R.string.icon_fx_lifted
+    IconEffect.ONE_COLOUR -> R.string.icon_fx_one_colour
+    IconEffect.WAKE -> R.string.icon_fx_wake
+    IconEffect.GLASS -> R.string.icon_fx_glass
+    IconEffect.REFLECTION -> R.string.icon_fx_reflection
+})
+
+internal fun LauncherActivity.effectMeta(e: IconEffect) = getString(when (e) {
+    IconEffect.SOFT -> R.string.icon_fx_soft_meta
+    IconEffect.OUTLINE -> R.string.icon_fx_outline_meta
+    IconEffect.NEON -> R.string.icon_fx_neon_meta
+    IconEffect.LIFTED -> R.string.icon_fx_lifted_meta
+    IconEffect.ONE_COLOUR -> R.string.icon_fx_one_colour_meta
+    IconEffect.WAKE -> R.string.icon_fx_wake_meta
+    IconEffect.GLASS -> R.string.icon_fx_glass_meta
+    IconEffect.REFLECTION -> R.string.icon_fx_reflection_meta
+})
 
 internal fun LauncherActivity.launchLabel(l: LaunchStyle) = getString(when (l) {
     LaunchStyle.GROW -> R.string.launch_grow
