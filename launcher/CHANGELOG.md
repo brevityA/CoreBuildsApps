@@ -16,15 +16,9 @@ first sentence after a lead is its detail line.
 
 - **Bold focus outlines transparent icons too.** With Bold focus on, an icon with no plate, or a Logo + glow banner, showed only its glow in focus; it now gets the outline every other card has.
 
-### Fixed
-
-- **The top bar comes back.** In Control Room, Now Line and Hive, pressing Back from the second row or lower left the logo, clock and buttons hidden until you moved up to them.
-- **Card size works in Control Room and Now Line.** It changed the rows but not the app tiles of these two layouts. Compact and Large now resize them too, and a size of its own on the Favourites row wins. Hive still sizes its cells to fill the screen.
-- **The headline keeps its size.** Closing Customise while focus landed on another card could leave the name above the rows at the live preview's small size.
-
 ## [0.13.2] — 2026-12-25
 
-Fixes to what Home looks like: the time and weather are back in Control Room and Now Line, app icons share one shape in every layout, and banners and Preview text are no longer cut. Checked with 412 Robolectric tests and two emulators; this version has not run on a TV yet.
+Fixes to what Home looks like: the time and weather are back in Control Room and Now Line, app icons share one shape in every layout, and banners and Preview text are no longer cut. Checked with 417 Robolectric tests and two emulators; this version has not run on a TV yet.
 
 ### Fixed
 
@@ -34,6 +28,9 @@ Fixes to what Home looks like: the time and weather are back in Control Room and
 - **Text in the Preview column is no longer cut in half.** On short cards the last line of an Up next or Opened card was drawn with its lower half missing, and the time sat on top of the app's logo.
 - **Transparent and Logo + glow reach Control Room.** Its tiles kept a dark ground behind clear art whatever Behind icons said.
 - **The update card keeps its buttons on screen.** A release with long notes made the card taller than the TV: Update now and Later were pushed off it and OK did nothing. The card now leaves out the last notes until it fits, and says how many more are in the release notes. The release workflow also sends three new and three fixed at most, so the card fits in versions already installed.
+- **The top bar comes back.** In Control Room, Now Line and Hive, pressing Back from the second row or lower left the logo, clock and buttons hidden until you moved up to them.
+- **Card size works in Control Room and Now Line.** It changed the rows but not the app tiles of these two layouts. Compact and Large now resize them too, and a size of its own on the Favourites row wins. Hive still sizes its cells to fill the screen.
+- **The headline keeps its size.** Closing Customise while focus landed on another card could leave the name above the rows at the live preview's small size.
 
 ## [0.13.1] — 2026-12-24
 
