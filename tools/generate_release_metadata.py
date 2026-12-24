@@ -20,6 +20,10 @@ APPS = {
 }
 
 MAX_HIGHLIGHTS = 8
+# The launcher's prompt shows new and fixed side by side. In 0.13.1 and older
+# it grows with its notes: four a side push Update now and Later off a 1080p
+# screen, and OK does nothing. So write the most important three first.
+MAX_NOTES = 3
 BULLET_LEAD = re.compile(r'^- \*\*(.+?)\*\*', re.M)
 RELEASED_HEADING = re.compile(r'^## \[(?P<label>[^\]]+)\] — (?P<date>\d{4}-\d{2}-\d{2})\s*$', re.M)
 
@@ -79,7 +83,7 @@ def changelog_notes(path, version):
     Bullets under a `### Fixed` heading are fixes; every other bold-led
     bullet (under `### New`, or with no heading, as before 0.3.3) is new.
     The detail is the first sentence after the bold lead, which the in-app
-    prompt shows under it.
+    prompt shows under it. At most MAX_NOTES of each, the first ones written.
     """
     section = _section(path, version)
     if section is None:
@@ -90,7 +94,7 @@ def changelog_notes(path, version):
         heading = next((name for at, name in reversed(marks) if at < m.start()), '')
         note = {'title': m.group('lead').strip().rstrip('.'), 'detail': _detail(m.group('rest'))}
         (fixed if heading.startswith('fix') else new).append(note)
-    return new[:MAX_HIGHLIGHTS], fixed[:MAX_HIGHLIGHTS]
+    return new[:MAX_NOTES], fixed[:MAX_NOTES]
 
 def gradle_value(text, name):
     m=re.search(rf'{name}\s*=\s*(?:"([^"]+)"|(\d+))', text)

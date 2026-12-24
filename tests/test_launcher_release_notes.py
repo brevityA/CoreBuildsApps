@@ -52,6 +52,15 @@ class LauncherReleaseNotes(unittest.TestCase):
         self.assertEqual([n['title'] for n in new], ['Old'])
         self.assertEqual(fixed, [])
 
+    def test_no_more_notes_than_the_prompt_has_room_for(self):
+        bullets = lambda kind: '\n'.join(f'- **{kind} {i}.** Detail {i}.' for i in range(1, 9))
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / 'CHANGELOG.md'
+            p.write_text(f"## [1.2.0] — 2026-12-24\n\n### New\n\n{bullets('New')}\n\n### Fixed\n\n{bullets('Fix')}\n", encoding='utf-8')
+            new, fixed = gen.changelog_notes(p, '1.2.0')
+        self.assertEqual([n['title'] for n in new], ['New 1', 'New 2', 'New 3'])
+        self.assertEqual([n['title'] for n in fixed], ['Fix 1', 'Fix 2', 'Fix 3'])
+
     def test_the_real_changelog_has_notes_for_the_app_version(self):
         gradle = (ROOT / 'launcher/app/build.gradle.kts').read_text(encoding='utf-8')
         version = gen.gradle_value(gradle, 'versionName')

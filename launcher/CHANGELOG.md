@@ -7,6 +7,10 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The update card keeps its buttons on screen.** A release with long notes made the card taller than the TV: Update now and Later were pushed off it and OK did nothing. The card now leaves out the last notes until it fits, and says how many more are in the release notes. The release workflow also sends three new and three fixed at most, so the card fits in versions already installed.
+
 ## [0.13.1] — 2026-12-24
 
 A Home for each person, and a Core that keeps hold of the TV: profiles with their own favourites, look and PIN, Undo across all of Customise, rows below every Core layout, transparent icons everywhere, a Simple mode, Google TV's Assistant as a tile, and freeing memory when Home sits idle. Core now notices when Core Keys has stopped or gone deaf and brings it back, opens over Google TV's own Home at start-up, compiles itself after each update, and can compile every app you installed. Checked with 402 Robolectric tests, two emulators and a RockTek box; the Home hold and boot cover are not yet measured on a TV. 0.13.0 was tagged but never published: everything in it is here.

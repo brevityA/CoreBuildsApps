@@ -62,7 +62,7 @@ internal class UpdatePrompt(context: Context) : FrameLayout(context) {
         visibility = GONE
         isClickable = true
         setBackgroundColor(0xD905080B.toInt())
-        addView(card, LayoutParams(context.dp(800), LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        addView(card, LayoutParams(context.dp(CARD_DP), LayoutParams.WRAP_CONTENT, Gravity.CENTER))
     }
 
     fun show(eyebrow: String, title: String, subtitle: String, added: List<Updates.Note>, fixed: List<Updates.Note>, actions: List<Action>) {
@@ -85,8 +85,52 @@ internal class UpdatePrompt(context: Context) : FrameLayout(context) {
         if (lists.isEmpty()) {
             columns.addView(c.text(c.getString(R.string.update_prompt_none), 16f, c.getColor(R.color.cb_text)))
         }
-        // Two columns hold four lines each; one column alone holds six.
-        val perColumn = if (lists.size == 2) 4 else 6
+        // Two columns hold four notes each at most; one column alone holds six.
+        fillNotes(columns, lists, if (lists.size == 2) 4 else 6)
+        card.addView(columns, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(26) })
+
+        val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false }
+        actions.forEach { a ->
+            val b = button(a)
+            buttons += b
+            row.addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = c.dp(12) })
+        }
+        card.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(30) })
+        fitNotes(columns, lists)
+
+        visibility = VISIBLE
+        alpha = 0f
+        card.translationY = c.dp(24).toFloat()
+        animate().alpha(1f).setDuration(Motion.ms(220)).start()
+        card.animate().translationY(0f).setDuration(Motion.ms(260)).start()
+        buttons.firstOrNull()?.requestFocus()
+        viewTreeObserver.removeOnGlobalFocusChangeListener(holdFocus)
+        viewTreeObserver.addOnGlobalFocusChangeListener(holdFocus)
+    }
+
+    /**
+     * Takes notes away, the last first, until the card fits the screen. Without this a long
+     * release pushed the buttons off it: a button with no height takes no focus, so OK did nothing.
+     */
+    private fun fitNotes(columns: LinearLayout, lists: List<Pair<String, List<Updates.Note>>>) {
+        val screen = rootView?.height?.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+        val room = screen - context.dp(12) * 2
+        val width = MeasureSpec.makeMeasureSpec(context.dp(CARD_DP), MeasureSpec.EXACTLY)
+        val any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        var shown = if (lists.size == 2) 4 else 6
+        card.measure(width, any)
+        while (lists.isNotEmpty() && card.measuredHeight > room && shown > 0) {
+            shown--
+            fillNotes(columns, lists, shown)
+            card.measure(width, any)
+        }
+    }
+
+    /** The first [perColumn] notes of each list, and how many more the release notes have. */
+    private fun fillNotes(columns: LinearLayout, lists: List<Pair<String, List<Updates.Note>>>, perColumn: Int) {
+        if (lists.isEmpty()) return
+        val c = context
+        columns.removeAllViews()
         lists.forEachIndexed { i, (label, notes) ->
             val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
             // Named in words, not only in colour: the label carries the meaning.
@@ -107,24 +151,6 @@ internal class UpdatePrompt(context: Context) : FrameLayout(context) {
                 if (i == 0 && lists.size == 2) marginEnd = c.dp(36)
             })
         }
-        card.addView(columns, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(26) })
-
-        val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false }
-        actions.forEach { a ->
-            val b = button(a)
-            buttons += b
-            row.addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = c.dp(12) })
-        }
-        card.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(30) })
-
-        visibility = VISIBLE
-        alpha = 0f
-        card.translationY = c.dp(24).toFloat()
-        animate().alpha(1f).setDuration(Motion.ms(220)).start()
-        card.animate().translationY(0f).setDuration(Motion.ms(260)).start()
-        buttons.firstOrNull()?.requestFocus()
-        viewTreeObserver.removeOnGlobalFocusChangeListener(holdFocus)
-        viewTreeObserver.addOnGlobalFocusChangeListener(holdFocus)
     }
 
     fun close() {
@@ -191,5 +217,9 @@ internal class UpdatePrompt(context: Context) : FrameLayout(context) {
         paint(false)
         box.setOnFocusChangeListener { v, has -> paint(has); v.animateFocus(has, 1.04f) }
         return box
+    }
+
+    private companion object {
+        const val CARD_DP = 800
     }
 }
