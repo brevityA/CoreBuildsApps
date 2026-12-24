@@ -32,28 +32,8 @@
       "detail": "Changes on each app's page, remote buttons, Quick settings, folders, feed rows and profiles can be taken back too, not only Home's own settings."
     },
     {
-      "title": "Free memory when idle",
-      "detail": "When Home sits untouched (10 minutes by default), the screen turns off, a screensaver starts, or 30 seconds after you come back to Home, Core lets go of its\u2026"
-    },
-    {
-      "title": "Rows below the layout",
-      "detail": "In Control Room, Now Line and Hive, Down at the bottom of the layout slides it up and brings in your rows, laid out as on Rows: Continue watching, feeds, your\u2026"
-    },
-    {
       "title": "Speed up all apps",
       "detail": "Status \u203a Speed up all apps compiles every app you installed for this TV now, over the ADB link from Pair Core with this TV, instead of waiting for Android's\u2026"
-    },
-    {
-      "title": "Google TV's Assistant as a tile",
-      "detail": "Assistant (Gemini or Google Assistant, the app Core's voice search opens) can be a favourite, sit in rows and folders, open from Quick settings, or go on a\u2026"
-    },
-    {
-      "title": "Transparent icons, everywhere",
-      "detail": "Icon-pack or your own art on a clear ground (a cut-out logo) now shows as it is in every layout: no tile, plate, frame, edge light or shadow behind it,\u2026"
-    },
-    {
-      "title": "Matchup cards",
-      "detail": "A home feed game with no poster but both teams' badges now shows the two badges on a split field in each team's colour, home on the left, instead of the app's\u2026"
     }
   ],
   "fixed": [
@@ -66,28 +46,8 @@
       "detail": "After the TV or Core restarted, a feed whose app answers with nothing until it has run (Stadium Sync 3.121 does) left its rows empty, with only the guide card."
     },
     {
-      "title": "Radio named once",
-      "detail": "Now playing showed \"Anon.FM \u00b7 Anon.FM\": Stadium Sync 3.121's radio, which now shares its playback with Core, names the station as both title and artist."
-    },
-    {
-      "title": "No progress bar on games",
-      "detail": "A home feed's progress now draws a bar only on replays, as the feed spec says."
-    },
-    {
-      "title": "Ended, not upcoming",
-      "detail": "A feed game still marked upcoming after its end time (Stadium Sync's feed goes stale while the app is closed: 23 games, five hours on) now reads \"Ended\"\u2026"
-    },
-    {
       "title": "Search no longer stalls Home",
       "detail": "Search read all of Customise in one go to find settings by name: 390 rows held the main thread for 904 ms on the XGIMI test emulator, the keyboard stuttered\u2026"
-    },
-    {
-      "title": "Voice answers stay open",
-      "detail": "Google TV shows some voice results in its own Home, which Core sent straight back to Core; for 10 seconds after the voice button or the Assistant, Core now\u2026"
-    },
-    {
-      "title": "Less Google TV at start-up",
-      "detail": "Android starts Google TV's own Home first at every boot, even with Core as Home."
     }
   ]
 }
