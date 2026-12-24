@@ -56,7 +56,8 @@ internal enum class Dim(val scrimAlpha: Int) { LIGHT(90), MEDIUM(140), STRONG(19
 /** What sits behind an icon card's icon: the tinted plate, frosted glass, or nothing (the wallpaper shows). */
 internal enum class IconPlate { SOLID, GLASS, NONE, LOGO }
 
-internal enum class CardSize(val perRow: Int) { COMPACT(6), STANDARD(5), LARGE(4) }
+/** [tileScale]: the same choice for the app tiles of Control Room and Now Line, against Standard. */
+internal enum class CardSize(val perRow: Int, val tileScale: Float) { COMPACT(6, 0.8f), STANDARD(5, 1f), LARGE(4, 1.3f) }
 
 /** How a row of apps is ordered (Projectivy's per-category sort, Google TV's recent or custom). */
 internal enum class AppOrder { CUSTOM, LAST_USED, MOST_USED, NAME, FOR_NOW }

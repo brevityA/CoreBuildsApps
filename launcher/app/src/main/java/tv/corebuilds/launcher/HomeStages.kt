@@ -90,6 +90,8 @@ internal interface StageHost {
     fun widgetHeld(kind: WidgetKind) {}
     val topInset: Int
     val sideInset: Int
+    /** Card size, for the layouts' app tiles: 1 is Standard. */
+    val tileScale: Float
 }
 
 /** A layout that takes the place of the rows. */
@@ -569,6 +571,9 @@ internal class SourceTile(context: Context, val source: StageSource, private val
     }
 }
 
+/** Now Line's app tiles, at Card size Standard. */
+private const val DOCK_DP = 56
+
 /**
  * The banner bus's tile, drawn by [SourceTile] with banner = true: the source's 16:9 art (the
  * Artwork setting's banner, Core Builds banners included) in a hex-cut window over the name, the
@@ -784,6 +789,7 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
         // Few sources get wider tiles; many get narrower ones before they have to scroll.
         val screenW = if (width > 0) width else resources.displayMetrics.widthPixels
         val tileW = TileFit.width(m.sources.size, screenW - host.sideInset * 2 - dpi(12), dpi(BannerBus.GAP_DP), dpi(BannerBus.MIN_DP), dpi(BannerBus.MAX_DP))
+            .let { (it * host.tileScale).roundToInt() }
         tileH = BannerBus.height(tileW, dpi(BannerBus.FRAME_DP), dpi(BannerBus.LABEL_DP))
         m.sources.forEachIndexed { i, s ->
             val tile = SourceTile(context, s, i + 1, banner = true)
@@ -1178,6 +1184,7 @@ internal class ProgramMonitor(context: Context) : View(context) {
 @SuppressLint("ViewConstructor")
 internal class NowLineStage(context: Context, host: StageHost) : HomeStage(context, host) {
     override val layout = HomeLayout.NOW_LINE
+    private var dockH = dpi(DOCK_DP)
     private val axis = AxisView(context)
     private val heroEyebrow = context.text("", 13f, Accent.primary, maxLines = 1, tracking = 0.3f).apply { typeface = mono(true); gravity = Gravity.CENTER }
     private val heroTitle = context.text("", 34f, TEXT, weight = 700, maxLines = 1).apply { gravity = Gravity.CENTER; ellipsize = android.text.TextUtils.TruncateAt.END }
@@ -1230,6 +1237,9 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
         dock.strip.removeAllViews()
         val screenW = if (width > 0) width else resources.displayMetrics.widthPixels
         val tileW = TileFit.width(m.sources.size, screenW - host.sideInset * 2 - dpi(12), dpi(10), dpi(80), dpi(150))
+            .let { (it * host.tileScale).roundToInt() }
+        // Compact only narrows the tile: any lower and its name could not be read.
+        dockH = (dpi(DOCK_DP) * host.tileScale.coerceAtLeast(1f)).roundToInt()
         for (s in m.sources) {
             val tile = SourceTile(context, s, null)
             tile.setOnClickListener { host.openSource(s) }
@@ -1239,7 +1249,7 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
                 (v as SourceTile).lift(has)
                 if (has) { host.sourceFocused(s); host.programFor(s)?.let { hero(it) } ?: heroSource(s) }
             }
-            dock.strip.addView(tile, LinearLayout.LayoutParams(tileW, dpi(56)).apply { marginEnd = dpi(10) })
+            dock.strip.addView(tile, LinearLayout.LayoutParams(tileW, dockH).apply { marginEnd = dpi(10) })
         }
         (m.now ?: m.next.firstOrNull() ?: before.firstOrNull())?.let { hero(it) }
             ?: heroEmpty()
@@ -1338,7 +1348,6 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
             place(card, x, axisY - dpi(14) - ch, cw, ch)
             if (!now) axis.stems.add(xs[i])
         }
-        val dockH = dpi(56)
         val dockTop = h - dpi(24) - dockH
         place(dockHead, side, dockTop - dpi(28), w - side * 2, dpi(16))
         dock.measure(MeasureSpec.makeMeasureSpec(w - side * 2, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dockH + dpi(12), MeasureSpec.EXACTLY))

@@ -111,6 +111,84 @@ class RowsBelowTest {
         assertSame("Back goes to the layout's first source", stage.entry(), HomeHarness.focused(activity))
     }
 
+    /** Focus moving as Customise closed cut the headline's growth short, and it stayed preview-small. */
+    @Test
+    fun theHeadlineIsFullSizeWhenFocusMovesAsCustomiseCloses() = launch(HomeLayout.CONTROL_ROOM) { activity, stage ->
+        downOut(activity, stage)
+        HomeHarness.settle()
+        activity.infoBox.scaleX = 0.55f
+        activity.infoBox.scaleY = 0.55f
+        HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_RIGHT)
+        HomeHarness.settle()
+        assertEquals(1f, activity.infoBox.scaleX, 0.001f)
+        assertEquals(1f, activity.infoBox.scaleY, 0.001f)
+    }
+
+    private fun tiles(stage: HomeStage) = HomeHarness.descendants(stage).filterIsInstance<SourceTile>().toList()
+
+    private fun resize(activity: LauncherActivity, change: (HomeSettings) -> HomeSettings) {
+        val before = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SourceTile>().first()
+        activity.updateSettings(change = change)
+        // The apps are read again off the main thread; the layout is rebuilt when they are back.
+        val until = System.currentTimeMillis() + 10_000
+        while (before.isAttachedToWindow && System.currentTimeMillis() < until) { HomeHarness.settle(); Thread.sleep(20) }
+        HomeHarness.settle()
+        assertFalse("the layout was rebuilt", before.isAttachedToWindow)
+    }
+
+    /** A tester's report: Card size changed nothing in Control Room. */
+    @Test
+    fun cardSizeResizesControlRoomsTilesAndTheRowsBelow() = launch(HomeLayout.CONTROL_ROOM) { activity, stage ->
+        fun rowCard() = HomeHarness.descendants(activity.shelves).filterIsInstance<AppCard>().first().layoutParams.width
+        val standard = tiles(stage).first().width
+        val standardRow = rowCard()
+        val focused = (HomeHarness.focused(activity) as SourceTile).source.key
+        for ((size, scale) in listOf(CardSize.LARGE to 1.3f, CardSize.COMPACT to 0.8f, CardSize.STANDARD to 1f)) {
+            resize(activity) { it.copy(cardSize = size) }
+            for (t in tiles(stage)) {
+                assertEquals("$size", standard * scale, t.width.toFloat(), 2f)
+                assertTrue("$size: the bottom of the tile is on screen", IntArray(2).also { t.getLocationInWindow(it) }[1] + t.height <= stage.height)
+            }
+            assertEquals("focus stays on its tile", focused, (HomeHarness.focused(activity) as? SourceTile)?.source?.key)
+            HomeHarness.render(activity, "control-room-${size.name.lowercase()}")
+            if (size == CardSize.LARGE) assertTrue("the rows below too", rowCard() > standardRow)
+            if (size == CardSize.COMPACT) assertTrue("the rows below too", rowCard() < standardRow)
+        }
+    }
+
+    @Test
+    fun theFavouritesRowsOwnSizeWinsInControlRoom() = launch(HomeLayout.CONTROL_ROOM) { activity, stage ->
+        val standard = tiles(stage).first().width
+        resize(activity) { it.copy(cardSize = CardSize.COMPACT, style = it.style.withRow(RowKind.FAVOURITES, it.style.row(RowKind.FAVOURITES).copy(size = RowSize.LARGE))) }
+        assertEquals(standard * 1.3f, tiles(stage).first().width.toFloat(), 2f)
+    }
+
+    @Test
+    fun cardSizeResizesNowLinesTiles() = launch(HomeLayout.NOW_LINE) { activity, stage ->
+        val (w, h) = tiles(stage).first().let { it.width to it.height }
+        resize(activity) { it.copy(cardSize = CardSize.LARGE) }
+        assertEquals(w * 1.3f, tiles(stage).first().width.toFloat(), 2f)
+        assertEquals(h * 1.3f, tiles(stage).first().height.toFloat(), 2f)
+        HomeHarness.render(activity, "now-line-large")
+        resize(activity) { it.copy(cardSize = CardSize.COMPACT) }
+        assertEquals(w * 0.8f, tiles(stage).first().width.toFloat(), 2f)
+        assertEquals("names stay readable", h, tiles(stage).first().height)
+    }
+
+    /** Back from a row further down left the logo, clock and buttons hidden: the rows were still scrolled underneath. */
+    @Test
+    fun theTopBarIsBackAfterBackFromAScrolledRow() = launch(HomeLayout.CONTROL_ROOM) { activity, stage ->
+        downOut(activity, stage)
+        activity.shelves.scrollTo(0, 400)
+        activity.updateChrome()
+        HomeHarness.settle()
+        assertEquals("hidden while the rows are scrolled", 0f, activity.topBar.alpha, 0.01f)
+        HomeHarness.press(activity, KeyEvent.KEYCODE_BACK)
+        HomeHarness.settle()
+        assertTrue(inStage(stage, HomeHarness.focused(activity)))
+        assertEquals(1f, activity.topBar.alpha, 0.01f)
+    }
+
     @Test
     fun withRowsBelowOffDownStaysOnTheLayout() = launch(HomeLayout.CONTROL_ROOM, rowsBelow = false) { activity, stage ->
         val tile = HomeHarness.focused(activity)

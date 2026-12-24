@@ -1348,6 +1348,14 @@ class LauncherActivity : Activity() {
         RowSize.FIT -> count.coerceIn(3, 8)
     }
 
+    /** Card size for the layouts' app tiles, which are the favourites: that row's own size first, then the global one. */
+    private fun stageTileScale(): Float = when (state.settings.style.row(RowKind.FAVOURITES).size) {
+        RowSize.AUTO -> state.settings.cardSize.tileScale
+        RowSize.COMPACT -> CardSize.COMPACT.tileScale
+        RowSize.STANDARD, RowSize.FIT -> CardSize.STANDARD.tileScale
+        RowSize.LARGE -> CardSize.LARGE.tileScale
+    }
+
     /** All apps grid columns; Fit packs seven to a row so more of the grid is on screen. */
     private fun allAppsPerRow(): Int =
         if (state.settings.style.row(RowKind.ALL_APPS).size == RowSize.FIT) 7 else perRow(RowKind.ALL_APPS, 0)
@@ -1791,6 +1799,7 @@ class LauncherActivity : Activity() {
             val back = rowsPageFrom?.get()?.takeIf { !focusEntry && it.isAttachedToWindow && st.isAncestorOf(it) } ?: st.entry()
             rowsPageFrom = null
             back?.requestFocus()
+            updateChrome()
             infoBox.visibility = View.GONE
             val pageLayers = layers
             fun hide() {
@@ -1859,6 +1868,7 @@ class LauncherActivity : Activity() {
 
         override val topInset: Int get() = dp(SAFE_Y + TOP_BAR_DP + 14)
         override val sideInset: Int get() = sidePx()
+        override val tileScale: Float get() = stageTileScale()
     }
 
     /** A Watch Next or feed entry as a programme: its app, title, episode or start time, progress. */
@@ -1971,7 +1981,7 @@ class LauncherActivity : Activity() {
         val key = listOf(m.sources.joinToString { it.key + it.app?.renderKey },
             m.now?.title, m.past.joinToString { it.title + it.progress }, m.next.joinToString { it.title + it.timeMs + it.live },
             m.opened.joinToString { it.packageName + it.timeMs }, m.scores != null,
-            state.settings.iconPlate, state.settings.cardOpacity).joinToString("|")
+            state.settings.iconPlate, state.settings.cardOpacity, stageTileScale()).joinToString("|")
         if (key != stageKey) {
             stageKey = key
             st.bind(m)
@@ -2640,7 +2650,8 @@ class LauncherActivity : Activity() {
             val layer = if (a > 0f && a < 1f && block.height <= shelves.height) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_NONE
             if (block.layerType != layer) block.setLayerType(layer, null)
         }
-        val hide = shelves.scrollY > dp(24) && !topBar.hasFocus()
+        // Rows left scrolled under a layout do not hide the layout's bar: Back from the second row did.
+        val hide = shelves.scrollY > dp(24) && (homeStage == null || rowsPage) && !topBar.hasFocus()
         val target = if (hide) 0f else 1f
         if (topBar.alpha != target && topBar.tag != target) {
             topBar.tag = target
@@ -2753,6 +2764,9 @@ class LauncherActivity : Activity() {
         // A new name slides in from the left and fades up.
         if (changed && infoBox.isLaidOut) {
             infoBox.animate().cancel()
+            // That also stops the live preview's shrink or growth part-way: finish it here, or the headline stays small.
+            val scale = if (staged) previewScale else 1f
+            infoBox.scaleX = scale; infoBox.scaleY = scale
             infoBox.alpha = 0.15f
             infoBox.translationX = -dp(Look.current.slideDp).toFloat()
             infoBox.animate().alpha(1f).translationX(0f).setDuration(Look.current.focusMs + 40).setInterpolator(Motion.EASE).start()
