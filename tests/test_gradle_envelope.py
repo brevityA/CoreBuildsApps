@@ -1175,7 +1175,7 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
 
     def test_the_scan_reads_preferences_off_the_main_thread_and_coalesces(self):
         activity = self.ACTIVITY.read_text(encoding="utf-8")
-        refresh = activity[activity.index("private fun refreshApps("):activity.index("private fun renderKey()")]
+        refresh = activity[activity.index(" fun refreshApps("):activity.index(" fun renderKey()")]
         callback = refresh[refresh.index("runOnUiThread {"):]
         destroy = activity[activity.index("override fun onDestroy()"):activity.index("public override fun onNewIntent(")]
         self.assertLess(refresh.index("LauncherPreferences.snapshot"), refresh.index("runOnUiThread"))
@@ -1194,7 +1194,7 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         activity = self.ACTIVITY.read_text(encoding="utf-8")
         self.assertIn("registerOnBackInvokedCallback", activity)
         self.assertIn('@SuppressLint("GestureBackNavigation")', activity)
-        handle = activity[activity.index("internal fun handleBack()"):activity.index("private fun goToTop()")]
+        handle = activity[activity.index(" fun handleBack()"):activity.index(" fun goToTop()")]
         self.assertNotIn("finish()", handle)
         self.assertNotIn("super.onBackPressed", activity)
 
@@ -1261,3 +1261,7 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         self.assertIn("single source of truth", readme)
         self.assertIn("**Validation owner:**", readme)
         self.assertIn("**Target completion date:**", readme)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -7,6 +7,10 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.13.2] — 2026-12-25
+
+Fixes to what Home looks like: the time and weather are back in Control Room and Now Line, app icons share one shape in every layout, and banners and Preview text are no longer cut. Checked with 412 Robolectric tests and two emulators; this version has not run on a TV yet.
+
 ### Fixed
 
 - **The time and weather are back in Control Room.** The top bar left them out because the Clock widget shows them, but Control Room, where new installs start, has no widgets. It keeps both now, and Now Line, which showed only the time, gets the weather and date back. The top bar also makes room for the whole date beside the weather.

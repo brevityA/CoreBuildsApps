@@ -11,6 +11,8 @@ on:
       - 'tools/gradle_envelope.json'
       - 'tools/check_gradle_envelope.py'
       - 'tools/extract_launcher_gradle_diagnostics.py'
+      - 'tests/test_gradle_envelope.py'
+      - 'tests/test_launcher_release_notes.py'
       - 'ticker/tests/fixtures/**'
   push:
     # The launcher is written and released from its own branch: without it here,
@@ -23,6 +25,8 @@ on:
       - 'tools/gradle_envelope.json'
       - 'tools/check_gradle_envelope.py'
       - 'tools/extract_launcher_gradle_diagnostics.py'
+      - 'tests/test_gradle_envelope.py'
+      - 'tests/test_launcher_release_notes.py'
       - 'ticker/tests/fixtures/**'
   workflow_dispatch:
 
@@ -40,6 +44,12 @@ jobs:
           # directly recordable commit SHA rather than a synthetic merge SHA.
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      # The same source checks the release runs, so a break shows on the push, not at release time.
+      - name: Launcher source contract
+        run: |
+          python3 tests/test_gradle_envelope.py
+          python3 tests/test_launcher_release_notes.py
 
       - uses: actions/setup-java@v6
         with:

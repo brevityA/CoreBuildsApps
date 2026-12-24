@@ -185,6 +185,20 @@ class CiCoverage(unittest.TestCase):
             "unittest.TestCase that calls the same collector main() uses",
         )
 
+    def test_every_test_file_runs_when_ci_runs_it(self) -> None:
+        """CI runs `python tests/x.py`. Without a `__main__` block that only
+        defines the tests and exits 0: `test_gradle_envelope.py` was green in
+        two workflows that way without one of its 68 tests running."""
+        silent = [
+            p.name
+            for p in sorted((ROOT / "tests").glob("test_*.py"))
+            if not re.search(r'(?m)^if __name__ == ["\']__main__["\']:', p.read_text(encoding="utf-8"))
+        ]
+        self.assertEqual(
+            silent, [], f"CI runs these files and no test in them: {silent}. "
+            "End each with `if __name__ == \"__main__\": unittest.main()`",
+        )
+
     def test_module_wide_gates_trigger_on_every_module(self) -> None:
         """A gate that reads app/ resources is worthless in a workflow
         that does not trigger on app/**."""

@@ -140,7 +140,11 @@ class SettingsSearchTest {
      */
     @Test
     fun everyNavRowIsSafeToCrawl() {
-        val src = java.io.File("src/main/java/tv/corebuilds/launcher/LauncherActivity.kt").readText()
+        // Customise lives in LauncherActivity and the *Pages.kt files; a page file added later is read too.
+        val files = java.io.File("src/main/java/tv/corebuilds/launcher").listFiles().orEmpty()
+            .filter { it.name == "LauncherActivity.kt" || it.name.endsWith("Pages.kt") }
+        assertTrue("page files found: ${files.size}", files.size > 10)
+        val src = files.sortedBy { it.name }.joinToString("\n") { it.readText() }
         val safe = listOf("panel.close()", "withPin {", "openFolderArtPicker(", "openInputArtPicker(", "folderPickFrom =", "if (!panel.crawling)", "if (!openSettingsAction(", "withProfilePin(")
         val unsafe = ArrayList<String>()
         Regex("kind = ItemKind\\.NAV").findAll(src).forEach { m ->
