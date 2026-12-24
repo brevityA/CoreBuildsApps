@@ -72,7 +72,8 @@ Wallpaper galleries, recommendations/channels, search, weather/scores, TV inputs
 
 ### Implementation
 
-- [LauncherActivity.kt](app/src/main/java/tv/corebuilds/launcher/LauncherActivity.kt): the home screen. Layout, the coalesced catalog scan, every arrow, move mode, and the panel pages.
+- [LauncherActivity.kt](app/src/main/java/tv/corebuilds/launcher/LauncherActivity.kt): the home screen. Layout, the coalesced catalog scan, every arrow, move mode, and the state everything else shows.
+- `*Pages.kt` (CustomisePages, LookPages, RowPages, SetupPages and nine more): the Customise and setup pages, one file per area, as extensions of LauncherActivity.
 - [HomeViews.kt](app/src/main/java/tv/corebuilds/launcher/HomeViews.kt): the cards with their lift and ring, the Add card, the background, and the Customise pill.
 - [SidePanel.kt](app/src/main/java/tv/corebuilds/launcher/SidePanel.kt): the right-hand sheet. Stacked pages, rows, and focus kept inside.
 - [LauncherApps.kt](app/src/main/java/tv/corebuilds/launcher/LauncherApps.kt): launchable activities (TV entry preferred, permission-guarded entries skipped), with card art cached per app version.

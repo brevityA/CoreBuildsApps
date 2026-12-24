@@ -240,11 +240,11 @@ internal fun View.focusLift(to: Float, ms: Long, alphaTo: Float? = null) {
     animate().scaleX(to).scaleY(to).apply { alphaTo?.let { alpha(it) } }.setDuration(ms).withLayer().start()
 }
 
-/** Draws [bitmap] to fill [dst], cropped from the centre like centerCrop. */
 /** Scratch rectangles for drawing art: Home draws on the main thread only, so one pair serves every view. */
 private val artSrc = Rect()
 private val artDst = RectF()
 
+/** Draws [bitmap] to fill [dst], cropped from the centre like centerCrop. */
 private fun Canvas.drawCover(bitmap: Bitmap, dst: RectF, paint: Paint) {
     if (dst.width() <= 0f || dst.height() <= 0f || bitmap.width <= 0 || bitmap.height <= 0) return
     val scale = max(dst.width() / bitmap.width, dst.height() / bitmap.height)
@@ -274,30 +274,12 @@ private fun Canvas.drawFit(bitmap: Bitmap, box: RectF, paint: Paint, left: Boole
     paint.colorFilter = before
 }
 
-private val markPath = Path()
-private val markPlate = Paint(Paint.ANTI_ALIAS_FLAG)
-private val markInner = RectF()
-
 /**
- * An app's mark in a tile, a cell or on a card: an adaptive icon's logo on a hex-cut plate of its
- * own colour; else its icon or banner, trimmed and balanced. [onAccent]: drawn on the accent fill
- * of a focused tile, where a logo too close to the accent is drawn in the tile's ink instead.
+ * An app's mark in a tile, a cell or on a card: its icon or banner ([CardArtFactory] finished it),
+ * trimmed and balanced. [onAccent]: drawn on the accent fill of a focused tile, where a logo too
+ * close to the accent is drawn in the tile's ink instead.
  */
 internal fun Canvas.drawMark(art: CardArt, box: RectF, paint: Paint, left: Boolean = false, onAccent: Boolean = false, balance: Boolean = true) {
-    val glyph = art.glyph
-    val plate = art.plate
-    if (art.banner == null && glyph != null && plate != null) {
-        val side = min(box.width(), box.height())
-        val x = if (left) box.left else box.centerX() - side / 2
-        val y = box.centerY() - side / 2
-        cutPath(markPath, x, y, x + side, y + side, side * 0.2f)
-        markPlate.color = plate or 0xFF000000.toInt()
-        drawPath(markPath, markPlate)
-        val inset = side * 0.16f
-        markInner.set(x + inset, y + inset, x + side - inset, y + side - inset)
-        drawFit(glyph, markInner, paint)
-        return
-    }
     val bmp = art.icon ?: art.banner ?: return
     val ink = if (onAccent && ArtBounds.lostOn(bmp, Accent.primary)) inkOnAccent() else null
     drawFit(bmp, box, paint, left = left, balance = balance, ink = ink)
@@ -473,7 +455,8 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         val saved = canvas.save()
         cutPath(clip, artRect.left, artRect.top, artRect.right, artRect.bottom, min(8 * d, artRect.width() * 0.07f))
         canvas.clipPath(clip)
-        if (!clear) {
+        // Transparent and Logo + glow leave a resting tile clear, here as in the frame.
+        if (!clear && (focused || HomeStage.restFill() != null)) {
             fill.color = BANNER_GROUND
             canvas.drawRect(artRect, fill)
         }
@@ -482,9 +465,9 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         markBox.set(artRect.left + pad, artRect.top + pad, artRect.right - pad, artRect.bottom - pad)
         when {
             // A banner with its own ground fills the window; a pack's logo on a clear ground is fitted.
-            clear -> { markBox.set(artRect); markBox.inset(artRect.width() * 0.04f, artRect.height() * 0.06f); canvas.drawMark(art!!, markBox, this.art, balance = false) }
+            clear -> { markBox.set(artRect); markBox.inset(artRect.width() * 0.04f, artRect.height() * 0.06f); canvas.drawMark(art!!, markBox, this.art, balance = ban == null) }
             ban != null && ArtBounds.of(ban).filled -> canvas.drawCover(ban, artRect, this.art)
-            art != null && (ban != null || art.icon != null || art.glyph != null) -> canvas.drawMark(art, markBox, this.art)
+            art != null && (ban != null || art.icon != null) -> canvas.drawMark(art, markBox, this.art)
             source.allApps -> {
                 fill.color = 0xFFC9D1D9.toInt()
                 val box = markBox.height()
@@ -619,6 +602,8 @@ internal class ProgramCard(context: Context, val program: StageProgram, private 
     private val showsMark get() = program.art == null && program.mark != null
     /** A wide card puts the logo large at the right; a narrow one small in the top corner, beside the eyebrow. */
     private var wideMark = true
+    /** A narrow card with a time in its corner has no room for the logo as well: the title comes first. */
+    private var roomForMark = true
     private var eyebrowClear = 0
     private val eyebrow: TextView
     private val title: TextView
@@ -656,16 +641,38 @@ internal class ProgramCard(context: Context, val program: StageProgram, private 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         if (!showsMark) return
-        val wide = w >= context.dp(220) || corner != null
+        val wide = w >= context.dp(220)
         wideMark = wide
+        roomForMark = wide || corner == null
         val pad = context.dp(12)
         val end = if (wide) pad + context.dp(MARK_W + 10) else pad
-        val clear = eyebrowClear + if (wide) 0 else context.dp(MARK_SMALL_W + 6)
+        val clear = eyebrowClear + if (wide || !roomForMark) 0 else context.dp(MARK_SMALL_W + 6)
         val lp = eyebrow.layoutParams as LayoutParams
         if (paddingRight != end || lp.marginEnd != clear) post {
             setPadding(pad, paddingTop, end, paddingBottom)
             eyebrow.layoutParams = lp.apply { marginEnd = clear }
         }
+    }
+
+    /**
+     * Control Room shares its Preview column's height between the cards, which can leave less than
+     * the three lines and their padding need: the padding gives way first, then the last line goes.
+     * Without this the last line was drawn with its lower half cut off.
+     */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val h = MeasureSpec.getSize(heightMeasureSpec)
+        if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY && h > 0) {
+            val any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+            fun need(v: View): Int { v.measure(any, any); return v.measuredHeight + (v.layoutParams as LayoutParams).topMargin }
+            val head = need(eyebrow) + need(title)
+            val line = if (meta.parent == null) 0 else need(meta)
+            val least = context.dp(3)
+            val fits = head + line + least * 2 <= h
+            if (meta.parent != null) meta.visibility = if (fits) VISIBLE else GONE
+            val pad = ((h - head - if (fits) line else 0) / 2).coerceIn(least, context.dp(10))
+            if (paddingTop != pad || paddingBottom != pad) setPadding(paddingLeft, pad, paddingRight, pad)
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
     private fun paintText(focused: Boolean) {
@@ -696,9 +703,11 @@ internal class ProgramCard(context: Context, val program: StageProgram, private 
             paint.alpha = 255
             canvas.restore()
         }
-        if (showsMark) program.mark?.let { art ->
+        if (showsMark && roomForMark) program.mark?.let { art ->
             val right = (w - context.dp(12)).toFloat()
-            if (wideMark) markBox.set(right - context.dp(MARK_W), h * 0.25f, right, h * 0.75f)
+            // Under the time or figure, when there is one: the two were drawn over each other.
+            val top = if (corner == null) h * 0.25f else context.dp(26).toFloat()
+            if (wideMark) markBox.set(right - context.dp(MARK_W), top, right, if (corner == null) h * 0.75f else h - context.dp(9))
             else markBox.set(right - context.dp(MARK_SMALL_W), eyebrow.top.toFloat(), right, eyebrow.bottom.toFloat())
             // Alone in its corner, the small logo fills its box; balance is for logos side by side.
             canvas.drawMark(art, markBox, markPaint, onAccent = isFocused, balance = wideMark)

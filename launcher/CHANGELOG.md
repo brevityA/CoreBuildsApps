@@ -9,6 +9,11 @@ first sentence after a lead is its detail line.
 
 ### Fixed
 
+- **The time and weather are back in Control Room.** The top bar left them out because the Clock widget shows them, but Control Room, where new installs start, has no widgets. It keeps both now, and Now Line, which showed only the time, gets the weather and date back. The top bar also makes room for the whole date beside the weather.
+- **App icons look the same in every layout.** An icon with wide empty margins is no longer tiny in rows and folders, a near-black one gets a light plate instead of vanishing, and an icon with a picture behind its logo keeps the picture in Control Room, Now Line and Hive, where it was flattened to one colour. All icons take the shape of the look's cards, and Hive no longer enlarges a small copy. Icon-pack art and pictures you chose are left as they are.
+- **Banners are shown whole.** An app banner that is not 16:9 lost its top and bottom, or its sides; its own edge colour now fills the card instead. A picture you chose still fills the card.
+- **Text in the Preview column is no longer cut in half.** On short cards the last line of an Up next or Opened card was drawn with its lower half missing, and the time sat on top of the app's logo.
+- **Transparent and Logo + glow reach Control Room.** Its tiles kept a dark ground behind clear art whatever Behind icons said.
 - **The update card keeps its buttons on screen.** A release with long notes made the card taller than the TV: Update now and Later were pushed off it and OK did nothing. The card now leaves out the last notes until it fits, and says how many more are in the release notes. The release workflow also sends three new and three fixed at most, so the card fits in versions already installed.
 
 ## [0.13.1] — 2026-12-24

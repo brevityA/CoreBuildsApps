@@ -80,7 +80,7 @@ internal class FolderCard(
                         }
                         clipToOutline = true
                         scaleType = ImageView.ScaleType.FIT_CENTER
-                        val picture = art?.banner ?: art?.icon ?: art?.glyph
+                        val picture = art?.banner ?: art?.icon
                         if (picture != null) setImageBitmap(picture)
                         if (art?.banner == null && picture != null) setPadding(context.dp(4), context.dp(4), context.dp(4), context.dp(4))
                     }

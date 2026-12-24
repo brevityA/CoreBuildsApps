@@ -49,26 +49,26 @@ import java.util.concurrent.RejectedExecutionException
 class LauncherActivity : Activity() {
 
     /** A shelf as the remote sees it: its cards in order, and the view the scroll lines up. */
-    private class NavRow(val kind: RowKind, val anchor: View, val cards: MutableList<FocusCard>, val scroller: HorizontalScrollView?)
+    internal class NavRow(val kind: RowKind, val anchor: View, val cards: MutableList<FocusCard>, val scroller: HorizontalScrollView?)
 
-    private val appLoader = java.util.concurrent.ThreadPoolExecutor(1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS, java.util.concurrent.LinkedBlockingQueue())
+    internal val appLoader = java.util.concurrent.ThreadPoolExecutor(1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS, java.util.concurrent.LinkedBlockingQueue())
 
     /** True while a catalog scan, cache write or artwork job is queued or running (tests wait on it). */
     internal val loaderBusy get() = appLoader.activeCount > 0 || appLoader.queue.isNotEmpty()
 
-    private var apps = emptyList<LaunchableApp>()
-    private var state = HomeState(emptyList(), emptySet(), emptyList(), HomeSettings())
-    private var packs = emptyList<IconPackInfo>()
-    private var activePack: IconPackInfo? = null
-    private var renderedKey: String? = null
-    private var loaded = false
+    internal var apps = emptyList<LaunchableApp>()
+    internal var state = HomeState(emptyList(), emptySet(), emptyList(), HomeSettings())
+    internal var packs = emptyList<IconPackInfo>()
+    internal var activePack: IconPackInfo? = null
+    internal var renderedKey: String? = null
+    internal var loaded = false
     private var scanning = false
     private var rescanRequested = false
     private var userInteracted = false
-    private var resetArmed = false
-    private var speedUpArmed = false
+    internal var resetArmed = false
+    internal var speedUpArmed = false
     /** The app whose artwork a pack browser or the image picker is choosing, across the round trip. */
-    private var pendingArtApp: String? = null
+    internal var pendingArtApp: String? = null
         set(value) {
             field = value
             // The card whose options opened the browser: focus goes back to it with the new art,
@@ -77,8 +77,8 @@ class LauncherActivity : Activity() {
         }
     private var artFrom: Pair<RowKind, String?>? = null
 
-    private lateinit var backdrop: BackdropView
-    private lateinit var topBar: LinearLayout
+    internal lateinit var backdrop: BackdropView
+    internal lateinit var topBar: LinearLayout
     private lateinit var clockColumn: LinearLayout
     private lateinit var clockTime: TextView
     private lateinit var clockDate: TextView
@@ -87,15 +87,15 @@ class LauncherActivity : Activity() {
     private lateinit var topCentre: LinearLayout
     /** The wordmark, the right-hand column and the status capsule: moved about when the top bar changes place. */
     private lateinit var topBrand: LinearLayout
-    private lateinit var brandMark: CoreMark
+    internal lateinit var brandMark: CoreMark
     private lateinit var brandText: TextView
     /** The wallpaper colour the logo is tinted with, or null for Core's own colours. */
     private var brandTint: Int? = null
     private lateinit var topRight: LinearLayout
     private lateinit var topCapsule: View
     /** Free widgets float here, over the rows and under Customise. */
-    private lateinit var widgetLayer: FrameLayout
-    private lateinit var hubBackdrop: HubBackdrop
+    internal lateinit var widgetLayer: FrameLayout
+    internal lateinit var hubBackdrop: HubBackdrop
 
     /** A placement in progress: a widget, the top bar or a row's height, moved with the arrows; OK keeps it, Back puts it back. */
     private sealed class Placing {
@@ -105,46 +105,46 @@ class LauncherActivity : Activity() {
     }
     private var placing: Placing? = null
     private lateinit var statusCapsule: LinearLayout
-    private var weatherShown: Weather? = null
+    internal var weatherShown: Weather? = null
     private lateinit var nowText: TextView
-    private lateinit var statusIcons: StatusIcons
-    private lateinit var motion: MotionView
-    private val ticker = android.os.Handler(android.os.Looper.getMainLooper())
-    private var lastSlideAt = 0L
-    private var nowPlaying: NowPlaying? = null
-    private lateinit var customiseButton: View
-    private lateinit var quickButton: View
-    private lateinit var searchButton: View
-    private lateinit var profileButton: ProfileButton
-    private lateinit var quick: QuickSettings
-    private lateinit var setup: SetupScreen
-    private lateinit var updatePrompt: UpdatePrompt
-    private lateinit var searchSheet: SearchSheet
-    private lateinit var liveGuide: LiveGuide
+    internal lateinit var statusIcons: StatusIcons
+    internal lateinit var motion: MotionView
+    internal val ticker = android.os.Handler(android.os.Looper.getMainLooper())
+    internal var lastSlideAt = 0L
+    internal var nowPlaying: NowPlaying? = null
+    internal lateinit var customiseButton: View
+    internal lateinit var quickButton: View
+    internal lateinit var searchButton: View
+    internal lateinit var profileButton: ProfileButton
+    internal lateinit var quick: QuickSettings
+    internal lateinit var setup: SetupScreen
+    internal lateinit var updatePrompt: UpdatePrompt
+    internal lateinit var searchSheet: SearchSheet
+    internal lateinit var liveGuide: LiveGuide
     private lateinit var stackTray: StackTray
-    private lateinit var folderOverlay: FolderOverlay
-    private lateinit var glanceText: TextView
-    private var glanceTick = 0
+    internal lateinit var folderOverlay: FolderOverlay
+    internal lateinit var glanceText: TextView
+    internal var glanceTick = 0
     /** A card with a double-press shortcut waits this long for the second press. */
-    private var pendingTap: Pair<String, Runnable>? = null
-    private lateinit var infoBox: LinearLayout
+    internal var pendingTap: Pair<String, Runnable>? = null
+    internal lateinit var infoBox: LinearLayout
     private lateinit var watchHero: WatchHero
     private lateinit var infoEyebrow: TextView
     private lateinit var infoTitle: TextView
     private lateinit var infoMeta: TextView
-    private lateinit var shelves: ScrollView
-    private lateinit var shelvesContent: LinearLayout
-    private lateinit var panel: SidePanel
+    internal lateinit var shelves: ScrollView
+    internal lateinit var shelvesContent: LinearLayout
+    internal lateinit var panel: SidePanel
 
-    private val navRows = ArrayList<NavRow>()
-    private var lastCard: Pair<RowKind, String?>? = null
+    internal val navRows = ArrayList<NavRow>()
+    internal var lastCard: Pair<RowKind, String?>? = null
     private var moving: AppCard? = null
     /** A whole row being carried up or down Home (Move row). */
     private var movingRow: RowKind? = null
     /** A new version found while a system dialog had the screen. */
-    private var pendingPrompt: Updates.Offer? = null
+    internal var pendingPrompt: Updates.Offer? = null
     /** The update on offer, for the glance line. */
-    private var glanceOffer: Updates.Offer? = null
+    internal var glanceOffer: Updates.Offer? = null
     private var moveHint: TextView? = null
     private var movingOrder: MutableList<String>? = null
     private var receiverRegistered = false
@@ -323,7 +323,7 @@ class LauncherActivity : Activity() {
             pluginReceiverOn = true
         }
         // Core Keys switched off by a force-stop, or listed but crashed: with the user's grant, Core puts it back.
-        HomeHold.checkAsync(this, "home", shownAt = System.currentTimeMillis(), poke = ::pokeKeys) { runOnUiThread { if (panel.isOpen) panel.refresh() } }
+        HomeHold.checkAsync(this, "home", shownAt = System.currentTimeMillis(), poke = this@LauncherActivity::pokeKeys) { runOnUiThread { if (panel.isOpen) panel.refresh() } }
         // Core Keys idle for a day steps aside (other apps' accessibility work stops); with work again it comes back.
         runLocal { if (KeysPark.check(applicationContext)) runOnUiThread { if (panel.isOpen) panel.refresh() } }
         getSharedPreferences(Bridge.NOW_PLAYING, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(nowPlayingChanged)
@@ -405,8 +405,6 @@ class LauncherActivity : Activity() {
     private var lastKeyAt = SystemClock.uptimeMillis()
     private val widgetRect = android.graphics.Rect()
 
-
-
     /** The add-on published a new Now playing: show it without waiting for the tick. */
     private val nowPlayingChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refreshWidgets() }
 
@@ -465,7 +463,7 @@ class LauncherActivity : Activity() {
         pendingWidget = -1
     }
 
-    private fun androidWidgetItems(): List<PanelItem> {
+    internal fun androidWidgetItems(): List<PanelItem> {
         val section = getString(R.string.awidget_section)
         val placed = AndroidWidgets.placed(this)
         return placed.mapIndexed { i, p ->
@@ -641,7 +639,7 @@ class LauncherActivity : Activity() {
         }
     }
 
-    private fun goToTop() {
+    internal fun goToTop() {
         if (quick.isOpen) quick.close()
         if (panel.isOpen) panel.close()
         finishMove()
@@ -812,7 +810,7 @@ class LauncherActivity : Activity() {
             ellipsize = android.text.TextUtils.TruncateAt.END
             visibility = View.GONE
         }
-        // The capsule is at most the right half of the bar. When its words don't fit (a long date,
+        // The capsule is at most its share of the bar (placeWeather). When its words don't fit (a long date,
         // a long title, big text), the weighted ones give way, Now playing first, then the date,
         // so the Search, Quick settings and Customise buttons always stay on screen.
         capsule.addView(nowText, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, 3f).apply {
@@ -1147,7 +1145,7 @@ class LauncherActivity : Activity() {
      * the last list when Android's counter says no package changed. Everything
      * else (an install broadcast, a settings change, a failed launch) reads all.
      */
-    private fun refreshApps(onReturn: Boolean = false) {
+    internal fun refreshApps(onReturn: Boolean = false) {
         if (isFinishing || isDestroyed) {
             rescanRequested = false
             return
@@ -1291,12 +1289,12 @@ class LauncherActivity : Activity() {
     }
 
     /** A folder's apps that show: installed, not hidden, in the folder's order. */
-    private fun folderApps(folder: Folder): List<LaunchableApp> {
+    internal fun folderApps(folder: Folder): List<LaunchableApp> {
         val byPackage = apps.associateBy { it.packageName }
         return folder.members.filter { it !in state.hidden }.mapNotNull { byPackage[it] }
     }
 
-    private fun renderKey(): String = buildString {
+    internal fun renderKey(): String = buildString {
         append(foldersKey()).append('|')
         apps.forEach { append(it.renderKey).append('|') }
         append(favouritesShown()).append(state.recents).append(state.hidden.sorted())
@@ -1313,7 +1311,7 @@ class LauncherActivity : Activity() {
     }
 
     /** Card and icon pixel sizes for the chosen card size, from this screen's width. */
-    private fun artSpec(settings: HomeSettings): ArtSpec {
+    internal fun artSpec(settings: HomeSettings): ArtSpec {
         val (w, h) = cardSizeDp(settings.cardSize, settings.sideMargin)
         // Art is made no sharper than 1080p's 2 px per dp: a 4K screen scales it up, which a card
         // seen from the sofa never shows, and every app's art costs a quarter of the memory.
@@ -1321,7 +1319,8 @@ class LauncherActivity : Activity() {
         fun art(v: Float) = (v * px).roundToInt().coerceAtLeast(1)
         // Banners are rounded in the bitmap, so they take the look's own corner; Line draws icons only.
         val look = Look.of(settings.theme).withShape(settings.style.cardShape)
-        return ArtSpec(art(w), art(h), art(h * 0.42f), source = "", cornerRadius = look.radiusDp * px, iconsOnly = look.icons)
+        // Never below the size the layouts' tiles draw them at: Hive showed a row's 74 px icon at 123 px.
+        return ArtSpec(art(w), art(h), art(maxOf(h * AppCard.ICON_SHARE, ICON_MIN_DP)), source = "", cornerRadius = look.radiusDp * px, iconsOnly = look.icons, cutIcons = look.cut)
     }
 
     private fun cardSizeDp(size: CardSize, side: Int = state.settings.sideMargin): Pair<Float, Float> =
@@ -1353,7 +1352,7 @@ class LauncherActivity : Activity() {
     private fun allAppsPerRow(): Int =
         if (state.settings.style.row(RowKind.ALL_APPS).size == RowSize.FIT) 7 else perRow(RowKind.ALL_APPS, 0)
 
-    private fun plateFor(kind: RowKind): IconPlate = when (state.settings.style.row(kind).plate) {
+    internal fun plateFor(kind: RowKind): IconPlate = when (state.settings.style.row(kind).plate) {
         RowPlate.AUTO -> state.settings.iconPlate
         RowPlate.SOLID -> IconPlate.SOLID
         RowPlate.GLASS -> IconPlate.GLASS
@@ -1543,7 +1542,7 @@ class LauncherActivity : Activity() {
         s.bodyFont == FontChoice.CUSTOM && Fonts.hasFile(this, FontRole.BODY), fontImports).joinToString()
 
     /** Imported font files since start, so a new file of the same choice still rebuilds. */
-    private var fontImports = 0
+    internal var fontImports = 0
 
     private fun applyStyle(s: StyleSettings) {
         Motion.level = Performance.motion(s.motion)
@@ -1560,7 +1559,7 @@ class LauncherActivity : Activity() {
         if (boldBefore != s.boldFocus && ::shelvesContent.isInitialized) { window.currentFocus?.invalidate(); shelvesContent.invalidate() }
     }
 
-    private fun applySettings(settings: HomeSettings) {
+    internal fun applySettings(settings: HomeSettings) {
         applyStyle(settings.style)
         BrandFocus.on = settings.style.colourTheme == ColourTheme.BRAND && settings.accent == AccentMode.CORE
         if (builtStyle != null && builtStyle != styleKey(settings.style)) {
@@ -1631,7 +1630,7 @@ class LauncherActivity : Activity() {
 
     // ---------------------------------------------------------------- accent
 
-    private var accentSource: Any? = null
+    internal var accentSource: Any? = null
 
     /** Core's cyan, or the colour of the wallpaper; the focused-app mode follows focus in [updateInfo]. */
     /** "Core Builds" with "Builds" in a gradient: Core's cyan to blue, or the wallpaper's colour. */
@@ -1677,7 +1676,7 @@ class LauncherActivity : Activity() {
         if (colour == null) brandText.setShadowLayer(0f, 0f, 0f, 0) else brandText.setShadowLayer(dp(6).toFloat(), 0f, dp(1).toFloat(), 0x99000000.toInt())
     }
 
-    private fun applyAccent() {
+    internal fun applyAccent() {
         // The logo follows the same wallpaper or scene as the accent.
         applyBrand()
         when (state.settings.accent) {
@@ -1728,7 +1727,7 @@ class LauncherActivity : Activity() {
      * the rows laid out as Rows, is up. Down off the bottom of the layout brings it in; Up off
      * the first row, Back or Home take it away again.
      */
-    private var rowsPage = false
+    internal var rowsPage = false
     /** The layout's tile focus left from, for Up off the first row to come back to. */
     private var rowsPageFrom: java.lang.ref.WeakReference<View>? = null
 
@@ -1997,7 +1996,7 @@ class LauncherActivity : Activity() {
     })
 
     /** Customise › Layout › Home layout: the four layouts, each with what it is. */
-    private fun homeLayoutPage(): PanelPage {
+    internal fun homeLayoutPage(): PanelPage {
         val current = state.settings.homeLayout
         return page(getString(R.string.home_layout), HomeLayout.entries.map { l ->
             PanelItem(homeLayoutLabel(l), meta = homeLayoutMeta(l), selected = l == current) {
@@ -2008,14 +2007,14 @@ class LauncherActivity : Activity() {
             default = HomeSettings().rowsBelow) { v -> updateSettings { it.copy(rowsBelow = v) } })
     }
 
-    private fun homeLayoutMeta(l: HomeLayout): String = getString(when (l) {
+    internal fun homeLayoutMeta(l: HomeLayout): String = getString(when (l) {
         HomeLayout.ROWS -> R.string.layout_rows_meta
         HomeLayout.CONTROL_ROOM -> R.string.layout_control_room_meta
         HomeLayout.NOW_LINE -> R.string.layout_now_line_meta
         HomeLayout.HIVE -> R.string.layout_hive_meta
     })
 
-    private fun homeLayoutLabel(l: HomeLayout): String = getString(when (l) {
+    internal fun homeLayoutLabel(l: HomeLayout): String = getString(when (l) {
         HomeLayout.ROWS -> R.string.layout_rows
         HomeLayout.CONTROL_ROOM -> R.string.layout_control_room
         HomeLayout.NOW_LINE -> R.string.layout_now_line
@@ -2028,7 +2027,7 @@ class LauncherActivity : Activity() {
     private var weatherFailures = 0
     private var weatherRetryAt = 0L
 
-    private fun refreshWidgets() {
+    internal fun refreshWidgets() {
         val s = state.settings
         if (s.nowPlaying) {
             val now = NowPlayingReader.current(this)
@@ -2074,9 +2073,14 @@ class LauncherActivity : Activity() {
     /** True while the headline sits compact under the widget hub. */
     private var hubHeadline = false
 
-    /** The Clock widget on Home already shows the time, date and weather: the top bar leaves them out. */
-    private fun clockOnHome(s: HomeSettings = state.settings) = s.showWidgets && WidgetKind.CLOCK in s.widgets
-    private fun widgetsOnHome(s: HomeSettings = state.settings) = s.showWidgets && s.widgets.isNotEmpty()
+    /**
+     * The Clock widget on Home already shows the time, date and weather: the top bar leaves them out.
+     * Only Rows and Hive show it. Control Room, where new installs start, has no widgets, and Now
+     * Line only the time, so there the top bar keeps them.
+     */
+    private fun clockOnHome(s: HomeSettings = state.settings) = s.showWidgets && WidgetKind.CLOCK in s.widgets &&
+        (s.homeLayout == HomeLayout.ROWS || s.homeLayout == HomeLayout.HIVE)
+    internal fun widgetsOnHome(s: HomeSettings = state.settings) = s.showWidgets && s.widgets.isNotEmpty()
 
     /**
      * Left: after the wordmark. Centre: its own small capsule in the middle of the top bar.
@@ -2085,6 +2089,12 @@ class LauncherActivity : Activity() {
     private fun placeWeather(place: WeatherPlace) {
         if (weatherPlaced == place) return
         weatherPlaced = place
+        // Only a middle slot in use needs equal sides to sit in the middle of the screen; without
+        // one the capsule gets the room, or the weather beside the date cut it to "Thu, De…".
+        val capsuleShare = if (place == WeatherPlace.CENTRE) 1f else 1.25f
+        (topRight.layoutParams as LinearLayout.LayoutParams).weight = capsuleShare
+        (topBrand.layoutParams as LinearLayout.LayoutParams).weight = 2f - capsuleShare
+        topBar.requestLayout()
         (weatherText.parent as? ViewGroup)?.removeView(weatherText)
         weatherText.background = null
         weatherText.setPadding(0, 0, 0, 0)
@@ -2134,12 +2144,12 @@ class LauncherActivity : Activity() {
 
     /** The selected plugin's last answer, kept for its itemsCacheDurationMillis. */
     private var pluginItems: List<WallpaperPlugins.Item> = emptyList()
-    private var pluginFetchedAt = 0L
+    internal var pluginFetchedAt = 0L
     private var pluginFetchedFrom: ComponentName? = null
     private var pluginReceiverOn = false
 
     /** A plugin asked for a refresh (prefs or data changed): drop its cached answer and show a new one. */
-    private val pluginUpdated = object : BroadcastReceiver() {
+    internal val pluginUpdated = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val selected = WallpaperPlugins.selected(context) ?: return
             val uuid = WallpaperPlugins.list(context).firstOrNull { it.component == selected }?.uuid
@@ -2150,7 +2160,7 @@ class LauncherActivity : Activity() {
     }
 
     /** Shows one wallpaper from [plugin] (another than the current one when it has several). */
-    private fun pluginSlide(plugin: ComponentName, announce: Boolean = false) {
+    internal fun pluginSlide(plugin: ComponentName, announce: Boolean = false) {
         runNet {
             val ctx = applicationContext
             val info = WallpaperPlugins.list(ctx).firstOrNull { it.component == plugin }
@@ -2190,7 +2200,7 @@ class LauncherActivity : Activity() {
 
     // ---------------------------------------------------------------- shelves
 
-    private fun renderShelves() {
+    internal fun renderShelves() {
         val restore = if (panel.isOpen) null else focusedIdentity() ?: lastCard
         // Removing the shelves hands focus to the top bar; a card that had focus must get it back.
         val cardHadFocus = window.currentFocus is FocusCard
@@ -2515,7 +2525,7 @@ class LauncherActivity : Activity() {
         setOnFocusChangeListener { view, focused -> onCardFocus(view as FocusCard, focused) }
     }
 
-    private fun onCardFocus(card: FocusCard, focused: Boolean) {
+    internal fun onCardFocus(card: FocusCard, focused: Boolean) {
         if (!focused) return
         // Belt and braces: a Home card that gets focus under an open folder hands it straight back.
         if (::folderOverlay.isInitialized && folderOverlay.isOpen) {
@@ -2543,7 +2553,7 @@ class LauncherActivity : Activity() {
      * aside for it. Anything else with focus: it goes. Too little room (rows set
      * high, or Fill screen) and it stays away, the headline doing the job.
      */
-    private fun syncHero(card: FocusCard?) {
+    internal fun syncHero(card: FocusCard?) {
         if (!::watchHero.isInitialized) return
         val row = if (heroWanted(card)) navRows.firstOrNull { r -> r.cards.any { it === card } } else null
         if (row == null || card !is WatchCard || panel.isOpen) { hideHero(); return }
@@ -2595,7 +2605,7 @@ class LauncherActivity : Activity() {
     }
 
     /** Scrolled down: the top bar steps out of the way, unless it has focus. */
-    private fun updateChrome() {
+    internal fun updateChrome() {
         if (!::topBar.isInitialized) return
         // A row leaving upward is gone before it reaches the fade band. The band alone is not
         // enough: elevated cards draw their plates and shadows past a ScrollView's fading edge,
@@ -2654,11 +2664,11 @@ class LauncherActivity : Activity() {
     }
 
     /** What identifies a card across re-renders: its app's package, or its input's id. */
-    private fun cardKey(card: FocusCard): String? =
+    internal fun cardKey(card: FocusCard): String? =
         (card as? AppCard)?.app?.packageName ?: (card as? FolderCard)?.let { Folders.key(it.folder) } ?: (card as? InputCard)?.input?.id ?: (card as? WatchCard)?.let { if (it.kind == RowKind.CHANNELS) "ch:${it.item.id}" else "watch:${it.item.title}" }
 
     /** The card for (row, package) after a re-render: the same row first, then the same app anywhere. */
-    private fun cardFor(identity: Pair<RowKind, String?>?): FocusCard? {
+    internal fun cardFor(identity: Pair<RowKind, String?>?): FocusCard? {
         identity ?: return null
         val (kind, packageName) = identity
         val all = navRows.flatMap { it.cards }
@@ -2668,7 +2678,7 @@ class LauncherActivity : Activity() {
 
     // ---------------------------------------------------------------- info + backdrop
 
-    private fun updateInfo(card: FocusCard) {
+    internal fun updateInfo(card: FocusCard) {
         // Hints off: the meta line says what the card is, not which buttons to press.
         val hints = state.settings.showHints
         val current = moving
@@ -2907,7 +2917,7 @@ class LauncherActivity : Activity() {
         return super.dispatchKeyEvent(event)
     }
 
-    private fun direction(keyCode: Int): Int? = when (keyCode) {
+    internal fun direction(keyCode: Int): Int? = when (keyCode) {
         KeyEvent.KEYCODE_DPAD_LEFT -> View.FOCUS_LEFT
         KeyEvent.KEYCODE_DPAD_RIGHT -> View.FOCUS_RIGHT
         KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP
@@ -3054,7 +3064,7 @@ class LauncherActivity : Activity() {
     }
 
     /** Lines the focused card's row up under the info area, and scrolls a shelf so the card shows whole. */
-    private fun revealCard(card: FocusCard) {
+    internal fun revealCard(card: FocusCard) {
         val row = navRows.firstOrNull { r -> r.cards.any { it === card } } ?: return
         // Free widgets float where they were put: nothing scrolls to them.
         if (row.anchor === widgetLayer) return
@@ -3100,7 +3110,7 @@ class LauncherActivity : Activity() {
     }
 
     /** A row set to Carousel in its row settings (a one-card row has nothing to carry round). */
-    private fun carousel(row: NavRow) = row.cards.size > 1 && state.settings.style.row(row.kind).carousel
+    internal fun carousel(row: NavRow) = row.cards.size > 1 && state.settings.style.row(row.kind).carousel
 
     /** The scroll running on each view and axis: a new key press takes it over instead of racing it. */
     private val scrolls = HashMap<Pair<View, String>, Pair<ObjectAnimator, Int>>()
@@ -3135,7 +3145,7 @@ class LauncherActivity : Activity() {
 
     // ---------------------------------------------------------------- launch + actions
 
-    private fun switchInput(input: HdmiInput) {
+    internal fun switchInput(input: HdmiInput) {
         if (AppLock.isLocked(this, AppLock.inputKey(input.id))) { askPin(input.label) { openInput(input) }; return }
         openInput(input)
     }
@@ -3152,13 +3162,13 @@ class LauncherActivity : Activity() {
     }
 
     /** Set when Home hands over to an app or input, so the rows slide back in on return. */
-    private var returningFromApp = false
+    internal var returningFromApp = false
 
     /**
      * Rows rise into place one after another: fully on the first paint, a shorter
      * lift on the way back from an app. Off: rows just appear.
      */
-    private fun riseRows(gentle: Boolean, preview: Boolean = false) {
+    internal fun riseRows(gentle: Boolean, preview: Boolean = false) {
         if (Motion.off || (gentle && !Motion.full) || (panel.isOpen && !preview)) return
         val feel = Motion.feel
         val lift = dp(if (gentle) feel.liftDp / 2 else feel.liftDp).toFloat()
@@ -3186,11 +3196,11 @@ class LauncherActivity : Activity() {
     private var launchCover: View? = null
 
     /** Between onPause and onResume: something else is in front of Home. */
-    private var paused = false
+    internal var paused = false
 
     // ---------------------------------------------------------------- freeing memory when idle
 
-    private fun tidyWaitLabel(m: Int) = resources.getQuantityString(R.plurals.tidy_after, m, m)
+    internal fun tidyWaitLabel(m: Int) = resources.getQuantityString(R.plurals.tidy_after, m, m)
 
     /** The last tidy-up, as one line: "Freed 410 MB, 6 apps · 03:12 · screen off". */
     private fun tidyLastLine(): String {
@@ -3207,7 +3217,7 @@ class LauncherActivity : Activity() {
     }
 
     /** Customise › System › Free memory when idle. */
-    private fun tidyPage(): PanelPage {
+    internal fun tidyPage(): PanelPage {
         val on = IdleTidy.on(this)
         val wait = IdleTidy.waitMinutes(this)
         val at = IdleTidy.WAITS.indexOf(wait).coerceAtLeast(0)
@@ -3258,7 +3268,7 @@ class LauncherActivity : Activity() {
     }
 
     /** Starts the untouched-Home wait over; every key press calls it. */
-    private fun armIdleTidy() {
+    internal fun armIdleTidy() {
         ticker.removeCallbacks(idleTidyCheck)
         if (!paused && IdleTidy.on(this)) ticker.postDelayed(idleTidyCheck, IdleTidy.waitMinutes(this) * 60_000L)
     }
@@ -3286,7 +3296,7 @@ class LauncherActivity : Activity() {
     }
 
     /** Google TV search (katniss): typed, or straight to the microphone on a hold. */
-    private fun openSearch(voice: Boolean) {
+    internal fun openSearch(voice: Boolean) {
         val tries = if (voice) listOf(
             Intent(android.speech.RecognizerIntent.ACTION_WEB_SEARCH),
             Intent(android.app.SearchManager.INTENT_ACTION_GLOBAL_SEARCH),
@@ -3306,7 +3316,7 @@ class LauncherActivity : Activity() {
         toast(getString(R.string.search_unavailable))
     }
 
-    private fun launchApp(app: LaunchableApp) {
+    internal fun launchApp(app: LaunchableApp) {
         if (AppLock.isLocked(this, app.packageName)) { askPin(app.label) { openApp(app) }; return }
         openApp(app)
     }
@@ -3351,7 +3361,7 @@ class LauncherActivity : Activity() {
         }
     }
 
-    private fun openAppInfo(app: LaunchableApp) {
+    internal fun openAppInfo(app: LaunchableApp) {
         // A shortcut has no package of its own to show.
         if (Shortcuts.isShortcut(app.packageName)) { toast(getString(R.string.shortcut_no_info)); return }
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
@@ -3366,7 +3376,7 @@ class LauncherActivity : Activity() {
         }
     }
 
-    private fun openHomeSettings() {
+    internal fun openHomeSettings() {
         try {
             startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
         } catch (_: ActivityNotFoundException) {
@@ -3378,10 +3388,10 @@ class LauncherActivity : Activity() {
         }
     }
 
-    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    internal fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
     /** Shows [dialog]; in the Core look its window takes the hex cut and night colours of Core's panels. */
-    private fun showCut(dialog: android.app.Dialog) {
+    internal fun showCut(dialog: android.app.Dialog) {
         if (Look.current.cut) dialog.window?.setBackgroundDrawable(android.graphics.drawable.InsetDrawable(
             HexCutDrawable(intArrayOf(getColor(R.color.cb_night)), getColor(R.color.cb_line), dp(1).toFloat(), dp(18).toFloat()), dp(16)))
         dialog.show()
@@ -3395,13 +3405,13 @@ class LauncherActivity : Activity() {
     // ---------------------------------------------------------------- PIN lock
 
     /** Runs [then] at once when there is no PIN or it was given this visit; otherwise after the PIN. */
-    private fun withPin(then: () -> Unit) {
+    internal fun withPin(then: () -> Unit) {
         if (panel.crawling) throw SidePanel.CrawlStop
         if (!AppLock.hasPin(this) || AppLock.unlocked) then() else askPin(message = getString(R.string.lock_enter_settings)) { AppLock.unlocked = true; then() }
     }
 
     /** Hold OK on an app or input: lock it behind the PIN, or take the lock off. */
-    private fun lockItem(key: String, label: String): PanelItem {
+    internal fun lockItem(key: String, label: String): PanelItem {
         val on = AppLock.isLocked(this, key)
         return PanelItem(getString(if (on) R.string.lock_remove else R.string.lock_add), meta = getString(R.string.lock_item_meta)) {
             fun apply() {
@@ -3422,7 +3432,7 @@ class LauncherActivity : Activity() {
         textSize = 28f
     }
 
-    private fun pinDialog(title: String, message: String, onEntered: (String, android.app.AlertDialog, android.widget.EditText) -> Unit) {
+    internal fun pinDialog(title: String, message: String, onEntered: (String, android.app.AlertDialog, android.widget.EditText) -> Unit) {
         val field = pinField()
         val box = FrameLayout(this).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(field) }
         val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -3443,7 +3453,7 @@ class LauncherActivity : Activity() {
     }
 
     /** The PIN, then [then]. A wrong PIN says so and stays open; five in a row wait 30 seconds. */
-    private fun askPin(what: String = "", message: String = getString(R.string.lock_enter_message, what), then: () -> Unit) {
+    internal fun askPin(what: String = "", message: String = getString(R.string.lock_enter_message, what), then: () -> Unit) {
         AppLock.waitMs(this).takeIf { it > 0 }?.let { toast(getString(R.string.lock_wait, ((it + 999) / 1000).toInt())); return }
         pinDialog(getString(R.string.lock_enter_title), message) { pin, dialog, field ->
             when {
@@ -3455,7 +3465,7 @@ class LauncherActivity : Activity() {
     }
 
     /** A new PIN, typed twice; [keep] stores it (the PIN lock's by default). */
-    private fun askNewPin(keep: ((String) -> Unit)? = null, then: () -> Unit) {
+    internal fun askNewPin(keep: ((String) -> Unit)? = null, then: () -> Unit) {
         pinDialog(getString(R.string.lock_new_title), getString(R.string.lock_new_message, AppLock.MIN_DIGITS, AppLock.MAX_DIGITS)) { first, dialog, field ->
             if (!AppLock.validPin(first)) { field.setText(""); toast(getString(R.string.lock_new_invalid, AppLock.MIN_DIGITS, AppLock.MAX_DIGITS)); return@pinDialog }
             dialog.dismiss()
@@ -3472,7 +3482,7 @@ class LauncherActivity : Activity() {
     }
 
     /** Customise › Apps › PIN lock: reached only with the PIN (or before there is one). */
-    private fun lockPage(): PanelPage {
+    internal fun lockPage(): PanelPage {
         if (!AppLock.hasPin(this)) {
             return page(getString(R.string.lock_title), listOf(
                 PanelItem(getString(R.string.lock_set_pin), meta = getString(R.string.lock_set_pin_meta)) { askNewPin { panel.refresh() } },
@@ -3501,7 +3511,7 @@ class LauncherActivity : Activity() {
         return page(getString(R.string.lock_choose), items)
     }
 
-    private fun askWeatherLocation() {
+    internal fun askWeatherLocation() {
         val field = android.widget.EditText(this).apply {
             setText(state.settings.weatherLocation)
             setSelection(text.length)
@@ -3567,7 +3577,7 @@ class LauncherActivity : Activity() {
 
     private fun installedInOrder(): List<String> = apps.map { it.packageName }
 
-    private fun setFavourite(app: LaunchableApp, favourite: Boolean, announce: Boolean) {
+    internal fun setFavourite(app: LaunchableApp, favourite: Boolean, announce: Boolean) {
         LauncherPreferences.setFavourite(applicationContext, app.packageName, favourite, installedInOrder())
         state = state.copy(favourites = if (favourite) state.favourites - app.packageName + app.packageName else state.favourites - app.packageName)
         if (announce) toast(getString(if (favourite) R.string.toast_favourite_added else R.string.toast_favourite_removed, app.label))
@@ -3576,7 +3586,7 @@ class LauncherActivity : Activity() {
         refreshApps()
     }
 
-    private fun setHidden(app: LaunchableApp, hidden: Boolean, announce: Boolean) {
+    internal fun setHidden(app: LaunchableApp, hidden: Boolean, announce: Boolean) {
         LauncherPreferences.setHidden(applicationContext, app.packageName, hidden)
         state = state.copy(hidden = if (hidden) state.hidden + app.packageName else state.hidden - app.packageName)
         if (announce) toast(getString(if (hidden) R.string.toast_hidden else R.string.toast_shown, app.label))
@@ -3584,10 +3594,10 @@ class LauncherActivity : Activity() {
     }
 
     /** The saved settings while a page previews another value on the home behind it. */
-    private var previewBase: HomeSettings? = null
+    internal var previewBase: HomeSettings? = null
 
     /** Shows [change] on the home without saving it; Back or closing the panel puts the saved look back. */
-    private fun preview(change: (HomeSettings) -> HomeSettings) {
+    internal fun preview(change: (HomeSettings) -> HomeSettings) {
         val base = previewBase ?: state.settings.also { previewBase = it }
         show(change(base))
     }
@@ -3598,7 +3608,7 @@ class LauncherActivity : Activity() {
         show(base)
     }
 
-    private fun show(settings: HomeSettings) {
+    internal fun show(settings: HomeSettings) {
         if (settings == state.settings) return
         state = state.copy(settings = settings)
         applySettings(settings)
@@ -3613,7 +3623,7 @@ class LauncherActivity : Activity() {
      * Every change to Home's settings. One made in Customise (or with an [undoLabel]) can be undone:
      * the label is the row it was made on.
      */
-    private fun updateSettings(undoLabel: String? = null, change: (HomeSettings) -> HomeSettings) {
+    internal fun updateSettings(undoLabel: String? = null, change: (HomeSettings) -> HomeSettings) {
         dropSettingIndex()
         val saved = previewBase ?: state.settings
         previewBase = null
@@ -3671,7 +3681,7 @@ class LauncherActivity : Activity() {
     }
 
     /** Move row: Up and Down carry the focused card's whole row past the next shown row; OK or Back puts it down. */
-    private fun startRowMove(kind: RowKind) {
+    internal fun startRowMove(kind: RowKind) {
         panel.close()
         if (state.settings.rowOrder.count { it != RowKind.WIDGETS && rowShown(it) } < 2) { toast(getString(R.string.move_row_alone)); return }
         movingRow = kind
@@ -3821,7 +3831,7 @@ class LauncherActivity : Activity() {
 
     // ---------------------------------------------------------------- panels
 
-    private fun openPanel(page: () -> PanelPage) {
+    internal fun openPanel(page: () -> PanelPage) {
         if (AppLock.customiseLocked(this) && !AppLock.unlocked) {
             askPin(getString(R.string.customise_title)) { AppLock.unlocked = true; openPanel(page) }
             return
@@ -3841,7 +3851,7 @@ class LauncherActivity : Activity() {
     }
 
     /** "Remove this row", in every row's hold-OK menu: one app's channel, or the whole row. */
-    private fun removeRowItem(kind: RowKind, channel: AppChannel? = null): PanelItem =
+    internal fun removeRowItem(kind: RowKind, channel: AppChannel? = null): PanelItem =
         PanelItem(getString(R.string.option_remove_row), meta = getString(R.string.option_remove_row_meta)) { removeRow(kind, channel) }
 
     private fun removeRow(kind: RowKind, channel: AppChannel?) {
@@ -3905,7 +3915,7 @@ class LauncherActivity : Activity() {
             add(PanelItem(getString(R.string.option_change_artwork), value = getString(if (customArt) R.string.option_artwork_custom else R.string.option_artwork_default),
                 meta = getString(R.string.app_art_meta), changed = customArt) { openArtworkPicker(app) })
             add(cycle(getString(R.string.app_launch_title), listOf<LaunchStyle?>(null) + LaunchStyle.entries, opening,
-                { st -> st?.let(::launchLabel) ?: getString(R.string.app_launch_follow, launchLabel(Motion.launch)) },
+                { st -> st?.let(this@LauncherActivity::launchLabel) ?: getString(R.string.app_launch_follow, launchLabel(Motion.launch)) },
                 meta = getString(R.string.app_launch_meta)) { st ->
                 AppTweaks.setLaunch(applicationContext, pkg, st)
                 panel.refresh()
@@ -3931,7 +3941,7 @@ class LauncherActivity : Activity() {
                     panel.close(); setHidden(app, true, announce = true)
                 })
             }
-            add(PanelItem(getString(R.string.option_double_press), value = shortcut?.let(::actionLabel) ?: getString(R.string.value_off),
+            add(PanelItem(getString(R.string.option_double_press), value = shortcut?.let(this@LauncherActivity::actionLabel) ?: getString(R.string.value_off),
                 meta = getString(R.string.option_double_press_meta), kind = ItemKind.NAV, changed = shortcut != null) { panel.push { shortcutPage(app) } })
             if (kind == RowKind.FAVOURITES) {
                 add(PanelItem(getString(R.string.option_stack), value = if (stack.isEmpty()) getString(R.string.value_off) else resources.getQuantityString(R.plurals.stack_apps, stack.size, stack.size),
@@ -4015,7 +4025,7 @@ class LauncherActivity : Activity() {
 
     private var quickOpenedFromButton = true
 
-    private fun openQuickSettings(fromButton: Boolean = true) {
+    internal fun openQuickSettings(fromButton: Boolean = true) {
         quickOpenedFromButton = fromButton
         if (!fromButton) (window.currentFocus as? FocusCard)?.let { lastCard = focusedIdentity() }
         finishMove()
@@ -4024,7 +4034,7 @@ class LauncherActivity : Activity() {
         quick.open()
     }
 
-    private fun openCustomise() {
+    internal fun openCustomise() {
         openPanel { customisePage() }
     }
 
@@ -4143,7 +4153,7 @@ class LauncherActivity : Activity() {
      * accessibility services stay). Without that access it says what is missing, as Open apps
      * does: Core holds no process-killing permission of its own.
      */
-    private fun freeUpMemory() {
+    internal fun freeUpMemory() {
         if (freeing) return
         freeing = true
         toast(getString(R.string.memory_freeing))
@@ -4193,296 +4203,10 @@ class LauncherActivity : Activity() {
     }
 
     // ---------------------------------------------------------------- customise: one page per area
-
-    /** Left and Right step through [values]; OK steps forward and wraps. */
-    private fun <T> cycle(title: String, values: List<T>, current: T, label: (T) -> String, meta: String? = null, default: T? = null, set: (T) -> Unit): PanelItem {
-        val i = values.indexOf(current).coerceAtLeast(0)
-        return PanelItem(
-            title,
-            meta = meta,
-            // Changed from Core's default: a dot by the name, and holding OK puts the default back.
-            changed = default != null && current != default,
-            reset = default?.takeIf { it != current && it in values }?.let { d -> { set(d) } },
-            value = label(current),
-            kind = ItemKind.CYCLE,
-            level = i.toFloat(),
-            steps = values.size,
-            onDirection = { d ->
-                val step = when (d) { View.FOCUS_LEFT -> -1; View.FOCUS_RIGHT -> 1; else -> 0 }
-                if (step == 0) false else {
-                    val n = (i + step).coerceIn(0, values.lastIndex)
-                    if (n != i) set(values[n])
-                    true
-                }
-            },
-        ) { set(values[(i + 1) % values.size]) }
-    }
-
-    private fun toggle(title: String, value: Boolean, meta: String? = null, default: Boolean? = null, set: (Boolean) -> Unit) =
-        PanelItem(title, meta = meta, kind = ItemKind.TOGGLE, on = value,
-            changed = default != null && value != default, reset = default?.takeIf { it != value }?.let { d -> { set(d) } }) { set(!value) }
-
-    private fun page(title: String, items: List<PanelItem>, body: String? = null): PanelPage {
-        // The area pages say in a line what they are for, and the ones with a group of settings can put it back.
-        val (group, about) = when (title) {
-            getString(R.string.group_look) -> SettingsGroup.LOOK to R.string.page_body_look
-            getString(R.string.group_background) -> SettingsGroup.BACKGROUND to R.string.page_body_background
-            getString(R.string.group_layout) -> null to R.string.page_body_layout
-            getString(R.string.group_top) -> SettingsGroup.TOP_BAR to R.string.page_body_top
-            getString(R.string.group_apps) -> null to R.string.page_body_apps
-            else -> null to null
-        }
-        val reset = group?.takeIf { it.changed(state.settings) }?.let { g ->
-            PanelItem(getString(R.string.page_reset), meta = getString(R.string.page_reset_meta, title)) {
-                updateSettings { g.reset(it) }
-                toast(getString(R.string.page_reset_done, title))
-            }
-        }
-        return PanelPage(eyebrow = getString(R.string.customise_eyebrow), title = title, body = body ?: about?.let(::getString),
-            items = items + listOfNotNull(reset, undoItem()))
-    }
-
     /** Simple's Customise shows everything until the panel closes ([Simple]), and so does a search result. */
-    private var showAllCustomise = false
-
-    /** Every area with what it is set to now, so the first page already tells the story. */
-    private fun customisePage(): PanelPage {
-        val s = state.settings
-        val mapped = KeyRemap.keys(this).size
-        // Not walked by the settings crawl (it is not a page), and leaves Customise for the search sheet.
-        val search = PanelItem(getString(R.string.customise_search), meta = getString(R.string.customise_search_meta), icon = R.drawable.set_search) { openCoreSearch() }
-        val yours = PanelItem(getString(R.string.yours_title), meta = getString(R.string.yours_meta), icon = R.drawable.set_theme) { if (!panel.crawling) openMakeItYours() }
-        val look = lookItem().copy(section = getString(R.string.section_appearance))
-        val background = backgroundItem()
-        val apps = PanelItem(getString(R.string.group_apps), value = resources.getQuantityString(R.plurals.setting_favourites_value, state.favourites.size, state.favourites.size), meta = getString(R.string.group_apps_meta), kind = ItemKind.NAV, icon = R.drawable.set_apps, section = getString(R.string.section_content)) { panel.push { appsPage() } }
-        val inputs = PanelItem(getString(R.string.group_inputs), value = autoSwitchLabel(AutoInput.read(this).mode), meta = getString(R.string.group_inputs_meta),
-            kind = ItemKind.NAV, icon = R.drawable.set_input, section = getString(R.string.section_controls)) { panel.push { inputsPage() } }
-        val remote = PanelItem(getString(R.string.group_remote), value = if (mapped == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.remote_mapped, mapped, mapped), meta = getString(R.string.group_remote_meta), kind = ItemKind.NAV, icon = R.drawable.set_remote) { panel.push { remotePage() } }
-        val system = PanelItem(getString(R.string.group_system), meta = getString(R.string.group_system_meta), kind = ItemKind.NAV, icon = R.drawable.set_info, section = getString(R.string.section_about)) { panel.push { systemPage() } }
-        val simple = PanelItem(getString(R.string.simple_title), value = getString(if (s.simple) R.string.setup_status_on else R.string.setup_status_off),
-            meta = getString(if (s.simple) R.string.simple_meta_on else R.string.simple_meta_off)) {
-            updateSettings { if (it.simple) Simple.leave(it) else Simple.apply(it) }
-            showAllCustomise = false
-            panel.refresh()
-        }
-        val items = if (s.simple && !showAllCustomise && !panel.crawling) {
-            Simple.ESSENTIALS.map { item ->
-                when (item) {
-                    Simple.Item.SEARCH -> search
-                    Simple.Item.LOOK -> look
-                    Simple.Item.BACKGROUND -> background
-                    Simple.Item.APPS -> apps
-                    Simple.Item.INPUTS -> inputs
-                    Simple.Item.REMOTE -> remote
-                    Simple.Item.SYSTEM -> system
-                }
-            } + PanelItem(getString(R.string.simple_show_all), meta = getString(R.string.simple_show_all_meta)) {
-                showAllCustomise = true
-                panel.refresh()
-            }
-        } else {
-            listOf(
-                search, yours, look, background, layoutItem(), apps,
-                PanelItem(getString(R.string.live_title), value = liveStatusLabel(), meta = getString(R.string.live_menu_meta), kind = ItemKind.NAV, icon = R.drawable.set_input) { panel.push { livePage() } },
-                PanelItem(getString(R.string.scores_title), value = scoresStatusLabel(), meta = getString(R.string.scores_menu_meta), kind = ItemKind.NAV, icon = R.drawable.set_info) { panel.push { scoresPage() } },
-                topBarItem(),
-                inputs,
-                PanelItem(getString(R.string.group_startup), value = startupSummary(), meta = getString(R.string.group_startup_meta),
-                    kind = ItemKind.NAV, icon = R.drawable.set_motion) { panel.push { startupPage() } },
-                remote,
-                PanelItem(getString(R.string.qs_setting), value = qsSizeLabel(QsConfig.read(this).size), meta = getString(R.string.qs_setting_meta), kind = ItemKind.NAV, icon = R.drawable.set_tune) { panel.push { qsPage() } },
-                PanelItem(getString(R.string.profiles_title), value = profilesValue(), meta = getString(R.string.profiles_meta), kind = ItemKind.NAV, icon = R.drawable.set_profiles) { panel.push { profilesPage() } },
-                system,
-                PanelItem(getString(R.string.group_advanced), meta = getString(R.string.group_advanced_meta), kind = ItemKind.NAV, icon = R.drawable.set_advanced) { panel.push { advancedPage() } },
-                simple,
-            )
-        }
-        return PanelPage(
-            eyebrow = getString(R.string.customise_eyebrow),
-            title = getString(R.string.customise_title),
-            items = items + listOfNotNull(undoItem()),
-        )
-    }
-
-    // The four areas you can see on Home, as Customise and This screen both list them.
-    private fun lookItem() = state.settings.let { s ->
-        PanelItem(getString(R.string.group_look), value = themeLabel(s.theme), meta = getString(R.string.group_look_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour, changed = SettingsGroup.LOOK.changed(s)) { panel.push { lookPage() } }
-    }
-
-    private fun backgroundItem() = state.settings.let { s ->
-        PanelItem(getString(R.string.group_background), value = backgroundLabel(s.backdrop), meta = getString(R.string.group_background_meta), kind = ItemKind.NAV, icon = R.drawable.qs_picture, changed = SettingsGroup.BACKGROUND.changed(s)) { panel.push { backgroundGroupPage() } }
-    }
-
-    private fun layoutItem() = state.settings.let { s ->
-        val rowsOn = s.rowOrder.count { it != RowKind.WIDGETS && rowShown(it) }
-        PanelItem(getString(R.string.group_layout), value = if (s.homeLayout == HomeLayout.ROWS) resources.getQuantityString(R.plurals.rows_count, rowsOn, rowsOn) else homeLayoutLabel(s.homeLayout), meta = getString(R.string.group_layout_meta), kind = ItemKind.NAV, icon = R.drawable.set_layout, changed = SettingsGroup.LAYOUT.changed(s)) { panel.push { rowsPage() } }
-    }
-
-    private fun topBarItem() = state.settings.let { s ->
-        PanelItem(getString(R.string.group_top), value = if (s.showClock) clockStyleLabel(s.clockStyle) else getString(R.string.value_off), meta = getString(R.string.group_top_meta), kind = ItemKind.NAV, icon = R.drawable.set_topbar, changed = SettingsGroup.TOP_BAR.changed(s)) { panel.push { topBarPage() } }
-    }
+    internal var showAllCustomise = false
 
     // ---------------------------------------------------------------- profiles
-
-    /** The top bar's profile button: shown while there are two or more profiles, in the worn one's colour. */
-    private fun updateProfileButton() {
-        if (!::profileButton.isInitialized) return
-        val p = Profiles.active(this)
-        val shown = p != null && Profiles.shown(this)
-        profileButton.visibility = if (shown) View.VISIBLE else View.GONE
-        if (shown && p != null) profileButton.show(p.initial, p.colour, getString(R.string.profile_button_description, p.name))
-    }
-
-    private fun profilesValue(): String {
-        val all = Profiles.list(this)
-        return if (all.size < 2) getString(R.string.value_off) else Profiles.active(this)?.name.orEmpty()
-    }
-
-    /** The profile button: who is watching. */
-    private fun openProfiles() {
-        if (quick.isOpen) quick.close()
-        openPanel { profileSwitchPage() }
-    }
-
-    private fun profileSwitchPage(): PanelPage {
-        val active = Profiles.active(this)
-        val items = Profiles.list(this).map { p ->
-            PanelItem(p.name, selected = p.id == active?.id,
-                meta = when { p.id == active?.id -> getString(R.string.profile_in_use); p.hasPin -> getString(R.string.profile_meta_pin); else -> null }) {
-                if (p.id == active?.id) panel.close() else switchProfile(p)
-            }
-        } + PanelItem(getString(R.string.profiles_manage), kind = ItemKind.NAV, icon = R.drawable.set_profiles) { withPin { panel.push { profilesPage() } } }
-        return page(getString(R.string.profiles_switch_title), items)
-    }
-
-    /** Customise › Profiles. */
-    private fun profilesPage(): PanelPage {
-        val all = Profiles.list(this)
-        val active = Profiles.active(this)
-        val items = buildList {
-            all.forEach { p ->
-                add(PanelItem(p.name, value = if (p.id == active?.id) getString(R.string.profile_in_use) else null,
-                    // Someone else's profile with a PIN opens only with it: its PIN cannot be taken off from outside.
-                    meta = if (p.hasPin) getString(R.string.profile_meta_pin) else null, kind = ItemKind.NAV) {
-                    withProfilePin(p, skip = p.id == active?.id) { panel.push { profilePage(p.id) } }
-                })
-            }
-            if (all.size < Profiles.MAX) {
-                add(PanelItem(getString(R.string.profiles_add), meta = getString(R.string.profiles_add_meta, Profiles.MAX), icon = R.drawable.set_profiles) {
-                    askRowName(null, R.string.profile_name_new, R.string.profile_name_rename, R.string.profile_name_hint, R.string.profile_name_default) { name ->
-                        panel.push { profileStartPage(name) }
-                    }
-                })
-            } else add(PanelItem(getString(R.string.profiles_add), meta = getString(R.string.profiles_full, Profiles.MAX)) { toast(getString(R.string.profiles_full, Profiles.MAX)) })
-            undoItem()?.let(::add)
-        }
-        return page(getString(R.string.profiles_title), items, body = getString(R.string.profiles_body))
-    }
-
-    /** A new profile's first set-up: a copy of the one in use, or Core's defaults. */
-    private fun profileStartPage(name: String): PanelPage {
-        val current = Profiles.active(this)?.name ?: getString(R.string.profile_first_name)
-        fun make(copy: Boolean) {
-            relabel = getString(R.string.profiles_add)
-            val p = Profiles.add(applicationContext, name, copy, getString(R.string.profile_first_name))
-            panel.back()
-            if (p == null) toast(getString(R.string.profiles_full, Profiles.MAX)) else toast(getString(R.string.profile_added, p.name))
-            updateProfileButton()
-            panel.refresh()
-        }
-        return page(getString(R.string.profile_start_title), listOf(
-            PanelItem(getString(R.string.profile_start_copy, current), meta = getString(R.string.profile_start_copy_meta)) { make(true) },
-            PanelItem(getString(R.string.profile_start_fresh), meta = getString(R.string.profile_start_fresh_meta)) { make(false) },
-        ))
-    }
-
-    private fun profilePage(id: String): PanelPage {
-        val p = Profiles.list(this).firstOrNull { it.id == id } ?: return page(getString(R.string.profiles_title), emptyList())
-        val inUse = Profiles.active(this)?.id == id
-        val colourAt = Profiles.COLOURS.indexOf(p.colour).coerceAtLeast(0)
-        val items = buildList {
-            if (!inUse) add(PanelItem(getString(R.string.profile_switch, p.name)) { switchProfile(p) })
-            add(PanelItem(getString(R.string.profile_name), value = p.name) {
-                askRowName(p.name, R.string.profile_name_new, R.string.profile_name_rename, R.string.profile_name_hint, R.string.profile_name_default) { name ->
-                    Profiles.rename(applicationContext, id, name); updateProfileButton(); panel.refresh()
-                }
-            })
-            add(PanelItem(getString(R.string.profile_colour), value = "${colourAt + 1} / ${Profiles.COLOURS.size}", kind = ItemKind.CYCLE,
-                level = colourAt.toFloat(), steps = Profiles.COLOURS.size,
-                onDirection = { d ->
-                    if (d != View.FOCUS_LEFT && d != View.FOCUS_RIGHT) false else {
-                        val n = Profiles.COLOURS.size
-                        Profiles.setColour(applicationContext, id, Profiles.COLOURS[(colourAt + if (d == View.FOCUS_RIGHT) 1 else n - 1) % n])
-                        updateProfileButton(); panel.refresh(); true
-                    }
-                }) {
-                Profiles.setColour(applicationContext, id, Profiles.COLOURS[(colourAt + 1) % Profiles.COLOURS.size]); updateProfileButton(); panel.refresh()
-            })
-            if (p.hasPin) {
-                add(PanelItem(getString(R.string.profile_pin_change)) { askProfilePin(p) })
-                add(PanelItem(getString(R.string.profile_pin_remove)) {
-                    Profiles.setPin(applicationContext, id, null); toast(getString(R.string.profile_pin_removed, p.name)); panel.refresh()
-                })
-            } else add(PanelItem(getString(R.string.profile_pin_set), meta = getString(R.string.profile_pin_set_meta)) { askProfilePin(p) })
-            add(PanelItem(getString(R.string.profile_delete), meta = getString(if (inUse) R.string.profile_delete_in_use else R.string.profile_delete_meta)) {
-                if (inUse) toast(getString(R.string.profile_delete_in_use))
-                else confirmProfileDelete(p)
-            })
-            undoItem()?.let(::add)
-        }
-        return page(p.name, items)
-    }
-
-    private fun askProfilePin(p: Profiles.Profile) {
-        askNewPin(keep = { pin -> recorded(getString(R.string.profile_pin_set)) { Profiles.setPin(applicationContext, p.id, pin) } }) {
-            toast(getString(R.string.profile_pin_set_done, p.name)); panel.refresh()
-        }
-    }
-
-    private fun confirmProfileDelete(p: Profiles.Profile) {
-        val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(getString(R.string.profile_delete_confirm, p.name))
-            .setMessage(R.string.profile_delete_meta)
-            .setPositiveButton(R.string.profile_delete) { _, _ ->
-                var gone = false
-                recorded(getString(R.string.profile_delete)) { gone = Profiles.remove(applicationContext, p.id) }
-                if (gone) { toast(getString(R.string.profile_deleted, p.name)); updateProfileButton(); panel.back() }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .create()
-        showCut(dialog)
-    }
-
-    /** [then], after [p]'s own PIN; five wrong in a row wait 30 seconds, as the PIN lock does. */
-    private fun withProfilePin(p: Profiles.Profile, skip: Boolean = false, then: () -> Unit) {
-        if (skip || !p.hasPin) { then(); return }
-        // Settings search never asks for a PIN: it stops at a locked profile.
-        if (panel.crawling) throw SidePanel.CrawlStop
-        Profiles.waitMs(this, p.id).takeIf { it > 0 }?.let { toast(getString(R.string.lock_wait, ((it + 999) / 1000).toInt())); return }
-        pinDialog(getString(R.string.lock_enter_title), getString(R.string.profile_pin_ask, p.name)) { pin, dialog, field ->
-            when {
-                Profiles.checkPin(applicationContext, p.id, pin) -> { dialog.dismiss(); then() }
-                Profiles.waitMs(this, p.id) > 0 -> { dialog.dismiss(); toast(getString(R.string.lock_wait, 30)) }
-                else -> { field.setText(""); toast(getString(R.string.lock_wrong)) }
-            }
-        }
-    }
-
-    /** Wears [p], after its PIN when it has one. Undo starts over: its steps were the other profile's. */
-    private fun switchProfile(p: Profiles.Profile) {
-        if (panel.crawling) throw SidePanel.CrawlStop
-        fun go() {
-            if (!Profiles.switchTo(applicationContext, p.id)) return
-            undo.clear()
-            panel.close()
-            settingsRewritten()
-            toast(getString(R.string.profile_switched, p.name))
-            // Home was rebuilt under the panel: focus goes back to the button that switched.
-            ticker.post { if (profileButton.visibility == View.VISIBLE) profileButton.requestFocus() }
-        }
-        withProfilePin(p) { go() }
-    }
-
     // ---------------------------------------------------------------- undo
 
     /**
@@ -4490,293 +4214,24 @@ class LauncherActivity : Activity() {
      * each app's page, remote buttons, Quick settings, folders, feed rows and profiles. Each step is
      * the settings files as they were ([SettingsSnapshot]).
      */
-    private val undo = Undo<Map<String, Map<String, Any>>>()
-    private var undoing = false
+    internal val undo = Undo<Map<String, Map<String, Any>>>()
+    internal var undoing = false
     /** Actions being noted right now (they nest: a row's press may run updateSettings). */
-    private var recording = 0
+    internal var recording = 0
     /** A better name for the step being noted than the row's own (set inside the action). */
-    private var relabel: String? = null
+    internal var relabel: String? = null
     /** Counts undos, so a press that ran one is not noted as a change of its own. */
-    private var undoCount = 0
-
-    /** Runs [action], and notes what it changed as one step Undo can take back, named [label]. */
-    private fun recorded(label: String, action: () -> Unit) {
-        if (undoing || panel.crawling || yoursBefore != null) { action(); return }
-        val before = SettingsSnapshot.take(applicationContext, UNDO_FILES)
-        val undos = undoCount
-        recording++
-        try { action() } finally { recording-- }
-        if (recording > 0) return
-        val name = relabel ?: label
-        relabel = null
-        if (undoCount != undos) return
-        undo.record(before, SettingsSnapshot.take(applicationContext, UNDO_FILES), name)
-    }
-
-    /** Settings files were rewritten (Undo, a profile switch): drop what was read from them and redraw Home. */
-    private fun settingsRewritten() {
-        Folders.reset()
-        AppTweaks.reset()
-        KeyRemap.forget()
-        val settings = LauncherPreferences.readSettings(applicationContext)
-        state = state.copy(settings = settings)
-        applySettings(settings)
-        renderedKey = null
-        if (panel.isOpen) panel.refresh()
-        refreshApps()
-        // Hidden rows, feed filters and Scores' leagues may all have changed.
-        loadChannels()
-        updateProfileButton()
-    }
-
-    /** The Undo row, while there is something to undo; never in the settings crawl (its name changes). */
-    private fun undoItem(): PanelItem? {
-        if (panel.crawling) return null
-        val step = undo.peek() ?: return null
-        val more = undo.size - 1
-        return PanelItem(getString(R.string.undo_title, step.label),
-            meta = if (more > 0) resources.getQuantityString(R.plurals.undo_meta_more, more, more) else getString(R.string.undo_meta),
-            icon = R.drawable.set_undo) { undoLast() }
-    }
-
-    private fun undoLast() {
-        val step = undo.pop() ?: return
-        undoCount++
-        undoing = true
-        try {
-            SettingsSnapshot.write(applicationContext, step.before)
-            settingsRewritten()
-        } finally { undoing = false }
-        toast(getString(R.string.undo_done, step.label))
-    }
+    internal var undoCount = 0
 
     // ---------------------------------------------------------------- edit what you are looking at
 
     /** Menu was held: the panel it opened has already taken the press, so letting go does nothing more. */
     private var menuHeld = false
 
-    /**
-     * Menu on Home: what has focus opens its own settings, the same page Hold OK opens (an app's
-     * page, a row's, a widget's, a folder's). The top bar's buttons open the top bar; anything
-     * with no settings of its own opens This screen.
-     */
-    private fun editFocused(v: View?) {
-        when {
-            v == null || v === customiseButton -> openScreenPage(v)
-            // Search's hold is voice search, and Quick settings' is its own page: Menu means the bar itself.
-            v === profileButton -> { openCustomise(); panel.push { profilesPage() } }
-            v === searchButton || v === statusIcons.networkButton || v === statusIcons.bluetoothButton -> { openCustomise(); panel.push { topBarPage() } }
-            // An input in Control Room or Hive has no page of its own.
-            v is SourceTile && v.source.app == null -> openScreenPage(v)
-            v is HexCell && v.source != null && v.source.app == null -> openScreenPage(v)
-            v.isLongClickable && v.performLongClick() -> Unit
-            else -> openScreenPage(v)
-        }
-    }
-
-    /** What Menu on [v] would open, named for This screen's first row; null when it has nothing of its own. */
-    private fun focusName(v: View): String? = when {
-        v === customiseButton || v === searchButton || v === quickButton || v === profileButton -> null
-        v === statusIcons.networkButton || v === statusIcons.bluetoothButton -> null
-        v is AppCard -> v.app.label
-        v is SourceTile -> v.source.app?.label
-        v is HexCell -> v.source?.app?.label ?: v.widget?.label
-        v is WidgetCard -> Widgets.name(this, v.widget)
-        v is FolderCard -> v.folder.name
-        v is FocusCard -> rowName(v.kind)
-        else -> null
-    }
-
-    /**
-     * Hold Menu anywhere, or hold OK on the gear: This screen, the areas you can see on Home top
-     * to bottom, after the card you were on. From the gear that is the card you left for it.
-     */
-    private fun openScreenPage(from: View?) {
-        // Only the gear stands in for the card you left: on anything else, what has focus is what you are on.
-        val target = if (from == null || from === customiseButton) cardFor(lastCard)?.takeIf { focusName(it) != null }
-            else from.takeIf { focusName(it) != null }
-        openPanel { screenPage(target) }
-    }
-
-    private fun screenPage(target: View?): PanelPage {
-        val name = target?.let(::focusName)
-        return PanelPage(
-            eyebrow = getString(R.string.customise_eyebrow),
-            title = getString(R.string.screen_title),
-            body = getString(R.string.screen_body),
-            items = buildList {
-                if (target != null && name != null) add(PanelItem(name, meta = getString(R.string.screen_focus_meta), kind = ItemKind.NAV,
-                    section = getString(R.string.screen_section_focus)) { if (!panel.crawling) editFocused(target) })
-                // Top to bottom, as they sit on screen.
-                val bottomBar = state.settings.topBarPlace.bottom
-                val areas = if (bottomBar) listOf(layoutItem(), topBarItem()) else listOf(topBarItem(), layoutItem())
-                (areas + backgroundItem() + lookItem()).forEachIndexed { i, item ->
-                    add(if (i == 0) item.copy(section = getString(R.string.screen_section_screen)) else item)
-                }
-                add(PanelItem(getString(R.string.screen_everything), meta = getString(R.string.screen_everything_meta), kind = ItemKind.NAV,
-                    icon = R.drawable.ic_customise) { panel.push { customisePage() } })
-                undoItem()?.let(::add)
-            },
-        )
-    }
-
-    /** Saved looks: three slots, each Home's whole set-up, worn with one press. */
-    private fun savedLooksPage(): PanelPage = page(getString(R.string.looks_title), (1..LauncherPreferences.LOOK_SLOTS).map { slot ->
-        val at = LauncherPreferences.lookSavedAt(this, slot)
-        PanelItem(getString(R.string.looks_slot, slot),
-            value = if (at == 0L) getString(R.string.looks_empty) else android.text.format.DateFormat.getMediumDateFormat(this).format(java.util.Date(at)),
-            meta = getString(if (at == 0L) R.string.looks_slot_empty_meta else R.string.looks_slot_meta),
-            kind = ItemKind.NAV) { panel.push { lookSlotPage(slot) } }
-    }, body = getString(R.string.looks_body))
-
-    private fun lookSlotPage(slot: Int): PanelPage {
-        val saved = LauncherPreferences.look(this, slot)
-        return page(getString(R.string.looks_slot, slot), buildList {
-            if (saved != null) add(PanelItem(getString(R.string.looks_wear), meta = getString(R.string.looks_wear_meta)) { wearLook(saved) })
-            add(PanelItem(getString(if (saved == null) R.string.looks_save else R.string.looks_replace), meta = getString(R.string.looks_save_meta)) {
-                LauncherPreferences.saveLook(applicationContext, slot, state.settings)
-                toast(getString(R.string.looks_saved, slot))
-                panel.back()
-            })
-            if (saved != null) add(PanelItem(getString(R.string.looks_clear)) {
-                LauncherPreferences.clearLook(applicationContext, slot)
-                panel.back()
-            })
-        })
-    }
-
-    /** Wears a saved look; what belongs to this TV rather than the look (hidden rows, weather place, Radio app, Home button) stays. */
-    private fun wearLook(look: HomeSettings) = updateSettings { now ->
-        look.copy(
-            hiddenChannels = now.hiddenChannels,
-            hiddenWatchApps = now.hiddenWatchApps,
-            weatherLocation = now.weatherLocation,
-            radioApp = now.radioApp,
-            homeButton = now.homeButton,
-        )
-    }
-
-    /** Theme, focus colour and how cards look. */
-    private fun lookPage(): PanelPage {
-        val s = state.settings
-        return page(getString(R.string.group_look), listOf(
-            PanelItem(getString(R.string.looks_title), meta = getString(R.string.looks_meta), kind = ItemKind.NAV, icon = R.drawable.set_theme,
-                value = (1..LauncherPreferences.LOOK_SLOTS).count { LauncherPreferences.lookSavedAt(this, it) != 0L }.let { n -> if (n == 0) getString(R.string.looks_empty) else resources.getQuantityString(R.plurals.looks_count, n, n) }) { panel.push { savedLooksPage() } },
-            PanelItem(getString(R.string.setting_theme), value = themeLabel(s.theme), meta = getString(R.string.setting_theme_meta), kind = ItemKind.NAV, icon = R.drawable.set_theme) { panel.push { themePage() } },
-            PanelItem(getString(R.string.group_colours), value = if (s.accent == AccentMode.CORE) colourThemeLabel(s.style.colourTheme) else accentLabel(s.accent), meta = getString(R.string.group_colours_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour) { panel.push { coloursPage() } },
-            PanelItem(getString(R.string.group_text), value = fontLabel(s.style.headlineFont), meta = getString(R.string.group_text_meta), kind = ItemKind.NAV, icon = R.drawable.set_text) { panel.push { textPage() } },
-            cycle(getString(R.string.card_shape), CardShape.entries, s.style.cardShape, ::shapeLabel, getString(R.string.card_shape_meta), default = StyleSettings().cardShape) { v -> updateStyle { it.copy(cardShape = v) } },
-            cycle(getString(R.string.diamonds), DiamondStyle.entries, s.style.diamonds, ::diamondLabel, getString(R.string.diamonds_meta), default = StyleSettings().diamonds) { v ->
-                updateStyle { it.copy(diamonds = v) }
-                railDiamond?.setImageDrawable(Diamonds.drawable(this))
-            },
-            PanelItem(getString(R.string.setting_card_size), value = cardSizeLabel(s.cardSize), kind = ItemKind.NAV, icon = R.drawable.set_cards) { panel.push { cardSizePage() } },
-            cycle(getString(R.string.cards_plate), IconPlate.entries, s.iconPlate, ::plateLabel, getString(R.string.cards_plate_meta), default = HomeSettings().iconPlate) { v -> updateSettings { it.copy(iconPlate = v) } },
-            slider(getString(R.string.cards_opacity), s.cardOpacity, OPACITY_MIN, 100, 10, getString(R.string.cards_opacity_meta)) { v -> updateSettings { it.copy(cardOpacity = v) } },
-            toggle(getString(R.string.rows_card_names), s.showNames, default = HomeSettings().showNames) { v -> updateSettings { it.copy(showNames = v) } },
-            cycle(getString(R.string.setting_motion), MotionLevel.entries, s.style.motion, ::motionLabel, getString(R.string.setting_motion_meta), default = StyleSettings().motion) { v -> updateStyle { it.copy(motion = v) } },
-            cycle(getString(R.string.setting_launch), LaunchStyle.entries, s.style.launch, ::launchLabel, getString(R.string.setting_launch_meta), default = StyleSettings().launch) { v -> updateStyle { it.copy(launch = v) } },
-            cycle(getString(R.string.setting_motion_feel), MotionFeel.entries, s.style.feel, ::feelLabel, getString(R.string.setting_motion_feel_meta), default = StyleSettings().feel) { v ->
-                updateStyle { it.copy(feel = v) }
-                // Show it at once: the rows rise again in the new feel behind the panel.
-                shelvesContent.post { riseRows(gentle = false, preview = true) }
-            },
-            toggle(getString(R.string.setting_boot_intro), s.bootIntro, getString(R.string.setting_boot_intro_meta), default = HomeSettings().bootIntro) { v -> updateSettings { it.copy(bootIntro = v) } },
-        ))
-    }
-
-    private fun launchLabel(l: LaunchStyle) = getString(when (l) {
-        LaunchStyle.GROW -> R.string.launch_grow
-        LaunchStyle.CARD -> R.string.launch_card
-        LaunchStyle.REVEAL -> R.string.launch_reveal
-        LaunchStyle.ZOOM -> R.string.launch_zoom
-        LaunchStyle.SLIDE -> R.string.launch_slide
-        LaunchStyle.COVER -> R.string.launch_cover
-        LaunchStyle.FADE -> R.string.launch_fade
-    })
-
-    private fun feelLabel(f: MotionFeel) = getString(when (f) {
-        MotionFeel.LOOK -> R.string.feel_look
-        MotionFeel.SPRINGY -> R.string.feel_springy
-        MotionFeel.CALM -> R.string.feel_calm
-        MotionFeel.SNAPPY -> R.string.feel_snappy
-    })
-
-    private fun diamondLabel(d: DiamondStyle) = getString(when (d) {
-        DiamondStyle.EMBER -> R.string.diamonds_ember
-        DiamondStyle.FOCUS -> R.string.diamonds_focus
-        DiamondStyle.OFF -> R.string.motion_off
-    })
-
-    private fun motionLabel(m: MotionLevel) = getString(when (m) {
-        MotionLevel.FULL -> R.string.motion_full
-        MotionLevel.REDUCED -> R.string.motion_reduced
-        MotionLevel.OFF -> R.string.motion_off
-    })
-
-    /**
-     * Depth behind Customise: Home steps back a little and dims while the
-     * panel is open, and comes forward again when it closes.
-     */
-    /** The screen as it was before a rebuild, null when it could not be drawn. */
-    private fun snapshot(): android.graphics.Bitmap? = try {
-        val v = window.decorView
-        if (v.width <= 0 || v.height <= 0) null
-        else android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888).also { v.draw(android.graphics.Canvas(it)) }
-    } catch (_: Throwable) { null }
-
     /** Whether Home is shrunk into the live preview beside Customise. */
-    private var staged = false
+    internal var staged = false
 
-    /**
-     * Live preview: every layer of Home (not the panel) scales down together into the space left of
-     * the sheet, so the whole launcher shows as a small screen and each change lands on it at once.
-     * The scale's pivot sits where the small screen's left edge and middle line come out right.
-     */
-    private fun stage(on: Boolean) {
-        if (!::panel.isInitialized) return
-        val root = panel.parent as? ViewGroup ?: return
-        panel.beside = on
-        if (on == staged) return
-        val w = root.width.toFloat()
-        val h = root.height.toFloat()
-        if (on && (w <= 0f || h <= 0f)) { root.post { if (panel.isOpen && state.settings.livePreview) stage(true) }; return }
-        staged = on
-        val margin = dp(PREVIEW_MARGIN_DP).toFloat()
-        val scale = ((w - dp(panel.sheetWidthDp() + 16) - margin * 2) / w).coerceIn(0.3f, 0.9f)
-        val pivotX = margin / (1f - scale)
-        val target = if (on) scale else 1f
-        previewScale = scale; previewPivotX = pivotX; previewH = h
-        placePreviewFrame(root, on, margin, scale, w, h)
-        spotlight(if (on) currentSpot else null)
-        pinPivots(root)
-        if (on) root.viewTreeObserver.addOnGlobalLayoutListener(pivotKeeper)
-        else root.viewTreeObserver.removeOnGlobalLayoutListener(pivotKeeper)
-        shrunk.clear()
-        for (i in 0 until root.childCount) {
-            val child = root.getChildAt(i)
-            if (child === panel || child.tag == PREVIEW_TAG) continue
-            shrunk.add(child)
-            if (Motion.off || !root.isLaidOut) { child.scaleX = target; child.scaleY = target }
-            else child.animate().scaleX(target).scaleY(target).setDuration(Motion.ms(Motion.SHEET_MS + 80)).setInterpolator(Motion.EASE).start()
-        }
-    }
-
-    /**
-     * Every layer shrinks about the same screen point. A pivot is in the layer's own coordinates,
-     * so it moves with the layer's top: a layer still settling when Customise opens (Home started
-     * straight into it) would shrink about the wrong point and the rows land on the headline.
-     * Pinned again on each layout while the preview shows.
-     */
-    private fun pinPivots(root: ViewGroup) {
-        for (i in 0 until root.childCount) {
-            val child = root.getChildAt(i)
-            if (child === panel || child.tag == PREVIEW_TAG) continue
-            child.pivotX = previewPivotX - child.left
-            child.pivotY = previewH / 2f - child.top
-        }
-    }
-    private val pivotKeeper = android.view.ViewTreeObserver.OnGlobalLayoutListener {
+    internal val pivotKeeper = android.view.ViewTreeObserver.OnGlobalLayoutListener {
         (panel.parent as? ViewGroup)?.let { root ->
             if (!staged) return@let
             // A layer added while the preview is open (Home layout switched from Rows to Control
@@ -4792,1855 +4247,48 @@ class LauncherActivity : Activity() {
     }
 
     /** The layers stage() has shrunk (or grown back) this time; weak, so a removed layer is not held. */
-    private val shrunk: MutableSet<View> = java.util.Collections.newSetFromMap(java.util.WeakHashMap())
+    internal val shrunk: MutableSet<View> = java.util.Collections.newSetFromMap(java.util.WeakHashMap())
 
-    private var previewFrame: PreviewFrame? = null
+    internal var previewFrame: PreviewFrame? = null
     /** The small screen's rectangle on Home, for the spotlight; the frame view also holds its header above it. */
-    private var previewScreen: android.graphics.RectF? = null
-    private var previewCaption: TextView? = null
+    internal var previewScreen: android.graphics.RectF? = null
+    internal var previewCaption: TextView? = null
 
-    /**
-     * A thin frame around the small screen, so it reads as one screen and not shrunk pieces, and
-     * the caption that names each change on it. Both sit over Home, under the panel, unscaled.
-     */
-    private fun placePreviewFrame(root: ViewGroup, on: Boolean, margin: Float, scale: Float, w: Float, h: Float) {
-        val left = margin.toInt()
-        val top = ((h - h * scale) / 2f).toInt()
-        val width = (w * scale).toInt()
-        val height = (h * scale).toInt()
-        val frame = previewFrame ?: PreviewFrame(this).apply {
-            tag = PREVIEW_TAG
-            root.addView(this, root.indexOfChild(panel))
-            previewFrame = this
-        }
-        frame.look = themeLabel(state.settings.theme)
-        // Core's caption: mono caps on a hex-cut Panel Ink plate, an Ember diamond leading.
-        val caption = previewCaption ?: TextView(this).apply {
-            tag = PREVIEW_TAG
-            typeface = android.graphics.Typeface.create(Voice.mono, android.graphics.Typeface.BOLD)
-            textSize = 13f
-            letterSpacing = 0.12f
-            isAllCaps = true
-            setTextColor(0xFFFFFFFF.toInt())
-            setPadding(dp(32), dp(10), dp(20), dp(10))
-            background = CutPlate(this@LauncherActivity)
-            alpha = 0f
-            root.addView(this, root.indexOfChild(panel))
-            previewCaption = this
-        }
-        val head = dp(PreviewFrame.HEADER_DP)
-        previewScreen = android.graphics.RectF(left.toFloat(), top.toFloat(), (left + width).toFloat(), (top + height).toFloat())
-        frame.layoutParams = FrameLayout.LayoutParams(width, height + head).apply { leftMargin = left; topMargin = top - head }
-        caption.layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
-            leftMargin = left + dp(14); topMargin = top + height + dp(14)
-        }
-        frame.animate().cancel()
-        if (on) {
-            frame.visibility = View.VISIBLE
-            frame.alpha = 0f
-            frame.animate().alpha(1f).setStartDelay(Motion.ms(Motion.SHEET_MS)).setDuration(Motion.ms(200)).start()
-        } else {
-            frame.visibility = View.GONE
-            caption.animate().cancel(); caption.alpha = 0f
-        }
-    }
-
-    /**
-     * After a change on a Customise row while the preview is up: the frame glows in the accent
-     * and a caption under the small screen says what changed to what ("Background · App artwork").
-     */
-    private fun showPreviewChange() {
-        if (!staged) return
-        val item = panel.focusedItem ?: return
-        val value = when (item.kind) {
-            ItemKind.TOGGLE -> getString(if (item.on) R.string.value_on else R.string.value_off)
-            else -> item.value
-        }
-        showCaption(listOfNotNull(item.title, value?.takeIf { it.isNotBlank() }).joinToString("  \u00B7  "))
-        previewFrame?.let { it.look = themeLabel(state.settings.theme); it.pulse() }
-    }
-
-    /** The caption under the small screen: says what changed or what the focused option is. */
-    private fun showCaption(text: String) {
-        if (!staged) return
-        previewCaption?.let { caption ->
-            caption.text = text
-            caption.setTextColor(Accent.primary)
-            caption.animate().cancel()
-            caption.translationY = dp(6).toFloat()
-            caption.animate().alpha(1f).translationY(0f).setStartDelay(0).setDuration(Motion.ms(180)).withEndAction {
-                caption.animate().alpha(0f).setStartDelay(1600).setDuration(Motion.ms(400)).start()
-            }.start()
-        }
-    }
-
-    private var previewScale = 1f
-    private var previewPivotX = 0f
-    private var previewH = 0f
-    private var previewSpot: PreviewSpot? = null
-    private var currentSpot: Spot? = null
-    private var spotFaded = false
-
-    /** Which part of Home a page is about, by its title (the page builders stay as they are). */
-    private fun spotFor(page: PanelPage): Spot? {
-        fun t(id: Int) = getString(id)
-        return when (page.title) {
-            t(R.string.group_top) -> Spot.TOP_BAR
-            t(R.string.group_background), t(R.string.background_title), t(R.string.wallpaper_title), t(R.string.motion_title),
-            t(R.string.artwork_title), t(R.string.wallpaper_core), t(R.string.dim_title) -> Spot.BACKGROUND
-            t(R.string.row_settings), t(R.string.rows_shown), t(R.string.rows_order), t(R.string.rows_spacing), t(R.string.card_size_title),
-            t(R.string.group_apps), t(R.string.hidden_title) -> Spot.ROWS
-            t(R.string.widgets_choose) -> Spot.WIDGETS
-            else -> if (RowKind.entries.any { runCatching { rowName(it) }.getOrNull() == page.title }) Spot.ROWS else null
-        }
-    }
-
-    /** Where [v] sits in the small screen: its place on full-size Home, scaled about the preview's pivot. */
-    private fun previewRectOf(v: View, root: ViewGroup): android.graphics.RectF? {
-        var x = 0f; var y = 0f
-        var c: View = v
-        while (c !== root) {
-            x += c.left; y += c.top
-            val p = c.parent as? View ?: return null
-            x -= p.scrollX; y -= p.scrollY
-            c = p
-        }
-        if (v.width == 0 || v.height == 0) return null
-        val s = previewScale
-        fun mx(px: Float) = previewPivotX + (px - previewPivotX) * s
-        fun my(py: Float) = previewH / 2f + (py - previewH / 2f) * s
-        return android.graphics.RectF(mx(x), my(y), mx(x + v.width), my(y + v.height))
-    }
-
-    /**
-     * Lights the part of the small screen a page is about: the rest dims around an accent outline.
-     * A background page instead fades what sits over the wallpaper, so the picture itself shows.
-     */
-    private fun spotlight(spot: Spot?) {
-        val root = if (::panel.isInitialized) panel.parent as? ViewGroup else null
-        val target = if (staged && !panel.peeking) spot else null
-        // Only undo a fade this did: without the preview, the panel's own dimming of Home stays as it is.
-        if (target == Spot.BACKGROUND || spotFaded) {
-            spotFaded = target == Spot.BACKGROUND
-            val fade = if (spotFaded) 0.2f else 1f
-            listOf<View>(topBar, shelves, widgetLayer, infoBox).forEach { it.animate().alpha(fade).setDuration(Motion.ms(220)).start() }
-        }
-        if (!panel.peeking) currentSpot = spot
-        val hole = when (target) {
-            Spot.TOP_BAR -> root?.let { previewRectOf(topBar, it) }
-            Spot.ROWS -> root?.let { previewRectOf(shelves, it) }
-            Spot.WIDGETS -> root?.let { r ->
-                (0 until widgetLayer.childCount).map(widgetLayer::getChildAt).filter { it !== hubBackdrop && it.visibility == View.VISIBLE }
-                    .mapNotNull { previewRectOf(it, r) }.reduceOrNull { a, b -> a.apply { union(b) } }
-            }
-            else -> null
-        }
-        val view = previewSpot ?: root?.let { r ->
-            PreviewSpot(this).apply { tag = PREVIEW_TAG; alpha = 0f; r.addView(this, r.indexOfChild(panel), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)) }
-                .also { previewSpot = it }
-        } ?: return
-        view.frame = previewScreen?.let { android.graphics.RectF(it) }
-        hole?.inset(-dp(4).toFloat(), -dp(4).toFloat())
-        view.hole = hole
-        view.animate().cancel()
-        view.animate().alpha(if (hole != null) 1f else 0f).setStartDelay(if (hole != null) Motion.ms(Motion.SHEET_MS) else 0).setDuration(Motion.ms(240)).start()
-    }
-
-    /** Peek: Home grows back to full size and the menu steps aside until the next key. */
-    private fun peek(on: Boolean) {
-        if (!staged && !panel.peeking) return
-        if (on) {
-            panel.peek(true)
-            spotlight(null)
-            previewCaption?.alpha = 0f
-            applyStageScale(1f)
-            previewFrame?.visibility = View.GONE
-        } else {
-            panel.peek(false)
-            applyStageScale(previewScale)
-            previewFrame?.visibility = View.VISIBLE
-            panel.post { spotlight(currentSpot) }
-        }
-    }
-
-    private fun applyStageScale(target: Float) {
-        val root = panel.parent as? ViewGroup ?: return
-        for (i in 0 until root.childCount) {
-            val child = root.getChildAt(i)
-            if (child === panel || child.tag == PREVIEW_TAG) continue
-            child.animate().scaleX(target).scaleY(target).setDuration(Motion.ms(Motion.SHEET_MS + 80)).setInterpolator(Motion.EASE).start()
-        }
-    }
-
-    private fun recede(back: Boolean) {
-        // Home's cards keep their places (nothing on them moves); the picture behind pushes in a little
-        // and the rows dim, so the panel reads as a layer above.
-        val views = listOf<View>(shelves, topBar, infoBox)
-        if (!Motion.full) {
-            views.forEach { it.alpha = 1f }
-            backdrop.scaleX = 1f; backdrop.scaleY = 1f
-            return
-        }
-        val ms = Motion.SHEET_MS + 80
-        views.forEach { v -> v.animate().alpha(if (back) 0.6f else 1f).setDuration(ms).setInterpolator(Motion.EASE).start() }
-        backdrop.animate().scaleX(if (back) 1.05f else 1f).scaleY(if (back) 1.05f else 1f).setDuration(ms * 2).setInterpolator(Motion.EASE).start()
-    }
-
-    /** The clock's minute rolls up into place when it changes. */
-    private fun rollOnChange(clock: TextView) {
-        var last: CharSequence? = null
-        clock.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
-            override fun afterTextChanged(s: android.text.Editable?) {
-                val now = s?.toString()
-                val before = last
-                last = now
-                if (before == null || before == now || Motion.off || !clock.isAttachedToWindow) return
-                clock.translationY = clock.height * 0.45f
-                clock.alpha = 0f
-                clock.animate().translationY(0f).alpha(1f).setDuration(420).setInterpolator(Motion.SPRING).start()
-            }
-        })
-    }
-
-    /** Card style from an app's options lands on the same page. */
-    private fun cardsPage(): PanelPage = lookPage()
-
-    private fun updateStyle(change: (StyleSettings) -> StyleSettings) = updateSettings { it.copy(style = change(it.style)) }
+    internal var previewScale = 1f
+    internal var previewPivotX = 0f
+    internal var previewH = 0f
+    internal var previewSpot: PreviewSpot? = null
+    internal var currentSpot: Spot? = null
+    internal var spotFaded = false
 
     // ---------------------------------------------------------------- colours
-
-    private fun coloursPage(): PanelPage {
-        val s = state.settings
-        val st = s.style
-        val items = buildList {
-            add(PanelItem(getString(R.string.colour_theme), value = colourThemeLabel(st.colourTheme), meta = getString(R.string.colour_theme_meta),
-                kind = ItemKind.NAV) { panel.push { colourThemePage() } })
-            add(cycle(getString(R.string.setting_accent), AccentMode.entries, s.accent, ::accentLabel, getString(R.string.setting_accent_meta), default = HomeSettings().accent) { v ->
-                updateSettings { it.copy(accent = v) }
-                accentSource = null
-                applyAccent()
-            })
-            if (s.accent == AccentMode.CUSTOM) {
-                val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(st.accentColor, it) }
-                fun setHsv(h: Float = hsv[0], sat: Float = hsv[1], v: Float = hsv[2]) {
-                    updateStyle { it.copy(accentColor = android.graphics.Color.HSVToColor(floatArrayOf(h, sat, v))) }
-                    applyAccent()
-                }
-                add(cycle(getString(R.string.colour_custom), ACCENT_SWATCHES, st.accentColor.takeIf { it in ACCENT_SWATCHES } ?: ACCENT_SWATCHES[0], ::swatchLabel,
-                    getString(R.string.colour_swatch_meta)) { v ->
-                    updateStyle { it.copy(accentColor = v) }
-                    applyAccent()
-                })
-                add(slider(getString(R.string.colour_hue), (hsv[0] / 10f).roundToInt() * 10 % 360, 0, 350, 10, getString(R.string.colour_hue_meta),
-                    label = { "$it°" }) { setHsv(h = it.toFloat()) })
-                add(slider(getString(R.string.colour_saturation), (hsv[1] * 100).roundToInt(), 0, 100, 10, getString(R.string.colour_saturation_meta)) {
-                    setHsv(sat = it / 100f)
-                })
-                add(slider(getString(R.string.colour_brightness), (hsv[2] * 100).roundToInt(), 30, 100, 10, getString(R.string.colour_brightness_meta)) {
-                    setHsv(v = it / 100f)
-                })
-                add(cycle(getString(R.string.colour_gradient), GradientStop.entries, st.gradient, ::gradientLabel, getString(R.string.colour_gradient_meta), default = StyleSettings().gradient) { v ->
-                    updateStyle { it.copy(gradient = v) }
-                    applyAccent()
-                })
-            }
-            add(cycle(getString(R.string.colour_surface), SurfaceTone.entries, st.surface, ::surfaceLabel, getString(R.string.colour_surface_meta), default = StyleSettings().surface) { v -> updateStyle { it.copy(surface = v) } })
-            add(cycle(getString(R.string.colour_text), TextTone.entries, st.textTone, ::textToneLabel, default = StyleSettings().textTone) { v -> updateStyle { it.copy(textTone = v) } })
-            add(toggle(getString(R.string.colour_bold_focus), st.boldFocus, getString(R.string.colour_bold_focus_meta), default = StyleSettings().boldFocus) { v -> updateStyle { it.copy(boldFocus = v) } })
-            add(toggle(getString(R.string.colour_contrast), st.highContrast, getString(R.string.colour_contrast_meta), default = StyleSettings().highContrast) { v -> updateStyle { it.copy(highContrast = v) } })
-            add(PanelItem(getString(R.string.colour_reset), meta = getString(R.string.colour_reset_meta)) { applyColourTheme(StyleSettings().colourTheme) })
-        }
-        return page(getString(R.string.group_colours), items, body = getString(R.string.colours_body))
-    }
-
-    /** Every Core Builds theme, applied as the focus moves over it so Home shows it straight away. */
-    private fun colourThemePage(): PanelPage {
-        val current = state.settings.style.colourTheme
-        return PanelPage(
-            eyebrow = getString(R.string.group_colours).uppercase(),
-            title = getString(R.string.colour_theme),
-            body = getString(R.string.colour_theme_body),
-            items = ColourTheme.entries.map { t ->
-                PanelItem(colourThemeLabel(t), meta = colourThemeMeta(t), selected = t == current && state.settings.accent == AccentMode.CORE) {
-                    applyColourTheme(t)
-                    panel.back()
-                }
-            },
-        )
-    }
-
-    /** A theme sets the focus pair, surfaces and text together; a Clear theme also turns on Bold focus and High contrast. */
-    private fun applyColourTheme(t: ColourTheme) {
-        updateSettings {
-            it.copy(accent = AccentMode.CORE, style = it.style.copy(
-                colourTheme = t, surface = t.surface, textTone = t.text,
-                boldFocus = t.clearSight, highContrast = t.clearSight,
-            ))
-        }
-        accentSource = null
-        applyAccent()
-    }
-
-    private fun colourThemeLabel(t: ColourTheme) = getString(when (t) {
-        ColourTheme.BRAND -> R.string.palette_brand
-        ColourTheme.CORE -> R.string.palette_core; ColourTheme.AURORA -> R.string.palette_aurora; ColourTheme.EMBER -> R.string.palette_ember
-        ColourTheme.ORCHID -> R.string.palette_orchid; ColourTheme.MIDNIGHT -> R.string.palette_midnight; ColourTheme.GLACIER -> R.string.palette_glacier
-        ColourTheme.DAYLIGHT -> R.string.palette_daylight; ColourTheme.CLEAR_RED_GREEN -> R.string.palette_clear_rg
-        ColourTheme.CLEAR_BLUE_YELLOW -> R.string.palette_clear_by; ColourTheme.CLEAR_MONO -> R.string.palette_clear_mono
-    })
-
-    private fun colourThemeMeta(t: ColourTheme) = getString(when (t) {
-        ColourTheme.BRAND -> R.string.palette_brand_meta
-        ColourTheme.CORE -> R.string.palette_core_meta; ColourTheme.AURORA -> R.string.palette_aurora_meta; ColourTheme.EMBER -> R.string.palette_ember_meta
-        ColourTheme.ORCHID -> R.string.palette_orchid_meta; ColourTheme.MIDNIGHT -> R.string.palette_midnight_meta; ColourTheme.GLACIER -> R.string.palette_glacier_meta
-        ColourTheme.DAYLIGHT -> R.string.palette_daylight_meta; ColourTheme.CLEAR_RED_GREEN -> R.string.palette_clear_rg_meta
-        ColourTheme.CLEAR_BLUE_YELLOW -> R.string.palette_clear_by_meta; ColourTheme.CLEAR_MONO -> R.string.palette_clear_mono_meta
-    })
-
-    private fun gradientLabel(g: GradientStop) = getString(when (g) {
-        GradientStop.NEIGHBOUR -> R.string.gradient_neighbour; GradientStop.SAME -> R.string.gradient_same
-        GradientStop.COMPLEMENT -> R.string.gradient_complement; GradientStop.CORE_BLUE -> R.string.gradient_core_blue
-    })
-
-    private fun swatchLabel(color: Int) = getString(when (ACCENT_SWATCHES.indexOf(color)) {
-        0 -> R.string.swatch_cyan; 1 -> R.string.swatch_blue; 2 -> R.string.swatch_violet; 3 -> R.string.swatch_pink
-        4 -> R.string.swatch_rose; 5 -> R.string.swatch_amber; 6 -> R.string.swatch_lime; 7 -> R.string.swatch_green
-        else -> R.string.swatch_white
-    })
-
-    private fun surfaceLabel(t: SurfaceTone) = getString(when (t) {
-        SurfaceTone.DARK -> R.string.surface_dark; SurfaceTone.TINTED -> R.string.surface_tinted; SurfaceTone.LIGHT -> R.string.surface_light
-    })
-
-    private fun textToneLabel(t: TextTone) = getString(when (t) {
-        TextTone.BRIGHT -> R.string.text_bright; TextTone.SOFT -> R.string.text_soft; TextTone.TINTED -> R.string.text_tinted
-    })
-
     // ---------------------------------------------------------------- text and fonts
-
-    private fun textPage(): PanelPage {
-        val st = state.settings.style
-        val headChoices = FontChoice.entries.filter { it != FontChoice.CUSTOM || Fonts.hasFile(this, FontRole.HEADLINE) }
-        val bodyChoices = FontChoice.entries.filter { it != FontChoice.CORE_SERIF && (it != FontChoice.CUSTOM || Fonts.hasFile(this, FontRole.BODY)) }
-        return page(getString(R.string.group_text), listOf(
-            slider(getString(R.string.text_size), st.textScale, StyleSettings.TEXT_MIN, StyleSettings.TEXT_MAX, 5, getString(R.string.text_size_meta)) { v ->
-                updateStyle { it.copy(textScale = v) }
-            },
-            cycle(getString(R.string.font_headline), headChoices, st.headlineFont, ::fontLabel, default = StyleSettings().headlineFont) { v -> updateStyle { it.copy(headlineFont = v) } },
-            cycle(getString(R.string.font_body), bodyChoices, st.bodyFont.takeIf { it in bodyChoices } ?: FontChoice.OUTFIT, ::fontLabel) { v -> updateStyle { it.copy(bodyFont = v) } },
-            PanelItem(getString(R.string.font_import_headline), meta = getString(R.string.font_import_meta)) { pickFont(FontRole.HEADLINE) },
-            PanelItem(getString(R.string.font_import_body)) { pickFont(FontRole.BODY) },
-            PanelItem(getString(R.string.text_reset)) {
-                updateStyle { it.copy(textScale = 100, headlineFont = FontChoice.CORE_SERIF, bodyFont = FontChoice.OUTFIT) }
-            },
-        ))
-    }
-
-    private fun fontLabel(f: FontChoice) = getString(when (f) {
-        FontChoice.CORE_SERIF -> R.string.font_core_serif; FontChoice.OUTFIT -> R.string.font_outfit; FontChoice.SANS -> R.string.font_sans
-        FontChoice.CONDENSED -> R.string.font_condensed; FontChoice.SERIF -> R.string.font_serif; FontChoice.MONO -> R.string.font_mono
-        FontChoice.CASUAL -> R.string.font_casual; FontChoice.CUSTOM -> R.string.font_custom
-    })
-
-    private var pendingFont: FontRole? = null
-
-    /** A .ttf or .otf from any file app (a USB stick, Downloads, a cloud drive), copied into the launcher. */
-    private fun pickFont(role: FontRole) {
-        pendingFont = role
-        val pick = Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
-        if (!startPicker(pick, REQUEST_PICK_FONT, getString(R.string.font_pick))) toast(getString(R.string.font_no_picker))
-    }
-
-    private fun importFont(uri: android.net.Uri) {
-        val role = pendingFont ?: return
-        pendingFont = null
-        runNet {
-            val ok = try {
-                val bytes = contentResolver.openInputStream(uri)?.use { input ->
-                    val out = java.io.ByteArrayOutputStream()
-                    val buf = ByteArray(64 * 1024)
-                    var total = 0
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        total += n
-                        if (total > 20 * 1024 * 1024) return@use null
-                        out.write(buf, 0, n)
-                    }
-                    out.toByteArray()
-                }
-                if (bytes == null || !Fonts.looksLikeFont(bytes)) false else {
-                    val file = Fonts.file(this, role)
-                    file.parentFile?.mkdirs()
-                    file.writeBytes(bytes)
-                    // A file the platform cannot read as a face is not kept.
-                    try { android.graphics.Typeface.createFromFile(file); true } catch (_: Exception) { file.delete(); false }
-                }
-            } catch (_: Exception) {
-                false
-            }
-            runOnUiThread {
-                if (!ok) { toast(getString(R.string.font_failed)); return@runOnUiThread }
-                Fonts.reload()
-                fontImports++
-                updateStyle { if (role == FontRole.HEADLINE) it.copy(headlineFont = FontChoice.CUSTOM) else it.copy(bodyFont = FontChoice.CUSTOM) }
-            }
-        }
-    }
+    internal var pendingFont: FontRole? = null
 
     // ---------------------------------------------------------------- per-row settings
-
-    private fun rowSettingsPage(): PanelPage = page(getString(R.string.row_settings), RowKind.entries.filter { !MyRows.isMine(it) || MyRows.get(this, it) != null }.map { kind ->
-        val st = state.settings.style.row(kind)
-        PanelItem(rowName(kind), value = rowSizeLabel(st.size), kind = ItemKind.NAV) { panel.push { rowStylePage(kind) } }
-    })
-
-    private fun watchAgeLabel(a: WatchAge) = if (a == WatchAge.ANY) getString(R.string.watch_age_any)
-        else resources.getQuantityString(R.plurals.watch_age_days, a.days, a.days)
-
-    private fun rowSizeLabel(size: RowSize) = when (size) {
-        RowSize.AUTO -> getString(R.string.row_size_auto, cardSizeLabel(state.settings.cardSize))
-        RowSize.COMPACT -> cardSizeLabel(CardSize.COMPACT)
-        RowSize.STANDARD -> cardSizeLabel(CardSize.STANDARD)
-        RowSize.LARGE -> cardSizeLabel(CardSize.LARGE)
-        RowSize.FIT -> getString(R.string.row_size_fit)
-    }
-
-    private fun rowPlateLabel(p: RowPlate) = when (p) {
-        RowPlate.AUTO -> getString(R.string.row_size_auto, plateLabel(state.settings.iconPlate))
-        RowPlate.SOLID -> plateLabel(IconPlate.SOLID)
-        RowPlate.GLASS -> plateLabel(IconPlate.GLASS)
-        RowPlate.NONE -> plateLabel(IconPlate.NONE)
-        RowPlate.LOGO -> plateLabel(IconPlate.LOGO)
-    }
-
-    private fun rowStylePage(kind: RowKind, channel: AppChannel? = null, watchApp: String? = null, scoresWidget: Boolean = false): PanelPage {
-        val st = state.settings.style.row(kind)
-        val watch = state.settings.style.watch
-        fun set(change: (RowStyle) -> RowStyle) = updateStyle { it.withRow(kind, change(it.row(kind))) }
-        fun setWatch(change: (WatchInfo) -> WatchInfo) = updateStyle { it.copy(watch = change(it.watch)) }
-        val items = buildList {
-            // Held on a show: hide that show's app first, the row's own settings after.
-            if (watchApp != null) {
-                val name = apps.firstOrNull { it.packageName == watchApp }?.label ?: watchApp
-                add(PanelItem(getString(R.string.watch_hide_app, name), meta = getString(R.string.watch_hide_app_meta)) {
-                    panel.close()
-                    setWatchAppHidden(watchApp, true)
-                    toast(getString(R.string.watch_hidden_toast, name))
-                })
-            }
-            // Held on a score row or the Scores widget: its leagues and rows first, as Radio puts its own items first.
-            if (scoresWidget || (channel != null && Scores.isRow(channel.id))) addAll(scoresItems())
-            add(PanelItem(getString(R.string.option_move_row), meta = getString(R.string.option_move_row_meta)) { startRowMove(kind) })
-            add(PanelItem(getString(R.string.row_space), meta = getString(R.string.row_space_meta),
-                value = (state.settings.rowGaps[kind] ?: 0).takeIf { it > 0 }?.let { "+$it dp" }) { startGapPlacing(kind) })
-            add(removeRowItem(kind, channel))
-            if (channel != null && channel.fromFeed) {
-                add(PanelItem(getString(R.string.feed_games), meta = getString(R.string.feed_games_meta), kind = ItemKind.NAV,
-                    value = feedGamesValue(channel.feedBase)) { panel.push { feedGamesPage(channel) } })
-            }
-            if (channel != null && channel.categories.size >= 2) {
-                add(PanelItem(getString(R.string.feed_leagues), meta = getString(R.string.feed_leagues_meta), kind = ItemKind.NAV,
-                    value = leaguesValue(channel.feedBase, channel.categories)) { panel.push { leaguesPage(channel.feedBase, channel.categories) } })
-            }
-            add(cycle(getString(R.string.row_size), RowSize.entries, st.size, ::rowSizeLabel, getString(R.string.row_size_meta), default = StyleSettings().row(kind).size) { v -> set { it.copy(size = v) } })
-            if (kind == RowKind.WIDGETS) {
-                add(PanelItem(getString(R.string.widgets_choose), meta = getString(R.string.widgets_choose_meta), kind = ItemKind.NAV,
-                    value = state.settings.widgets.size.toString()) { panel.push { widgetsPage() } })
-            }
-            if (kind == RowKind.INPUTS) {
-                add(PanelItem(getString(R.string.auto_switch), value = autoSwitchLabel(AutoInput.read(this@LauncherActivity).mode),
-                    meta = getString(R.string.auto_switch_meta), kind = ItemKind.NAV) { panel.push { inputsPage() } })
-            }
-            add(toggle(getString(R.string.row_title), st.title, default = StyleSettings().row(kind).title) { v -> set { it.copy(title = v) } })
-            val grid = kind == RowKind.ALL_APPS && state.settings.allAppsGrid
-            add(toggle(getString(R.string.row_carousel), st.carousel,
-                getString(if (grid) R.string.row_carousel_grid_meta else R.string.row_carousel_meta), default = StyleSettings().row(kind).carousel) { v -> set { it.copy(carousel = v) } })
-            if (kind == RowKind.FAVOURITES || kind == RowKind.RECENT || kind == RowKind.ALL_APPS) {
-                add(cycle(getString(R.string.cards_plate), RowPlate.entries, st.plate, ::rowPlateLabel, default = StyleSettings().row(kind).plate) { v -> set { it.copy(plate = v) } })
-            }
-            if (kind == RowKind.FAVOURITES) {
-                add(toggle(getString(R.string.row_add_card), state.settings.style.addCard, getString(R.string.row_add_card_meta), default = StyleSettings().addCard) { v -> updateStyle { it.copy(addCard = v) } })
-            }
-            if (kind == RowKind.CONTINUE) {
-                val off = state.settings.hiddenWatchApps.size
-                add(PanelItem(getString(R.string.watch_apps), meta = getString(R.string.watch_apps_meta), kind = ItemKind.NAV,
-                    value = if (off == 0) getString(R.string.watch_apps_all) else resources.getQuantityString(R.plurals.watch_apps_hidden, off, off)) {
-                    panel.push { watchAppsPage() }
-                })
-                add(cycle(getString(R.string.watch_layout), WatchLayout.entries, watch.layout,
-                    { getString(when (it) { WatchLayout.PILL -> R.string.watch_layout_pill; WatchLayout.CARD -> R.string.watch_layout_card; WatchLayout.FULL -> R.string.watch_layout_full }) }, default = WatchInfo().layout) { v -> setWatch { it.copy(layout = v) } })
-                add(cycle(getString(R.string.watch_colour), WatchColour.entries, watch.colour, { getString(when (it) {
-                    WatchColour.SHOW -> R.string.watch_colour_show
-                    WatchColour.THEME -> R.string.watch_colour_theme
-                    WatchColour.NEUTRAL -> R.string.watch_colour_neutral
-                }) }, getString(R.string.watch_colour_meta), default = WatchInfo().colour) { v -> setWatch { it.copy(colour = v) } })
-                add(cycle(getString(R.string.watch_age), WatchAge.entries, watch.age, ::watchAgeLabel, getString(R.string.watch_age_meta), default = WatchInfo().age) { v -> setWatch { it.copy(age = v) } })
-                add(toggle(getString(R.string.watch_started_only), watch.startedOnly, getString(R.string.watch_started_only_meta), default = WatchInfo().startedOnly) { v -> setWatch { it.copy(startedOnly = v) } })
-                add(toggle(getString(R.string.watch_hero), watch.hero, getString(R.string.watch_hero_meta), default = WatchInfo().hero) { v -> setWatch { it.copy(hero = v) } })
-                add(toggle(getString(R.string.watch_show_episode), watch.episode, default = WatchInfo().episode) { v -> setWatch { it.copy(episode = v) } })
-                add(toggle(getString(R.string.watch_show_left), watch.timeLeft, default = WatchInfo().timeLeft) { v -> setWatch { it.copy(timeLeft = v) } })
-                add(toggle(getString(R.string.watch_show_done), watch.doneBy, default = WatchInfo().doneBy) { v -> setWatch { it.copy(doneBy = v) } })
-                add(toggle(getString(R.string.watch_show_progress), watch.progress, default = WatchInfo().progress) { v -> setWatch { it.copy(progress = v) } })
-                add(toggle(getString(R.string.watch_show_app), watch.appName, default = WatchInfo().appName) { v -> setWatch { it.copy(appName = v) } })
-            }
-            add(PanelItem(getString(R.string.row_reset)) {
-                updateStyle { it.withRow(kind, RowStyle()).let { s -> if (kind == RowKind.CONTINUE) s.copy(watch = WatchInfo()) else if (kind == RowKind.FAVOURITES) s.copy(addCard = true) else s } }
-            })
-        }
-        return page(rowName(kind), items)
-    }
-
-    private fun backgroundGroupPage(): PanelPage {
-        val s = state.settings
-        val items = buildList {
-            add(PanelItem(getString(R.string.setting_background), value = backgroundLabel(s.backdrop), kind = ItemKind.NAV) { panel.push { backgroundPage() } })
-            when (s.backdrop) {
-                Backdrop.WALLPAPER -> add(PanelItem(getString(R.string.wallpaper_choose), kind = ItemKind.NAV) { panel.push { wallpaperPage() } })
-                Backdrop.MOTION -> add(PanelItem(getString(R.string.motion_choose), kind = ItemKind.NAV) { panel.push { motionPage() } })
-                else -> Unit
-            }
-            add(PanelItem(getString(R.string.setting_dim), value = dimLabel(s.dim), kind = ItemKind.NAV) { panel.push { dimPage() } })
-            add(screensaverItem())
-            if (Look.current.pattern) add(toggle(getString(R.string.setting_honeycomb), s.honeycomb, getString(R.string.setting_honeycomb_meta), default = HomeSettings().honeycomb) { v -> updateSettings { it.copy(honeycomb = v) } })
-            if (s.backdrop == Backdrop.WALLPAPER) {
-                add(cycle(getString(R.string.setting_blur), listOf(0, 1, 2, 3), s.wallBlur, ::blurLabel, getString(R.string.setting_blur_meta), default = HomeSettings().wallBlur) { v -> updateSettings { it.copy(wallBlur = v) } })
-                add(cycle(getString(R.string.setting_slideshow), listOf(0, 5, 15, 30, 60), s.slideshow, ::slideshowLabel, getString(R.string.setting_slideshow_meta), default = HomeSettings().slideshow) { v ->
-                    updateSettings { it.copy(slideshow = v) }
-                    lastSlideAt = System.currentTimeMillis()
-                })
-            }
-        }
-        return page(getString(R.string.group_background), items)
-    }
-
-    /** Favourites and All apps: what is in them, their order, their artwork. */
-    private fun appsPage(): PanelPage {
-        val s = state.settings
-        val hiddenCount = state.hidden.count { pkg -> apps.any { it.packageName == pkg } }
-        val custom = customArtCount()
-        return page(getString(R.string.group_apps), listOf(
-            PanelItem(getString(R.string.setting_favourites), value = resources.getQuantityString(R.plurals.setting_favourites_value, state.favourites.size, state.favourites.size)) {
-                openFavouritesPicker(asRoot = false)
-            },
-            cycle(getString(R.string.order_favourites), AppOrder.entries, s.favOrder, ::orderLabel, getString(R.string.order_meta), default = HomeSettings().favOrder) { v -> updateSettings { it.copy(favOrder = v) } },
-            cycle(getString(R.string.order_all_apps), AppOrder.entries, s.appsOrder, ::orderLabel, default = HomeSettings().appsOrder) { v -> updateSettings { it.copy(appsOrder = v) } },
-            PanelItem(
-                getString(R.string.setting_hidden),
-                value = if (hiddenCount == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.setting_hidden_value, hiddenCount, hiddenCount),
-            ) { panel.push { hiddenPage() } },
-            toggle(
-                getString(R.string.setting_hide_system), s.hideSystem,
-                apps.filter { it.utility }.joinToString(", ") { it.label }.ifEmpty { getString(R.string.setting_hide_system_none) },
-            default = HomeSettings().hideSystem) { v -> updateSettings { it.copy(hideSystem = v) } },
-            PanelItem(getString(R.string.lock_title), kind = ItemKind.NAV, meta = getString(R.string.lock_meta),
-                value = if (!AppLock.hasPin(this)) getString(R.string.lock_off) else resources.getQuantityString(R.plurals.lock_count, AppLock.locked(this).size, AppLock.locked(this).size)) {
-                withPin { panel.push { lockPage() } }
-            },
-            AppUpdates.updates(this).size.let { n ->
-                PanelItem(getString(R.string.appupdates_title), meta = getString(R.string.appupdates_meta), kind = ItemKind.NAV,
-                    value = if (n == 0) getString(R.string.appupdates_count_none) else resources.getQuantityString(R.plurals.appupdates_count, n, n)) {
-                    if (!panel.crawling) sideloaded = null; panel.push { appUpdatesPage() }
-                }
-            },
-            PanelItem(getString(R.string.setting_artwork), value = artworkLabel(), kind = ItemKind.NAV) { panel.push { artworkPage() } },
-            PanelItem(
-                getString(R.string.setting_custom_art),
-                value = if (custom == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.setting_favourites_value, custom, custom),
-            ) { panel.push { customArtPage() } },
-        ))
-    }
-
-    private fun topBarPage(): PanelPage {
-        val s = state.settings
-        val items = buildList {
-            add(PanelItem(getString(R.string.top_bar_move), meta = getString(R.string.top_bar_move_meta), value = topBarPlaceLabel(s.topBarPlace)) { startBarPlacing() })
-            add(cycle(getString(R.string.setting_brand), BrandMark.entries, s.brandMark, ::brandMarkLabel, getString(R.string.setting_brand_meta), default = HomeSettings().brandMark) { v -> updateSettings { it.copy(brandMark = v) } })
-            add(toggle(getString(R.string.setting_search), s.showSearch, getString(R.string.search_meta), default = HomeSettings().showSearch) { v -> updateSettings { it.copy(showSearch = v) } })
-            add(toggle(getString(R.string.setting_clock), s.showClock, default = HomeSettings().showClock) { v -> updateSettings { it.copy(showClock = v) } })
-            add(toggle(getString(R.string.setting_glance), s.glance, getString(if (widgetsOnHome(s)) R.string.setting_glance_widgets else R.string.setting_glance_meta), default = HomeSettings().glance) { v -> updateSettings { it.copy(glance = v) }; updateGlance() })
-            if (s.showClock) add(cycle(getString(R.string.setting_clock_style), ClockStyle.entries, s.clockStyle, ::clockStyleLabel, default = HomeSettings().clockStyle) { v -> updateSettings { it.copy(clockStyle = v) } })
-            add(toggle(getString(R.string.setting_weather), s.weather, getString(R.string.setting_weather_meta), default = HomeSettings().weather) { v ->
-                updateSettings { it.copy(weather = v) }
-                refreshWidgets()
-            })
-            if (s.weather) {
-                add(cycle(getString(R.string.setting_weather_place), WeatherPlace.entries, s.weatherPlace, ::weatherPlaceLabel, default = HomeSettings().weatherPlace) { v -> updateSettings { it.copy(weatherPlace = v) } })
-                add(cycle(getString(R.string.setting_temp_unit), TempUnit.entries, s.tempUnit, ::tempUnitLabel, default = HomeSettings().tempUnit) { v -> updateSettings { it.copy(tempUnit = v) } })
-                add(PanelItem(
-                    getString(R.string.setting_weather_location),
-                    value = s.weatherLocation.ifBlank { getString(R.string.weather_location_auto) },
-                    meta = WeatherStore.spotLabel(this@LauncherActivity)?.let { getString(R.string.weather_location_for, it) }
-                        ?: when {
-                            s.weatherLocation.isNotBlank() -> getString(R.string.weather_location_looking)
-                            else -> WeatherStore.zoneCity()?.let { getString(R.string.weather_location_auto_meta, it) } ?: getString(R.string.weather_location_no_city)
-                        },
-                ) { askWeatherLocation() })
-            }
-            add(toggle(
-                getString(R.string.setting_now_playing), s.nowPlaying,
-                getString(if (NowPlayingReader.allowed(this@LauncherActivity)) R.string.setting_now_playing_meta else R.string.setting_now_playing_access),
-            default = HomeSettings().nowPlaying) { v ->
-                updateSettings { it.copy(nowPlaying = v) }
-                refreshWidgets()
-            })
-            add(toggle(getString(R.string.setting_status_network), s.statusNetwork, getString(R.string.setting_status_network_meta), default = HomeSettings().statusNetwork) { v ->
-                updateSettings { it.copy(statusNetwork = v) }
-            })
-            add(toggle(getString(R.string.setting_status_bluetooth), s.statusBluetooth, getString(R.string.setting_status_bluetooth_meta), default = HomeSettings().statusBluetooth) { v ->
-                updateSettings { it.copy(statusBluetooth = v) }
-            })
-        }
-        return page(getString(R.string.group_top), items)
-    }
-
-    private fun perfLabel(mode: PerfMode): String = when (mode) {
-        PerfMode.AUTO -> getString(R.string.perf_auto, tierLabel(Performance.autoTier(this)))
-        PerfMode.SMOOTH -> tierLabel(PerfTier.SMOOTH)
-        PerfMode.BALANCED -> tierLabel(PerfTier.BALANCED)
-        PerfMode.LIGHT -> tierLabel(PerfTier.LIGHT)
-    }
-
-    private fun tierLabel(tier: PerfTier): String = getString(when (tier) {
-        PerfTier.SMOOTH -> R.string.perf_smooth
-        PerfTier.BALANCED -> R.string.perf_balanced
-        PerfTier.LIGHT -> R.string.perf_light
-    })
-
-    /** How many of the things that make Core the TV's Home are not working. */
-    private fun statusProblems(): Int {
-        val keys = Bridge.keys(this)
-        val home = isHomeApp() || (keys == Bridge.Keys.ON && state.settings.homeButton && OnlyHome.otherHome(this, packageName) == null)
-        return listOf(!home, keys == Bridge.Keys.STOPPED || keys == Bridge.Keys.STALLED || keys == Bridge.Keys.RESTRICTED).count { it } + TvStatus.otherKeyListeners(this).size
-    }
-
-    private fun openAccessibilitySettings() =
-        try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
-
-    /**
-     * Makes Home's window send Core Keys an event (a pane title that comes and goes), so
-     * [HomeHold] can tell a Core Keys that hears from one Android keeps bound but deaf.
-     */
-    private fun pokeKeys() = runOnUiThread {
-        val v = window?.decorView ?: return@runOnUiThread
-        v.accessibilityPaneTitle = getString(R.string.status_hold)
-        v.postDelayed({ v.accessibilityPaneTitle = null }, 300)
-    }
-
-    private fun ago(ms: Long): String =
-        android.text.format.DateUtils.getRelativeTimeSpanString(ms, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString()
-
-    /** What [HomeHold] last saw and fixed. */
-    private fun holdItem(): PanelItem {
-        val checked = HomeHold.checkedAt(this)
-        val fixed = HomeHold.fixedAt(this)
-        val why = when (HomeHold.fixedWhy(this)) {
-            HomeHold.Why.STOPPED -> getString(R.string.hold_why_stopped)
-            HomeHold.Why.STALLED -> getString(R.string.hold_why_stalled)
-            HomeHold.Why.DEAF -> getString(R.string.hold_why_deaf)
-            null -> ""
-        }
-        val meta = when {
-            checked == 0L -> getString(R.string.status_hold_meta_never)
-            fixed == 0L -> getString(R.string.status_hold_meta_ok, ago(checked))
-            else -> getString(R.string.status_hold_meta_fixed, ago(checked), ago(fixed), why)
-        }
-        return PanelItem(getString(R.string.status_hold), value = getString(if (Bridge.keys(this) == Bridge.Keys.ON) R.string.setup_status_on else R.string.setup_status_off), meta = meta) {
-            HomeHold.checkAsync(this, "status", poke = ::pokeKeys) { runOnUiThread { if (panel.isOpen) panel.refresh() } }
-            toast(getString(R.string.hold_checking))
-        }
-    }
-
-    /** Whether Core runs compiled for this TV ([Optimise]); hidden in the debug build, which Android never compiles. */
-    private fun optimisedItem(): PanelItem? {
-        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) return null
-        val at = Optimise.compiledAt(this)
-        val trusted = SelfAdb.trusted(this)
-        val meta = when {
-            at > 0L -> getString(R.string.status_optimised_meta_done, ago(at))
-            trusted -> getString(R.string.status_optimised_meta_waiting)
-            else -> getString(R.string.status_optimised_meta_needs)
-        }
-        return PanelItem(getString(R.string.status_optimised), value = getString(if (at > 0L) R.string.setup_status_on else R.string.setup_status_off), meta = meta) {
-            if (at == 0L && trusted) {
-                toast(getString(R.string.hold_checking))
-                Thread({
-                    val ok = Optimise.run(applicationContext, asked = true)
-                    runOnUiThread {
-                        if (!ok) toast(getString(R.string.status_optimised_failed))
-                        if (panel.isOpen) panel.refresh()
-                    }
-                }, "core-compile").start()
-            }
-        }
-    }
-
-    /** Every installed app compiled for this TV ([SpeedUp]): OK twice, because it can take a while. */
-    private fun speedUpItem(): PanelItem {
-        val running = SpeedUp.progress
-        val trusted = SelfAdb.trusted(this)
-        val last = SpeedUp.last(this)
-        val meta = when {
-            running != null -> getString(if (running.profiles) R.string.speed_up_meta_profiles else R.string.speed_up_meta_running, running.done, running.total)
-            !trusted -> getString(R.string.speed_up_meta_needs)
-            speedUpArmed -> getString(R.string.speed_up_meta_confirm)
-            last != null -> getString(if (last.compiled < last.total) R.string.speed_up_meta_last_some else R.string.speed_up_meta_last,
-                ago(last.at), last.compiled, last.total)
-            else -> getString(R.string.speed_up_meta_never)
-        }
-        return PanelItem(getString(R.string.speed_up), meta = meta) {
-            when {
-                SpeedUp.progress != null -> toast(getString(R.string.speed_up_busy))
-                !SelfAdb.trusted(this) -> panel.push { adbPage() }
-                SpeedUp.freeBytes() < SpeedUp.MIN_FREE_BYTES -> toast(getString(R.string.speed_up_low_storage,
-                    android.text.format.Formatter.formatShortFileSize(this, SpeedUp.MIN_FREE_BYTES),
-                    android.text.format.Formatter.formatShortFileSize(this, SpeedUp.freeBytes())))
-                !speedUpArmed -> { speedUpArmed = true; panel.refresh() }
-                else -> {
-                    speedUpArmed = false
-                    toast(getString(R.string.speed_up_started))
-                    val app = applicationContext
-                    Thread({
-                        val r = SpeedUp.run(app) { runOnUiThread { if (panel.isOpen) panel.refresh() } }
-                        runOnUiThread {
-                            when (r.outcome) {
-                                SpeedUp.Outcome.DONE -> toast(getString(R.string.speed_up_done, r.compiled, r.total))
-                                SpeedUp.Outcome.UNREAD -> toast(getString(R.string.speed_up_unread))
-                                SpeedUp.Outcome.LINK_LOST -> toast(getString(R.string.speed_up_link_lost, r.done, r.total))
-                                SpeedUp.Outcome.LOW_STORAGE -> toast(getString(R.string.speed_up_low_storage,
-                                    android.text.format.Formatter.formatShortFileSize(this, SpeedUp.MIN_FREE_BYTES),
-                                    android.text.format.Formatter.formatShortFileSize(this, SpeedUp.freeBytes())))
-                                SpeedUp.Outcome.BUSY -> toast(getString(R.string.speed_up_busy))
-                                SpeedUp.Outcome.NOT_PAIRED -> toast(getString(R.string.speed_up_meta_needs))
-                            }
-                            if (panel.isOpen) panel.refresh()
-                        }
-                    }, "core-speed-up").start()
-                    panel.refresh()
-                }
-            }
-        }
-    }
-
-    /** Core on this TV: each piece Core needs, whether it works, and the setting that fixes it. */
-    private fun statusPage(): PanelPage {
-        val on = getString(R.string.setup_status_on)
-        val off = getString(R.string.setup_status_off)
-        val keys = Bridge.keys(this)
-        val homeApp = isHomeApp()
-        val redirect = keys == Bridge.Keys.ON && state.settings.homeButton && OnlyHome.otherHome(this, packageName) == null
-        val items = buildList {
-            add(PanelItem(getString(R.string.status_home), value = if (homeApp || redirect) on else off, section = getString(R.string.status_section_home),
-                meta = getString(when {
-                    homeApp -> R.string.status_home_app
-                    redirect -> R.string.status_home_redirect
-                    keys == Bridge.Keys.ON -> R.string.status_home_switch_off
-                    else -> R.string.status_home_needs_keys
-                })) {
-                if (!homeApp && keys == Bridge.Keys.ON) panel.push { remotePage() } else openHomeSettings()
-            })
-            add(PanelItem(getString(R.string.access_label), value = when (keys) {
-                Bridge.Keys.MISSING -> getString(R.string.addon_not_installed)
-                Bridge.Keys.OFF -> off
-                Bridge.Keys.STOPPED -> getString(R.string.setup_status_stopped)
-                Bridge.Keys.RESTRICTED -> getString(R.string.setup_status_blocked)
-                Bridge.Keys.PARKED -> getString(R.string.keys_parked)
-                Bridge.Keys.STALLED -> getString(R.string.setup_status_stalled)
-                Bridge.Keys.ON -> on
-            }, meta = getString(when (keys) {
-                Bridge.Keys.MISSING -> R.string.addon_install_meta
-                Bridge.Keys.OFF -> R.string.remote_service_off_meta
-                Bridge.Keys.STOPPED -> R.string.remote_service_stopped_meta
-                Bridge.Keys.RESTRICTED -> R.string.remote_service_restricted_meta
-                Bridge.Keys.PARKED -> R.string.keys_parked_meta
-                Bridge.Keys.STALLED -> R.string.remote_service_stalled_meta
-                Bridge.Keys.ON -> R.string.status_keys_on
-            })) {
-                when (keys) {
-                    Bridge.Keys.MISSING -> startAddon()
-                    Bridge.Keys.STALLED, Bridge.Keys.STOPPED -> if (Bridge.canWriteSecure(this@LauncherActivity) && Bridge.keepKeysOn(this@LauncherActivity)) {
-                        toast(getString(R.string.hold_fixing))
-                        HomeHold.checkAsync(this@LauncherActivity, "status", poke = ::pokeKeys) { runOnUiThread { if (panel.isOpen) panel.refresh() } }
-                    } else openAccessibilitySettings()
-                    Bridge.Keys.RESTRICTED -> try {
-                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + Bridge.addonPackage(this@LauncherActivity))))
-                    } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
-                    else -> openAccessibilitySettings()
-                }
-            })
-            if (keys != Bridge.Keys.MISSING) {
-                add(PanelItem(getString(R.string.keep_keys_on), value = if (Bridge.canWriteSecure(this@LauncherActivity) && Bridge.keepKeysOn(this@LauncherActivity)) on else off,
-                    meta = if (Bridge.canWriteSecure(this@LauncherActivity)) getString(R.string.keep_keys_on_meta) else getString(R.string.keep_keys_grant_meta, packageName)) {
-                    panel.push { remotePage() }
-                })
-            }
-            if (keys != Bridge.Keys.MISSING) add(holdItem())
-            if (keys == Bridge.Keys.ON) {
-                val taken = KeyRemap.taken(KeyRemap.all(this@LauncherActivity), state.settings.homeButton)
-                add(PanelItem(getString(R.string.status_keys_taken), value = taken.size.toString(),
-                    meta = getString(R.string.status_keys_taken_meta, taken.joinToString(", "))) { panel.push { remotePage() } })
-            }
-            optimisedItem()?.let { add(it) }
-            add(speedUpItem())
-            if (keys != Bridge.Keys.MISSING) {
-                val told = RepairNotice.allowed(this@LauncherActivity)
-                add(PanelItem(getString(R.string.repair_setting), value = if (told) on else off, meta = getString(R.string.repair_setting_meta)) {
-                    if (told) toast(getString(R.string.repair_setting_on))
-                    else try { requestPermissions(arrayOf(RepairNotice.PERMISSION), REQUEST_NOTIFY) } catch (_: Exception) { }
-                })
-            }
-            TvStatus.otherKeyListeners(this@LauncherActivity).forEachIndexed { i, other ->
-                add(PanelItem(getString(R.string.status_other_keys, other.label), meta = getString(R.string.status_other_keys_meta),
-                    section = getString(R.string.status_section_remote).takeIf { i == 0 }) { openAccessibilitySettings() })
-            }
-            val media = Bridge.mediaOn(this@LauncherActivity)
-            add(PanelItem(getString(R.string.setup_media), value = if (media) on else off, meta = getString(R.string.setup_media_meta),
-                section = getString(R.string.status_section_extras)) {
-                if (!Bridge.addonInstalled(this@LauncherActivity)) startAddon()
-                else try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
-            })
-            val watch = WatchNext.granted(this@LauncherActivity)
-            add(PanelItem(getString(R.string.setup_watch), value = if (watch) on else off, meta = getString(R.string.setup_watch_meta)) {
-                if (!watch) try { requestPermissions(arrayOf(WatchNext.PERMISSION), REQUEST_LISTINGS) } catch (_: Exception) { }
-            })
-            if (Updates.available(this@LauncherActivity)) {
-                val can = Updates.canInstall(this@LauncherActivity)
-                add(PanelItem(getString(R.string.setup_updates), value = if (can) on else off, meta = getString(R.string.setup_updates_meta)) {
-                    Updates.openInstallPermission(this@LauncherActivity)
-                })
-            }
-        }
-        return page(getString(R.string.status_title), items + PanelItem(getString(R.string.adb_title), meta = getString(R.string.adb_meta),
-            kind = ItemKind.NAV, section = getString(R.string.adb_section)) { panel.push { adbPage() } }, body = getString(R.string.status_body))
-    }
-
-    private fun systemPage(): PanelPage = page(getString(R.string.group_system), listOf(
-        statusProblems().let { n ->
-            PanelItem(getString(R.string.status_title), kind = ItemKind.NAV, meta = getString(R.string.status_meta),
-                value = if (n == 0) getString(R.string.status_all_set) else resources.getQuantityString(R.plurals.status_to_fix, n, n)) { panel.push { statusPage() } }
-        },
-    ) + updateItems() + listOf(
-        CoreApps.APPS.count { CoreApps.installed(this, it) != null }.let { have ->
-            PanelItem(getString(R.string.coreapps_title), kind = ItemKind.NAV, meta = getString(R.string.coreapps_meta),
-                value = getString(R.string.coreapps_count, have, CoreApps.APPS.size)) { panel.push { coreAppsPage() } }
-        },
-    ) + languageItems() + listOf(
-        PanelItem(getString(R.string.tidy_title), value = if (IdleTidy.on(this)) tidyWaitLabel(IdleTidy.waitMinutes(this)) else getString(R.string.value_off),
-            meta = getString(R.string.tidy_meta), kind = ItemKind.NAV, icon = R.drawable.set_advanced) { panel.push { tidyPage() } },
-        PanelItem(getString(R.string.setup_again), meta = getString(R.string.setup_again_meta), section = getString(R.string.section_setup)) {
-            panel.close(); openSetup()
-        },
-        PanelItem(getString(R.string.setup_tour_open), meta = getString(R.string.setup_tour_open_meta)) {
-            panel.close(); openSetup(start = SETUP_TOUR)
-        },
-        PanelItem(getString(R.string.setting_set_home), meta = getString(R.string.setting_set_home_meta)) {
-            panel.close(); openHomeSettings()
-        },
-        PanelItem(getString(R.string.setting_backup), meta = getString(R.string.setting_backup_meta)) {
-            val where = LauncherBackup.saveToDownloads(applicationContext)
-            toast(if (where != null) getString(R.string.toast_backup_saved, where) else getString(R.string.toast_backup_failed))
-        },
-        PanelItem(getString(R.string.setting_restore), meta = getString(R.string.setting_restore_meta)) { restoreBackup() },
-        PanelItem(getString(R.string.setting_share_look), meta = getString(R.string.setting_share_look_meta)) {
-            val where = LookShare.saveToDownloads(applicationContext, getString(R.string.look_name, android.os.Build.MODEL))
-            toast(if (where != null) getString(R.string.toast_backup_saved, where) else getString(R.string.toast_backup_failed))
-        },
-        PanelItem(getString(R.string.setting_use_look), meta = getString(R.string.setting_use_look_meta)) {
-            val pick = Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
-            if (!startPicker(pick, REQUEST_LOOK, getString(R.string.setting_use_look))) toast(getString(R.string.toast_no_picker))
-        },
-        PanelItem(
-            getString(R.string.setting_reset),
-            meta = getString(if (resetArmed) R.string.setting_reset_confirm else R.string.setting_reset_meta),
-        ) {
-            if (!resetArmed) {
-                resetArmed = true
-                panel.refresh()
-            } else {
-                LauncherPreferences.reset(applicationContext)
-                CustomArtStore.clearAll(applicationContext)
-                KeyRemap.clearAll(applicationContext)
-                state = HomeState(emptyList(), emptySet(), emptyList(), HomeSettings())
-                renderedKey = null
-                panel.close()
-                toast(getString(R.string.toast_reset))
-                refreshApps()
-            }
-        },
-    ), body = getString(R.string.customise_footer))
-
-    /**
-     * Customise › Advanced: the settings most people never need, kept off the everyday pages.
-     * Tune this box, the performance tier, the adb commands and pairing, and the stats card.
-     */
-    private fun advancedPage(): PanelPage {
-        val qs = getSharedPreferences(QuickSettings.PREFS, MODE_PRIVATE)
-        val keys = Bridge.keysOn(this)
-        return page(getString(R.string.group_advanced), listOf(
-            PanelItem(getString(R.string.tune_title), value = if (ProjectorMode.on(this)) getString(R.string.projector_mode) else null,
-                meta = getString(R.string.tune_meta), kind = ItemKind.NAV) { panel.push { tunePage() } },
-            cycle(
-                getString(R.string.setting_perf), PerfMode.entries, Performance.mode(this), ::perfLabel,
-                getString(if (Performance.mode(this) == PerfMode.AUTO && Performance.steppedDown(this)) R.string.setting_perf_meta_stepped else R.string.setting_perf_meta),
-            ) { v ->
-                Performance.setMode(applicationContext, v)
-                renderedKey = null
-                applySettings(state.settings)
-                panel.refresh()
-            }.let { item ->
-                // Holding OK is the only way to forget a step down; cycling past Auto keeps it.
-                if (Performance.mode(this) != PerfMode.AUTO || !Performance.steppedDown(this)) item
-                else item.copy(reset = {
-                    Performance.startOver(applicationContext)
-                    renderedKey = null
-                    applySettings(state.settings)
-                    panel.refresh()
-                })
-            },
-            if (keys) {
-                toggle(getString(R.string.qs_stats), qs.getBoolean(QuickSettings.KEY_STATS, false), getString(R.string.advanced_stats_meta)) { v ->
-                    qs.edit().putBoolean(QuickSettings.KEY_STATS, v).apply()
-                    panel.refresh()
-                }
-            } else {
-                PanelItem(getString(R.string.qs_stats), value = getString(R.string.value_off), meta = getString(R.string.qs_stats_needs_keys)) {
-                    try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
-                }
-            },
-            PanelItem(getString(R.string.adb_title), meta = getString(R.string.adb_meta), kind = ItemKind.NAV,
-                value = getString(if (AdbWireless.paired(this)) R.string.adb_paired else R.string.adb_not_paired)) { panel.push { adbPage() } },
-        ), body = getString(R.string.advanced_body))
-    }
-
-    /** The Updates group at the top of System: what is installed, what is offered, and the one button. */
-    private fun updateItems(): List<PanelItem> {
-        val section = getString(R.string.section_updates)
-        if (!Updates.available(this)) {
-            return listOf(PanelItem(getString(R.string.update_not_channel), meta = getString(R.string.update_not_channel_meta), section = section) {})
-        }
-        val installed = Updates.installedName(this)
-        // A download for the add-on shows on its own row, not as a launcher update.
-        val forAddon = (Updates.status as? Updates.Status.Downloading)?.offer?.packageName == Bridge.addonPackage(this) ||
-            (Updates.status as? Updates.Status.Installing)?.offer?.packageName == Bridge.addonPackage(this)
-        val main = when (val st = Updates.status.takeUnless { forAddon } ?: Updates.Status.Idle) {
-            is Updates.Status.Available -> PanelItem(
-                getString(R.string.update_install, st.offer.versionName),
-                meta = (listOf(getString(R.string.update_install_meta)) +
-                    listOfNotNull(Updates.addonOffer(this)?.takeIf { Bridge.addonInstalled(this) }?.let { getString(R.string.update_with_keys, it.versionName) }) +
-                    (st.offer.added + st.offer.fixed).map { "• ${it.title}" }).joinToString("\n"),
-                value = getString(R.string.update_available_value, st.offer.versionName),
-                section = section,
-            ) { startUpdate(st.offer) }
-            is Updates.Status.Downloading -> PanelItem(getString(R.string.update_install, st.offer.versionName),
-                value = getString(R.string.update_downloading, st.percent), section = section) {}
-            is Updates.Status.Installing -> PanelItem(getString(R.string.update_install, st.offer.versionName),
-                value = getString(R.string.update_installing), section = section) {}
-            else -> PanelItem(
-                getString(R.string.update_check),
-                meta = (st as? Updates.Status.Failed)?.let { getString(R.string.update_failed, it.reason) }
-                    ?: getString(R.string.update_check_meta, installed),
-                value = when (st) {
-                    is Updates.Status.Checking -> getString(R.string.update_checking)
-                    is Updates.Status.UpToDate -> getString(R.string.update_current)
-                    is Updates.Status.Failed -> getString(R.string.update_failed_value)
-                    else -> installed
-                },
-                section = section,
-            ) { Updates.check(this) }
-        }
-        val items = mutableListOf(main)
-        (Updates.status as? Updates.Status.Available)?.let { st ->
-            items += PanelItem(getString(R.string.update_later), meta = getString(R.string.update_later_meta, st.offer.versionName)) {
-                Updates.dismiss(applicationContext, st.offer.versionCode)
-                panel.back()
-            }
-        }
-        items += addonItem()
-        items += toggle(getString(R.string.update_auto), Updates.autoCheck(this), getString(R.string.update_auto_meta)) { on ->
-            Updates.setAutoCheck(applicationContext, on)
-            panel.refresh()
-        }
-        return items
-    }
-
     /** Launchable apps installed from a file that no source covers yet, read off the main thread. */
-    private var sideloaded: List<LaunchableApp>? = null
-    private var sideloadedLoading = false
-
-    /** Apps › App updates: catalog apps with their version and an Update, then the rest installed from a file. */
-    private fun appUpdatesPage(): PanelPage {
-        // Settings search reads this page too: only a page someone opens asks the network.
-        if (!panel.crawling && AppUpdates.releases.isEmpty() && !AppUpdates.checking && AppUpdates.lastChecked(this) == 0L) AppUpdates.check(this)
-        val tracked = AppUpdates.tracked(this)
-        val pending = tracked.filter { AppUpdates.update(it) != null }
-        val items = buildList {
-            if (pending.size > 1) add(PanelItem(getString(R.string.appupdates_update_all, pending.size), meta = pending.joinToString(" · ") { it.source.name }) {
-                startAppUpdates(pending.map { it.source.packageName })
-            })
-            for (t in tracked) {
-                val pkg = t.source.packageName
-                val st = AppUpdates.state(pkg)
-                val busy = when (st) {
-                    is AppUpdates.State.Downloading -> getString(R.string.update_downloading, st.percent)
-                    AppUpdates.State.Confirming -> getString(R.string.update_installing)
-                    else -> null
-                }
-                val release = AppUpdates.update(t)
-                val meta = listOfNotNull(
-                    "github.com/${t.source.repo}",
-                    (st as? AppUpdates.State.Failed)?.reason?.let { getString(R.string.coreapps_failed, it) },
-                ).joinToString("\n")
-                val art = apps.firstOrNull { it.packageName == pkg }?.art
-                add(when {
-                    t.byPlay -> PanelItem(t.source.name, meta = getString(R.string.appupdates_by_play), value = t.versionName, art = art) {}
-                    release != null -> PanelItem(t.source.name, meta = meta, art = art,
-                        value = busy ?: getString(R.string.coreapps_update, t.versionName, release.tag)) { startAppUpdates(listOf(pkg)) }
-                    AppUpdates.releases[pkg] == null -> PanelItem(t.source.name, meta = meta, art = art, value = busy ?: getString(R.string.appupdates_unknown, t.versionName)) {}
-                    else -> PanelItem(t.source.name, meta = meta, art = art, value = busy ?: getString(R.string.appupdates_current, t.versionName)) {}
-                })
-            }
-            val last = AppUpdates.lastChecked(this@LauncherActivity)
-            val checkedMeta = listOfNotNull(
-                if (last == 0L) getString(R.string.appupdates_never)
-                else getString(R.string.appupdates_checked, android.text.format.DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS)),
-                AppUpdates.lastError?.let { getString(R.string.appupdates_failed_check, it) },
-            ).joinToString("\n")
-            // Only apps installed from a file are checked: with every tracked app kept current by
-            // the Play Store, Check now would have nothing to ask GitHub and seem to do nothing.
-            if (tracked.any { !it.byPlay }) add(PanelItem(getString(if (AppUpdates.checking) R.string.appupdates_checking else R.string.appupdates_check), meta = checkedMeta) {
-                AppUpdates.check(this@LauncherActivity)
-            })
-            val others = sideloaded ?: run {
-                if (!sideloadedLoading) {
-                    sideloadedLoading = true
-                    // Core's own builds and the suite update through Core's own feeds, not here.
-                    val candidates = apps.filter { a ->
-                        !AppUpdates.handles(a.packageName) && !CoreApps.isSuite(a.packageName) && !a.utility &&
-                            !a.packageName.startsWith("tv.corebuilds.") && !a.packageName.startsWith("dev.corebuilds.")
-                    }
-                    runLocal {
-                        val list = candidates.filter { a ->
-                            val by = AppUpdates.installer(applicationContext, a.packageName)
-                            val system = try { (packageManager.getApplicationInfo(a.packageName, 0).flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0 } catch (_: Exception) { true }
-                            !system && by != "com.android.vending"
-                        }
-                        runOnUiThread { sideloadedLoading = false; sideloaded = list; panel.refresh() }
-                    }
-                }
-                emptyList()
-            }
-            others.forEachIndexed { i, a ->
-                add(PanelItem(a.label, value = packageManager.packageInfoOrNull(a.packageName)?.versionName.orEmpty(), art = a.art,
-                    section = if (i == 0) getString(R.string.appupdates_other) else null) {})
-            }
-        }
-        return PanelPage(
-            eyebrow = getString(R.string.customise_eyebrow),
-            title = getString(R.string.appupdates_title),
-            // The page's text holds 5 lines: with none of the four apps here, say that, not the rules.
-            body = getString(if (tracked.isEmpty()) R.string.appupdates_none else R.string.appupdates_body),
-            items = items,
-            empty = getString(R.string.appupdates_none),
-        )
-    }
-
-    private fun startAppUpdates(pkgs: List<String>) {
-        if (!Updates.canInstall(this)) {
-            toast(getString(R.string.update_permission))
-            Updates.openInstallPermission(this)
-            return
-        }
-        AppUpdates.install(this, pkgs)
-        panel.refresh()
-    }
-
-    /** System › Core Builds apps: each app's version, and Install, Update or Open. */
-    private fun coreAppsPage(): PanelPage {
-        if (!CoreApps.checked && !panel.crawling) CoreApps.check(this)
-        val missing = CoreApps.missing(this)
-        val items = buildList {
-            if (missing.isNotEmpty()) {
-                add(PanelItem(getString(R.string.coreapps_install_all, missing.size), meta = missing.joinToString(" · ") { it.name }) { startCoreApps(missing) })
-            }
-            for (app in CoreApps.APPS) {
-                val have = CoreApps.installed(this@LauncherActivity, app)
-                val update = CoreApps.update(this@LauncherActivity, app)
-                val busy = when (val st = CoreApps.state(app)) {
-                    is CoreApps.State.Downloading -> getString(R.string.update_downloading, st.percent)
-                    CoreApps.State.Confirming -> getString(R.string.update_installing)
-                    else -> null
-                }
-                val failed = (CoreApps.state(app) as? CoreApps.State.Failed)?.reason
-                val meta = listOfNotNull(getString(app.blurb), failed?.let { getString(R.string.coreapps_failed, it) }).joinToString("\n")
-                add(when {
-                    have == null -> PanelItem(app.name, meta = meta, value = busy ?: getString(R.string.coreapps_install)) { startCoreApps(listOf(app)) }
-                    update != null -> PanelItem(app.name, meta = meta,
-                        value = busy ?: getString(R.string.coreapps_update, have.second, update.versionName)) { startCoreApps(listOf(app)) }
-                    else -> PanelItem(app.name, meta = meta, value = busy ?: have.second) {
-                        CoreApps.launchIntent(this@LauncherActivity, app)?.let { panel.close(); startActivity(it) }
-                            ?: toast(getString(R.string.coreapps_no_screen, app.name))
-                    }
-                })
-            }
-        }
-        return page(getString(R.string.coreapps_title), items, body = getString(R.string.coreapps_body))
-    }
-
-    private fun startCoreApps(apps: List<CoreApps.App>) {
-        if (!Updates.canInstall(this)) {
-            toast(getString(R.string.update_permission))
-            Updates.openInstallPermission(this)
-            return
-        }
-        if (apps.size == 1) CoreApps.install(this, apps.first()) else CoreApps.installAll(this)
-        panel.refresh()
-    }
-
-    /** The Core Keys add-on: installed and current, to install, or to update. */
-    private fun addonItem(): PanelItem {
-        val have = Bridge.addonVersion(this)
-        val offer = Updates.addonOffer(this)
-        val st = Updates.status
-        val busy = when {
-            st is Updates.Status.Downloading && st.offer.packageName == Bridge.addonPackage(this) -> getString(R.string.update_downloading, st.percent)
-            st is Updates.Status.Installing && st.offer.packageName == Bridge.addonPackage(this) -> getString(R.string.update_installing)
-            else -> null
-        }
-        return when {
-            have == null -> PanelItem(getString(R.string.addon_install), meta = getString(R.string.addon_install_meta),
-                value = busy ?: getString(R.string.addon_not_installed)) { startAddon() }
-            offer != null -> PanelItem(getString(R.string.addon_update, offer.versionName), meta = getString(R.string.addon_current_meta),
-                value = busy ?: getString(R.string.update_available_value, offer.versionName)) { startAddon() }
-            else -> PanelItem(getString(R.string.addon_current), meta = getString(R.string.addon_current_meta),
-                value = packageManager.packageInfoOrNull(Bridge.addonPackage(this))?.versionName ?: "") {}
-        }
-    }
-
-    /** Download and install the add-on from the beta's release, after the same checks as an update. */
-    private fun startAddon() {
-        if (!Updates.available(this)) { toast(getString(R.string.addon_by_hand)); return }
-        if (!Updates.canInstall(this)) {
-            toast(getString(R.string.update_permission))
-            Updates.openInstallPermission(this)
-            return
-        }
-        Updates.installAddon(this) { ok -> if (!ok) toast(getString(R.string.addon_unavailable)) }
-    }
-
-    /** A new version on Home: what's new, what's fixed, Update now or Later. Not over setup or Quick settings. */
-    private fun promptUpdate(offer: Updates.Offer) {
-        glanceOffer = offer
-        if (isFinishing || setup.isOpen || quick.isOpen || updatePrompt.isOpen) return
-        // Android's own dialogs (TV listings, the installer) hold the window: wait until Core has it back.
-        if (!hasWindowFocus()) { pendingPrompt = offer; return }
-        pendingPrompt = null
-        if (!Updates.promptDue(applicationContext, offer)) return
-        Updates.markPrompted(applicationContext, offer)
-        if (panel.isOpen) panel.close()
-        updatePrompt.show(
-            eyebrow = getString(R.string.update_prompt_eyebrow),
-            title = getString(R.string.update_prompt_title, offer.versionName),
-            subtitle = getString(R.string.update_prompt_sub, Updates.installedName(this)),
-            added = offer.added,
-            fixed = offer.fixed,
-            actions = listOf(
-                UpdatePrompt.Action(getString(R.string.update_prompt_now), primary = true) { startUpdate(offer) },
-                UpdatePrompt.Action(getString(R.string.update_prompt_later), primary = false) {
-                    toast(getString(R.string.update_prompt_later_toast))
-                },
-            ),
-        )
-    }
-
-    /** Once, on the first Home after an update Core installed: what changed. */
-    private fun showUpdatedNotes() {
-        if (setup.isOpen || updatePrompt.isOpen) return
-        val notes = Updates.takeUpdatedNotes(applicationContext) ?: return
-        updatePrompt.show(
-            eyebrow = getString(R.string.updated_eyebrow),
-            title = getString(R.string.updated_title, notes.versionName),
-            subtitle = getString(R.string.updated_sub),
-            added = notes.added,
-            fixed = notes.fixed,
-            actions = listOf(UpdatePrompt.Action(getString(R.string.updated_ok), primary = true) {}),
-        )
-    }
-
-    private fun startUpdate(offer: Updates.Offer) {
-        if (!Updates.canInstall(this)) {
-            toast(getString(R.string.update_permission))
-            Updates.openInstallPermission(this)
-            return
-        }
-        Updates.install(this, offer)
-    }
+    internal var sideloaded: List<LaunchableApp>? = null
+    internal var sideloadedLoading = false
 
     // ---------------------------------------------------------------- make it yours
 
     /** Home as it was when Make it yours opened; null while it is closed. */
-    private var yoursBefore: HomeSettings? = null
+    internal var yoursBefore: HomeSettings? = null
     /** The settings files when Make it yours began: its four answers are one Undo step. */
-    private var yoursSnapshot: Map<String, Map<String, Any>>? = null
+    internal var yoursSnapshot: Map<String, Map<String, Any>>? = null
     /** "A wallpaper" was the answer: its picker opens when the questions end. */
-    private var yoursWallpaper = false
-
-    /** Four questions on the setup screen; each answer applies at once and moves on. */
-    internal fun openMakeItYours() {
-        if (panel.isOpen) panel.close()
-        if (quick.isOpen) quick.close()
-        shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        yoursSnapshot = SettingsSnapshot.take(applicationContext, UNDO_FILES)
-        yoursBefore = state.settings
-        yoursWallpaper = false
-        setup.onFinish = { yoursFinished() }
-        setup.open(listOf(::yoursUse, ::yoursBusy, ::yoursMoves, ::yoursBehind), focusSelected = true)
-    }
-
-    private fun yoursFinished() {
-        setup.onFinish = { setupFinished() }
-        shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-        topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-        val before = yoursBefore ?: return
-        yoursBefore = null
-        val changed = before != state.settings
-        // The four answers are one step for Undo.
-        yoursSnapshot?.let { undo.record(it, SettingsSnapshot.take(applicationContext, UNDO_FILES), getString(R.string.yours_title)) }
-        yoursSnapshot = null
-        if (yoursWallpaper && state.settings.backdrop == Backdrop.WALLPAPER) {
-            openCustomise()
-            panel.push { backgroundGroupPage() }
-            panel.push { wallpaperPage() }
-        } else {
-            goToTop()
-            if (changed) toast(getString(R.string.yours_done))
-        }
-    }
-
-    private fun <T> yoursStep(title: Int, body: Int, answers: List<T>, apply: (HomeSettings, T) -> HomeSettings,
-                              label: (T) -> Pair<Int, Int>, picked: (T) -> Unit = {}): SetupStep {
-        val now = MakeItYours.current(state.settings, answers, apply)
-        return SetupStep(
-            eyebrow = getString(R.string.yours_title),
-            title = getString(title),
-            body = getString(body),
-            choices = answers.map { a ->
-                val (t, m) = label(a)
-                SetupChoice(getString(t), getString(m), selected = a == now) {
-                    updateSettings { s -> apply(s, a) }
-                    picked(a)
-                    setup.next()
-                }
-            } + SetupChoice(getString(R.string.yours_keep), getString(R.string.yours_keep_meta), primary = true) { setup.next() },
-        )
-    }
-
-    private fun yoursUse() = yoursStep(R.string.yours_use_title, R.string.yours_use_body, MakeItYours.Use.entries, MakeItYours::apply, { u ->
-        when (u) {
-            MakeItYours.Use.APPS -> R.string.yours_use_apps to R.string.yours_use_apps_meta
-            MakeItYours.Use.LIVE -> R.string.yours_use_live to R.string.yours_use_live_meta
-            MakeItYours.Use.GAMES -> R.string.yours_use_games to R.string.yours_use_games_meta
-            MakeItYours.Use.MIXED -> R.string.yours_use_mixed to R.string.yours_use_mixed_meta
-        }
-    })
-
-    private fun yoursBusy() = yoursStep(R.string.yours_busy_title, R.string.yours_busy_body, MakeItYours.Busy.entries, MakeItYours::apply, { b ->
-        when (b) {
-            MakeItYours.Busy.CALM -> R.string.yours_busy_calm to R.string.yours_busy_calm_meta
-            MakeItYours.Busy.BALANCED -> R.string.yours_busy_balanced to R.string.yours_busy_balanced_meta
-            MakeItYours.Busy.FULL -> R.string.yours_busy_full to R.string.yours_busy_full_meta
-        }
-    })
-
-    private fun yoursMoves() = yoursStep(R.string.yours_moves_title, R.string.yours_moves_body, MakeItYours.Moves.entries, MakeItYours::apply, { m ->
-        when (m) {
-            MakeItYours.Moves.LIVELY -> R.string.yours_moves_lively to R.string.yours_moves_lively_meta
-            MakeItYours.Moves.SMOOTH -> R.string.yours_moves_smooth to R.string.yours_moves_smooth_meta
-            MakeItYours.Moves.QUICK -> R.string.yours_moves_quick to R.string.yours_moves_quick_meta
-            MakeItYours.Moves.STILL -> R.string.yours_moves_still to R.string.yours_moves_still_meta
-        }
-    })
-
-    private fun yoursBehind() = yoursStep(R.string.yours_behind_title, R.string.yours_behind_body, MakeItYours.Behind.entries, MakeItYours::apply, { b ->
-        when (b) {
-            MakeItYours.Behind.ARTWORK -> R.string.yours_behind_artwork to R.string.yours_behind_artwork_meta
-            MakeItYours.Behind.GLOW -> R.string.yours_behind_glow to R.string.yours_behind_glow_meta
-            MakeItYours.Behind.PLAIN -> R.string.yours_behind_plain to R.string.yours_behind_plain_meta
-            MakeItYours.Behind.WALLPAPER -> R.string.yours_behind_wallpaper to R.string.yours_behind_wallpaper_meta
-        }
-    }, picked = { yoursWallpaper = it == MakeItYours.Behind.WALLPAPER })
+    internal var yoursWallpaper = false
 
     // ---------------------------------------------------------------- first-run setup
 
-    private var favouritesAfterSetup = false
+    internal var favouritesAfterSetup = false
     /** The rail's diamond, repainted when Customise › Look › Diamonds changes. */
-    private var railDiamond: ImageView? = null
-
-    internal fun openSetup(start: Int = 0, focusSelected: Boolean = false) {
-        if (panel.isOpen) panel.close()
-        if (quick.isOpen) quick.close()
-        shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        favouritesAfterSetup = false
-        yoursWallpaper = false
-        setup.onFinish = { setupFinished() }
-        // Simple or Full first. Full: Make it yours' four questions; Look and Layout then fine-tune
-        // what they set, and profiles made next start from all of it. Simple skips those.
-        val fullOnly = listOf(::yoursUse, ::yoursBusy, ::yoursMoves, ::yoursBehind, ::setupLook, ::setupLayout, ::setupWho)
-        val steps = listOf(::setupWelcome, ::setupHowMuch) + fullOnly + listOf(::setupConnect, ::setupTidy, ::setupTour)
-        setup.open(steps, start, focusSelected, skip = { i -> state.settings.simple && i in 2 until 2 + fullOnly.size })
-    }
+    internal var railDiamond: ImageView? = null
 
     /** Setup's new steps once, for anyone who finished setup before they existed. */
-    private var whatsNewOpen = false
-
-    private fun openWhatsNew() {
-        if (panel.isOpen) panel.close()
-        if (quick.isOpen) quick.close()
-        shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        whatsNewOpen = true
-        setup.onFinish = { whatsNewFinished() }
-        setup.open(listOf(::whatsNewIntro, ::setupWho, ::setupTidy), 0, focusSelected = false)
-    }
-
-    private fun whatsNewFinished() {
-        whatsNewOpen = false
-        Setup.markSeenNew(applicationContext)
-        setup.onFinish = { setupFinished() }
-        shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-        topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-        goToTop()
-    }
-
-    private fun whatsNewIntro() = SetupStep(
-        eyebrow = getString(R.string.new_eyebrow),
-        title = getString(R.string.new_title),
-        body = getString(R.string.new_body),
-        features = listOf(
-            R.string.feat_profiles to R.string.feat_profiles_where,
-            R.string.feat_undo to R.string.feat_undo_where,
-            R.string.feat_tidy to R.string.feat_tidy_where,
-        ).map { (t, w) -> SetupFeature(getString(t), getString(w)) },
-        wide = true,
-        choices = listOf(
-            SetupChoice(getString(R.string.new_show), primary = true) { setup.next() },
-            SetupChoice(getString(R.string.new_later), getString(R.string.new_later_meta)) { setup.finish() },
-        ),
-    )
-
-    /** Who watches: just one person, or a profile each (the top bar's profile button appears). */
-    private fun setupWho(): SetupStep {
-        val all = Profiles.list(this)
-        fun addSomeone() = askRowName(null, R.string.setup_who_add_title, R.string.setup_who_add_title, R.string.profile_name_hint, R.string.profile_name_default) { name ->
-            if (Profiles.add(applicationContext, name, copyCurrent = true, firstName = getString(R.string.profile_first_name)) == null)
-                toast(getString(R.string.profiles_full, Profiles.MAX))
-            updateProfileButton(); setup.refresh()
-        }
-        val choices = if (all.size < 2) listOf(
-            SetupChoice(getString(R.string.setup_who_me), getString(R.string.setup_who_me_meta), primary = true) { setup.next() },
-            SetupChoice(getString(R.string.setup_who_few), getString(R.string.setup_who_few_meta)) {
-                // Your own name first (the set-up made so far becomes yours), then the next person's.
-                askRowName(null, R.string.setup_who_you_title, R.string.setup_who_you_title, R.string.profile_name_hint, R.string.profile_first_name) { you ->
-                    // Asked again after a cancelled second name: the one profile takes the new name.
-                    Profiles.ensureFirst(applicationContext, you).let { if (it.name != Profiles.cleanName(you)) Profiles.rename(applicationContext, it.id, you) }
-                    addSomeone()
-                }
-            },
-        ) else all.map { p ->
-            SetupChoice(p.name, if (p.id == Profiles.active(this)?.id) getString(R.string.profile_in_use) else null, selected = p.id == Profiles.active(this)?.id) { }
-        } + listOfNotNull(
-            if (all.size < Profiles.MAX) SetupChoice(getString(R.string.setup_who_another)) { addSomeone() } else null,
-            SetupChoice(getString(R.string.setup_next), getString(R.string.setup_who_later), primary = true) { setup.next() },
-        )
-        return SetupStep(eyebrow = getString(R.string.setup_who_eyebrow), title = getString(R.string.setup_who_title),
-            body = getString(R.string.setup_who_body), choices = choices)
-    }
-
-    /** Free memory when idle: on or off, and how long Home waits untouched. */
-    private fun setupTidy(): SetupStep {
-        val on = IdleTidy.on(this)
-        val wait = IdleTidy.waitMinutes(this)
-        val adb = SelfAdb.trusted(this)
-        val choices = listOfNotNull(
-            SetupChoice(getString(R.string.tidy_on), getString(if (adb) R.string.tidy_on_meta else R.string.tidy_on_meta_no_adb),
-                getString(if (on) R.string.setup_status_on else R.string.setup_status_off), on) {
-                IdleTidy.setOn(applicationContext, !on); armIdleTidy(); setup.refresh()
-            },
-            if (on) SetupChoice(getString(R.string.tidy_wait), getString(R.string.setup_tidy_wait_meta), tidyWaitLabel(wait), true) {
-                IdleTidy.setWaitMinutes(applicationContext, IdleTidy.WAITS[(IdleTidy.WAITS.indexOf(wait) + 1) % IdleTidy.WAITS.size]); armIdleTidy(); setup.refresh()
-            } else null,
-            SetupChoice(getString(R.string.setup_next), primary = true) { setup.next() },
-        )
-        return SetupStep(eyebrow = getString(R.string.setup_tidy_eyebrow), title = getString(R.string.tidy_title),
-            body = getString(R.string.tidy_body), choices = choices)
-    }
-
-    private fun setupFinished() {
-        Setup.markDone(applicationContext)
-        // Setup now holds everything What's new would show.
-        Setup.markSeenNew(applicationContext)
-        // Setup offered TV listings as its own choice (or was skipped): Core does not ask again by itself.
-        // Turning Continue watching back on in Customise is the way to be asked.
-        getSharedPreferences(ASKED_FILE, MODE_PRIVATE).edit().putBoolean(KEY_LISTINGS_ASKED, true).apply()
-        shelves.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-        topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-        val wallpaper = yoursWallpaper && state.settings.backdrop == Backdrop.WALLPAPER
-        yoursWallpaper = false
-        when {
-            favouritesAfterSetup -> openFavouritesPicker(asRoot = true)
-            // "A wallpaper" was the answer behind Home: its picker opens now.
-            wallpaper -> { openCustomise(); panel.push { backgroundGroupPage() }; panel.push { wallpaperPage() } }
-            else -> goToTop()
-        }
-        // A version found while setup was open: offer it now, not at the next visit.
-        if (!favouritesAfterSetup) Updates.checkQuietly(this) { offer -> promptUpdate(offer) }
-    }
-
-    /** Simple (a plain Home, the essential settings) or Full (every question). Either can change later in Customise. */
-    private fun setupHowMuch() = SetupStep(
-        eyebrow = getString(R.string.setup_welcome_eyebrow),
-        title = getString(R.string.simple_setup_title),
-        body = getString(R.string.simple_setup_body),
-        choices = listOf(
-            SetupChoice(getString(R.string.simple_setup_full), getString(R.string.simple_setup_full_meta), primary = true, selected = !state.settings.simple) {
-                if (state.settings.simple) updateSettings { Simple.leave(it) }
-                setup.next()
-            },
-            SetupChoice(getString(R.string.simple_setup_simple), getString(R.string.simple_setup_simple_meta), selected = state.settings.simple) {
-                updateSettings { Simple.apply(it) }
-                setup.next()
-            },
-        ),
-    )
-
-    private fun setupWelcome() = SetupStep(
-        eyebrow = getString(R.string.setup_welcome_eyebrow),
-        title = getString(R.string.setup_welcome_title),
-        body = getString(R.string.setup_welcome_body),
-        choices = listOf(
-            SetupChoice(getString(R.string.setup_start), getString(R.string.setup_start_meta), primary = true) { setup.next() },
-            SetupChoice(getString(R.string.setup_skip), getString(R.string.setup_skip_meta)) { setup.finish() },
-        ),
-    )
-
-    private fun setupLook(): SetupStep {
-        val current = state.settings.theme
-        return SetupStep(
-            eyebrow = getString(R.string.setup_look_eyebrow),
-            title = getString(R.string.setup_look_title),
-            body = getString(R.string.setup_look_body),
-            choices = LauncherTheme.entries.map { theme ->
-                SetupChoice(themeLabel(theme), themeMeta(theme), selected = theme == current) {
-                    updateSettings { withLook(it, theme) }
-                    setup.refresh()
-                }
-            } + SetupChoice(getString(R.string.setup_next), primary = true) { setup.next() },
-        )
-    }
-
-    /** The Home layout, chosen as the look is: each choice applies at once and shows behind setup. */
-    private fun setupLayout(): SetupStep {
-        val current = state.settings.homeLayout
-        return SetupStep(
-            eyebrow = getString(R.string.setup_look_eyebrow),
-            title = getString(R.string.setup_layout_title),
-            body = getString(R.string.setup_layout_body),
-            choices = HomeLayout.entries.map { l ->
-                SetupChoice(homeLayoutLabel(l), homeLayoutMeta(l), selected = l == current) {
-                    updateSettings { it.copy(homeLayout = l) }
-                    setup.refresh()
-                }
-            } + SetupChoice(getString(R.string.setup_next), primary = true) { setup.next() },
-        )
-    }
-
-    /**
-     * Whether Android's Home role is Core's: what the adb command sets. Google TV's own launcher
-     * can still answer the Home button above the role holder, which [isHomeApp] reports.
-     */
-    private fun holdsHomeRole(): Boolean = AdbCommands.holdsHomeRole(this)
-
-    private fun isHomeApp(): Boolean = try {
-        packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
-            ?.activityInfo?.packageName == packageName
-    } catch (_: Exception) { false }
-
-    private fun notificationAccess(): Boolean = Bridge.mediaOn(this)
-
-    private fun setupConnect(): SetupStep {
-        val on = getString(R.string.setup_status_on)
-        val off = getString(R.string.setup_status_off)
-        fun status(v: Boolean) = if (v) on else off
-        val keysState = Bridge.keys(this)
-        val keys = keysState == Bridge.Keys.ON
-        // Google TV can keep its own launcher even after Core is chosen as Home; then
-        // Core Keys opening Core in its place is what makes Core the Home screen.
-        val home = isHomeApp() || (keys && state.settings.homeButton && OnlyHome.otherHome(this, packageName) == null)
-        val watch = WatchNext.granted(this)
-        val media = notificationAccess()
-        val addon = Bridge.addonInstalled(this)
-        val needs = getString(R.string.setup_addon_meta)
-        val choices = mutableListOf(
-            SetupChoice(getString(R.string.setup_home), getString(R.string.setup_home_meta), status(home), home) { openHomeSettings() },
-            SetupChoice(getString(R.string.setup_watch), getString(R.string.setup_watch_meta), status(watch), watch) {
-                if (!watch) try { requestPermissions(arrayOf(WatchNext.PERMISSION), REQUEST_LISTINGS) } catch (_: Exception) { }
-            },
-            SetupChoice(getString(R.string.setup_keys), when {
-                !addon -> needs
-                keysState == Bridge.Keys.STOPPED -> getString(R.string.remote_service_stopped_meta)
-                keysState == Bridge.Keys.STALLED -> getString(R.string.remote_service_stalled_meta)
-                keysState == Bridge.Keys.RESTRICTED -> getString(R.string.remote_service_restricted_meta)
-                else -> getString(R.string.setup_keys_meta)
-            }, when (keysState) {
-                Bridge.Keys.STOPPED -> getString(R.string.setup_status_stopped)
-                Bridge.Keys.STALLED -> getString(R.string.setup_status_stalled)
-                Bridge.Keys.RESTRICTED -> getString(R.string.setup_status_blocked)
-                else -> status(keys)
-            }, keys) {
-                if (!addon) startAddon()
-                else if (keysState == Bridge.Keys.RESTRICTED) try {
-                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + Bridge.addonPackage(this))))
-                } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
-                else try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
-            },
-            SetupChoice(getString(R.string.setup_media), if (addon) getString(R.string.setup_media_meta) else needs, status(media), media) {
-                if (!addon) startAddon()
-                else try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
-            },
-        )
-        // adb commands with no computer: pair once, Core runs them itself. It switches on
-        // the others, so it leads the list until it is done, then drops below them.
-        val adbDone = AdbCommands.list(this).all { it.done }
-        val adb = SetupChoice(getString(R.string.setup_adb), getString(R.string.setup_adb_meta), status(adbDone), adbDone) { pairNext() }
-        if (adbDone) choices += adb else choices.add(0, adb)
-        if (Updates.available(this)) {
-            val can = Updates.canInstall(this)
-            choices += SetupChoice(getString(R.string.setup_updates), getString(R.string.setup_updates_meta), status(can), can) {
-                Updates.openInstallPermission(this)
-            }
-        }
-        choices += SetupChoice(getString(R.string.setup_next), getString(R.string.setup_connect_later), primary = true) { setup.next() }
-        return SetupStep(
-            eyebrow = getString(R.string.setup_connect_eyebrow),
-            title = getString(R.string.setup_connect_title),
-            body = getString(R.string.setup_connect_body),
-            choices = choices,
-        )
-    }
-
-    private fun setupTour() = SetupStep(
-        eyebrow = getString(R.string.setup_tour_eyebrow),
-        title = getString(R.string.setup_tour_title),
-        body = getString(R.string.setup_tour_body),
-        features = listOf(
-            R.string.feat_looks to R.string.feat_looks_where,
-            R.string.feat_background to R.string.feat_background_where,
-            R.string.feat_watch to R.string.feat_watch_where,
-            R.string.feat_rows to R.string.feat_rows_where,
-            R.string.feat_hold to R.string.feat_hold_where,
-            R.string.feat_widgets to R.string.feat_widgets_where,
-            R.string.feat_move to R.string.feat_move_where,
-            R.string.feat_qs to R.string.feat_qs_where,
-            R.string.feat_remote to R.string.feat_remote_where,
-            R.string.feat_inputs to R.string.feat_inputs_where,
-            R.string.feat_top to R.string.feat_top_where,
-            R.string.feat_backup to R.string.feat_backup_where,
-            R.string.feat_opening to R.string.feat_opening_where,
-            R.string.feat_search to R.string.feat_search_where,
-            R.string.feat_app_page to R.string.feat_app_page_where,
-            R.string.feat_menu to R.string.feat_menu_where,
-            R.string.feat_undo to R.string.feat_undo_where,
-            R.string.feat_profiles to R.string.feat_profiles_where,
-            R.string.feat_tidy to R.string.feat_tidy_where,
-        ).map { (t, w) -> SetupFeature(getString(t), getString(w)) },
-        wide = true,
-        // With no favourites the first row is only an Add card, so picking them comes first.
-        choices = if (state.favourites.isEmpty()) listOf(
-            SetupChoice(getString(R.string.setup_pick_favourites), primary = true) { favouritesAfterSetup = true; setup.finish() },
-            SetupChoice(getString(R.string.setup_finish)) { setup.finish() },
-        ) else listOf(
-            SetupChoice(getString(R.string.setup_finish), primary = true) { setup.finish() },
-            SetupChoice(getString(R.string.setup_pick_favourites)) { favouritesAfterSetup = true; setup.finish() },
-        ),
-    )
+    internal var whatsNewOpen = false
 
     // ---------------------------------------------------------------- remote buttons
-
-    private fun autoSwitchLabel(m: AutoSwitch) = getString(when (m) {
-        AutoSwitch.OFF -> R.string.value_off
-        AutoSwitch.CONSOLES -> R.string.auto_switch_consoles
-        AutoSwitch.ANY -> R.string.auto_switch_any
-        AutoSwitch.CHOSEN -> R.string.auto_switch_chosen
-    })
-
-    private fun updateAutoInput(change: (AutoInputSettings) -> AutoInputSettings) {
-        AutoInput.write(this, change(AutoInput.read(this)))
-        panel.refresh()
-    }
-
-    /** Inputs: switch to a console (or any device) when it turns on, and the Inputs row. */
-    private fun inputsPage(): PanelPage {
-        val a = AutoInput.read(this)
-        val ports = TvInputs.hdmi(this)
-        return page(getString(R.string.group_inputs), buildList {
-            add(toggle(getString(R.string.setting_input_preview), state.settings.inputPreview, getString(R.string.setting_input_preview_meta), default = HomeSettings().inputPreview) { v -> updateSettings { it.copy(inputPreview = v) } })
-            add(cycle(getString(R.string.auto_switch), AutoSwitch.entries, a.mode, ::autoSwitchLabel, getString(R.string.auto_switch_meta)) { v ->
-                updateAutoInput { it.copy(mode = v) }
-            })
-            if (a.mode != AutoSwitch.OFF) {
-                add(toggle(getString(R.string.auto_switch_home_only), a.homeOnly, getString(R.string.auto_switch_home_only_meta)) { v ->
-                    updateAutoInput { it.copy(homeOnly = v) }
-                })
-            }
-            // One switch per HDMI port: on means that device switches the TV when it comes on.
-            ports.forEachIndexed { i, input ->
-                val on = AutoInput.wants(a, input)
-                add(PanelItem(TvInputs.cecDevice(input) ?: input.label,
-                    meta = listOfNotNull(input.label.takeIf { TvInputs.cecDevice(input) != null },
-                        getString(if (AutoInput.isConsole(TvInputs.cecDevice(input))) R.string.auto_switch_console_found else R.string.auto_switch_device)).joinToString(" · "),
-                    kind = ItemKind.TOGGLE, on = on,
-                    section = getString(R.string.auto_switch_devices).takeIf { i == 0 }) {
-                    // Changing one device makes the choice explicit: start from what is switching now.
-                    updateAutoInput { s ->
-                        val current = ports.filter { AutoInput.wants(s, it) }.map { it.id }.toSet()
-                        s.copy(mode = AutoSwitch.CHOSEN, chosen = if (on) current - input.id else current + input.id)
-                    }
-                })
-            }
-            add(toggle(getString(R.string.rows_inputs_row), state.settings.showInputs, default = HomeSettings().showInputs) { v -> updateSettings { it.copy(showInputs = v) } })
-        }, body = getString(R.string.auto_switch_body))
-    }
-
-    private fun startupWhenLabel(w: StartupWhen) = getString(when (w) {
-        StartupWhen.OFF -> R.string.value_off
-        StartupWhen.BOOT -> R.string.startup_boot
-        StartupWhen.WAKE -> R.string.startup_wake
-        StartupWhen.BOTH -> R.string.startup_both
-    })
-
-    private fun startupSummary(): String =
-        if (Startup.whenRuns(this) == StartupWhen.OFF) getString(R.string.value_off) else actionLabel(Startup.action(this) ?: KeyAction.CoreHome)
-
-    /** Start-up: what opens when the TV turns on or wakes. */
-    private fun startupPage(): PanelPage {
-        val runs = Startup.whenRuns(this)
-        return page(getString(R.string.group_startup), buildList {
-            add(cycle(getString(R.string.startup_when), StartupWhen.entries, runs, ::startupWhenLabel, getString(R.string.startup_when_meta)) { v ->
-                Startup.set(this@LauncherActivity, runs = v); panel.refresh()
-            })
-            if (runs != StartupWhen.OFF) {
-                add(PanelItem(getString(R.string.startup_open), value = actionLabel(Startup.action(this@LauncherActivity) ?: KeyAction.CoreHome),
-                    kind = ItemKind.NAV) { panel.push { startupActionPage() } })
-            }
-        }, body = getString(R.string.startup_body))
-    }
-
-    private fun startupActionPage(): PanelPage {
-        val current = Startup.action(this) ?: KeyAction.CoreHome
-        fun choose(action: KeyAction) { Startup.set(this, action = action); panel.back() }
-        val items = buildList {
-            listOf(KeyAction.CoreHome, KeyAction.QuickSettings).forEach { a -> add(PanelItem(actionLabel(a), selected = current == a) { choose(a) }) }
-            TvInputs.hdmi(this@LauncherActivity).forEachIndexed { i, input ->
-                val a = KeyAction.Input(input.id)
-                add(PanelItem(TvInputs.cecDevice(input) ?: input.label, meta = input.label, selected = current == a,
-                    section = getString(R.string.row_inputs).takeIf { i == 0 }) { choose(a) })
-            }
-            apps.sortedBy { it.label.lowercase(Locale.getDefault()) }.forEachIndexed { i, app ->
-                val a = KeyAction.OpenApp(app.packageName)
-                add(PanelItem(app.label, art = app.art, selected = current == a,
-                    section = getString(R.string.row_all_apps).takeIf { i == 0 }) { choose(a) })
-            }
-        }
-        return page(getString(R.string.startup_open), items)
-    }
-
-    private fun remotePage(): PanelPage {
-        val s = state.settings
-        val items = buildList {
-            val keys = Bridge.keys(this@LauncherActivity)
-            fun openAccessibility() = try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
-            when (keys) {
-                Bridge.Keys.MISSING -> add(PanelItem(getString(R.string.addon_install), meta = getString(R.string.addon_install_meta)) { startAddon() })
-                Bridge.Keys.OFF -> add(PanelItem(getString(R.string.remote_service_off), meta = getString(R.string.remote_service_off_meta)) { openAccessibility() })
-                Bridge.Keys.RESTRICTED -> add(PanelItem(getString(R.string.remote_service_restricted), meta = getString(R.string.remote_service_restricted_meta)) {
-                    try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + Bridge.addonPackage(this@LauncherActivity)))) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
-                })
-                Bridge.Keys.STOPPED -> add(PanelItem(getString(R.string.remote_service_stopped), meta = getString(R.string.remote_service_stopped_meta)) { openAccessibility() })
-                Bridge.Keys.PARKED -> add(PanelItem(getString(R.string.keys_parked_title), meta = getString(R.string.keys_parked_meta)) { openAccessibility() })
-                Bridge.Keys.STALLED -> add(PanelItem(getString(R.string.remote_service_stalled), meta = getString(R.string.remote_service_stalled_meta)) {
-                    if (Bridge.canWriteSecure(this@LauncherActivity) && Bridge.keepKeysOn(this@LauncherActivity)) {
-                        toast(getString(R.string.hold_fixing))
-                        HomeHold.checkAsync(this@LauncherActivity, "remote", poke = ::pokeKeys) { runOnUiThread { if (panel.isOpen) panel.refresh() } }
-                    } else openAccessibility()
-                })
-                Bridge.Keys.ON -> {}
-            }
-            if (keys != Bridge.Keys.MISSING) {
-                add(toggle(getString(R.string.keys_auto_park), KeysPark.auto(this@LauncherActivity), getString(R.string.keys_auto_park_meta)) { v ->
-                    KeysPark.setAuto(this@LauncherActivity, v)
-                    if (!v && KeysPark.parked(this@LauncherActivity)) KeysPark.unpark(this@LauncherActivity)
-                    panel.refresh()
-                })
-                if (Bridge.canWriteSecure(this@LauncherActivity)) {
-                    add(toggle(getString(R.string.keep_keys_on), Bridge.keepKeysOn(this@LauncherActivity), getString(R.string.keep_keys_on_meta)) { v ->
-                        Bridge.setKeepKeysOn(this@LauncherActivity, v); panel.refresh()
-                    })
-                } else {
-                    add(PanelItem(getString(R.string.keep_keys_on), meta = getString(R.string.keep_keys_grant_meta, packageName),
-                        value = getString(R.string.keep_keys_needs)) {})
-                }
-            }
-            val other = OnlyHome.otherHome(this@LauncherActivity, packageName)
-            val homeMeta = other?.let { getString(R.string.setting_home_button_other, try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(it, 0)).toString() } catch (_: Exception) { appLabel(it) }) } ?: getString(R.string.setting_home_button_meta)
-            add(toggle(getString(R.string.setting_home_button), s.homeButton, homeMeta, default = HomeSettings().homeButton) { v -> updateSettings { it.copy(homeButton = v) } })
-            for (code in KeyRemap.keys(this@LauncherActivity)) {
-                val inApps = KeyRemap.apps(this@LauncherActivity, code).size
-                val summary = (listOf(pressSummary(code, null)) +
-                    listOfNotNull(inApps.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.remote_in_apps, it, it) }))
-                    .filter { it.isNotEmpty() }.joinToString(" \u00B7 ")
-                add(PanelItem(KeyRemap.keyName(code), meta = summary, kind = ItemKind.NAV) { panel.push { buttonPage(code) } })
-            }
-            add(PanelItem(getString(R.string.remote_add), meta = getString(R.string.remote_add_meta), kind = ItemKind.NAV) { panel.push { learnPage() } })
-        }
-        return page(getString(R.string.group_remote), items, body = getString(R.string.remote_body))
-    }
-
-    /** Waits for the next remote button. D-pad and OK still move; Back cancels. */
-    private fun learnPage(): PanelPage {
-        KeyRemap.learner = { event -> runOnUiThread { learned(event.keyCode) } }
-        // With the add-on's key service on, it sees the press first and sends it back over the bridge.
-        Bridge.setLearning(this, true)
-        return page(getString(R.string.remote_learn_title), listOf(
-            PanelItem(getString(R.string.remote_learn_cancel)) { panel.back() },
-        ), body = getString(R.string.remote_learn_body))
-    }
-
-    /** The panel stops waiting for a button, here and in the add-on's key service. */
-    private fun stopLearning() {
-        if (KeyRemap.learner != null) Bridge.setLearning(this, false)
-        KeyRemap.learner = null
-    }
-
-    private fun learned(keyCode: Int) {
-        if (KeyRemap.learner == null) return
-        stopLearning()
-        if (!panel.isOpen) return
-        panel.back()
-        panel.push { buttonPage(keyCode) }
-    }
-
-    /** "Press: Netflix · Hold: Quick settings" for the mappings of [keyCode] in exactly [app]'s scope. */
-    private fun pressSummary(keyCode: Int, app: String?): String = listOfNotNull(
-        KeyRemap.find(this, keyCode, Press.SHORT, app, exact = true)?.let { getString(R.string.remote_summary_press, actionLabel(it)) },
-        KeyRemap.find(this, keyCode, Press.DOUBLE, app, exact = true)?.let { getString(R.string.remote_summary_double, actionLabel(it)) },
-        KeyRemap.find(this, keyCode, Press.LONG, app, exact = true)?.let { getString(R.string.remote_summary_hold, actionLabel(it)) },
-    ).joinToString(" \u00B7 ")
-
-    private fun appLabel(pkg: String) = apps.firstOrNull { it.packageName == pkg }?.label ?: pkg
-
-    /**
-     * One button: its press, double press and hold everywhere, or with [app] only while that app
-     * is in front (where an app's own mapping wins and an unset press falls back to everywhere).
-     */
-    private fun buttonPage(keyCode: Int, app: String? = null): PanelPage {
-        fun get(p: Press) = KeyRemap.find(this, keyCode, p, app, exact = true)
-        val short = get(Press.SHORT)
-        val long = get(Press.LONG)
-        val double = get(Press.DOUBLE)
-        // Back, Home and the gear keep their normal short press while a hold is set; other buttons cannot be replayed.
-        val keepsNormal = keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_HOME ||
-            keyCode == KeyEvent.KEYCODE_SETTINGS || keyCode == KeyEvent.KEYCODE_BUTTON_6
-        val fallback = if (app == null) null else getString(R.string.remote_action_everywhere)
-        fun value(a: KeyAction?) = if (a == null && fallback != null) fallback else actionLabel(a)
-        val items = buildList {
-            add(PanelItem(getString(R.string.remote_press), value = value(short),
-                meta = if (app == null && short == null && (long != null || double != null) && !keepsNormal) getString(R.string.remote_press_lost) else null) {
-                panel.push { actionPage(keyCode, Press.SHORT, app) }
-            })
-            add(PanelItem(getString(R.string.remote_double), value = value(double), meta = getString(R.string.remote_double_meta)) {
-                panel.push { actionPage(keyCode, Press.DOUBLE, app) }
-            })
-            add(PanelItem(getString(R.string.remote_hold), value = value(long), meta = getString(R.string.remote_hold_meta)) {
-                panel.push { actionPage(keyCode, Press.LONG, app) }
-            })
-            if (app == null) {
-                val section = getString(R.string.remote_section_apps)
-                KeyRemap.apps(this@LauncherActivity, keyCode).sortedBy { appLabel(it).lowercase(Locale.getDefault()) }.forEachIndexed { i, pkg ->
-                    add(PanelItem(appLabel(pkg), meta = pressSummary(keyCode, pkg), kind = ItemKind.NAV,
-                        art = apps.firstOrNull { it.packageName == pkg }?.art, section = if (i == 0) section else null) {
-                        panel.push { buttonPage(keyCode, pkg) }
-                    })
-                }
-                add(PanelItem(getString(R.string.remote_add_app), meta = getString(R.string.remote_add_app_meta), kind = ItemKind.NAV,
-                    section = if (KeyRemap.apps(this@LauncherActivity, keyCode).isEmpty()) section else null) {
-                    panel.push { remoteAppPickPage(keyCode) }
-                })
-            }
-            add(PanelItem(getString(if (app == null) R.string.remote_reset_button else R.string.remote_reset_app)) {
-                if (app == null) KeyRemap.apps(this@LauncherActivity, keyCode).forEach { KeyRemap.reset(this@LauncherActivity, keyCode, it) }
-                KeyRemap.reset(this@LauncherActivity, keyCode, app)
-                panel.back()
-            })
-        }
-        return if (app == null) page(KeyRemap.keyName(keyCode), items, body = getString(R.string.remote_button_body))
-        else PanelPage(eyebrow = KeyRemap.keyName(keyCode).uppercase(Locale.getDefault()), title = getString(R.string.remote_in_app, appLabel(app)),
-            items = items, body = getString(R.string.remote_app_body, appLabel(app)))
-    }
-
-    /** Picks the app whose own mappings [keyCode] gets. */
-    private fun remoteAppPickPage(keyCode: Int): PanelPage {
-        val have = KeyRemap.apps(this, keyCode).toSet()
-        val items = apps.filterNot { it.packageName in have || it.packageName == packageName }
-            .sortedBy { it.label.lowercase(Locale.getDefault()) }
-            .map { app -> PanelItem(app.label, art = app.art) { panel.back(); panel.push { buttonPage(keyCode, app.packageName) } } }
-        return PanelPage(eyebrow = KeyRemap.keyName(keyCode).uppercase(Locale.getDefault()), title = getString(R.string.remote_add_app), items = items)
-    }
-
-    private fun actionPage(keyCode: Int, press: Press, app: String? = null): PanelPage {
-        val current = KeyRemap.find(this, keyCode, press, app, exact = true)
-        fun choose(action: KeyAction?) {
-            KeyRemap.set(this, keyCode, press, action, app)
-            panel.back()
-        }
-        val items = buildList {
-            add(PanelItem(getString(if (app == null) R.string.remote_action_normal else R.string.remote_action_everywhere), selected = current == null) { choose(null) })
-            KeyAction.SIMPLE.filter { it != KeyAction.RecentApps || KeyRemap.systemRecents(this@LauncherActivity) || current == it }.forEach { action -> add(PanelItem(actionLabel(action), selected = current == action) { choose(action) }) }
-            TvInputs.hdmi(this@LauncherActivity).forEach { input ->
-                val action = KeyAction.Input(input.id)
-                add(PanelItem(TvInputs.cecDevice(input) ?: input.label, meta = input.label, selected = current == action) { choose(action) })
-            }
-            apps.sortedBy { it.label.lowercase(Locale.getDefault()) }.forEach { a ->
-                val action = KeyAction.OpenApp(a.packageName)
-                add(PanelItem(a.label, art = a.art, selected = current == action) { choose(action) })
-            }
-        }
-        val title = getString(when (press) { Press.SHORT -> R.string.remote_press; Press.LONG -> R.string.remote_hold; Press.DOUBLE -> R.string.remote_double })
-        val eyebrow = KeyRemap.keyName(keyCode) + (app?.let { " \u00B7 " + appLabel(it) } ?: "")
-        return PanelPage(eyebrow = eyebrow.uppercase(Locale.getDefault()), title = title, items = items)
-    }
-
-    private fun actionLabel(action: KeyAction?): String = when (action) {
-        null -> getString(R.string.remote_action_normal)
-        KeyAction.Nothing -> getString(R.string.remote_action_nothing)
-        KeyAction.CoreHome -> getString(R.string.remote_action_home)
-        KeyAction.QuickSettings -> getString(R.string.qs_title)
-        KeyAction.Customise -> getString(R.string.customise_title)
-        KeyAction.AppSwitcher -> getString(R.string.switcher_title)
-        KeyAction.LiveGuide -> getString(R.string.live_title)
-        KeyAction.Back -> getString(R.string.remote_action_back)
-        KeyAction.RecentApps -> getString(R.string.remote_action_recents)
-        KeyAction.Notifications -> getString(R.string.remote_action_notifications)
-        KeyAction.PlayPause -> getString(R.string.remote_action_playpause)
-        KeyAction.Mute -> getString(R.string.remote_action_mute)
-        is KeyAction.OpenApp -> apps.firstOrNull { it.packageName == action.packageName }?.label ?: action.packageName
-        is KeyAction.Input -> TvInputs.hdmi(this).firstOrNull { it.id == action.id }?.let { it.device ?: it.label } ?: getString(R.string.row_inputs)
-        else -> ""
-    }
-
-
     // ---------------------------------------------------------------- Live TV
 
     private val liveChanged: () -> Unit = {
@@ -6663,542 +4311,16 @@ class LauncherActivity : Activity() {
         }
     }
 
-    private fun scoresStatusLabel(): String =
-        if (!Scores.enabled(this)) getString(R.string.value_off)
-        else resources.getQuantityString(R.plurals.scores_leagues, Scores.leagues(this).size, Scores.leagues(this).size)
-
-    /**
-     * OK on a game: its channel in Live TV when the provider has one of the game's networks;
-     * else Core Line, which has the full board; else where it is on.
-     */
-    private fun openGame(game: Scores.Game) {
-        val lineup = LiveTv.cachedLineup()
-        val channel = lineup?.let { Scores.liveChannel(game, it.channels) }
-        if (channel != null && lineup != null && LiveTv.isLocked(this, lineup, channel)) {
-            // A locked group's channel opens only with the PIN; without one it stays hidden, as in the guide.
-            if (AppLock.hasPin(this)) { askPin(message = getString(R.string.live_locked_pin)) { if (!LiveTv.play(this, channel)) toast(getString(R.string.live_no_player)) }; return }
-        } else if (channel != null && LiveTv.play(this, channel)) return
-        // No channel to play: the sports app the viewer chose (Stadium Sync by default), else the other one.
-        val sports = Scores.openerPackage(Scores.opener(this), apps.map { it.packageName }.toSet())
-        val app = sports?.let { pkg -> apps.firstOrNull { it.packageName == pkg } }
-        if (app != null) {
-            // The app's own card for this game when its home feed has one (a finished game's replay, say), else the app.
-            // Its own thread: a provider query, never queued behind the app scan.
-            Thread({
-                val card = try { Scores.feedCardFor(game, AppFeeds.cards(applicationContext, app.packageName)) } catch (_: Exception) { null }
-                runOnUiThread { if (!isDestroyed) { if (card != null) openWatch(card.item) else tapCard(app) } }
-            }, "core-score-open").start()
-            return
-        }
-        toast(if (game.networks.isNotEmpty()) getString(R.string.scores_on, game.networks.take(2).joinToString(", ")) else getString(R.string.scores_no_channel))
-    }
-
-    private fun scoresPage(): PanelPage {
-        val on = Scores.enabled(this)
-        val s = state.settings
-        val items = mutableListOf(
-            toggle(getString(R.string.scores_show), on, meta = getString(R.string.scores_show_meta)) { v ->
-                Scores.setEnabled(this, v)
-                if (v) Scores.refresh(this)
-                panel.refresh()
-            },
-        )
-        if (on) {
-            items += PanelItem(getString(R.string.scores_leagues_title), value = scoresStatusLabel(), meta = getString(R.string.scores_leagues_meta), kind = ItemKind.NAV) { panel.push { scoresLeaguesPage() } }
-            items += toggle(getString(R.string.scores_rows), Scores.rowsOn(this), meta = getString(R.string.scores_rows_meta, Scores.MAX_ROWS)) { v -> Scores.setRowsOn(this, v); panel.refresh() }
-            items += cycle(getString(R.string.scores_opener), Scores.Opener.entries, Scores.opener(this), ::scoresOpenerLabel,
-                meta = getString(R.string.scores_opener_meta), default = Scores.Opener.STADIUM) { v -> Scores.setOpener(this, v); panel.refresh() }
-            // Score cards open Stadium Sync by default: say how to get it when it is not on this TV.
-            if (apps.none { it.packageName == Scores.Opener.STADIUM.packageName }) {
-                val hasDownloader = apps.any { it.packageName == SmartSearch.DOWNLOADER }
-                items += PanelItem(getString(R.string.scores_get_stadium),
-                    meta = getString(if (hasDownloader) R.string.scores_get_stadium_meta else R.string.scores_get_stadium_meta_store, Scores.STADIUM_DOWNLOADER)) {
-                    openDownloader(Scores.STADIUM_DOWNLOADER)
-                }
-            }
-            items += toggle(getString(R.string.scores_widget), s.showWidgets && WidgetKind.SCORES in s.widgets, meta = getString(R.string.scores_widget_meta)) { v ->
-                updateSettings { st -> st.copy(showWidgets = st.showWidgets || v, widgets = if (v) (st.widgets + WidgetKind.SCORES).distinct() else st.widgets - WidgetKind.SCORES) }
-                panel.refresh()
-            }
-        }
-        return page(getString(R.string.scores_title), items, body = getString(R.string.scores_body))
-    }
-
-    /**
-     * Downloader opens on its own code box; Core names the code and fetches nothing. Without Downloader,
-     * its Google Play page opens instead (a TV with no Play Store says Downloader is missing).
-     */
-    private fun openDownloader(code: String) {
-        val launch = packageManager.getLeanbackLaunchIntentForPackage(SmartSearch.DOWNLOADER)
-            ?: packageManager.getLaunchIntentForPackage(SmartSearch.DOWNLOADER)
-        if (launch != null) {
-            startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            returningFromApp = true
-            toast(getString(R.string.search_downloader_type, code))
-            return
-        }
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${SmartSearch.DOWNLOADER}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            returningFromApp = true
-            toast(getString(R.string.downloader_from_play, code))
-        } catch (_: android.content.ActivityNotFoundException) {
-            toast(getString(R.string.search_downloader_missing))
-        }
-    }
-
-    private fun scoresOpenerLabel(opener: Scores.Opener) = getString(when (opener) {
-        Scores.Opener.STADIUM -> R.string.scores_opener_stadium
-        Scores.Opener.LINE -> R.string.scores_opener_line
-    })
-
-    /** What holding OK on the Scores widget or a score row offers: its leagues, its rows, and the rest of Scores. */
-    private fun scoresItems(): List<PanelItem> = listOf(
-        PanelItem(getString(R.string.scores_leagues_title), value = scoresStatusLabel(), meta = getString(R.string.scores_leagues_meta), kind = ItemKind.NAV) { panel.push { scoresLeaguesPage() } },
-        toggle(getString(R.string.scores_rows), Scores.rowsOn(this), meta = getString(R.string.scores_rows_meta, Scores.MAX_ROWS)) { v -> Scores.setRowsOn(this, v); panel.refresh() },
-        PanelItem(getString(R.string.scores_all_settings), meta = getString(R.string.scores_menu_meta), kind = ItemKind.NAV) { panel.push { scoresPage() } },
-    )
-
-    private fun scoresLeaguesPage(): PanelPage {
-        val chosen = Scores.leagues(this)
-        return page(getString(R.string.scores_leagues_title), Scores.LEAGUES.map { league ->
-            toggle(league.label, league.id in chosen) { v ->
-                val now = Scores.leagues(this)
-                Scores.setLeagues(this, if (v) now + league.id else now - league.id)
-                panel.refresh()
-            }
-        })
-    }
-
-    private fun openLiveSettings() {
-        openPanel { customisePage() }
-        panel.push { livePage() }
-    }
-
-    private fun liveStatusLabel(): String {
-        val src = LiveTv.source(this)
-        if (!src.configured) return getString(R.string.live_not_set)
-        return when (val st = LiveTv.status) {
-            is LiveTv.Status.Loading -> getString(R.string.live_loading)
-            is LiveTv.Status.Failed -> getString(R.string.live_failed_value)
-            is LiveTv.Status.Ready -> resources.getQuantityString(R.plurals.live_channels, st.channels, st.channels)
-            else -> getString(if (src.kind == LiveTv.Kind.XTREAM) R.string.live_kind_xtream else R.string.live_kind_m3u)
-        }
-    }
-
-    private fun livePage(): PanelPage {
-        val src = LiveTv.source(this)
-        val st = LiveTv.status
-        val items = mutableListOf<PanelItem>()
-        if (src.configured) {
-            items += PanelItem(getString(R.string.live_open), meta = when (st) {
-                is LiveTv.Status.Ready -> getString(R.string.live_count, st.channels, st.categories)
-                is LiveTv.Status.Failed -> st.why
-                is LiveTv.Status.Loading -> getString(R.string.live_loading)
-                else -> getString(R.string.live_open_meta)
-            }, kind = ItemKind.NAV) { panel.close(); openLiveGuide() }
-        }
-        val section = getString(R.string.live_section_provider)
-        items += PanelItem(getString(R.string.live_kind), value = getString(if (src.kind == LiveTv.Kind.XTREAM) R.string.live_kind_xtream else R.string.live_kind_m3u),
-            meta = getString(R.string.live_kind_meta), kind = ItemKind.NAV, section = section) { panel.push { liveKindPage() } }
-        if (src.kind == LiveTv.Kind.XTREAM) {
-            items += PanelItem(getString(R.string.live_server), value = src.server.ifBlank { getString(R.string.live_not_set) }, meta = getString(R.string.live_server_meta)) {
-                askLiveText(R.string.live_server, R.string.live_server_meta, src.server, secret = false) { LiveTv.saveSource(this, src.copy(server = it)); liveSaved() }
-            }
-            items += PanelItem(getString(R.string.live_user), value = src.user.ifBlank { getString(R.string.live_not_set) }) {
-                askLiveText(R.string.live_user, null, src.user, secret = false) { LiveTv.saveSource(this, src.copy(user = it)); liveSaved() }
-            }
-            items += PanelItem(getString(R.string.live_pass), value = if (src.pass.isBlank()) getString(R.string.live_not_set) else "•".repeat(8)) {
-                askLiveText(R.string.live_pass, null, "", secret = true) { LiveTv.saveSource(this, src.copy(pass = it)); liveSaved() }
-            }
-        } else {
-            items += PanelItem(getString(R.string.live_playlist), value = src.playlist.ifBlank { getString(R.string.live_not_set) }.take(48), meta = getString(R.string.live_playlist_meta)) {
-                askLiveText(R.string.live_playlist, R.string.live_playlist_meta, src.playlist, secret = false) { LiveTv.saveSource(this, src.copy(playlist = it)); liveSaved() }
-            }
-            items += PanelItem(getString(R.string.live_guide_link), value = src.guide.ifBlank { getString(R.string.live_guide_auto) }.take(48), meta = getString(R.string.live_guide_link_meta)) {
-                askLiveText(R.string.live_guide_link, R.string.live_guide_link_meta, src.guide, secret = false) { LiveTv.saveSource(this, src.copy(guide = it)); liveSaved() }
-            }
-        }
-        if (src.configured) {
-            items += PanelItem(getString(R.string.live_refresh), meta = getString(R.string.live_refresh_meta)) {
-                LiveTv.refresh(this, force = true); toast(getString(R.string.live_loading)); panel.refresh()
-            }
-            val players = LiveTv.players(this)
-            val chosen = LiveTv.player(this)
-            items += PanelItem(getString(R.string.live_player), value = players.firstOrNull { it.first == chosen }?.second ?: getString(R.string.live_player_ask),
-                meta = getString(R.string.live_player_meta), kind = ItemKind.NAV, section = getString(R.string.live_section_watch)) { panel.push { livePlayerPage() } }
-            // Through launchApp, so a PIN on Janky still holds.
-            apps.firstOrNull { it.packageName == LiveTv.JANKY }?.let { janky ->
-                items += PanelItem(getString(R.string.live_janky), meta = getString(R.string.live_janky_meta)) { panel.close(); launchApp(janky) }
-            }
-            val rows = LiveTv.homeRows(this)
-            items += PanelItem(getString(R.string.live_home_rows), value = resources.getQuantityString(R.plurals.rows_count, rows.size, rows.size),
-                meta = getString(R.string.live_home_rows_meta), kind = ItemKind.NAV) { panel.push { liveRowsPage() } }
-            val lockedCount = LiveTv.cachedLineup()?.let { LiveTv.lockedGroups(this, it).size } ?: 0
-            // Behind the PIN when there is one: a child must not be able to open the groups from here.
-            items += PanelItem(getString(R.string.live_locks), value = resources.getQuantityString(R.plurals.live_locked_count, lockedCount, lockedCount),
-                meta = getString(R.string.live_locks_meta), kind = ItemKind.NAV, section = getString(R.string.live_section_family)) { withPin { panel.push { liveLocksPage() } } }
-            items += PanelItem(getString(R.string.live_remove), meta = getString(R.string.live_remove_meta), section = getString(R.string.live_section_remove)) {
-                showCut(android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle(R.string.live_remove)
-                    .setMessage(R.string.live_remove_confirm)
-                    .setPositiveButton(R.string.live_remove) { _, _ -> LiveTv.remove(this); panel.refresh(); toast(getString(R.string.live_removed)) }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .create())
-            }
-        }
-        return page(getString(R.string.live_title), items, body = getString(R.string.live_body))
-    }
-
-    private fun liveSaved() {
-        if (LiveTv.source(this).configured) LiveTv.refresh(this, force = true)
-        panel.refresh()
-    }
-
-    private fun liveKindPage(): PanelPage {
-        val src = LiveTv.source(this)
-        return page(getString(R.string.live_kind), LiveTv.Kind.entries.map { k ->
-            PanelItem(getString(if (k == LiveTv.Kind.XTREAM) R.string.live_kind_xtream else R.string.live_kind_m3u),
-                meta = getString(if (k == LiveTv.Kind.XTREAM) R.string.live_kind_xtream_meta else R.string.live_kind_m3u_meta), selected = k == src.kind) {
-                if (k != src.kind) LiveTv.saveSource(this, LiveTv.Source(kind = k))
-                panel.back()
-            }
-        })
-    }
-
-    private fun livePlayerPage(): PanelPage {
-        val chosen = LiveTv.player(this)
-        val items = listOf(PanelItem(getString(R.string.live_player_ask), meta = getString(R.string.live_player_ask_meta), selected = chosen.isEmpty()) { LiveTv.setPlayer(this, ""); panel.back() }) +
-            LiveTv.players(this).map { (pkg, label) -> PanelItem(label, selected = pkg == chosen) { LiveTv.setPlayer(this, pkg); panel.back() } }
-        return page(getString(R.string.live_player), items, body = getString(R.string.live_player_body))
-    }
-
-    private fun liveRowsPage(): PanelPage {
-        val rows = LiveTv.homeRows(this)
-        val lu = LiveTv.cachedLineup()
-        val options = listOf(LiveTv.FAVOURITES to getString(R.string.live_favourites), LiveTv.RECENT to getString(R.string.live_recent)) +
-            lu?.categories?.map { it.id to it.name }.orEmpty()
-        val items = options.map { (id, name) ->
-            toggle(name, id in rows, meta = lu?.let { l -> if (id.startsWith("\u0000")) null else resources.getQuantityString(R.plurals.live_channels, l.count(id), l.count(id)) }) { on ->
-                val next = if (on) rows + id else rows - id
-                if (on && rows.size >= LiveTv.MAX_HOME_ROWS) { toast(getString(R.string.live_home_rows_full, LiveTv.MAX_HOME_ROWS)); return@toggle }
-                LiveTv.setHomeRows(this, next)
-                panel.refresh()
-            }
-        }
-        return page(getString(R.string.live_home_rows), items, body = getString(R.string.live_home_rows_body, LiveTv.MAX_HOME_ROWS))
-    }
-
-    /** Customise › Live TV › Locked groups: the adult rule, then every group. */
-    private fun liveLocksPage(): PanelPage {
-        val lu = LiveTv.cachedLineup()
-        val items = mutableListOf(toggle(getString(R.string.live_lock_adult), LiveTv.lockAdult(this), getString(R.string.live_lock_adult_meta)) { v ->
-            LiveTv.setLockAdult(this, v); panel.refresh()
-        })
-        lu?.categories?.forEachIndexed { i, c ->
-            items += toggle(c.name, LiveTv.groupLocked(this, c), meta = if (LiveTv.looksAdult(c.name)) getString(R.string.live_lock_adult_match) else null) { v ->
-                LiveTv.setGroupLocked(this, c, v); panel.refresh()
-            }.let { if (i == 0) it.copy(section = getString(R.string.live_locks_groups)) else it }
-        }
-        return page(getString(R.string.live_locks), items, body = getString(R.string.live_locks_body))
-    }
-
-    /** Starts the channel a reminder named; a locked group's channel asks for the PIN first. */
-    private fun playLive(id: String) {
-        Thread {
-            val lu = LiveTv.lineup(applicationContext)
-            val ch = lu?.channel(id)
-            val isLocked = ch != null && lu != null && LiveTv.isLocked(applicationContext, lu, ch)
-            runOnUiThread {
-                fun go() { if (ch == null) toast(getString(R.string.live_gone)) else if (!LiveTv.play(this, ch)) toast(getString(R.string.live_no_player)) }
-                if (isLocked && AppLock.hasPin(this)) askPin(message = getString(R.string.live_locked_pin)) { go() } else go()
-            }
-        }.start()
-    }
-
-    /** A reminder while Home is in front: Watch starts the channel. */
-    private fun showReminder(r: LiveReminders.Reminder) {
-        showCut(android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(R.string.live_reminder_title)
-            .setMessage(getString(R.string.live_reminder_now, r.title, r.channelName))
-            .setPositiveButton(R.string.live_reminder_watch) { _, _ -> playLive(r.channelId) }
-            .setNegativeButton(R.string.live_reminder_later, null)
-            .create())
-    }
-
-    /** One line of text for Live TV's settings; [secret] hides it as it is typed and never shows the saved one. */
-    private fun askLiveText(title: Int, message: Int?, initial: String, secret: Boolean, plain: Boolean = false, done: (String) -> Unit) {
-        val field = android.widget.EditText(this).apply {
-            setText(initial)
-            setSelection(text.length)
-            isSingleLine = true
-            inputType = when {
-                secret -> android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-                plain -> android.text.InputType.TYPE_CLASS_TEXT
-                else -> android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            }
-            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
-        }
-        val box = FrameLayout(this).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(field) }
-        val builder = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(title)
-            .setView(box)
-            .setPositiveButton(android.R.string.ok, null)
-            .setNegativeButton(android.R.string.cancel, null)
-        message?.let { builder.setMessage(it) }
-        val dialog = builder.create()
-        fun keep() { recorded(getString(title)) { done(field.text.toString().trim()) }; dialog.dismiss() }
-        field.setOnEditorActionListener { _, _, event -> if ((event == null || event.action == KeyEvent.ACTION_DOWN) && dialog.isShowing) keep(); true }
-        dialog.setOnShowListener { dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { keep() } }
-        showCut(dialog)
-        field.requestFocus()
-    }
-
     // ---------------------------------------------------------------- 0.4.1: search, card extras, tune, glance
-
-    private fun openCoreSearch() {
-        if (panel.isOpen) panel.close()
-        lastCard = null
-        // Nothing behind the sheet can take focus: OK must never open a card the user cannot see.
-        shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        searchSheet.open()
-    }
-
-    /** Live TV's guide over Home; with no provider yet, its settings instead. */
-    internal fun openLiveGuide() {
-        if (!LiveTv.source(this).configured) { openLiveSettings(); return }
-        // Already open (the Live TV button pressed again): nothing to do, and Home stays as hidden as it is.
-        if (liveGuide.isOpen) return
-        if (panel.isOpen) panel.close()
-        if (quick.isOpen) quick.close()
-        shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        liveGuide.open()
-        // Home underneath is covered: stop drawing it, so the guide is all the GPU draws.
-        liveGuide.postDelayed({
-            if (!liveGuide.isOpen) return@postDelayed
-            val root = liveGuide.parent as? ViewGroup ?: return@postDelayed
-            // Added to, never replaced: what an earlier pass hid must still come back on close.
-            hiddenUnderGuide = hiddenUnderGuide + (0 until root.indexOfChild(liveGuide)).map { root.getChildAt(it) }
-                .filter { it.visibility == View.VISIBLE }
-                .onEach { it.visibility = View.INVISIBLE }
-        }, 180)
-    }
-
-    private var hiddenUnderGuide: List<View> = emptyList()
-
-    private fun searchSource(): Pair<List<SmartSearch.AppEntry>, List<SmartSearch.InputEntry>> {
-        val shown = apps.filterNot { it.packageName in state.hidden }.map { SmartSearch.AppEntry(it.packageName, it.label) }
-        val inputs = try { TvInputs.hdmi(this).map { SmartSearch.InputEntry(it.id, it.label, it.device) } } catch (_: RuntimeException) { emptyList() }
-        return shown to inputs
-    }
+    internal var hiddenUnderGuide: List<View> = emptyList()
 
     /** Customise's rows as read since the last change; null once a setting changes or Customise closes. */
-    private var settingIndex: List<SmartSearch.SettingRow>? = null
+    internal var settingIndex: List<SmartSearch.SettingRow>? = null
     /** The last complete read, kept while a fresh one is under way: names rarely change between reads. */
-    private var lastSettingIndex: List<SmartSearch.SettingRow> = emptyList()
-    private var settingCrawl: SidePanel.Crawl? = null
+    internal var lastSettingIndex: List<SmartSearch.SettingRow> = emptyList()
+    internal var settingCrawl: SidePanel.Crawl? = null
     /** The read in [settingIndex] stopped at a page that failed: it serves this search, and the next one reads again. */
-    private var settingIndexPartial = false
-
-    /**
-     * Every row of Customise for search, read from the pages themselves so it never goes stale.
-     * Never waits: the main thread blocked for 904 ms reading 390 rows at once on core_xgimi.
-     */
-    private fun settingRows(): List<SmartSearch.SettingRow> = settingIndex ?: lastSettingIndex
-
-    /** Reads Customise a slice per frame, unless a read is fresh or already under way. */
-    private fun warmSettingRows() {
-        if (settingIndex != null || settingCrawl != null) return
-        val started = android.os.SystemClock.uptimeMillis()
-        val self = getString(R.string.customise_search)
-        settingCrawl = panel.crawlInSlices({ customisePage() }) { found, complete ->
-            settingCrawl = null
-            android.util.Log.i("CoreSearch", "read ${found.size} Customise rows in ${android.os.SystemClock.uptimeMillis() - started} ms, in slices" +
-                if (complete) "" else ", stopped at a page that failed")
-            val rows = found.filter { it.title != self }.map { SmartSearch.SettingRow(it.title, it.meta, it.trail, it.path.toList(), it.names.toList()) }
-            settingIndex = rows
-            settingIndexPartial = !complete
-            if (complete) lastSettingIndex = rows
-            searchSheet.settingsReady()
-        }
-    }
-
-    private fun dropSettingIndex() {
-        settingIndex = null
-        settingIndexPartial = false
-        settingCrawl?.cancel()
-        settingCrawl = null
-    }
-
-    /** Opens Customise at a row found by search, and puts focus on it. */
-    private fun openSettingAt(t: SmartSearch.Target.CoreSetting) {
-        if (AppLock.customiseLocked(this) && !AppLock.unlocked) {
-            askPin(getString(R.string.customise_title)) { AppLock.unlocked = true; openSettingAt(t) }
-            return
-        }
-        // Search reads every page, so its route starts from the full list, not Simple's essentials.
-        showAllCustomise = true
-        openCustomise()
-        panel.follow(t.path.toIntArray(), t.names.toTypedArray(), navOnly = true)
-    }
-
-    private fun runSearchResult(r: SmartSearch.Result) {
-        when (val t = r.target) {
-            is SmartSearch.Target.App -> apps.firstOrNull { it.packageName == t.packageName }?.let { launchApp(it) }
-            is SmartSearch.Target.Input -> TvInputs.hdmi(this).firstOrNull { it.id == t.id }?.let { switchInput(it) }
-            is SmartSearch.Target.SystemPage -> try {
-                startActivity(Intent(t.action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                returningFromApp = true
-            } catch (_: ActivityNotFoundException) {
-                toast(getString(R.string.search_page_missing, r.title))
-            } catch (_: SecurityException) {
-                toast(getString(R.string.search_page_missing, r.title))
-            }
-            is SmartSearch.Target.CorePage -> when (t.page) {
-                SmartSearch.CorePageId.CUSTOMISE -> openCustomise()
-                SmartSearch.CorePageId.QUICK_SETTINGS -> openQuickSettings()
-                SmartSearch.CorePageId.COLOURS -> openPanel { coloursPage() }
-                SmartSearch.CorePageId.LAYOUT -> openPanel { rowsPage() }
-                SmartSearch.CorePageId.BACKGROUND -> openPanel { backgroundGroupPage() }
-                SmartSearch.CorePageId.REMOTE -> openPanel { remotePage() }
-                SmartSearch.CorePageId.TUNE -> openPanel { tunePage() }
-                SmartSearch.CorePageId.STATUS -> openPanel { statusPage() }
-                SmartSearch.CorePageId.UPDATES -> openPanel { systemPage() }
-            }
-            is SmartSearch.Target.CoreSetting -> openSettingAt(t)
-            is SmartSearch.Target.Downloader -> openDownloader(t.code)
-            is SmartSearch.Target.Web -> try {
-                startActivity(SmartSearch.webIntent(t.query).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                returningFromApp = true
-            } catch (_: ActivityNotFoundException) {
-                openSearch(voice = false)
-            } catch (_: SecurityException) {
-                openSearch(voice = false)
-            }
-            SmartSearch.Target.None -> Unit
-        }
-    }
-
-    /** OK on a card: at once, unless it has a double-press shortcut; then a second press within the window runs that. */
-    private fun tapCard(app: LaunchableApp) {
-        val shortcut = CardShortcuts.find(this, app.packageName)
-        if (shortcut == null) { launchApp(app); return }
-        val waiting = pendingTap
-        if (waiting != null && waiting.first == app.packageName) {
-            ticker.removeCallbacks(waiting.second)
-            pendingTap = null
-            performAction(shortcut)
-            return
-        }
-        waiting?.let { ticker.removeCallbacks(it.second); it.second.run() }
-        val single = Runnable { pendingTap = null; launchApp(app) }
-        pendingTap = app.packageName to single
-        ticker.postDelayed(single, CardShortcuts.WINDOW_MS)
-    }
-
-    /**
-     * Android 13+ gets RECEIVER_EXPORTED; Android 11 and 12 have no such flag, and lint cannot
-     * see the version check across the branch, so the older call is suppressed here only.
-     */
-    @SuppressLint("UnspecifiedRegisterReceiverFlag")
-    private fun registerPluginReceiver(f: IntentFilter) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) registerReceiver(pluginUpdated, f, RECEIVER_EXPORTED)
-        else registerReceiver(pluginUpdated, f)
-    }
-
-    /** New content for each widget card on Home. Stats are read only when the stats widget is shown. */
-    private fun updateHomeWidgets(cards: List<WidgetCard>) {
-        if (cards.isEmpty()) return
-        val now = System.currentTimeMillis()
-        for (card in cards) updateWidgetArt(card)
-        for (card in cards) card.show(when (card.widget) {
-            WidgetKind.CLOCK -> Widgets.clock(this, if (state.settings.weather) WeatherStore.cached(this) else null,
-                if (state.settings.weather) WeatherStore.outlook(this) else null, state.settings.tempUnit, now)
-            WidgetKind.NOW_PLAYING -> Widgets.nowPlaying(this, NowPlayingReader.current(this), NowPlayingReader.allowed(this)) { pkg -> apps.firstOrNull { it.packageName == pkg }?.label }
-            WidgetKind.STATS -> Widgets.stats(this, DeviceStats.latest(this))
-            WidgetKind.UP_NEXT -> Widgets.upNext(this, Widgets.upcoming(channels, now), now)
-            WidgetKind.SCORES -> Widgets.scores(this, Scores.enabled(this), Scores.all(this), now)
-            WidgetKind.RADIO -> state.settings.radioApp.let { pkg ->
-                Widgets.radio(this, pkg, apps.firstOrNull { it.packageName == pkg }?.label, NowPlayingReader.current(this), NowPlayingReader.allowed(this))
-            }
-        })
-    }
-
-    private fun widgetStyleOf(kind: WidgetKind) = state.settings.widgetStyles[kind] ?: WidgetStyle.default(kind)
-
-    /**
-     * The art behind a widget: the playing app's (Now playing), the chosen music app's (Radio),
-     * the first show's poster (Up next, fetched once and cached like Continue watching's).
-     */
-    private fun updateWidgetArt(card: WidgetCard) {
-        fun appArt(pkg: String?) = apps.firstOrNull { it.packageName == pkg }?.art?.let { it.backdrop ?: it.banner }
-        when (card.widget) {
-            WidgetKind.NOW_PLAYING -> card.showArt(appArt(NowPlayingReader.current(this)?.packageName))
-            WidgetKind.RADIO -> card.showArt(appArt(state.settings.radioApp))
-            WidgetKind.UP_NEXT -> {
-                val item = Widgets.upcoming(channels, System.currentTimeMillis()).firstOrNull()
-                val cached = item?.let { WatchNext.cachedArt(it) }
-                card.showArt(cached ?: item?.packageName?.let { appArt(it) })
-                val uri = item?.art
-                if (uri != null && WatchNext.needsArt(item)) {
-                    val now = android.os.SystemClock.elapsedRealtime()
-                    val last = artAsked[uri]
-                    if (last == null || now - last >= ART_RETRY_MS) {
-                        artAsked[uri] = now
-                        try {
-                            artLoader.execute {
-                                val bitmap = WatchNext.art(applicationContext, item) ?: return@execute
-                                runOnUiThread { artAsked.remove(item.art); if (card.isAttachedToWindow) card.showArt(bitmap) }
-                            }
-                        } catch (_: RejectedExecutionException) { }
-                    }
-                }
-            }
-            WidgetKind.CLOCK, WidgetKind.STATS, WidgetKind.SCORES -> Unit
-        }
-    }
-
-    /** OK on a widget: play or pause, open what is up next, or (This TV) free memory. The clock has nothing to open. */
-    private fun widgetClicked(widget: WidgetKind) {
-        when (widget) {
-            // Without access it can show nothing: OK goes where access is turned on.
-            WidgetKind.NOW_PLAYING -> if (NowPlayingReader.allowed(this)) performAction(KeyAction.PlayPause) else openPanel { statusPage() }
-            WidgetKind.UP_NEXT -> Widgets.upcoming(channels, System.currentTimeMillis()).firstOrNull()?.let { resume(it) }
-            WidgetKind.STATS -> freeUpMemory()
-            WidgetKind.CLOCK -> Unit
-            // The game on screen: its channel in Live TV when the provider carries it.
-            WidgetKind.SCORES -> Scores.widgetGame(this)?.takeIf { Scores.enabled(this) }?.let { openGame(it) } ?: openPanel { scoresPage() }
-            WidgetKind.RADIO -> {
-                val pkg = state.settings.radioApp
-                val app = apps.firstOrNull { it.packageName == pkg }
-                when {
-                    app == null -> openPanel { radioAppPage() }
-                    NowPlayingReader.current(this)?.packageName == pkg -> performAction(KeyAction.PlayPause)
-                    else -> tapCard(app)
-                }
-            }
-        }
-    }
-
-    /** Next or previous track in whatever is playing: the same media key a remote's skip button sends. */
-    private fun mediaKey(code: Int) {
-        val audio = getSystemService(android.media.AudioManager::class.java) ?: return
-        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
-        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
-    }
-
-    /** The music app Radio follows: every app, the chosen one first. */
-    private fun radioAppPage(): PanelPage {
-        val chosen = state.settings.radioApp
-        val items = apps.sortedWith(compareBy<LaunchableApp> { it.packageName != chosen }.thenBy { it.label.lowercase(Locale.getDefault()) }).map { a ->
-            PanelItem(a.label, art = a.art, selected = a.packageName == chosen) {
-                updateSettings { it.copy(radioApp = a.packageName, widgets = if (WidgetKind.RADIO in it.widgets) it.widgets else it.widgets + WidgetKind.RADIO) }
-                panel.close()
-            }
-        }
-        return PanelPage(eyebrow = Widgets.name(this, WidgetKind.RADIO).uppercase(Locale.getDefault()), title = getString(R.string.widget_radio_choose), items = items)
-    }
+    internal var settingIndexPartial = false
 
     // ---------------------------------------------------------------- free placement
 
@@ -7276,15 +4398,6 @@ class LauncherActivity : Activity() {
         hubBackdrop.show(look, cells, cards.map { it.widget == WidgetKind.CLOCK })
     }
 
-    /** Where [card] is on screen now, as a free widget's spot: its corner, and its width against the base size. */
-    private fun spotAt(card: WidgetCard): WidgetSpot {
-        val at = IntArray(2)
-        card.getLocationInWindow(at)
-        val scale = (card.width * 100 / dp(WidgetSpot.BASE_W).coerceAtLeast(1)).coerceIn(WidgetSpot.MIN_SCALE, WidgetSpot.MAX_SCALE)
-        val m = resources.displayMetrics
-        return Placement.clamp(WidgetSpot(at[0] * 1000 / m.widthPixels, at[1] * 1000 / m.heightPixels, scale), screenWDp(), screenHDp())
-    }
-
     private fun positionWidget(card: WidgetCard, spot: WidgetSpot) {
         val w = dp(WidgetSpot.BASE_W * spot.scale / 100)
         // Hub widgets are narrowed to fit their line but keep the full height for their lines of text.
@@ -7333,7 +4446,7 @@ class LauncherActivity : Activity() {
         WidgetStyle.BARE -> R.string.widget_style_bare
     })
 
-    private fun hubLookItem(s: HomeSettings) =
+    internal fun hubLookItem(s: HomeSettings) =
         cycle(getString(R.string.hub_look), HubLook.entries, s.hubLook, ::hubLookLabel, meta = getString(R.string.hub_look_meta), default = HomeSettings().hubLook) { v -> updateSettings { it.copy(hubLook = v) } }
 
     private fun hubLookLabel(l: HubLook) = getString(when (l) {
@@ -7342,7 +4455,7 @@ class LauncherActivity : Activity() {
         HubLook.MASTHEAD -> R.string.hub_look_masthead
     })
 
-    private fun widgetPlaceLabel(p: WidgetPlace) = getString(if (p == WidgetPlace.FREE) R.string.widget_place_free else R.string.widget_place_hub)
+    internal fun widgetPlaceLabel(p: WidgetPlace) = getString(if (p == WidgetPlace.FREE) R.string.widget_place_free else R.string.widget_place_hub)
 
     internal fun topBarPlaceLabel(p: TopBarPlace) = getString(when (p) {
         TopBarPlace.TOP_RIGHT -> R.string.bar_top_right
@@ -7371,7 +4484,7 @@ class LauncherActivity : Activity() {
         showMoveHint(getString(R.string.move_hint_widget, Widgets.name(this, card.widget)))
     }
 
-    private fun startBarPlacing() {
+    internal fun startBarPlacing() {
         panel.close()
         val now = state.settings.topBarPlace
         placing = Placing.Bar(now, now)
@@ -7379,7 +4492,7 @@ class LauncherActivity : Activity() {
         showMoveHint(getString(R.string.move_hint_top_bar, topBarPlaceLabel(now)))
     }
 
-    private fun startGapPlacing(kind: RowKind) {
+    internal fun startGapPlacing(kind: RowKind) {
         panel.close()
         val gap = state.settings.rowGaps[kind] ?: 0
         placing = Placing.RowGap(kind, gap, gap)
@@ -7444,7 +4557,7 @@ class LauncherActivity : Activity() {
     }
 
     /** A remote action run from Core itself (the key service runs the same ones over other apps). */
-    private fun performAction(action: KeyAction) {
+    internal fun performAction(action: KeyAction) {
         try {
             when (action) {
                 KeyAction.Nothing, KeyAction.CoreHome, KeyAction.Back -> Unit
@@ -7567,7 +4680,7 @@ class LauncherActivity : Activity() {
         TuneBox.Knob.FRAME_RATE -> R.string.tune_frame_rate
     })
 
-    private fun tunePage(): PanelPage {
+    internal fun tunePage(): PanelPage {
         val can = TuneBox.canWrite(this)
         val mem = TuneBox.memory(this)
         val items = buildList {
@@ -7616,7 +4729,7 @@ class LauncherActivity : Activity() {
     }
 
     /** Every adb command Core can use, each with what it unlocks and whether it is done. */
-    private fun adbPage(): PanelPage {
+    internal fun adbPage(): PanelPage {
         val on = getString(R.string.setup_status_on)
         val off = getString(R.string.setup_status_off)
         val commands = AdbCommands.list(this).map { Triple(getString(it.title), "adb shell " + it.shell, it.done) }
@@ -7686,427 +4799,22 @@ class LauncherActivity : Activity() {
 
     /** Whether this TV's own adbd answers on 127.0.0.1:5555; null until looked. */
     private var selfAdbPort: Boolean? = null
-    private var onlyHomeArmed = false
+    internal var onlyHomeArmed = false
 
     // ---------------------------------------------------------------- pairing, no computer
-
-    /**
-     * Pair Core with this TV's Wireless debugging, one step at a time: Developer options, then
-     * the pairing screen. Core Keys puts the code box over that screen; without it, Core asks
-     * when it is back in front, which works only where the TV keeps pairing open meanwhile.
-     */
-    private fun pairNext() {
-        if (!AdbWireless.developerOptions(this)) {
-            longToast(getString(R.string.adb_pair_devoptions))
-            openSettings(Settings.ACTION_DEVICE_INFO_SETTINGS)
-            return
-        }
-        AdbSetup.arm(this)
-        pairWatching = true
-        longToast(getString(if (Bridge.keys(this) == Bridge.Keys.ON) R.string.adb_pair_go_keys else R.string.adb_pair_go_back))
-        openSettings(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
-    }
-
     /** A pairing this activity started: what to say when Core is back in front. */
-    private var pairWatching = false
-
-    private fun pairOnResume() {
-        if (!pairWatching) return
-        when (AdbSetup.state(this)) {
-            AdbSetup.READY -> if (Bridge.keys(this) != Bridge.Keys.ON) askPairCode()
-            AdbSetup.WAITING -> if (Bridge.keys(this) != Bridge.Keys.ON) {
-                // Leaving the pairing screen closed it: only Core Keys' box can stay on top of it.
-                pairWatching = false
-                AdbSetup.cancel(this)
-                longToast(getString(R.string.adb_pair_gone))
-            }
-            AdbSetup.DONE -> {
-                pairWatching = false
-                val (done, of) = AdbSetup.detail(this).split('/').map { it.toIntOrNull() ?: 0 }.let { (it.getOrElse(0) { 0 }) to (it.getOrElse(1) { 0 }) }
-                longToast(getString(R.string.pair_done, done, of))
-                AdbSetup.cancel(this)
-                if (panel.isOpen) panel.refresh()
-                if (::setup.isInitialized && setup.isOpen) setup.refresh()
-            }
-        }
-    }
-
-    private fun askPairCode() {
-        pinDialog(getString(R.string.pair_title), getString(R.string.pair_body)) { code, dialog, field ->
-            if (!AdbSetup.validCode(code)) { field.setText(""); toast(getString(R.string.pair_wrong)); return@pinDialog }
-            dialog.dismiss()
-            toast(getString(R.string.pair_working))
-            AdbSetup.submit(this, code)
-            watchPairResult()
-        }
-    }
-
-    /** Without Core Keys the result comes back here: poll the state until it settles. */
-    private fun watchPairResult() {
-        val check = object : Runnable {
-            override fun run() {
-                if (isDestroyed) return
-                when (AdbSetup.state(this@LauncherActivity)) {
-                    AdbSetup.PAIRING, AdbSetup.RUNNING -> ticker.postDelayed(this, 500)
-                    AdbSetup.WRONG -> { toast(getString(R.string.pair_wrong)); askPairCode() }
-                    AdbSetup.FAILED -> { longToast(getString(R.string.pair_failed, AdbSetup.detail(this@LauncherActivity))); pairWatching = false }
-                    AdbSetup.DONE -> pairOnResume()
-                }
-            }
-        }
-        ticker.postDelayed(check, 500)
-    }
-
-    /**
-     * With the adb grant, a switch: Core's screensaver on or off. Without it, the TV's own
-     * screensaver settings where it has them, else the one adb line that turns it on.
-     */
-    private fun screensaverItem(): PanelItem {
-        if (Bridge.canWriteSecure(this)) {
-            val on = DreamChoice.isCore(this)
-            return PanelItem(getString(R.string.dream_setting), value = getString(if (on) R.string.value_on else R.string.value_off),
-                meta = getString(R.string.dream_switch_meta)) {
-                if (!DreamChoice.set(applicationContext, !on)) toast(getString(R.string.dream_no_settings))
-                panel.refresh()
-            }
-        }
-        return PanelItem(getString(R.string.dream_setting), meta = getString(R.string.dream_setting_meta), kind = ItemKind.NAV) {
-            if (!openSettingsAction(Settings.ACTION_DREAM_SETTINGS)) toast(getString(R.string.dream_no_settings))
-        }
-    }
-
-    /** Opens a system settings screen; false where the TV leaves it out. */
-    private fun openSettingsAction(action: String): Boolean {
-        if (panel.crawling) throw SidePanel.CrawlStop
-        return try {
-            startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
-        } catch (_: Exception) { false }
-    }
-
-    private fun longToast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-
-    private fun openSettings(action: String) {
-        try {
-            startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (_: ActivityNotFoundException) {
-            try { startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.qs_unavailable)) }
-        }
-    }
-
-    /** Runs [command] through this TV's adbd and says what happened in words. */
-    private fun runOnTv(command: String, then: ((Boolean) -> Unit)? = null) {
-        toast(getString(R.string.adb_running))
-        runNet {
-            val r = SelfAdb.shell(applicationContext, command)
-            runOnUiThread {
-                val ok = r is SelfAdb.Result.Ok && !r.output.contains("Exception") && !r.output.startsWith("Error")
-                toast(when (r) {
-                    is SelfAdb.Result.Ok -> if (ok) getString(R.string.adb_done) else getString(R.string.adb_failed, r.output.lineSequence().firstOrNull().orEmpty())
-                    SelfAdb.Result.NoPort -> getString(R.string.adb_no_port)
-                    SelfAdb.Result.NotAllowed -> getString(R.string.adb_not_allowed)
-                    SelfAdb.Result.NeedsTls -> getString(R.string.adb_needs_tls)
-                    SelfAdb.Result.WirelessOff -> getString(R.string.adb_wireless_off)
-                    SelfAdb.Result.NotPaired -> getString(R.string.adb_unpaired)
-                    is SelfAdb.Result.Failed -> getString(R.string.adb_failed, r.why)
-                })
-                then?.invoke(ok)
-                if (panel.isOpen) panel.refresh()
-            }
-        }
-    }
-
-    /** The stock Home apps on this TV, enabled or not: what Make Core the only Home switches off. */
-    private fun stockHomes(): List<String> {
-        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        val found = packageManager.queryIntentActivities(home, android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS)
-            .map { it.activityInfo.packageName }
-        return (found + OnlyHome.disabled(this)).distinct().filter { it in OnlyHome.STOCK }
-    }
-
-    /**
-     * Launcher Manager's way: Core set as the Home activity and the stock launcher disabled,
-     * so nothing else can answer Home. Opt-in, OK twice, with Undo; reports from others say it
-     * can break casting or loop a Google TV Streamer, so the warning says so.
-     */
-    private fun onlyHomeItems(local: Boolean): List<PanelItem> {
-        val off = OnlyHome.disabled(this)
-        val section = getString(R.string.only_home_section)
-        if (off.isNotEmpty()) return listOf(PanelItem(getString(R.string.only_home_undo), meta = getString(R.string.only_home_undo_meta, off.joinToString()), section = section) {
-            if (!local) { toast("adb shell " + off.joinToString(" ; ") { "pm enable $it" }); return@PanelItem }
-            runOnTv(off.joinToString(" ; ") { "pm enable $it" }) { ok -> if (ok) OnlyHome.setDisabled(applicationContext, emptyList()) }
-        })
-        val stock = stockHomes()
-        if (stock.isEmpty()) return emptyList()
-        val activity = "$packageName/${LauncherActivity::class.java.name}"
-        val cmd = "cmd package set-home-activity $activity ; " + stock.joinToString(" ; ") { "pm disable-user --user 0 $it" }
-        return listOf(PanelItem(getString(R.string.only_home), meta = getString(if (onlyHomeArmed) R.string.only_home_confirm else R.string.only_home_meta, stock.joinToString()), section = section) {
-            when {
-                !local -> toast("adb shell \"$cmd\"")
-                !onlyHomeArmed -> { onlyHomeArmed = true; panel.refresh() }
-                else -> {
-                    onlyHomeArmed = false
-                    runOnTv(cmd) { ok -> if (ok) OnlyHome.setDisabled(applicationContext, stock) }
-                }
-            }
-        })
-    }
-
-    /** The glance line: live games first, then an update, the show you were watching, the weather. */
-    private fun updateGlance(settings: HomeSettings = state.settings) {
-        if (!::glanceText.isInitialized) return
-        // Widgets on Home already show the weather, what's playing and what's up next: the glance line steps aside.
-        if (!settings.glance || widgetsOnHome(settings) || settings.homeLayout != HomeLayout.ROWS) { glanceText.visibility = View.GONE; return }
-        val unit = state.settings.tempUnit
-        val inputs = Glance.Inputs(
-            live = channels.flatMap { c -> c.items.filter { it.live }.map { it.title } }.distinct(),
-            resume = watchingShown.firstOrNull { it.positionMs > 0 && it.badge == null }?.let { w ->
-                listOfNotNull(w.title, if (w.season != null && w.episode != null) "S${w.season} E${w.episode}" else null).joinToString("  ·  ")
-            },
-            update = glanceOffer?.let { getString(R.string.glance_update, it.versionName) },
-            // The capsule already shows the weather when it is on: the line only carries it when it is off.
-            weather = weatherShown?.takeIf { !state.settings.weather }?.let { "${it.degrees(unit)}${it.shortUnit(unit)}  ${it.label(this)}" },
-            nowPlaying = nowPlaying?.takeIf { it.playing }?.title,
-        )
-        val line = Glance.pick(Glance.lines(inputs), glanceTick)
-        glanceText.text = line.orEmpty()
-        glanceText.visibility = if (line == null) View.GONE else View.VISIBLE
-    }
-
-    private fun orderLabel(order: AppOrder) = getString(when (order) {
-        AppOrder.CUSTOM -> R.string.order_custom
-        AppOrder.LAST_USED -> R.string.order_last_used
-        AppOrder.MOST_USED -> R.string.order_most_used
-        AppOrder.NAME -> R.string.order_name
-        AppOrder.FOR_NOW -> R.string.order_for_now
-    })
-
-    private fun blurLabel(level: Int) = getString(when (level) {
-        1 -> R.string.blur_soft
-        2 -> R.string.blur_medium
-        3 -> R.string.blur_strong
-        else -> R.string.value_off
-    })
-
-    private fun slideshowLabel(minutes: Int) =
-        if (minutes == 0) getString(R.string.value_off) else getString(R.string.slideshow_every, minutes)
-
-    private fun accentLabel(mode: AccentMode) = getString(when (mode) {
-        AccentMode.CORE -> R.string.accent_core
-        AccentMode.WALLPAPER -> R.string.accent_wallpaper
-        AccentMode.APP -> R.string.accent_app
-        AccentMode.CUSTOM -> R.string.accent_custom
-    })
-
-    private fun weatherPlaceLabel(place: WeatherPlace) = getString(when (place) {
-        WeatherPlace.LEFT -> R.string.place_left
-        WeatherPlace.CENTRE -> R.string.place_centre
-        WeatherPlace.RIGHT -> R.string.place_right
-    })
-
-    private fun tempUnitLabel(unit: TempUnit) = when (unit) {
-        TempUnit.AUTO -> getString(R.string.temp_auto, if (WeatherStore.regionFahrenheit()) "°F" else "°C")
-        TempUnit.CELSIUS -> getString(R.string.temp_celsius)
-        TempUnit.FAHRENHEIT -> getString(R.string.temp_fahrenheit)
-    }
-
-    private fun brandMarkLabel(mark: BrandMark) = getString(when (mark) {
-        BrandMark.ADAPTIVE -> R.string.brand_adaptive
-        BrandMark.CLASSIC -> R.string.brand_classic
-        BrandMark.OFF -> R.string.brand_off
-    })
-
-    private fun clockStyleLabel(style: ClockStyle) = getString(when (style) {
-        ClockStyle.CAPSULE -> R.string.clock_capsule
-        ClockStyle.LARGE -> R.string.clock_large
-        ClockStyle.MINIMAL -> R.string.clock_minimal
-    })
-
-    /** This install's own backup in Downloads if it is there; otherwise the system file picker. */
-    private fun restoreBackup() {
-        val own = LauncherBackup.ownBackup(applicationContext)
-        if (own != null) {
-            applyBackup(LauncherBackup.read(applicationContext, own))
-            return
-        }
-        val pick = Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
-        if (!startPicker(pick, REQUEST_RESTORE, getString(R.string.setting_restore))) toast(getString(R.string.toast_restore_none))
-    }
-
-    private fun applyLook(json: String?) {
-        val n = json?.let { LookShare.apply(applicationContext, it) } ?: -1
-        if (n < 0) {
-            toast(getString(R.string.toast_look_failed))
-            return
-        }
-        panel.close()
-        renderedKey = null
-        toast(getString(R.string.toast_look_used, n))
-        refreshApps()
-    }
-
-    private fun applyBackup(json: String?) {
-        if (json == null || !LauncherBackup.restore(applicationContext, json)) {
-            toast(getString(R.string.toast_restore_failed))
-            return
-        }
-        panel.close()
-        renderedKey = null
-        toast(getString(R.string.toast_restored))
-        refreshApps()
-    }
-
-    private fun artworkLabel(): String = activePack?.let { packLabel(it) } ?: getString(R.string.artwork_app)
-
-    private fun packLabel(pack: IconPackInfo): String = when (pack.packageName) {
-        in IconPacks.CORE_BUILDS_BANNERS -> getString(R.string.artwork_core_banners)
-        in IconPacks.CORE_BUILDS_GLYPHS -> getString(R.string.artwork_core_glyphs)
-        else -> pack.label
-    }
-
-    private fun artworkPage(): PanelPage {
-        val chosen = IconPacks.resolve(state.settings.artwork, packs)
-        val items = packs.map { pack ->
-            PanelItem(packLabel(pack), meta = getString(R.string.artwork_pack_meta), selected = chosen?.packageName == pack.packageName) {
-                updateSettings { it.copy(artwork = ArtworkChoice.IconPack(pack.packageName)) }
-            }
-        } + PanelItem(getString(R.string.artwork_app), meta = getString(R.string.artwork_app_meta), selected = chosen == null) {
-            updateSettings { it.copy(artwork = ArtworkChoice.AppArtwork) }
-        }
-        val missing = (state.settings.artwork as? ArtworkChoice.IconPack)?.takeIf { choice -> packs.none { it.packageName == choice.packageName } }
-        val section = getString(R.string.artwork_section_apps)
-        val each = buildList {
-            add(PanelItem(getString(R.string.artwork_every_app), meta = getString(R.string.artwork_every_app_meta), kind = ItemKind.NAV, section = section) {
-                panel.push { artworkAppsPage(missingOnly = false) }
-            })
-            activePack?.let { pack ->
-                val n = artworkGaps().size
-                add(PanelItem(getString(R.string.artwork_not_in, packLabel(pack)), meta = getString(R.string.artwork_not_in_meta), kind = ItemKind.NAV,
-                    value = if (n == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.setting_favourites_value, n, n)) {
-                    panel.push { artworkAppsPage(missingOnly = true) }
-                })
-            }
-            add(PanelItem(getString(R.string.artwork_copy), meta = getString(R.string.artwork_copy_meta), kind = ItemKind.NAV) { panel.push { artworkCopyPage() } })
-        }
-        return PanelPage(
-            eyebrow = getString(R.string.customise_eyebrow),
-            title = getString(R.string.artwork_title),
-            body = missing?.let { getString(R.string.artwork_missing, it.packageName) } ?: getString(R.string.artwork_body),
-            items = items + each,
-        )
-    }
-
-    /** Apps the icon pack in use has no art for: they show their own. Apps given art of your own are not gaps. */
-    private fun artworkGaps(): List<LaunchableApp> =
-        if (activePack == null) emptyList()
-        else artworkApps().filter { it.art.source == ArtSource.APP && it.packageName !in state.customArt }
-
-    /** The apps Artwork's lists show: every app, less the TV's own tools when they are hidden. */
-    private fun artworkApps(): List<LaunchableApp> {
-        val collator = java.text.Collator.getInstance(Locale.getDefault()).apply { strength = java.text.Collator.PRIMARY }
-        return apps.filterNot { state.settings.hideSystem && it.utility }.sortedWith { a, b -> collator.compare(a.label, b.label) }
-    }
-
-    /**
-     * Every app A to Z with the art it shows now (or only the ones [missingOnly] the pack in use
-     * misses), under a letter rail. OK opens the app's artwork picker, which comes back here.
-     */
-    private fun artworkAppsPage(missingOnly: Boolean): PanelPage {
-        val list = if (missingOnly) artworkGaps() else artworkApps()
-        val pack = activePack?.let { packLabel(it) }
-        var last: Char? = null
-        val items = list.map { app ->
-            val letter = java.text.Normalizer.normalize(app.label.trim().take(1), java.text.Normalizer.Form.NFD).firstOrNull()?.uppercaseChar()
-                ?.takeIf { it in 'A'..'Z' } ?: '#'
-            val custom = app.packageName in state.customArt
-            // Where the art comes from sits under the name, so a long name keeps the row's width.
-            PanelItem(app.label, art = app.art, letter = letter, section = if (letter != last) letter.toString() else null,
-                meta = when {
-                    custom -> getString(R.string.custom_art_state)
-                    app.art.source == ArtSource.PACK && pack != null -> pack
-                    else -> getString(R.string.artwork_own)
-                }) { openArtworkPicker(app, fromList = true) }
-                .also { last = letter }
-        }
-        return PanelPage(
-            eyebrow = getString(R.string.artwork_title),
-            title = if (missingOnly && pack != null) getString(R.string.artwork_not_in, pack) else getString(R.string.artwork_apps_title),
-            body = if (missingOnly && pack != null) getString(R.string.artwork_not_in_body, pack) else getString(R.string.artwork_apps_body),
-            items = items,
-            rail = items.size > 12,
-            empty = pack?.let { getString(R.string.artwork_not_in_empty, it) },
-        )
-    }
-
-    /** The installed packs other than the one in use: OK gives the apps a pack covers its art. */
-    private fun artworkCopyPage(): PanelPage {
-        val others = packs.filter { it.packageName != activePack?.packageName }
-        return PanelPage(
-            eyebrow = getString(R.string.artwork_title),
-            title = getString(R.string.artwork_copy),
-            body = getString(R.string.artwork_copy_body),
-            items = others.map { info -> PanelItem(packLabel(info), meta = getString(R.string.artwork_pack_meta)) { copyPackArt(info) } },
-            empty = getString(R.string.artwork_copy_empty),
-        )
-    }
-
-    /**
-     * Gives every app [info] has art for that art, as custom artwork. Apps with artwork you picked
-     * keep it, and the rest are left alone. Custom artwork lists each one; Put every app back undoes them.
-     */
-    private fun copyPackArt(info: IconPackInfo) {
-        val targets = artworkApps().map { it.packageName }.filter { it !in state.customArt }
-        try {
-            appLoader.execute {
-                val pack = IconPacks.load(applicationContext, info.packageName)
-                val picks = if (pack == null) emptyMap() else CustomArtStore.packPicks(info.packageName, targets, pack::namesFor) { pack.drawable(it) != null }
-                runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
-                    // A pick made meanwhile wins over the copy.
-                    val fresh = picks.filterKeys { it !in state.customArt }
-                    fresh.forEach { (pkg, art) -> LauncherPreferences.setCustomArt(applicationContext, pkg, art) }
-                    state = state.copy(customArt = state.customArt + fresh)
-                    toast(if (fresh.isEmpty()) getString(R.string.artwork_copied_none, packLabel(info))
-                        else resources.getQuantityString(R.plurals.artwork_copied, fresh.size, fresh.size, packLabel(info)))
-                    if (panel.isOpen) panel.close()
-                    if (fresh.isNotEmpty()) refreshApps()
-                }
-            }
-        } catch (_: RejectedExecutionException) {
-            // Finishing; nothing to copy.
-        }
-    }
-
-    private fun backgroundPage(): PanelPage = choicePage(
-        getString(R.string.background_title),
-        Backdrop.entries.map { mode ->
-            PanelItem(backgroundLabel(mode), meta = backgroundMeta(mode), selected = state.settings.backdrop == mode) {
-                when (mode) {
-                    Backdrop.WALLPAPER -> panel.push { wallpaperPage() }
-                    Backdrop.MOTION -> panel.push { motionPage() }
-                    else -> updateSettings { it.copy(backdrop = mode) }
-                }
-            }
-        },
-    )
+    internal var pairWatching = false
 
     // ---------------------------------------------------------------- wallpaper
 
-    private val netLoader = Executors.newSingleThreadExecutor()
+    internal val netLoader = Executors.newSingleThreadExecutor()
     /** Watch Next and app channels: local provider reads, never queued behind a poster download or the weather. */
-    private val localLoader = Executors.newSingleThreadExecutor()
+    internal val localLoader = Executors.newSingleThreadExecutor()
     /** Posters: two at a time, and a card that has left the screen is skipped. */
-    private val artLoader = Executors.newFixedThreadPool(2)
-    private var catalog: List<CoreWallpaper>? = null
-    private var catalogLoading = false
-    private var previewKey: String? = null
-
-    private fun runNet(work: () -> Unit) {
-        try { netLoader.execute(work) } catch (_: RejectedExecutionException) { }
-    }
-
-    private fun runLocal(work: () -> Unit) {
-        try { localLoader.execute(work) } catch (_: RejectedExecutionException) { }
-    }
+    internal val artLoader = Executors.newFixedThreadPool(2)
+    internal var catalog: List<CoreWallpaper>? = null
+    internal var catalogLoading = false
+    internal var previewKey: String? = null
 
     // ---------------------------------------------------------------- continue watching
 
@@ -8125,259 +4833,18 @@ class LauncherActivity : Activity() {
             return state.settings.style.watch.keep(apps, System.currentTimeMillis())
         }
 
-    /** Keeps [pkg]'s shows out of Continue watching, or lets them back in. */
-    private fun setWatchAppHidden(pkg: String, hide: Boolean) {
-        updateSettings { it.copy(hiddenWatchApps = if (hide) it.hiddenWatchApps + pkg else it.hiddenWatchApps - pkg) }
-    }
-
-    /** Apps that have, or had, shows in Continue watching, each with a switch. */
-    private fun watchAppsPage(): PanelPage {
-        val hidden = state.settings.hiddenWatchApps
-        val packages = (watching.mapNotNull { it.packageName } + hidden).distinct()
-        val items = packages.map { pkg ->
-            val app = apps.firstOrNull { it.packageName == pkg }
-            PanelItem(app?.label ?: pkg, art = app?.art, kind = ItemKind.TOGGLE, on = pkg !in hidden) {
-                setWatchAppHidden(pkg, pkg !in state.settings.hiddenWatchApps)
-            }
-        }.sortedBy { it.title.lowercase(Locale.getDefault()) }
-        return PanelPage(
-            eyebrow = getString(R.string.customise_eyebrow),
-            title = getString(R.string.watch_apps),
-            body = getString(R.string.watch_apps_body),
-            items = items,
-            empty = getString(R.string.watch_apps_none),
-        )
-    }
-    private var askedForListings = false
-
-    private fun loadWatchNext() {
-        if (!WatchNext.granted(this)) {
-            // During first-run setup its Continue watching row asks; a dialog over the welcome page would not say why.
-            // Asked once, remembered across restarts: a "no" is not asked again on every cold start.
-            val prefs = getSharedPreferences(ASKED_FILE, MODE_PRIVATE)
-            if (!askedForListings && !prefs.getBoolean(KEY_LISTINGS_ASKED, false) && state.settings.showContinue && Setup.done(this)) {
-                askedForListings = true
-                prefs.edit().putBoolean(KEY_LISTINGS_ASKED, true).apply()
-                try { requestPermissions(arrayOf(WatchNext.PERMISSION), REQUEST_LISTINGS) } catch (_: Exception) { }
-            }
-            return
-        }
-        runLocal {
-            val items = WatchNext.load(applicationContext)
-            runOnUiThread { showWatching(items) }
-        }
-    }
+    internal var askedForListings = false
 
     /** App channels (Google TV's app rows), loaded with Continue Watching. */
     internal var channels: List<AppChannel> = emptyList()
 
-    private fun loadChannels() {
-        if (!state.settings.showChannels) {
-            if (channels.isNotEmpty()) showChannels(emptyList())
-            return
-        }
-        val hidden = state.settings.hiddenChannels
-        runLocal {
-            val sources = AppFeeds.sources(applicationContext)
-            val list = AppChannels.load(applicationContext, hidden)
-            runOnUiThread {
-                watchFeeds(sources)
-                showChannels(list)
-            }
-        }
-    }
-
     /** The home feeds being watched, and the observer that reloads the rows when one changes. */
-    private var watchedFeeds: List<AppFeeds.Source> = emptyList()
-    private var feedObserver: android.database.ContentObserver? = null
-
-    private fun watchFeeds(sources: List<AppFeeds.Source>) {
-        if (isDestroyed || sources == watchedFeeds) return
-        AppFeeds.stop(this, feedObserver)
-        watchedFeeds = sources
-        // Behind another app a feed's news waits: rebuilding Home unseen costs a TV playing video,
-        // and coming back to Home reloads the rows anyway (resumeLoads).
-        feedObserver = AppFeeds.watch(this, sources) { if (!isDestroyed && !paused) loadChannels() }
-    }
-
-    internal fun showChannels(list: List<AppChannel>) {
-        if (isDestroyed || list == channels) return
-        channels = list
-        if (!loaded) return
-        val key = renderKey()
-        if (key != renderedKey) {
-            renderedKey = key
-            renderShelves()
-        }
-    }
-
-    /** "YouTube · Recommended": the app, then the channel's own name when it adds something. */
-    private fun channelTitle(ch: AppChannel): String {
-        ch.label?.let { return it }
-        val app = apps.firstOrNull { it.packageName == ch.packageName }?.label
-        return when {
-            app == null -> ch.name
-            ch.name.isBlank() || ch.name.equals(app, ignoreCase = true) -> app
-            else -> "$app \u00B7 ${ch.name}"
-        }
-    }
-
-    private fun channelName(card: WatchCard): String =
-        channels.firstOrNull { ch -> ch.items.any { it === card.item } }?.let(::channelTitle) ?: getString(R.string.row_channels)
+    internal var watchedFeeds: List<AppFeeds.Source> = emptyList()
+    internal var feedObserver: android.database.ContentObserver? = null
 
     /** The channels page's list, read once per Customise visit. */
-    private var channelList: List<Triple<Long, String, String>>? = null
-    private var channelListLoading = false
-
-    private fun feedKindLabel(k: AppFeeds.Kind) = getString(when (k) {
-        AppFeeds.Kind.LIVE -> R.string.feed_show_live
-        AppFeeds.Kind.UPCOMING -> R.string.feed_show_upcoming
-        AppFeeds.Kind.RESULT -> R.string.feed_show_results
-        AppFeeds.Kind.REPLAY -> R.string.feed_show_replays
-    })
-
-    private fun feedWindowLabel(days: Int) = when (days) {
-        0 -> getString(R.string.feed_window_any)
-        1 -> getString(R.string.feed_window_today)
-        else -> resources.getQuantityString(R.plurals.feed_window_days, days, days)
-    }
-
-    private fun leagueOrderLabel(o: FeedFilters.LeagueOrder) = getString(when (o) {
-        FeedFilters.LeagueOrder.APP -> R.string.feed_order_app
-        FeedFilters.LeagueOrder.NAME -> R.string.feed_order_name
-        FeedFilters.LeagueOrder.LIVE -> R.string.feed_order_live
-    })
-
-    /** "All" or "Live, Upcoming": the cards a feed row shows. */
-    private fun feedGamesValue(base: Long): String {
-        val kinds = FeedFilters.options(this, base).kinds
-        return if (kinds.size == AppFeeds.Kind.entries.size) getString(R.string.feed_leagues_all)
-            else AppFeeds.Kind.entries.filter { it in kinds }.joinToString(", ") { feedKindLabel(it) }
-    }
-
-    /**
-     * A feed row's Games settings: which cards it shows, how far ahead, favourite teams first,
-     * how many cards, its name, and the league rows' order. Home reloads the feed after each change.
-     */
-    private fun feedGamesPage(channel: AppChannel): PanelPage {
-        val base = channel.feedBase
-        val o = FeedFilters.options(this, base)
-        val d = FeedFilters.Options()
-        fun changed() { loadChannels(); panel.refresh() }
-        val teams = FeedFilters.teams(this)
-        val items = buildList {
-            AppFeeds.Kind.entries.forEachIndexed { i, k ->
-                add(toggle(feedKindLabel(k), k in o.kinds, default = true) { v ->
-                    FeedFilters.setKind(this@LauncherActivity, base, k, v); changed()
-                }.copy(section = getString(R.string.feed_show).takeIf { i == 0 }))
-            }
-            add(cycle(getString(R.string.feed_window), FeedFilters.WINDOWS, o.windowDays, ::feedWindowLabel, getString(R.string.feed_window_meta), default = d.windowDays) { v ->
-                FeedFilters.setWindow(this@LauncherActivity, base, v); changed()
-            })
-            add(PanelItem(getString(R.string.feed_teams), meta = getString(R.string.feed_teams_meta), section = getString(R.string.feed_teams_section),
-                value = if (teams.isEmpty()) getString(R.string.feed_teams_none) else teams.joinToString(", ")) {
-                askLiveText(R.string.feed_teams, R.string.feed_teams_ask, teams.joinToString(", "), secret = false, plain = true) { typed ->
-                    FeedFilters.setTeams(this@LauncherActivity, typed.split(',', '\n'))
-                    changed()
-                }
-            })
-            add(toggle(getString(R.string.feed_favourites_only), o.favouritesOnly, getString(R.string.feed_favourites_only_meta), default = d.favouritesOnly) { v ->
-                FeedFilters.setFavouritesOnly(this@LauncherActivity, base, v); changed()
-            })
-            add(cycle(getString(R.string.feed_cards), FeedFilters.CARD_COUNTS, o.maxCards, { it.toString() }, default = d.maxCards) { v ->
-                FeedFilters.setMaxCards(this@LauncherActivity, base, v); changed()
-            }.copy(section = getString(R.string.feed_row_section)))
-            add(PanelItem(getString(R.string.feed_rename), meta = getString(R.string.feed_rename_meta), value = o.name ?: channelTitle(channel.copy(label = null))) {
-                askLiveText(R.string.feed_rename, R.string.feed_rename_ask, o.name.orEmpty(), secret = false, plain = true) { typed ->
-                    FeedFilters.setName(this@LauncherActivity, base, typed)
-                    changed()
-                }
-            })
-            if (channel.categories.size >= 2 && FeedFilters.split(this@LauncherActivity, base)) {
-                add(cycle(getString(R.string.feed_order), FeedFilters.LeagueOrder.entries, o.leagueOrder, ::leagueOrderLabel, getString(R.string.feed_order_meta), default = d.leagueOrder) { v ->
-                    FeedFilters.setLeagueOrder(this@LauncherActivity, base, v); changed()
-                })
-            }
-        }
-        return PanelPage(eyebrow = getString(R.string.customise_eyebrow), title = getString(R.string.feed_games),
-            body = getString(R.string.feed_games_body), items = items)
-    }
-
-    /** "All", "NCAAB" or "3 of 9": the leagues a feed row keeps. */
-    private fun leaguesValue(base: Long, all: List<String>): String {
-        val only = FeedFilters.only(this, base).filter { it in all }
-        return when {
-            only.isEmpty() -> getString(R.string.feed_leagues_all)
-            only.size == 1 -> only.first()
-            else -> getString(R.string.feed_leagues_count, only.size, all.size)
-        }
-    }
-
-    /** A feed row's leagues: a row for each, and which to keep. Home reloads the feed after each change. */
-    private fun leaguesPage(base: Long, all: List<String>): PanelPage {
-        val only = FeedFilters.only(this, base).filter { it in all }.toSet()
-        val split = FeedFilters.split(this, base)
-        val items = buildList {
-            add(toggle(getString(R.string.feed_split), split, getString(R.string.feed_split_meta), default = false) { v ->
-                FeedFilters.setSplit(this@LauncherActivity, base, v)
-                loadChannels()
-                panel.refresh()
-            })
-            all.forEachIndexed { i, cat ->
-                add(PanelItem(cat, kind = ItemKind.TOGGLE, on = only.isEmpty() || cat in only,
-                    section = getString(R.string.feed_leagues_show).takeIf { i == 0 }) {
-                    FeedFilters.setOnly(this@LauncherActivity, base, FeedFilters.toggled(only, all, cat))
-                    loadChannels()
-                    panel.refresh()
-                })
-            }
-        }
-        return PanelPage(eyebrow = getString(R.string.customise_eyebrow), title = getString(R.string.feed_leagues),
-            body = getString(R.string.feed_leagues_body), items = items)
-    }
-
-    /** Every app channel with a switch: off keeps that channel's row off Home. */
-    private fun channelsPage(): PanelPage {
-        val hidden = state.settings.hiddenChannels
-        // Reading every feed app and the TV database can take seconds: never on the main thread.
-        val all = channelList ?: run {
-            if (!channelListLoading && !panel.crawling) {
-                channelListLoading = true
-                runLocal {
-                    val list = AppChannels.all(applicationContext)
-                    runOnUiThread { channelListLoading = false; channelList = list; panel.refresh() }
-                }
-            }
-            emptyList()
-        }
-        return PanelPage(
-            eyebrow = getString(R.string.customise_eyebrow),
-            title = getString(R.string.channels_choose),
-            items = all.map { (id, pkg, name) ->
-                val app = apps.firstOrNull { it.packageName == pkg }
-                PanelItem(name.ifBlank { app?.label ?: pkg }, meta = app?.label ?: pkg, art = app?.art, kind = ItemKind.TOGGLE, on = id !in hidden) {
-                    updateSettings { it.copy(hiddenChannels = if (id in hidden) hidden - id else hidden + id) }
-                    loadChannels()
-                }
-            },
-            empty = getString(when {
-                channelList == null -> R.string.channels_loading
-                WatchNext.granted(this) -> R.string.channels_none
-                else -> R.string.channels_no_permission
-            }),
-        )
-    }
-
-    internal fun showWatching(items: List<WatchItem>) {
-        if (isDestroyed || items == watching) return
-        watching = items
-        if (!loaded) return
-        val key = renderKey()
-        if (key != renderedKey) {
-            renderedKey = key
-            renderShelves()
-        }
-    }
+    internal var channelList: List<Triple<Long, String, String>>? = null
+    internal var channelListLoading = false
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
@@ -8387,1402 +4854,32 @@ class LauncherActivity : Activity() {
     }
 
     /** Posters asked for, and when: a failed one is tried again after [ART_RETRY_MS], not on every render. */
-    private val artAsked = HashMap<String, Long>()
-
-    private fun loadWatchArt(pills: List<WatchCard>) {
-        // Fetched since (another card, an earlier try): put it on the card now.
-        pills.forEach { pill -> if (pill.showArt == null) WatchNext.cachedArt(pill.item)?.let { pill.setArt(it) } }
-        val now = android.os.SystemClock.elapsedRealtime()
-        val missing = pills.filter { pill ->
-            val uri = pill.item.art ?: return@filter false
-            if (!WatchNext.needsArt(pill.item)) return@filter false
-            val last = artAsked[uri]
-            if (last != null && now - last < ART_RETRY_MS) return@filter false
-            artAsked[uri] = now
-            true
-        }
-        if (missing.isEmpty()) return
-        for (pill in missing) try {
-            artLoader.execute {
-                // Scrolled away or Home rebuilt while it waited: try again when it is shown.
-                if (!pill.isAttachedToWindow) { pill.item.art?.let { uri -> runOnUiThread { artAsked.remove(uri) } }; return@execute }
-                val bitmap = WatchNext.art(applicationContext, pill.item) ?: return@execute
-                runOnUiThread {
-                    pill.item.art?.let { artAsked.remove(it) }
-                    if (!pill.isAttachedToWindow) return@runOnUiThread
-                    pill.setArt(bitmap)
-                    if (pill.isFocused) { updateInfo(pill); syncHero(pill) }
-                }
-            }
-        } catch (_: RejectedExecutionException) { }
-    }
-
-    /** "Season 1 · Episode 6 — The Eye · 34 min left · done by 17:57". */
-    private fun watchMeta(item: WatchItem): String {
-        val parts = mutableListOf<String>()
-        val info = state.settings.style.watch
-        if (info.episode) item.longLine().takeIf { it.isNotEmpty() }?.let(parts::add)
-        if (item.durationMs > 0 && item.remainingMs > 0) {
-            val minutes = ((item.remainingMs + 59_999) / 60_000).toInt()
-            // Each phrase holds together, so a long line breaks between them, never inside "12:59 AM".
-            if (info.timeLeft) parts += getString(R.string.watch_left, minutes).replace(' ', '\u00A0')
-            val done = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(System.currentTimeMillis() + item.remainingMs))
-            if (info.doneBy) parts += getString(R.string.watch_done_by, done).replace(' ', '\u00A0')
-        }
-        if (info.appName) item.packageName?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.label }?.let(parts::add)
-        if (parts.isEmpty()) parts += getString(R.string.watch_resume)
-        return parts.joinToString(" · ")
-    }
-
-    private fun resume(item: WatchItem) {
-        val pkg = item.packageName
-        if (pkg != null && AppLock.isLocked(this, pkg)) { askPin(apps.firstOrNull { it.packageName == pkg }?.label ?: item.title) { openWatch(item) }; return }
-        openWatch(item)
-    }
-
-    private fun openWatch(item: WatchItem) {
-        // Live TV's own cards: a channel plays in the chosen player; the last card opens the guide.
-        if (item.intentUri == LiveTv.GUIDE_LINK) { openLiveGuide(); return }
-        if (Scores.isCardLink(item.intentUri)) {
-            Scores.gameForLink(this, item.intentUri!!)?.let { openGame(it) } ?: toast(getString(R.string.scores_gone))
-            return
-        }
-        if (MediaRows.isCardLink(item.intentUri)) {
-            if (!MediaRows.open(this, item.intentUri!!)) toast(getString(R.string.watch_cannot_open))
-            return
-        }
-        if (LiveTv.isCardLink(item.intentUri)) {
-            // Through playLive, so a channel whose group was locked after the card was made asks for the PIN.
-            val ch = LiveTv.channelForLink(item.intentUri!!)
-            if (ch == null) toast(getString(R.string.live_gone)) else playLive(ch.id)
-            return
-        }
-        val intent = item.intent() ?: item.packageName?.let { packageManager.getLeanbackLaunchIntentForPackage(it) ?: packageManager.getLaunchIntentForPackage(it) }
-        if (intent == null) {
-            Toast.makeText(this, R.string.watch_cannot_open, Toast.LENGTH_SHORT).show()
-            return
-        }
-        try {
-            startActivity(intent)
-        } catch (_: Exception) {
-            Toast.makeText(this, R.string.watch_cannot_open, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun loadWallpaper() {
-        // Its own thread: on the network queue a cold start waited behind weather and feed
-        // downloads, and Home showed a bare background for seconds (emulator: wallpaper at 8 s).
-        Thread({
-            val bitmap = WallpaperStore.load(applicationContext)
-            runOnUiThread { if (!isDestroyed) { backdrop.wallpaper = bitmap; applyAccent() } }
-        }, "core-wallpaper").start()
-    }
-
-    private fun applyWallpaper(bitmap: Bitmap?) {
-        if (bitmap == null) {
-            toast(getString(R.string.wallpaper_failed))
-            return
-        }
-        backdrop.preview = null
-        backdrop.wallpaper = bitmap
-        lastSlideAt = System.currentTimeMillis()
-        // A picture or a Core Builds wallpaper chosen by hand ends a plugin's slideshow.
-        WallpaperPlugins.select(this, null)
-        updateSettings { it.copy(backdrop = Backdrop.WALLPAPER) }
-        applyAccent()
-        toast(getString(R.string.wallpaper_set))
-    }
-
-    private fun wallpaperPage(): PanelPage {
-        backdrop.preview = null
-        val has = WallpaperStore.has(this)
-        val items = buildList {
-            if (has) add(PanelItem(getString(R.string.wallpaper_current), selected = state.settings.backdrop == Backdrop.WALLPAPER) {
-                updateSettings { it.copy(backdrop = Backdrop.WALLPAPER) }
-                if (backdrop.wallpaper == null) loadWallpaper()
-            })
-            add(PanelItem(getString(R.string.wallpaper_core), meta = getString(R.string.wallpaper_core_meta), kind = ItemKind.NAV) { panel.push { seriesPage() } })
-            add(PanelItem(getString(R.string.wallpaper_pick), meta = getString(R.string.wallpaper_pick_meta)) { pickWallpaper() })
-            val selectedPlugin = WallpaperPlugins.selected(this@LauncherActivity)
-            WallpaperPlugins.list(this@LauncherActivity).forEachIndexed { i, plugin ->
-                val chosen = plugin.component == selectedPlugin
-                add(PanelItem(plugin.name, meta = getString(if (chosen) R.string.plugin_meta_chosen else R.string.plugin_meta),
-                    selected = chosen && state.settings.backdrop == Backdrop.WALLPAPER,
-                    section = getString(R.string.plugin_section).takeIf { i == 0 }) {
-                    WallpaperPlugins.select(this@LauncherActivity, plugin.component)
-                    pluginFetchedAt = 0L
-                    pluginSlide(plugin.component, announce = true)
-                })
-                if (chosen && plugin.settings != null) add(PanelItem(getString(R.string.plugin_settings, plugin.name)) {
-                    try { startActivity(Intent().setComponent(plugin.settings).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    catch (_: Exception) { toast(getString(R.string.qs_unavailable)) }
-                })
-            }
-            if (has) add(PanelItem(getString(R.string.wallpaper_remove)) {
-                WallpaperStore.clear(this@LauncherActivity)
-                WallpaperPlugins.select(this@LauncherActivity, null)
-                backdrop.wallpaper = null
-                if (state.settings.backdrop == Backdrop.WALLPAPER) updateSettings { it.copy(backdrop = Backdrop.CORE_BUILDS) }
-                panel.refresh(0)
-            })
-        }
-        return PanelPage(getString(R.string.background_title).uppercase(), getString(R.string.wallpaper_title), items = items,
-            footer = getString(R.string.wallpaper_footer))
-    }
-
-    private fun pickWallpaper() {
-        val pick = Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
-        if (!startPicker(pick, REQUEST_PICK_WALLPAPER, getString(R.string.wallpaper_pick))) toast(getString(R.string.wallpaper_no_picker))
-    }
-
-    /**
-     * Opens a picker that can hand something back. Google TV ships a stub
-     * (com.android.tv.frameworkpackagestubs) that answers GET_CONTENT and
-     * OPEN_DOCUMENT with "not supported" and returns nothing; on the XGIMI it
-     * sat in the wallpaper chooser beside File Manager+, and picking it (or a
-     * default set to it) set no wallpaper. The stub is left out; one real
-     * picker opens directly; only the stub returns false so the caller can say so.
-     */
-    private fun startPicker(pick: Intent, request: Int, title: String): Boolean = try {
-        val all = packageManager.queryIntentActivities(pick, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
-        // Android's photo picker answers */* too, since its image and video filter matches it, but
-        // it can only return photos and videos: for anything else it hands over to the Files app.
-        // Google TV has no Files app, so asking it for a backup or a font bounced between the
-        // picker and Android's chooser, stacking 66 screens over Home in 5 s (0.9.2).
-        val mediaOnly = pick.type?.let { it.startsWith("image/") || it.startsWith("video/") } != true
-        val (stubs, real) = all.partition {
-            it.activityInfo.packageName == PICKER_STUB || (mediaOnly && it.activityInfo.name.endsWith(".PhotoPickerGetContentActivity"))
-        }
-        when {
-            // Only a stub, or nothing at all: nothing can return the file. The manifest's
-            // <queries> makes every GET_CONTENT and OPEN_DOCUMENT handler visible, so an empty
-            // list is real.
-            real.isEmpty() -> false
-            real.size == 1 -> {
-                @Suppress("DEPRECATION")
-                startActivityForResult(Intent(pick).setClassName(real[0].activityInfo.packageName, real[0].activityInfo.name), request)
-                true
-            }
-            else -> {
-                val excluded = stubs.map { ComponentName(it.activityInfo.packageName, it.activityInfo.name) }.toTypedArray()
-                @Suppress("DEPRECATION")
-                startActivityForResult(Intent.createChooser(pick, title).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, excluded), request)
-                true
-            }
-        }
-    } catch (_: ActivityNotFoundException) {
-        false
-    } catch (_: SecurityException) {
-        false
-    }
-
-    private fun seriesPage(): PanelPage {
-        backdrop.preview = null
-        val list = catalog
-        if (list == null && !catalogLoading) {
-            catalogLoading = true
-            runNet {
-                val loaded = WallpaperStore.catalog(applicationContext)
-                runOnUiThread {
-                    catalogLoading = false
-                    catalog = loaded
-                    if (!isDestroyed) panel.refresh(0)
-                }
-            }
-        }
-        val series = list.orEmpty().groupBy { it.series }
-        return PanelPage(
-            eyebrow = getString(R.string.wallpaper_title).uppercase(),
-            title = getString(R.string.wallpaper_core),
-            items = series.map { (name, walls) ->
-                PanelItem(WallpaperStore.seriesLabel(name), value = walls.size.toString(), kind = ItemKind.NAV) { panel.push { wallsPage(name) } }
-            },
-            empty = getString(if (list == null) R.string.wallpaper_loading else R.string.wallpaper_offline),
-        )
-    }
-
-    private fun wallsPage(series: String): PanelPage {
-        val walls = catalog.orEmpty().filter { it.series == series }
-        return PanelPage(
-            eyebrow = getString(R.string.wallpaper_core).uppercase(),
-            title = WallpaperStore.seriesLabel(series),
-            body = getString(R.string.wallpaper_browse_body),
-            items = walls.map { wall ->
-                PanelItem(wall.name, onFocus = { previewWall(wall) }) {
-                    toast(getString(R.string.wallpaper_downloading))
-                    runNet {
-                        val bitmap = WallpaperStore.importCore(applicationContext, wall)
-                        runOnUiThread { if (!isDestroyed) applyWallpaper(bitmap) }
-                    }
-                }
-            },
-        )
-    }
+    internal val artAsked = HashMap<String, Long>()
 
     // ---------------------------------------------------------------- core motion
 
-    private var motionCatalog: List<MotionLoop>? = null
-    private var motionLoading = false
-
-    private fun motionPage(): PanelPage {
-        if (!panel.crawling) backdrop.preview = null
-        val list = motionCatalog
-        if (list == null && !motionLoading) {
-            motionLoading = true
-            runNet {
-                val loaded = CoreMotion.catalog(applicationContext)
-                runOnUiThread {
-                    motionLoading = false
-                    motionCatalog = loaded
-                    if (!isDestroyed && panel.isOpen) panel.refresh(0)
-                }
-            }
-        }
-        val current = CoreMotion.currentKey(this)
-        val items = buildList {
-            if (CoreMotion.has(this@LauncherActivity)) add(PanelItem(getString(R.string.motion_current), selected = state.settings.backdrop == Backdrop.MOTION) {
-                updateSettings { it.copy(backdrop = Backdrop.MOTION) }
-            })
-            list.orEmpty().forEach { loop ->
-                add(PanelItem(loop.title, meta = loop.group, selected = loop.key == current && state.settings.backdrop == Backdrop.MOTION,
-                    onFocus = { previewLoop(loop) }) {
-                    toast(getString(R.string.motion_downloading))
-                    runNet {
-                        val ok = CoreMotion.download(applicationContext, loop)
-                        runOnUiThread {
-                            if (isDestroyed) return@runOnUiThread
-                            if (!ok) { toast(getString(R.string.wallpaper_failed)); return@runOnUiThread }
-                            backdrop.preview = null
-                            motion.play(null)
-                            accentSource = null
-                            updateSettings { it.copy(backdrop = Backdrop.MOTION) }
-                            motion.play(CoreMotion.path(this@LauncherActivity))
-                            toast(getString(R.string.motion_set))
-                            if (panel.isOpen) panel.refresh()
-                        }
-                    }
-                })
-            }
-        }
-        return PanelPage(
-            eyebrow = getString(R.string.background_title).uppercase(),
-            title = getString(R.string.motion_title),
-            body = getString(R.string.motion_body),
-            items = items,
-            empty = getString(if (list == null) R.string.wallpaper_loading else R.string.wallpaper_offline),
-        )
-    }
-
-    private fun previewLoop(loop: MotionLoop) {
-        previewKey = loop.key
-        backdrop.postDelayed({
-            if (previewKey != loop.key || !panel.isOpen) return@postDelayed
-            runNet {
-                val bitmap = CoreMotion.thumb(applicationContext, loop)
-                runOnUiThread { if (previewKey == loop.key && panel.isOpen) backdrop.preview = bitmap }
-            }
-        }, 220)
-    }
-
-    /** Shows [wall]'s thumbnail behind the panel shortly after focus settles on it. */
-    private fun previewWall(wall: CoreWallpaper) {
-        previewKey = wall.key
-        backdrop.postDelayed({
-            if (previewKey != wall.key || !panel.isOpen) return@postDelayed
-            runNet {
-                val bitmap = WallpaperStore.thumb(applicationContext, wall)
-                runOnUiThread { if (previewKey == wall.key && panel.isOpen) backdrop.preview = bitmap }
-            }
-        }, 220)
-    }
+    internal var motionCatalog: List<MotionLoop>? = null
+    internal var motionLoading = false
 
     // ---------------------------------------------------------------- rows
-
-    private fun rowName(kind: RowKind): String = if (MyRows.isMine(kind)) MyRows.get(this, kind)?.name ?: getString(R.string.my_row_default) else getString(when (kind) {
-        RowKind.FAVOURITES -> R.string.row_favourites
-        RowKind.CONTINUE -> R.string.row_continue
-        RowKind.INPUTS -> R.string.row_inputs
-        RowKind.RECENT -> R.string.row_recent
-        RowKind.CHANNELS -> R.string.row_channels
-        RowKind.ALL_APPS -> R.string.row_all_apps
-        RowKind.MY_1, RowKind.MY_2, RowKind.MY_3, RowKind.MY_4, RowKind.MY_5, RowKind.MY_6 -> R.string.my_row_default
-        RowKind.WIDGETS -> R.string.row_widgets
-    })
-
-    /** Where the rows sit and how they are spaced. Which rows, and their order, is one level down. */
-    private fun rowsPage(): PanelPage {
-        val s = state.settings
-        val rowsOn = s.rowOrder.count { it != RowKind.WIDGETS && rowShown(it) }
-        return page(getString(R.string.group_layout), listOfNotNull(
-            PanelItem(getString(R.string.home_layout), value = homeLayoutLabel(s.homeLayout), meta = getString(R.string.home_layout_meta), kind = ItemKind.NAV) {
-                panel.push { homeLayoutPage() }
-            },
-            PanelItem(getString(R.string.rows_shown), value = resources.getQuantityString(R.plurals.rows_count, rowsOn, rowsOn), meta = getString(R.string.rows_shown_meta), kind = ItemKind.NAV) {
-                panel.push { rowsShownPage() }
-            },
-            PanelItem(getString(R.string.row_settings), meta = getString(R.string.row_settings_meta), kind = ItemKind.NAV) { panel.push { rowSettingsPage() } },
-            cycle(getString(R.string.rows_place), RowsPlace.entries, s.rowsPlace, ::placeLabel, getString(R.string.rows_place_meta), default = HomeSettings().rowsPlace) { v ->
-                updateSettings { it.copy(rowsPlace = v) }; panel.refresh()
-            },
-            cycle(getString(R.string.rows_align), RowsAlign.entries, s.rowsAlign, ::alignLabel, getString(R.string.rows_align_meta), default = HomeSettings().rowsAlign) { v -> updateSettings { it.copy(rowsAlign = v) } },
-            cycle(getString(R.string.scroll_mode), ScrollMode.entries, s.scrollMode, { getString(if (it == ScrollMode.SNAP) R.string.scroll_snap else R.string.scroll_glide) },
-                getString(R.string.scroll_mode_meta), default = HomeSettings().scrollMode) { v -> updateSettings { it.copy(scrollMode = v) } },
-            cycle(getString(R.string.rows_above), RowsAbove.entries, s.rowsAbove, { getString(when (it) {
-                RowsAbove.SHOW -> R.string.above_show
-                RowsAbove.DIM -> R.string.above_dim
-                RowsAbove.HIDE -> R.string.above_hide
-            }) }, getString(R.string.rows_above_meta), default = HomeSettings().rowsAbove) { v -> updateSettings { it.copy(rowsAbove = v) }; updateChrome() },
-            cycle(getString(R.string.edge_fade), EdgeFade.entries, s.edgeFade, { getString(when (it) {
-                EdgeFade.OFF -> R.string.fade_off
-                EdgeFade.SOFT -> R.string.fade_soft
-                EdgeFade.LONG -> R.string.fade_long
-            }) }, getString(R.string.edge_fade_meta), default = HomeSettings().edgeFade) { v -> updateSettings { it.copy(edgeFade = v) }; updateChrome() },
-            toggle(getString(R.string.fade_bottom), s.fadeBottom, getString(R.string.fade_bottom_meta), default = HomeSettings().fadeBottom) { v -> updateSettings { it.copy(fadeBottom = v) }; shelves.invalidate() },
-            slider(getString(R.string.rows_position), s.rowsTop, ROWS_TOP_MIN, ROWS_TOP_MAX, 2,
-                getString(if (s.rowsPlace == RowsPlace.HEADLINE) R.string.rows_position_meta else R.string.rows_position_unused)) { v -> updateSettings { it.copy(rowsTop = v) } },
-            slider(getString(R.string.rows_side), s.sideMargin, SIDE_MIN, SIDE_MAX, 1, getString(R.string.rows_side_meta)) { v -> updateSettings { it.copy(sideMargin = v) } },
-            cycle(getString(R.string.rows_spacing), RowSpacing.entries, s.rowSpacing, ::spacingLabel, default = HomeSettings().rowSpacing) { v -> updateSettings { it.copy(rowSpacing = v) } },
-            toggle(getString(R.string.rows_headline), s.showHeadline,
-                if (s.showHeadline && !headlineFits(s)) getString(R.string.rows_headline_no_room) else null, default = HomeSettings().showHeadline) { v -> updateSettings { it.copy(showHeadline = v) } },
-            toggle(getString(R.string.live_preview), s.livePreview, getString(R.string.live_preview_meta), default = HomeSettings().livePreview) { v ->
-                updateSettings { it.copy(livePreview = v) }
-                if (v) { recede(false); stage(true) } else { stage(false); recede(true) }
-            },
-            if (!s.showHeadline) null else toggle(getString(R.string.rows_hints), s.showHints, getString(R.string.rows_hints_meta),
-                default = HomeSettings().showHints) { v -> updateSettings { it.copy(showHints = v) } },
-            cycle(getString(R.string.rows_all_apps_layout), listOf(true, false), s.allAppsGrid,
-                { grid -> getString(if (grid) R.string.rows_layout_grid else R.string.rows_layout_row) }, default = HomeSettings().allAppsGrid) { v -> updateSettings { it.copy(allAppsGrid = v) } },
-            if (!s.allAppsGrid) null else cycle(getString(R.string.rows_frosted_grid), GridPanel.entries, s.gridPanel, { getString(when (it) {
-                GridPanel.NONE -> R.string.grid_panel_none
-                GridPanel.GLASS -> R.string.grid_panel_glass
-                GridPanel.CLEAR -> R.string.grid_panel_clear
-            }) }, getString(R.string.rows_frosted_grid_meta), default = HomeSettings().gridPanel) { v -> updateSettings { it.copy(gridPanel = v) } },
-            PanelItem(getString(R.string.rows_reset_layout)) {
-                updateSettings { it.copy(rowsTop = ROWS_TOP_DEFAULT, sideMargin = SIDE_DEFAULT, showHeadline = true, rowSpacing = RowSpacing.STANDARD,
-                    rowsPlace = RowsPlace.HEADLINE, rowsAlign = RowsAlign.LEFT, scrollMode = ScrollMode.SNAP, rowsAbove = RowsAbove.SHOW,
-                    edgeFade = EdgeFade.SOFT, fadeBottom = true) }
-            },
-        ))
-    }
-
-    private fun rowsShownPage(): PanelPage {
-        val s = state.settings
-        // Widgets first: they sit above all the rows, not among them.
-        return page(getString(R.string.rows_shown), listOf(
-            toggle(getString(R.string.row_widgets), s.showWidgets, getString(R.string.row_widgets_meta), default = HomeSettings().showWidgets) { v -> updateSettings { it.copy(showWidgets = v) } }
-                .copy(section = getString(R.string.row_widgets)),
-            PanelItem(getString(R.string.widgets_choose), meta = getString(R.string.widgets_choose_meta), kind = ItemKind.NAV,
-                value = s.widgets.size.toString()) { panel.push { widgetsPage() } },
-            cycle(getString(R.string.widget_place), WidgetPlace.entries, s.widgetPlace, ::widgetPlaceLabel, default = HomeSettings().widgetPlace) { v -> updateSettings { it.copy(widgetPlace = v) } },
-            hubLookItem(s),
-            PanelItem(getString(R.string.rows_order), meta = getString(R.string.rows_order_meta), kind = ItemKind.NAV,
-                section = getString(R.string.section_rows)) { panel.push { rowOrderPage() } },
-        ) + myRowItems() + folderItems() + listOf(
-            toggle(getString(R.string.row_favourites), s.showFavourites, default = HomeSettings().showFavourites) { v -> updateSettings { it.copy(showFavourites = v) } },
-            toggle(getString(R.string.row_continue), s.showContinue, default = HomeSettings().showContinue) { v ->
-                // Turning it back on is the way to be asked for TV listings again (the hint says so).
-                if (v) { askedForListings = false; getSharedPreferences(ASKED_FILE, MODE_PRIVATE).edit().remove(KEY_LISTINGS_ASKED).apply() }
-                updateSettings { it.copy(showContinue = v) }
-                if (v) loadWatchNext()
-            },
-            toggle(getString(R.string.row_inputs), s.showInputs, default = HomeSettings().showInputs) { v -> updateSettings { it.copy(showInputs = v) } },
-            toggle(getString(R.string.row_recent), s.showRecents, default = HomeSettings().showRecents) { v -> updateSettings { it.copy(showRecents = v) } },
-            toggle(getString(R.string.row_channels), s.showChannels, getString(R.string.row_channels_meta), default = HomeSettings().showChannels) { v -> updateSettings { it.copy(showChannels = v) } },
-            PanelItem(getString(R.string.channels_choose), meta = getString(R.string.channels_choose_meta), kind = ItemKind.NAV) { if (!panel.crawling) channelList = null; panel.push { channelsPage() } },
-            toggle(getString(R.string.setting_media_rows), s.mediaRows, getString(R.string.setting_media_rows_meta), default = HomeSettings().mediaRows) { v -> updateSettings { it.copy(mediaRows = v) } },
-            toggle(getString(R.string.row_all_apps), s.showAllApps, default = HomeSettings().showAllApps) { v -> updateSettings { it.copy(showAllApps = v) } },
-            toggle(getString(R.string.setting_row_titles), RowKind.entries.any { s.style.row(it).title }, getString(R.string.setting_row_titles_meta)) { v ->
-                updateStyle { st -> RowKind.entries.fold(st) { acc, k -> acc.withRow(k, acc.row(k).copy(title = v)) } }
-            },
-        ))
-    }
-
-    /** Which widgets the Widgets row holds: one switch each, in the row's order. */
-    private fun widgetsPage(): PanelPage {
-        val chosen = state.settings.widgets
-        val order = chosen + WidgetKind.entries.filter { it !in chosen }
-        return page(getString(R.string.widgets_choose), order.map { kind ->
-            toggle(Widgets.name(this, kind), kind in chosen) { v ->
-                updateSettings { s -> s.copy(widgets = if (v) (s.widgets + kind).distinct() else s.widgets - kind) }
-            }
-        } + androidWidgetItems(), body = getString(R.string.widgets_choose_meta))
-    }
-
-    /** Rows on Home: each of the user's own rows, then New row while there is a free slot. */
-    private fun myRowItems(): List<PanelItem> {
-        val rows = MyRows.all(this)
-        val section = getString(R.string.my_rows_section)
-        val items = rows.mapIndexed { i, row ->
-            PanelItem(row.name, value = resources.getQuantityString(R.plurals.my_row_apps, row.apps.size, row.apps.size),
-                kind = ItemKind.NAV, section = if (i == 0) section else null) { panel.push { myRowPage(row.kind) } }
-        }
-        val add = if (rows.size < MyRows.KINDS.size) PanelItem(getString(R.string.my_row_new), meta = getString(R.string.my_row_new_meta),
-            section = if (rows.isEmpty()) section else null) {
-            askRowName(null) { name ->
-                val row = MyRows.create(applicationContext, name) ?: return@askRowName
-                // In under Favourites, where a row of picked apps is expected; Row order moves it.
-                updateSettings { s ->
-                    val order = s.rowOrder - row.kind
-                    val at = (order.indexOf(RowKind.FAVOURITES) + 1).coerceIn(0, order.size)
-                    s.copy(rowOrder = order.take(at) + row.kind + order.drop(at))
-                }
-                panel.push { myRowAppsPage(row.kind) }
-            }
-        } else null
-        return items + listOfNotNull(add)
-    }
-
-    private var deleteArmed: RowKind? = null
-
-    private fun myRowPage(kind: RowKind): PanelPage {
-        val row = MyRows.get(this, kind) ?: return page(getString(R.string.my_row_default), emptyList())
-        return page(row.name, listOf(
-            PanelItem(getString(R.string.my_row_apps_title), value = resources.getQuantityString(R.plurals.my_row_apps, row.apps.size, row.apps.size),
-                meta = getString(R.string.my_row_apps_meta), kind = ItemKind.NAV) { panel.push { myRowAppsPage(kind) } },
-            PanelItem(getString(R.string.my_row_rename), value = row.name) {
-                askRowName(row.name) { name ->
-                    MyRows.save(applicationContext, row.copy(name = name))
-                    renderedKey = null
-                    renderShelves()
-                    panel.refresh()
-                }
-            },
-            PanelItem(getString(R.string.row_settings), meta = getString(R.string.row_settings_meta), kind = ItemKind.NAV) { panel.push { rowStylePage(kind) } },
-            PanelItem(getString(R.string.my_row_delete),
-                meta = getString(if (deleteArmed == kind) R.string.my_row_delete_confirm else R.string.my_row_delete_meta)) {
-                if (deleteArmed != kind) {
-                    deleteArmed = kind
-                    panel.refresh()
-                } else {
-                    deleteArmed = null
-                    MyRows.delete(applicationContext, kind)
-                    updateSettings { it.copy(rowOrder = it.rowOrder - kind) }
-                    toast(getString(R.string.toast_row_removed, row.name))
-                    panel.back()
-                }
-            },
-        ))
-    }
-
-    /** The row's apps first, in order (OK takes one out), then every app A to Z (OK adds it at the end). */
-    private fun myRowAppsPage(kind: RowKind): PanelPage {
-        val row = MyRows.get(this, kind) ?: return page(getString(R.string.my_row_default), emptyList())
-        val pickable = apps.filterNot { state.settings.hideSystem && it.utility }
-        val byPackage = pickable.associateBy { it.packageName }
-        val inRow = row.apps.mapNotNull { byPackage[it] }
-        val items = ArrayList<PanelItem>()
-        fun flip(app: LaunchableApp, fromRow: Boolean) {
-            val at = panel.focusedIndex
-            val adding = app.packageName !in row.apps
-            MyRows.toggle(applicationContext, kind, app.packageName)
-            renderedKey = null
-            renderShelves()
-            panel.refresh(if (fromRow) at else at + if (adding) 1 else -1)
-        }
-        inRow.forEachIndexed { i, app ->
-            items += PanelItem(app.label, art = app.art, selected = true,
-                section = if (i == 0) getString(R.string.my_row_in_row, inRow.size) else null) { flip(app, fromRow = true) }
-        }
-        pickable.sortedBy { it.label.lowercase(Locale.getDefault()) }.forEachIndexed { i, app ->
-            val inIt = app.packageName in row.apps
-            items += PanelItem(app.label, meta = if (inIt) getString(R.string.my_row_in_state) else null, art = app.art, selected = inIt,
-                section = if (i == 0) getString(R.string.my_row_all_apps) else null) { flip(app, fromRow = false) }
-        }
-        return PanelPage(eyebrow = getString(R.string.customise_eyebrow), title = row.name, body = getString(R.string.my_row_apps_body), items = items)
-    }
+    internal var deleteArmed: RowKind? = null
 
     // ---------------------------------------------------------------- folders
-
-    private fun folderCard(folder: Folder, kind: RowKind): FolderCard {
-        val custom = state.customArt[Folders.key(folder)]
-        return FolderCard(this, folder, folderApps(folder), kind, custom?.let { inputArt(it) }, state.settings.showNames).apply {
-            setOnClickListener { openFolder(this) }
-            setOnLongClickListener { openFolderOptions(this); true }
-            setOnFocusChangeListener { view, focused -> onCardFocus(view as FocusCard, focused) }
-        }
-    }
-
-    private fun openFolder(card: FolderCard) {
-        lastCard = card.kind to Folders.key(card.folder)
-        val folder = Folders.get(this, card.folder.id) ?: return
-        folderOverlay.open(folder, folderApps(folder), plateFor(RowKind.ALL_APPS), card)
-    }
-
-    /** After a folder changed: Home redraws, and an open folder shows what it holds now. */
-    private fun foldersChanged(focusPkg: String? = null) {
-        renderedKey = null
-        renderShelves()
-        val open = folderOverlay.folder ?: return
-        val folder = Folders.get(this, open.id)
-        val shown = folder?.let { folderApps(it) }.orEmpty()
-        val card = navRows.flatMap { it.cards }.firstOrNull { it is FolderCard && it.folder.id == open.id }
-        folderOverlay.retarget(card)
-        // The last app out: the folder closes and its card, now empty, keeps focus.
-        if (folder == null || shown.isEmpty()) {
-            folderOverlay.close()
-            card?.let { lastCard = it.kind to cardKey(it) }
-        }
-        else folderOverlay.open(folder, shown, plateFor(RowKind.ALL_APPS), card, focusPkg)
-    }
-
-    private fun openFolderOptions(card: FolderCard) {
-        lastCard = card.kind to Folders.key(card.folder)
-        openPanel { folderPage(card.folder.id) }
-    }
-
-    /** Hold OK on an app inside a folder. */
-    private fun openFolderAppOptions(app: LaunchableApp, folder: Folder) {
-        openPanel {
-            PanelPage(
-                eyebrow = getString(R.string.folder_eyebrow),
-                title = app.label,
-                body = folder.name,
-                items = listOf(
-                    PanelItem(getString(R.string.option_open)) { panel.close(); folderOverlay.close(); launchApp(app) },
-                    PanelItem(getString(R.string.folder_remove_app), meta = getString(R.string.folder_remove_app_meta, folder.name)) {
-                        Folders.remove(applicationContext, folder.id, app.packageName)
-                        foldersChanged()
-                        panel.close()
-                        refocus(RowKind.ALL_APPS to Folders.key(folder))
-                    },
-                    PanelItem(getString(R.string.folder_option_add), meta = getString(R.string.folder_move_meta), kind = ItemKind.NAV) { folderPickFrom = RowKind.ALL_APPS to Folders.key(folder); panel.push { folderPickPage(app) } },
-                    PanelItem(getString(R.string.option_hide), meta = getString(R.string.option_hide_meta)) {
-                        setHidden(app, true, announce = true)
-                        foldersChanged()
-                        panel.close()
-                        refocus(RowKind.ALL_APPS to Folders.key(folder))
-                    },
-                    PanelItem(getString(R.string.option_app_info), meta = getString(R.string.option_app_info_meta)) { panel.close(); folderOverlay.close(); openAppInfo(app) },
-                ),
-            )
-        }
-    }
-
-    /** Which folder [app] goes in: a new one, one of the folders, or none. */
-    private fun folderPickPage(app: LaunchableApp): PanelPage {
-        val current = Folders.of(this, app.packageName)
-        val items = ArrayList<PanelItem>()
-        items += PanelItem(getString(R.string.folder_new), meta = getString(R.string.folder_new_with_meta)) {
-            askRowName(null, R.string.folder_new, R.string.folder_rename, R.string.folder_name_hint, R.string.folder_default) { name ->
-                val folder = Folders.create(applicationContext, name, app.packageName)
-                if (folder == null) { toast(getString(R.string.folder_save_failed)); return@askRowName }
-                toast(getString(R.string.folder_added, app.label, folder.name))
-                afterFolderPick(app, folder)
-            }
-        }
-        Folders.all(this).forEach { f ->
-            items += PanelItem(f.name, value = resources.getQuantityString(R.plurals.folder_count, folderApps(f).size, folderApps(f).size), selected = f.id == current?.id) {
-                if (f.id != current?.id && Folders.add(applicationContext, f.id, app.packageName) == null) { panel.close(); toast(getString(R.string.folder_save_failed)); return@PanelItem }
-                toast(getString(R.string.folder_added, app.label, f.name))
-                afterFolderPick(app, f)
-            }
-        }
-        if (current != null) items += PanelItem(getString(R.string.folder_none), meta = getString(R.string.folder_none_meta)) {
-            Folders.remove(applicationContext, current.id, app.packageName)
-            afterFolderPick(app, null)
-        }
-        return PanelPage(eyebrow = getString(R.string.folder_eyebrow), title = getString(R.string.folder_pick_title, app.label), items = items)
-    }
-
-    /**
-     * Home redraws first, then the panel closes, so focus goes to a card that exists: the
-     * folder's card when the app left All apps for it, else the card the options came from.
-     */
-    private fun afterFolderPick(app: LaunchableApp, folder: Folder?) {
-        var target = folderPickFrom
-        if (target == RowKind.ALL_APPS to app.packageName && folder != null) target = RowKind.ALL_APPS to Folders.key(folder)
-        foldersChanged()
-        panel.close()
-        refocus(target)
-    }
-
     /** The card whose options led to the folder picker: where focus goes back after a pick. */
-    private var folderPickFrom: Pair<RowKind, String?>? = null
+    internal var folderPickFrom: Pair<RowKind, String?>? = null
 
-    /**
-     * After a panel closed over a Home that redrew: focus [target] once it is laid out (or the
-     * open folder's card). Home's own pick can land elsewhere, since a widget may have taken
-     * focus while the panel swapped pages.
-     */
-    private fun refocus(target: Pair<RowKind, String?>?) {
-        if (target != null) lastCard = target
-        window.decorView.post {
-            if (panel.isOpen) return@post
-            val view = if (folderOverlay.isOpen) folderOverlay.focusTarget() else cardFor(target)
-            view?.requestFocus()
-            (view as? FocusCard)?.takeIf { !folderOverlay.isOpen }?.let { revealCard(it) }
-        }
-    }
-
-    /** Customise › Rows: the folders under My rows, and a new one. */
-    private fun folderItems(): List<PanelItem> {
-        val section = getString(R.string.folders_section)
-        val folders = Folders.all(this)
-        val items = folders.mapIndexed { i, f ->
-            PanelItem(f.name, value = resources.getQuantityString(R.plurals.folder_count, folderApps(f).size, folderApps(f).size),
-                kind = ItemKind.NAV, section = if (i == 0) section else null) { panel.push { folderPage(f.id) } }
-        }
-        val add = PanelItem(getString(R.string.folder_new), meta = getString(R.string.folder_new_meta), section = if (folders.isEmpty()) section else null) {
-            askRowName(null, R.string.folder_new, R.string.folder_rename, R.string.folder_name_hint, R.string.folder_default) { name ->
-                val folder = Folders.create(applicationContext, name)
-                if (folder == null) { toast(getString(R.string.folder_save_failed)); return@askRowName }
-                foldersChanged()
-                panel.push { folderAppsPage(folder.id) }
-            }
-        }
-        return items + add
-    }
-
-    private var folderDeleteArmed: String? = null
-
-    /** One folder's editor: open, apps, name, artwork, delete. */
-    private fun folderPage(id: String): PanelPage {
-        val f = Folders.get(this, id) ?: return page(getString(R.string.folder_default), emptyList())
-        val n = folderApps(f).size
-        return PanelPage(eyebrow = getString(R.string.folder_eyebrow), title = f.name, body = resources.getQuantityString(R.plurals.folder_count, n, n), items = listOf(
-            PanelItem(getString(R.string.option_open)) {
-                panel.close()
-                (navRows.flatMap { it.cards }.firstOrNull { it is FolderCard && it.folder.id == id } as? FolderCard)?.let { openFolder(it) }
-            },
-            PanelItem(getString(R.string.folder_apps), value = resources.getQuantityString(R.plurals.folder_count, n, n),
-                meta = getString(R.string.folder_apps_meta), kind = ItemKind.NAV) { panel.push { folderAppsPage(id) } },
-            PanelItem(getString(R.string.folder_rename), value = f.name) {
-                askRowName(f.name, R.string.folder_new, R.string.folder_rename, R.string.folder_name_hint, R.string.folder_default) { name ->
-                    Folders.rename(applicationContext, id, name)
-                    foldersChanged()
-                    panel.refresh()
-                }
-            },
-            PanelItem(getString(R.string.option_change_artwork),
-                meta = getString(if (Folders.key(f) in state.customArt) R.string.option_artwork_custom else R.string.folder_artwork_default),
-                kind = ItemKind.NAV) { openFolderArtPicker(f) },
-            PanelItem(getString(R.string.folder_delete),
-                meta = getString(if (folderDeleteArmed == id) R.string.folder_delete_confirm else R.string.folder_delete_meta)) {
-                if (folderDeleteArmed != id) {
-                    folderDeleteArmed = id
-                    panel.refresh()
-                } else {
-                    folderDeleteArmed = null
-                    Folders.delete(applicationContext, id)
-                    setFolderArt(f, null, quiet = true)
-                    toast(getString(R.string.folder_deleted, f.name))
-                    foldersChanged()
-                    panel.back()
-                }
-            },
-        ))
-    }
-
-    /** The folder's apps first (OK takes one out), then every app A to Z (OK puts it in, out of any other folder). */
-    private fun folderAppsPage(id: String): PanelPage {
-        val f = Folders.get(this, id) ?: return page(getString(R.string.folder_default), emptyList())
-        val pickable = apps.filterNot { state.settings.hideSystem && it.utility }
-        val byPackage = pickable.associateBy { it.packageName }
-        val inside = f.members.mapNotNull { byPackage[it] }
-        val items = ArrayList<PanelItem>()
-        fun flip(app: LaunchableApp, fromFolder: Boolean) {
-            val at = panel.focusedIndex
-            val adding = app.packageName !in f.members
-            if (adding) Folders.add(applicationContext, id, app.packageName) else Folders.remove(applicationContext, id, app.packageName)
-            foldersChanged()
-            panel.refresh(if (fromFolder) at else at + if (adding) 1 else -1)
-        }
-        inside.forEachIndexed { i, app ->
-            items += PanelItem(app.label, art = app.art, selected = true,
-                meta = if (app.packageName in state.hidden) getString(R.string.folder_app_hidden) else null,
-                section = if (i == 0) getString(R.string.folder_in_folder, inside.size) else null) { flip(app, fromFolder = true) }
-        }
-        pickable.sortedBy { it.label.lowercase(Locale.getDefault()) }.forEachIndexed { i, app ->
-            val other = Folders.of(this, app.packageName)?.takeIf { it.id != id }
-            val inIt = app.packageName in f.members
-            items += PanelItem(app.label, meta = when {
-                inIt -> getString(R.string.my_row_in_state)
-                other != null -> getString(R.string.folder_in_other, other.name)
-                else -> null
-            }, art = app.art, selected = inIt, section = if (i == 0) getString(R.string.my_row_all_apps) else null) { flip(app, fromFolder = false) }
-        }
-        return PanelPage(eyebrow = getString(R.string.folder_eyebrow), title = f.name, body = getString(R.string.folder_apps_body), items = items)
-    }
-
-    /** Default (the four-icon mosaic), each icon pack's browser, or a picture from the TV's storage. */
-    private fun openFolderArtPicker(folder: Folder) {
-        if (panel.crawling) throw SidePanel.CrawlStop
-        val key = Folders.key(folder)
-        val current = state.customArt[key]
-        try {
-            appLoader.execute {
-                val browsable = packs.filter { info ->
-                    packageManager.queryActivities(Intent(CustomArtStore.PICK_ICON_ACTION).setPackage(info.packageName)).isNotEmpty()
-                }
-                runOnUiThread {
-                    if (isFinishing || isDestroyed || !panel.isOpen) return@runOnUiThread
-                    panel.push {
-                        val items = ArrayList<PanelItem>()
-                        items += PanelItem(getString(R.string.art_default), meta = getString(R.string.folder_artwork_default), selected = current == null) {
-                            setFolderArt(folder, null)
-                        }
-                        for (info in browsable) {
-                            items += PanelItem(getString(R.string.art_browse, packLabel(info)), meta = getString(R.string.art_browse_meta)) {
-                                pendingArtApp = key
-                                try {
-                                    @Suppress("DEPRECATION")
-                                    startActivityForResult(Intent(CustomArtStore.PICK_ICON_ACTION).setPackage(info.packageName), REQUEST_PICK_ICON)
-                                } catch (_: ActivityNotFoundException) {
-                                    pendingArtApp = null
-                                    toast(getString(R.string.art_browse_failed, packLabel(info)))
-                                }
-                            }
-                        }
-                        items += PanelItem(getString(R.string.art_image), meta = getString(R.string.input_icon_image_meta), selected = current is CustomArt.Image) {
-                            pendingArtApp = key
-                            if (!startPicker(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQUEST_PICK_IMAGE, getString(R.string.wallpaper_pick))) {
-                                pendingArtApp = null
-                                toast(getString(R.string.art_no_image_picker))
-                            }
-                        }
-                        PanelPage(eyebrow = getString(R.string.folder_eyebrow), title = getString(R.string.art_title, folder.name), items = items)
-                    }
-                }
-            }
-        } catch (_: RejectedExecutionException) { }
-    }
-
-    private fun setFolderArt(folder: Folder, art: CustomArt?, quiet: Boolean = false) {
-        val key = Folders.key(folder)
-        val previous = LauncherPreferences.setCustomArt(applicationContext, key, art)
-        if (!quiet && panel.isOpen) panel.close()
-        if (previous == art) return
-        CustomArtStore.discard(applicationContext, previous)
-        previous?.let { inputArtCache.remove(it.stored()) }
-        state = state.copy(customArt = if (art == null) state.customArt - key else state.customArt + (key to art))
-        if (!quiet) toast(getString(if (art == null) R.string.toast_artwork_default else R.string.toast_artwork_custom, folder.name))
-        renderedKey = null
-        renderShelves()
-        // Back from a pack's icon browser, the refresh onResume started read the artwork before
-        // this was saved and would put the old one back; a refresh after the save wins.
-        refreshApps()
-    }
-
-    /** One line of text for a row's name; [done] gets it cleaned and never blank. */
-    private fun askRowName(
-        current: String?,
-        newTitle: Int = R.string.my_row_new,
-        renameTitle: Int = R.string.my_row_rename,
-        hintText: Int = R.string.my_row_name_hint,
-        fallback: Int = R.string.my_row_default,
-        done: (String) -> Unit,
-    ) {
-        val field = android.widget.EditText(this).apply {
-            setText(current.orEmpty())
-            setSelection(text.length)
-            hint = getString(hintText)
-            isSingleLine = true
-            filters = arrayOf(android.text.InputFilter.LengthFilter(MyRows.NAME_MAX))
-            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
-        }
-        val box = FrameLayout(this).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(field) }
-        val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(if (current == null) newTitle else renameTitle)
-            .setView(box)
-            .setPositiveButton(android.R.string.ok, null)
-            .setNegativeButton(android.R.string.cancel, null)
-            .create()
-        fun keep() {
-            if (!dialog.isShowing) return
-            val typed = field.text.toString().ifBlank { getString(fallback) }
-            dialog.dismiss()
-            recorded(getString(if (current == null) newTitle else renameTitle)) { done(MyRows.clean(typed)) }
-        }
-        // Once per press: the editor reports both key down and key up.
-        field.setOnEditorActionListener { _, _, event -> if (event == null || event.action == KeyEvent.ACTION_DOWN) keep(); true }
-        dialog.setOnShowListener {
-            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { keep() }
-            field.requestFocus()
-        }
-        showCut(dialog)
-    }
+    internal var folderDeleteArmed: String? = null
 
     /** The row being carried on the Row order page, or null. */
-    private var carrying: RowKind? = null
-
-    /**
-     * Projectivy's way: OK picks a row up, Up and Down carry it, OK puts it
-     * down. The home behind the panel re-orders live.
-     */
-    private fun rowOrderPage(): PanelPage = PanelPage(
-        eyebrow = getString(R.string.setting_rows).uppercase(),
-        title = getString(R.string.rows_order),
-        body = getString(if (carrying == null) R.string.rows_order_body else R.string.rows_order_carrying),
-        // Widgets sit above all the rows, so they have no place in this order.
-        items = state.settings.rowOrder.filter { it != RowKind.WIDGETS }.mapIndexed { index, kind ->
-            val held = carrying == kind
-            PanelItem(
-                "${index + 1}   ${rowName(kind)}",
-                value = if (held) "▲▼" else null,
-                selected = held,
-                meta = if (rowShown(kind)) null else getString(R.string.rows_order_hidden),
-                onDirection = { direction ->
-                    if (carrying != kind) false
-                    else {
-                        val step = when (direction) { View.FOCUS_UP -> -1; View.FOCUS_DOWN -> 1; else -> 0 }
-                        val order = state.settings.rowOrder.filter { it != RowKind.WIDGETS }.toMutableList()
-                        val from = order.indexOf(kind)
-                        val to = from + step
-                        if (step != 0 && to in order.indices) {
-                            order.removeAt(from)
-                            order.add(to, kind)
-                            updateSettings { it.copy(rowOrder = listOf(RowKind.WIDGETS) + order) }
-                            panel.refresh(to)
-                        }
-                        true
-                    }
-                },
-            ) {
-                carrying = if (carrying == kind) null else kind
-                panel.refresh(index)
-            }
-        },
-    )
+    internal var carrying: RowKind? = null
 
     // ---------------------------------------------------------------- quick settings customisation
-
-    private fun updateQs(change: (QsConfig) -> QsConfig) {
-        QsConfig.write(applicationContext, change(QsConfig.read(applicationContext)))
-        panel.refresh()
-    }
-
-    private fun qsSizeLabel(size: QsSize) = getString(when (size) {
-        QsSize.SMALL -> R.string.qs_size_small
-        QsSize.MEDIUM -> R.string.qs_size_medium
-        QsSize.LARGE -> R.string.qs_size_large
-    })
-
-    private fun qsTileName(tile: QsTile) = getString(when (tile) {
-        QsTile.VOLUME -> R.string.qs_tile_volume
-        QsTile.INPUTS -> R.string.qs_inputs
-        QsTile.PICTURE -> R.string.qs_picture
-        QsTile.SOUND -> R.string.qs_sound
-        QsTile.CORE_EQ -> R.string.qs_core_eq
-        QsTile.KEYSTONE -> R.string.qs_keystone
-        QsTile.NETWORK -> R.string.qs_network
-        QsTile.BLUETOOTH -> R.string.qs_bluetooth
-        QsTile.STATS -> R.string.qs_stats
-        QsTile.ACCESSIBILITY -> R.string.qs_accessibility
-        QsTile.DATE_TIME -> R.string.qs_date_time
-        QsTile.ALL_SETTINGS -> R.string.qs_all_settings
-        QsTile.CUSTOMISE -> R.string.customise
-        QsTile.THEME -> R.string.qs_theme
-        QsTile.SWITCHER -> R.string.switcher_tile
-        QsTile.ASSISTANT -> R.string.shortcut_gemini
-    })
-
-    private fun qsPage(): PanelPage {
-        val c = QsConfig.read(this)
-        return PanelPage(
-            eyebrow = getString(R.string.customise_eyebrow),
-            title = getString(R.string.qs_setting),
-            items = listOf(
-                PanelItem(
-                    getString(R.string.qs_size),
-                    value = "\u25C0  ${qsSizeLabel(c.size)}  \u25B6",
-                    onDirection = { d ->
-                        val step = when (d) { View.FOCUS_LEFT -> -1; View.FOCUS_RIGHT -> 1; else -> 0 }
-                        if (step == 0) false else {
-                            val next = QsSize.entries[(c.size.ordinal + step).coerceIn(0, QsSize.entries.lastIndex)]
-                            updateQs { it.copy(size = next) }
-                            true
-                        }
-                    },
-                ) { updateQs { it.copy(size = QsSize.entries[(c.size.ordinal + 1) % QsSize.entries.size]) } },
-                PanelItem(getString(R.string.qs_fit), value = getString(if (c.fit) R.string.qs_fit_card else R.string.qs_fit_full)) { updateQs { it.copy(fit = !it.fit) } },
-                PanelItem(getString(R.string.qs_clock), kind = ItemKind.TOGGLE, on = c.clock) { updateQs { it.copy(clock = !it.clock) } },
-                PanelItem(getString(R.string.qs_sections), kind = ItemKind.TOGGLE, on = c.sections) { updateQs { it.copy(sections = !it.sections) } },
-                PanelItem(getString(R.string.qs_tiles), value = "${c.shown.size} / ${QsTile.entries.size}", kind = ItemKind.NAV) { panel.push { qsTilesPage() } },
-                PanelItem(getString(R.string.qs_tile_order), meta = getString(R.string.rows_order_meta), kind = ItemKind.NAV) { panel.push { qsOrderPage() } },
-                PanelItem(getString(R.string.qs_try), meta = getString(R.string.qs_try_meta)) {
-                    panel.close(); openQuickSettings()
-                },
-            ),
-        )
-    }
-
-    private fun qsTilesPage(): PanelPage {
-        val c = QsConfig.read(this)
-        return PanelPage(
-            eyebrow = getString(R.string.qs_setting).uppercase(),
-            title = getString(R.string.qs_tiles),
-            body = getString(R.string.qs_tiles_body),
-            items = c.order.map { tile ->
-                val on = tile !in c.hidden
-                PanelItem(qsTileName(tile), kind = ItemKind.TOGGLE, on = on) {
-                    updateQs { it.copy(hidden = if (on) it.hidden + tile else it.hidden - tile) }
-                }
-            },
-        )
-    }
-
-    private var carryingTile: QsTile? = null
-
-    private fun qsOrderPage(): PanelPage {
-        val c = QsConfig.read(this)
-        return PanelPage(
-            eyebrow = getString(R.string.qs_setting).uppercase(),
-            title = getString(R.string.qs_tile_order),
-            body = getString(if (carryingTile == null) R.string.rows_order_body else R.string.rows_order_carrying),
-            items = c.order.mapIndexed { index, tile ->
-                val held = carryingTile == tile
-                PanelItem(
-                    "${index + 1}   ${qsTileName(tile)}",
-                    value = if (held) "\u25B2\u25BC" else null,
-                    selected = held,
-                    meta = if (tile in c.hidden) getString(R.string.rows_order_hidden) else null,
-                    onDirection = { d ->
-                        if (carryingTile != tile) false else {
-                            val step = when (d) { View.FOCUS_UP -> -1; View.FOCUS_DOWN -> 1; else -> 0 }
-                            val order = c.order.toMutableList()
-                            val to = index + step
-                            if (step != 0 && to in order.indices) {
-                                order.removeAt(index)
-                                order.add(to, tile)
-                                updateQs { it.copy(order = order) }
-                                panel.refresh(to)
-                            }
-                            true
-                        }
-                    },
-                ) {
-                    carryingTile = if (held) null else tile
-                    panel.refresh(index)
-                }
-            },
-        )
-    }
-
-    /** A look and the row alignment it is drawn for: Depth centres its rows, and leaving it puts them back on the left. */
-    private fun withLook(s: HomeSettings, theme: LauncherTheme): HomeSettings = s.copy(theme = theme, rowsAlign = when {
-        theme == LauncherTheme.APPLE_TV -> RowsAlign.CENTRE
-        s.theme == LauncherTheme.APPLE_TV && s.rowsAlign == RowsAlign.CENTRE -> RowsAlign.LEFT
-        else -> s.rowsAlign
-    })
-
-    private fun shapeLabel(shape: CardShape) = getString(when (shape) {
-        CardShape.LOOK -> R.string.shape_look
-        CardShape.HEX_CUT -> R.string.shape_hex
-        CardShape.ROUNDED -> R.string.shape_rounded
-        CardShape.SHARP -> R.string.shape_sharp
-        CardShape.GLASS -> R.string.shape_glass
-        CardShape.NONE -> R.string.shape_none
-    })
-
-    private fun themeLabel(theme: LauncherTheme) = getString(when (theme) {
-        LauncherTheme.CORE -> R.string.theme_core
-        LauncherTheme.GOOGLE_TV -> R.string.theme_google
-        LauncherTheme.APPLE_TV -> R.string.theme_apple
-        LauncherTheme.MINIMAL -> R.string.theme_minimal
-        LauncherTheme.CLASSIC -> R.string.theme_classic
-    })
-
-    private fun themeMeta(theme: LauncherTheme) = getString(when (theme) {
-        LauncherTheme.CORE -> R.string.theme_core_meta
-        LauncherTheme.GOOGLE_TV -> R.string.theme_google_meta
-        LauncherTheme.APPLE_TV -> R.string.theme_apple_meta
-        LauncherTheme.MINIMAL -> R.string.theme_minimal_meta
-        LauncherTheme.CLASSIC -> R.string.theme_classic_meta
-    })
-
-    /** Focusing a theme previews it on the home behind the panel; OK keeps it, Back returns to the saved one. */
-    private fun themePage(): PanelPage = choicePage(
-        getString(R.string.setting_theme),
-        LauncherTheme.entries.map { theme ->
-            PanelItem(themeLabel(theme), meta = themeMeta(theme), selected = (previewBase ?: state.settings).theme == theme,
-                onFocus = { preview { withLook(it, theme) } }) {
-                updateSettings { withLook(it, theme) }
-            }
-        },
-    )
-
-    private fun plateLabel(plate: IconPlate) = getString(when (plate) {
-        IconPlate.SOLID -> R.string.plate_solid
-        IconPlate.GLASS -> R.string.plate_glass
-        IconPlate.NONE -> R.string.plate_none
-        IconPlate.LOGO -> R.string.plate_logo
-    })
-
-    private fun rowShown(kind: RowKind): Boolean = when (kind) {
-        RowKind.FAVOURITES -> state.settings.showFavourites
-        RowKind.CONTINUE -> state.settings.showContinue
-        RowKind.INPUTS -> state.settings.showInputs
-        RowKind.RECENT -> state.settings.showRecents
-        RowKind.CHANNELS -> state.settings.showChannels
-        RowKind.ALL_APPS -> state.settings.showAllApps
-        RowKind.MY_1, RowKind.MY_2, RowKind.MY_3, RowKind.MY_4, RowKind.MY_5, RowKind.MY_6 -> MyRows.get(this, kind)?.apps?.isNotEmpty() == true
-        RowKind.WIDGETS -> state.settings.showWidgets && state.settings.widgets.isNotEmpty()
-    }
-
-    /** A Left/Right slider row: the value steps by [step] between [min] and [max], live. */
-    private fun slider(title: String, value: Int, min: Int, max: Int, step: Int, meta: String, label: (Int) -> String = { "$it%" }, set: (Int) -> Unit): PanelItem =
-        PanelItem(
-            title,
-            meta = meta,
-            value = label(value),
-            kind = ItemKind.SLIDER,
-            level = if (max > min) (value - min).toFloat() / (max - min) else 0f,
-            onDirection = { direction ->
-                val delta = when (direction) { View.FOCUS_LEFT -> -step; View.FOCUS_RIGHT -> step; else -> 0 }
-                if (delta == 0) false else {
-                    val next = (value + delta).coerceIn(min, max)
-                    if (next != value) set(next)
-                    true
-                }
-            },
-        ) { }
-
-    private fun headlineFits(s: HomeSettings): Boolean =
-        resources.configuration.screenHeightDp * s.rowsTop / 100 - (SAFE_Y + TOP_BAR_DP + 16) >= MIN_INFO_DP
-
-    private fun placeLabel(place: RowsPlace) = getString(when (place) {
-        RowsPlace.HEADLINE -> R.string.place_headline
-        RowsPlace.FILL -> R.string.place_fill
-        RowsPlace.BOTTOM -> R.string.place_bottom
-        RowsPlace.SPLIT -> R.string.place_split
-    })
-
-    private fun alignLabel(align: RowsAlign) = getString(when (align) {
-        RowsAlign.LEFT -> R.string.align_left
-        RowsAlign.CENTRE -> R.string.align_centre
-        RowsAlign.RIGHT -> R.string.align_right
-    })
-
-    private fun spacingLabel(spacing: RowSpacing) = getString(when (spacing) {
-        RowSpacing.TIGHT -> R.string.spacing_tight
-        RowSpacing.STANDARD -> R.string.spacing_standard
-        RowSpacing.ROOMY -> R.string.spacing_roomy
-    })
-
-    private fun spacingPage(): PanelPage = choicePage(
-        getString(R.string.rows_spacing),
-        RowSpacing.entries.map { spacing ->
-            PanelItem(spacingLabel(spacing), selected = (previewBase ?: state.settings).rowSpacing == spacing, onFocus = { preview { it.copy(rowSpacing = spacing) } }) {
-                updateSettings { it.copy(rowSpacing = spacing) }
-            }
-        },
-    )
-
-    private fun dimPage(): PanelPage = choicePage(
-        getString(R.string.dim_title),
-        Dim.entries.map { level ->
-            PanelItem(dimLabel(level), selected = (previewBase ?: state.settings).dim == level, onFocus = { preview { it.copy(dim = level) } }) {
-                updateSettings { it.copy(dim = level) }
-            }
-        },
-    )
-
-    private fun cardSizePage(): PanelPage = choicePage(
-        getString(R.string.card_size_title),
-        CardSize.entries.map { size ->
-            PanelItem(cardSizeLabel(size), meta = cardSizeMeta(size), selected = state.settings.cardSize == size) {
-                updateSettings { it.copy(cardSize = size) }
-            }
-        },
-    )
-
-    /** Core's own language, apart from the TV's: Android 13 and later keep it per app. */
-    private fun languageItems(): List<PanelItem> {
-        if (android.os.Build.VERSION.SDK_INT < 33) return emptyList()
-        val now = CoreLanguage.current(this)
-        return listOf(PanelItem(getString(R.string.language_title), meta = getString(R.string.language_meta), kind = ItemKind.NAV,
-            value = now?.let { CoreLanguage.name(it) } ?: getString(R.string.language_tv)) { panel.push { languagePage() } })
-    }
-
-    private fun languagePage(): PanelPage {
-        val now = CoreLanguage.current(this)
-        return choicePage(getString(R.string.language_title),
-            listOf(PanelItem(getString(R.string.language_tv), selected = now == null) { CoreLanguage.set(this, null) }) +
-                CoreLanguage.TAGS.map { tag -> PanelItem(CoreLanguage.name(tag), selected = now == tag) { CoreLanguage.set(this, tag) } })
-    }
-
-    private fun choicePage(title: String, items: List<PanelItem>) =
-        PanelPage(eyebrow = getString(R.string.customise_eyebrow), title = title, items = items)
-
-    /**
-     * Adding apps, after Niagara: your favourites pinned at the top in their
-     * order, then every app A to Z under big letters, with a letter rail beside
-     * the list. Left / Right jump a letter; OK adds or takes away, and the row
-     * you are on stays under focus as the favourites above it grow or shrink.
-     */
-    private fun openFavouritesPicker(asRoot: Boolean) {
-        val collator = java.text.Collator.getInstance(Locale.getDefault()).apply { strength = java.text.Collator.PRIMARY }
-        fun letterOf(label: String): Char {
-            val c = java.text.Normalizer.normalize(label.trim().take(1), java.text.Normalizer.Form.NFD).firstOrNull()?.uppercaseChar() ?: '#'
-            return if (c in 'A'..'Z') c else '#'
-        }
-        val page = {
-            val pickable = apps.filterNot { state.settings.hideSystem && it.utility }
-            val byPackage = pickable.associateBy { it.packageName }
-            val favourites = state.favourites.mapNotNull { byPackage[it] }
-            val sorted = pickable.sortedWith { a, b -> collator.compare(a.label, b.label) }
-            val items = ArrayList<PanelItem>()
-            fun toggle(app: LaunchableApp, inFavourites: Boolean) {
-                val adding = app.packageName !in state.favourites
-                val at = panel.focusedIndex
-                setFavourite(app, adding, announce = false)
-                // The favourites section sits above the A–Z list: a row in the list moves with it.
-                panel.refresh(if (inFavourites) at else at + if (adding) 1 else -1)
-            }
-            favourites.forEachIndexed { i, app ->
-                items += PanelItem(app.label, art = app.art, selected = true, letter = '\u2605',
-                    section = if (i == 0) getString(R.string.favourites_pinned, favourites.size) else null) { toggle(app, inFavourites = true) }
-            }
-            var last: Char? = null
-            for (app in sorted) {
-                val letter = letterOf(app.label)
-                val favourite = app.packageName in state.favourites
-                items += PanelItem(
-                    app.label,
-                    meta = if (favourite) getString(R.string.favourite_state_on) else null,
-                    art = app.art,
-                    selected = favourite,
-                    letter = letter,
-                    section = if (letter != last) letter.toString() else null,
-                ) { toggle(app, inFavourites = false) }
-                last = letter
-            }
-            PanelPage(
-                eyebrow = getString(R.string.customise_eyebrow),
-                title = getString(R.string.favourites_title),
-                body = getString(R.string.favourites_body_rail),
-                items = items,
-                rail = true,
-            )
-        }
-        if (asRoot) openPanel(page) else panel.push(page)
-    }
+    internal var carryingTile: QsTile? = null
 
     // ---------------------------------------------------------------- custom artwork
-
-    private fun customArtCount(): Int = state.customArt.keys.count { key -> key.startsWith(INPUT_ART) || Folders.isFolderKey(key) || apps.any { it.packageName == key } }
-
     // ---------------------------------------------------------------- input icons
-
-    private fun inputArtKey(input: HdmiInput) = INPUT_ART + input.id
-
     /** Decoded input icons, by stored choice: the Inputs row redraws often and a picture need only be read once. */
-    private val inputArtCache = HashMap<String, android.graphics.drawable.Drawable?>()
-
-    private fun inputArt(art: CustomArt) = inputArtCache.getOrPut(art.stored()) { CustomArtStore.load(this, art) }
-
-    private fun openInputOptions(card: InputCard) {
-        lastCard = card.kind to card.input.id
-        val input = card.input
-        openPanel {
-            PanelPage(
-                eyebrow = getString(R.string.options_eyebrow),
-                title = input.label,
-                body = input.device ?: getString(R.string.qs_input_meta),
-                items = listOf(
-                    PanelItem(getString(R.string.input_switch)) { panel.close(); switchInput(input) },
-                    PanelItem(getString(R.string.input_name), value = if (input.named) input.label else null,
-                        meta = getString(R.string.input_name_meta, TvInputs.portLabel(input))) {
-                        askInputName(input)
-                    },
-                    PanelItem(getString(R.string.input_change_icon),
-                        meta = getString(if (inputArtKey(input) in state.customArt) R.string.option_artwork_custom else R.string.option_artwork_default),
-                        kind = ItemKind.NAV) { openInputArtPicker(input) },
-                    PanelItem(getString(R.string.row_settings), value = rowName(card.kind), meta = getString(R.string.option_row_settings_meta),
-                        kind = ItemKind.NAV) { panel.push { rowStylePage(card.kind) } },
-                    removeRowItem(card.kind),
-                    lockItem(AppLock.inputKey(input.id), input.label),
-                ),
-            )
-        }
-    }
-
-    /** Names an input after what is plugged into it; a blank name puts the port's own back. */
-    private fun askInputName(input: HdmiInput) {
-        val field = android.widget.EditText(this).apply {
-            setText(if (input.named) input.label else "")
-            setSelection(text.length)
-            hint = getString(R.string.input_name_hint)
-            isSingleLine = true
-            filters = arrayOf(android.text.InputFilter.LengthFilter(24))
-            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
-        }
-        val box = FrameLayout(this).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(field) }
-        val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(getString(R.string.input_name_title, TvInputs.portLabel(input)))
-            .setMessage(R.string.input_name_message)
-            .setView(box)
-            .setPositiveButton(android.R.string.ok, null)
-            .setNegativeButton(android.R.string.cancel, null)
-            .create()
-        fun keep() {
-            if (!dialog.isShowing) return
-            dialog.dismiss()
-            TvInputs.setName(applicationContext, input.id, field.text.toString())
-            panel.close()
-            renderedKey = null
-            renderShelves()
-        }
-        field.setOnEditorActionListener { _, _, event -> if (event == null || event.action == KeyEvent.ACTION_DOWN) keep(); true }
-        dialog.setOnShowListener {
-            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { keep() }
-            field.requestFocus()
-        }
-        showCut(dialog)
-    }
-
-    /** Core's own glyphs, then each icon pack's browser, then a picture from the TV's storage. */
-    private fun openInputArtPicker(input: HdmiInput) {
-        if (panel.crawling) throw SidePanel.CrawlStop
-        val key = inputArtKey(input)
-        val current = state.customArt[key]
-        val glyphs = listOf(
-            R.string.input_icon_console to "qs_game",
-            R.string.input_icon_hdmi to "qs_input",
-            R.string.input_icon_screen to "qs_picture",
-            R.string.input_icon_sound to "qs_volume",
-        )
-        try {
-            appLoader.execute {
-                val browsable = packs.filter { info ->
-                    packageManager.queryActivities(Intent(CustomArtStore.PICK_ICON_ACTION).setPackage(info.packageName)).isNotEmpty()
-                }
-                runOnUiThread {
-                    if (isFinishing || isDestroyed || !panel.isOpen) return@runOnUiThread
-                    panel.push {
-                        val items = ArrayList<PanelItem>()
-                        items += PanelItem(getString(R.string.art_default), meta = getString(R.string.input_icon_default_meta), selected = current == null) {
-                            setInputArt(input, null)
-                        }
-                        for ((label, name) in glyphs) {
-                            val choice = CustomArt.PackResource(packageName, name)
-                            items += PanelItem(getString(label), meta = getString(R.string.input_icon_glyph_meta), selected = current == choice) {
-                                setInputArt(input, choice)
-                            }
-                        }
-                        for (info in browsable) {
-                            items += PanelItem(getString(R.string.art_browse, packLabel(info)), meta = getString(R.string.art_browse_meta)) {
-                                pendingArtApp = key
-                                try {
-                                    @Suppress("DEPRECATION")
-                                    startActivityForResult(Intent(CustomArtStore.PICK_ICON_ACTION).setPackage(info.packageName), REQUEST_PICK_ICON)
-                                } catch (_: ActivityNotFoundException) {
-                                    pendingArtApp = null
-                                    toast(getString(R.string.art_browse_failed, packLabel(info)))
-                                }
-                            }
-                        }
-                        items += PanelItem(getString(R.string.art_image), meta = getString(R.string.input_icon_image_meta), selected = current is CustomArt.Image) {
-                            pendingArtApp = key
-                            if (!startPicker(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQUEST_PICK_IMAGE, getString(R.string.wallpaper_pick))) {
-                                pendingArtApp = null
-                                toast(getString(R.string.art_no_image_picker))
-                            }
-                        }
-                        PanelPage(
-                            eyebrow = getString(R.string.options_eyebrow),
-                            title = getString(R.string.art_title, input.label),
-                            body = getString(R.string.input_icon_body),
-                            items = items,
-                        )
-                    }
-                }
-            }
-        } catch (_: RejectedExecutionException) { }
-    }
-
-    private fun setInputArt(input: HdmiInput, art: CustomArt?) {
-        val key = inputArtKey(input)
-        val previous = LauncherPreferences.setCustomArt(applicationContext, key, art)
-        if (panel.isOpen) panel.close()
-        if (previous == art) return
-        CustomArtStore.discard(applicationContext, previous)
-        previous?.let { inputArtCache.remove(it.stored()) }
-        state = state.copy(customArt = if (art == null) state.customArt - key else state.customArt + (key to art))
-        toast(getString(if (art == null) R.string.toast_artwork_default else R.string.toast_artwork_custom, input.label))
-        renderShelves()
-        refreshApps() // see setFolderArt: outlasts the refresh onResume started before the save
-    }
-
-    /**
-     * Artwork for one app. The packs' own suggestions for it (the Core Builds
-     * banner and glyph, say) apply in one press; Browse opens a pack's icon
-     * browser; an image comes from the TV's storage; Default undoes the pick.
-     * Packs are read off the main thread before the page opens.
-     */
-    private fun openArtworkPicker(app: LaunchableApp, fromList: Boolean = false) {
-        val spec = artSpec(state.settings)
-        try {
-            appLoader.execute {
-                val choices = packs.mapNotNull { info ->
-                    val pack = IconPacks.load(applicationContext, info.packageName) ?: return@mapNotNull null
-                    val suggestions = pack.namesFor(app.packageName).take(MAX_SUGGESTIONS).mapNotNull { name ->
-                        pack.drawable(name)?.let { drawable ->
-                            Triple(info, name, CardArtFactory.create(spec, drawable, { null }, { drawable }))
-                        }
-                    }
-                    val browsable = packageManager.queryActivities(Intent(CustomArtStore.PICK_ICON_ACTION).setPackage(info.packageName)).isNotEmpty()
-                    Triple(info, suggestions, browsable)
-                }
-                runOnUiThread {
-                    if (isFinishing || isDestroyed || !panel.isOpen) return@runOnUiThread
-                    panel.push { artworkPickerPage(app, choices, fromList) }
-                }
-            }
-        } catch (_: RejectedExecutionException) {
-            // Finishing; nothing to open.
-        }
-    }
-
-    private fun artworkPickerPage(
-        app: LaunchableApp,
-        choices: List<Triple<IconPackInfo, List<Triple<IconPackInfo, String, CardArt>>, Boolean>>,
-        fromList: Boolean = false,
-    ): PanelPage {
-        val current = state.customArt[app.packageName]
-        val items = ArrayList<PanelItem>()
-        items += PanelItem(getString(R.string.art_default), meta = getString(R.string.art_default_meta), selected = current == null) {
-            setCustomArt(app, null, stay = fromList)
-        }
-        for ((info, suggestions, _) in choices) {
-            for ((pack, name, art) in suggestions) {
-                val choice = CustomArt.PackResource(pack.packageName, name)
-                items += PanelItem(packLabel(info), meta = getString(R.string.art_suggestion_meta), art = art, selected = current == choice) {
-                    setCustomArt(app, choice, stay = fromList)
-                }
-            }
-        }
-        for ((info, _, browsable) in choices) {
-            if (!browsable) continue
-            items += PanelItem(getString(R.string.art_browse, packLabel(info)), meta = getString(R.string.art_browse_meta)) {
-                pendingArtApp = app.packageName
-                try {
-                    @Suppress("DEPRECATION")
-                    startActivityForResult(Intent(CustomArtStore.PICK_ICON_ACTION).setPackage(info.packageName), REQUEST_PICK_ICON)
-                } catch (_: ActivityNotFoundException) {
-                    pendingArtApp = null
-                    toast(getString(R.string.art_browse_failed, packLabel(info)))
-                }
-            }
-        }
-        items += PanelItem(
-            getString(R.string.art_image),
-            meta = getString(R.string.art_image_meta),
-            selected = current is CustomArt.Image,
-        ) {
-            pendingArtApp = app.packageName
-            if (!startPicker(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQUEST_PICK_IMAGE, getString(R.string.wallpaper_pick))) {
-                pendingArtApp = null
-                toast(getString(R.string.art_no_image_picker))
-            }
-        }
-        return PanelPage(
-            eyebrow = getString(R.string.options_eyebrow),
-            title = getString(R.string.art_title, app.label),
-            body = getString(R.string.art_body),
-            items = items,
-        )
-    }
+    internal val inputArtCache = HashMap<String, android.graphics.drawable.Drawable?>()
 
     @Deprecated("Activity results without AndroidX; this launcher has no AndroidX dependency.")
     @Suppress("DEPRECATION")
@@ -9884,113 +4981,11 @@ class LauncherActivity : Activity() {
         }
     }
 
-    /** Saves (or with null, clears) [app]'s artwork, deletes an image it replaced, and redraws. */
-    /** [stay]: picked from Artwork's list of apps, so the panel goes back to that list for the next one. */
-    private fun setCustomArt(app: LaunchableApp, art: CustomArt?, stay: Boolean = false) {
-        fun leave() { if (panel.isOpen) { if (stay) { panel.back(); panel.refresh() } else panel.close() } }
-        val previous = LauncherPreferences.setCustomArt(applicationContext, app.packageName, art)
-        if (previous == art) {
-            leave()
-            return
-        }
-        CustomArtStore.discard(applicationContext, previous)
-        state = state.copy(customArt = if (art == null) state.customArt - app.packageName else state.customArt + (app.packageName to art))
-        leave()
-        toast(getString(if (art == null) R.string.toast_artwork_default else R.string.toast_artwork_custom, app.label))
-        refreshApps()
-    }
-
-    private fun customArtPage(): PanelPage {
-        val custom = apps.filter { it.packageName in state.customArt }
-        val inputs = TvInputs.hdmi(this).filter { inputArtKey(it) in state.customArt }
-        return PanelPage(
-            eyebrow = getString(R.string.customise_eyebrow),
-            title = getString(R.string.custom_art_title),
-            body = getString(R.string.custom_art_body),
-            items = (if (custom.size < 2) emptyList() else listOf(
-                PanelItem(getString(R.string.custom_art_reset_all), meta = resources.getQuantityString(R.plurals.custom_art_reset_all_meta, custom.size, custom.size)) {
-                    showCut(android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                        .setTitle(R.string.custom_art_reset_all)
-                        .setMessage(resources.getQuantityString(R.plurals.custom_art_reset_all_confirm, custom.size, custom.size))
-                        .setPositiveButton(R.string.custom_art_reset_all_ok) { _, _ -> resetAppArt(custom) }
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .create())
-                },
-            )) + inputs.map { input ->
-                PanelItem(input.label, value = getString(R.string.custom_art_state)) { setInputArt(input, null); panel.push { customArtPage() } }
-            } + custom.map { app ->
-                PanelItem(app.label, value = getString(R.string.custom_art_state), art = app.art) {
-                    LauncherPreferences.setCustomArt(applicationContext, app.packageName, null)
-                        ?.let { CustomArtStore.discard(applicationContext, it) }
-                    state = state.copy(customArt = state.customArt - app.packageName)
-                    panel.refresh()
-                    refreshApps()
-                }
-            },
-            empty = getString(R.string.custom_art_empty),
-        )
-    }
-
-    /** Every app in [list] back to its default artwork, in one go. */
-    private fun resetAppArt(list: List<LaunchableApp>) {
-        for (app in list) LauncherPreferences.setCustomArt(applicationContext, app.packageName, null)?.let { CustomArtStore.discard(applicationContext, it) }
-        state = state.copy(customArt = state.customArt - list.map { it.packageName }.toSet())
-        toast(resources.getQuantityString(R.plurals.custom_art_reset_done, list.size, list.size))
-        if (panel.isOpen) panel.refresh()
-        refreshApps()
-    }
-
-    private fun hiddenPage(): PanelPage {
-        val hidden = apps.filter { it.packageName in state.hidden }
-        return PanelPage(
-            eyebrow = getString(R.string.customise_eyebrow),
-            title = getString(R.string.hidden_title),
-            body = getString(R.string.hidden_body),
-            items = hidden.map { app ->
-                PanelItem(app.label, value = getString(R.string.hidden_state), art = app.art) {
-                    setHidden(app, false, announce = false)
-                    panel.refresh()
-                }
-            },
-            empty = getString(R.string.hidden_empty),
-        )
-    }
-
-    private fun onOff(value: Boolean) = getString(if (value) R.string.value_on else R.string.value_off)
-
-    private fun backgroundLabel(mode: Backdrop) = getString(when (mode) {
-        Backdrop.WALLPAPER -> R.string.background_wallpaper
-        Backdrop.FOCUSED_APP -> R.string.background_focused
-        Backdrop.CORE_BUILDS -> R.string.background_core
-        Backdrop.VOID -> R.string.background_void
-        Backdrop.MOTION -> R.string.background_motion
-    })
-
-    private fun backgroundMeta(mode: Backdrop) = getString(when (mode) {
-        Backdrop.WALLPAPER -> R.string.background_wallpaper_meta
-        Backdrop.FOCUSED_APP -> R.string.background_focused_meta
-        Backdrop.CORE_BUILDS -> R.string.background_core_meta
-        Backdrop.VOID -> R.string.background_void_meta
-        Backdrop.MOTION -> R.string.background_motion_meta
-    })
-
-    private fun dimLabel(level: Dim) = getString(when (level) {
-        Dim.LIGHT -> R.string.dim_light
-        Dim.MEDIUM -> R.string.dim_medium
-        Dim.STRONG -> R.string.dim_strong
-    })
-
-    private fun cardSizeLabel(size: CardSize) = getString(when (size) {
-        CardSize.COMPACT -> R.string.card_size_compact
-        CardSize.STANDARD -> R.string.card_size_standard
-        CardSize.LARGE -> R.string.card_size_large
-    })
-
-    private fun cardSizeMeta(size: CardSize) = getString(when (size) {
-        CardSize.COMPACT -> R.string.card_size_compact_meta
-        CardSize.STANDARD -> R.string.card_size_standard_meta
-        CardSize.LARGE -> R.string.card_size_large_meta
-    })
+    /** Whether these are built yet: only this class can ask that of a lateinit field. */
+    internal val panelReady get() = ::panel.isInitialized
+    internal val setupReady get() = ::setup.isInitialized
+    internal val glanceTextReady get() = ::glanceText.isInitialized
+    internal val profileButtonReady get() = ::profileButton.isInitialized
 
     internal companion object {
         /** What Undo puts back: one person's settings and the list of profiles. */
@@ -10001,19 +4996,21 @@ class LauncherActivity : Activity() {
         const val ART_RETRY_MS = 30_000L
         /** Card art is rendered at no more than 1080p's pixels per dp. */
         const val ART_MAX_DENSITY = 2f
+        /** The largest square a layout draws an icon in, in dp. */
+        const val ICON_MIN_DP = 64f
         val WEATHER_BACKOFF_MS = longArrayOf(60_000L, 5 * 60_000L, 30 * 60_000L)
         /** The rundown's place among the setup steps (Customise › System opens it on its own). */
         /** The tour is setup's last step; open() clamps this to it, however many steps come before. */
         const val SETUP_TOUR = Int.MAX_VALUE
         /** Just past the rows' gentle rise on return from an app (riseRows: 380 ms). */
         private const val RESUME_LOADS_DELAY_MS = 400L
-        private const val REQUEST_LISTINGS = 44
-        private const val KEY_LISTINGS_ASKED = "listings_asked"
+        const val REQUEST_LISTINGS = 44
+        const val KEY_LISTINGS_ASKED = "listings_asked"
         /** Not the settings file: Core Keys reloads that one on every write. */
-        private const val ASKED_FILE = "launcher_asked"
-        private const val REQUEST_RESTORE = 45
-        private const val REQUEST_LOOK = 46
-        private const val REQUEST_NOTIFY = 48
+        const val ASKED_FILE = "launcher_asked"
+        const val REQUEST_RESTORE = 45
+        const val REQUEST_LOOK = 46
+        const val REQUEST_NOTIFY = 48
         private const val REQUEST_WIDGET_BIND = 49
         private const val REQUEST_WIDGET_CONFIGURE = 50
         private const val PILL_H_DP = 64

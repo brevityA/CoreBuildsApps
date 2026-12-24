@@ -163,7 +163,4 @@ internal object KeyRemap {
         add(keyName(KeyEvent.KEYCODE_SETTINGS))
         mappings.map { it.keyCode }.distinct().sorted().forEach { add(keyName(it)) }
     }.distinct()
-
-    /** True when the add-on's key service is switched on in Accessibility (it is what sees every button). */
-    fun serviceOn(context: Context): Boolean = Bridge.keysOn(context)
 }

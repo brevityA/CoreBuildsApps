@@ -62,7 +62,6 @@
     <string name="setting_background">Background</string>
     <string name="setting_dim">Background dim</string>
     <string name="setting_card_size">Card size</string>
-    <string name="setting_recent">Recently opened row</string>
     <string name="setting_clock">Clock</string>
     <string name="setting_favourites">Favourites</string>
     <string name="setting_hidden">Hidden apps</string>
@@ -110,7 +109,6 @@
     <string name="card_size_large_meta">4 cards a row</string>
 
     <string name="favourites_title">Favourites</string>
-    <string name="favourites_body">OK adds or removes an app. New favourites go to the end of the row; hold OK on a favourite and choose Move to change its place.</string>
     <string name="favourite_state_on">In favourites</string>
 
     <string name="art_title">Artwork for %1$s</string>
@@ -265,7 +263,6 @@
 
     <!-- Quick Settings -->
     <string name="qs_title">Quick settings</string>
-    <string name="qs_button">Settings</string>
     <string name="qs_button_description">Open quick settings</string>
     <string name="qs_info_meta">Volume, inputs, picture, sound and system settings</string>
     <string name="qs_inputs">Inputs</string>
@@ -325,7 +322,6 @@
     <string name="info_input_meta">%1$s · OK to switch</string>
     <string name="row_all_apps">All apps</string>
     <string name="setting_rows">Rows and layout</string>
-    <string name="setting_rows_meta">Order, which rows show, spacing, grid or row</string>
     <string name="rows_order">Row order</string>
     <string name="rows_order_body">Press OK on a row to pick it up, Up and Down to move it, OK to put it down.</string>
     <string name="rows_order_carrying">Moving: Up and Down to place it, OK to put it down.</string>
@@ -508,8 +504,6 @@
     <string name="setting_now_playing_meta">What is playing, beside the clock</string>
     <string name="setting_now_playing_access">Needs the Core Keys add-on, with Notification access (media only)</string>
     <string name="now_playing_listener">Core Keys: now playing</string>
-    <string name="group_cards">Cards</string>
-    <string name="group_cards_meta">Artwork, size, see-through, names</string>
     <string name="group_top">Top bar</string>
     <string name="group_top_meta">Clock and status</string>
     <string name="group_apps">Apps</string>
@@ -706,7 +700,6 @@
     <string name="rows_layout_grid">Grid</string>
     <string name="rows_layout_row">Single row</string>
     <string name="rows_spacing">Row spacing</string>
-    <string name="rows_footer">Favourites always shows, so there is always somewhere to land.</string>
     <string name="spacing_tight">Tight</string>
     <string name="spacing_standard">Standard</string>
     <string name="spacing_roomy">Roomy</string>
@@ -951,7 +944,6 @@
     <string name="updated_title">You’re on Core %1$s</string>
     <string name="updated_sub">Here is what changed.</string>
     <string name="updated_ok">OK</string>
-    <string name="toast_update_available">Core %1$s is available: Customise › System › Updates</string>
 
     <!-- First-run setup -->
     <string name="setup_launcher">Launcher · beta</string>

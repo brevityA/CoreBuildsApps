@@ -123,17 +123,15 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      # Reported, not blocking: the lanes up to 0.2 ran no tests at all, and the
-      # launcher CI job is where a failure blocks a merge. Each failing test is
-      # raised as an annotation, which the API shows without signing in.
+      # A failing test stops the release: nothing below builds or publishes. Each
+      # one is raised as an annotation, which the API shows without signing in.
       - name: Unit tests
         id: unit
-        continue-on-error: true
         working-directory: launcher
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Report failing unit tests
-        if: steps.unit.outcome == 'failure'
+        if: failure() && steps.unit.outcome == 'failure'
         shell: bash
         run: |
           python3 - <<'PY'

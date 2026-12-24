@@ -534,7 +534,7 @@ internal class AppCard(
                 setImageBitmap(art.icon)
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-            }.also { iconView = it }, LinearLayout.LayoutParams(art.icon?.width ?: 0, art.icon?.height ?: 0))
+            }.also { iconView = it }, LinearLayout.LayoutParams(0, 0))
             // The focused app's name is the headline above the rows, so the card needs none by default.
             val nameColour = if (transparent || plate == IconPlate.NONE || plate == IconPlate.LOGO) Palette.text(context) else Palette.onSurface(context)
             // Studio and Line name every icon card, in the mono caps of their row titles.
@@ -552,6 +552,16 @@ internal class AppCard(
     }
 
     private var iconView: ImageView? = null
+
+    /** The icon's size goes by the card, not by its bitmap: the layouts draw the same bitmap larger. */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        iconView?.layoutParams?.let { p ->
+            val side = if (app.art.icon == null) 0 else (MeasureSpec.getSize(heightMeasureSpec) * ICON_SHARE).toInt()
+            p.width = side
+            p.height = side
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
 
     /** What sits behind an icon, or a pack's clear banner, for the chosen plate. */
     private fun plateBackground(tint: Int): android.graphics.drawable.Drawable? = when (plate) {
@@ -600,6 +610,8 @@ internal class AppCard(
     companion object {
         /** Marks the name on an icon card; a long app name may end in an ellipsis there, never elsewhere. */
         const val CARD_LABEL = "card_label"
+        /** An icon's height as a share of the card's. */
+        const val ICON_SHARE = 0.42f
         /** How far a Logo + glow banner lifts; its accent shadow is the halo. */
         const val HALO_DP = 26
         /** The brand guide's raised-card colour. */
@@ -782,33 +794,6 @@ internal class ProfileButton(context: Context) : FrameLayout(context) {
         }
     }
 }
-
-/** The pill in the top bar: an icon and a word, a ring on focus. */
-internal fun Context.pillButton(iconRes: Int, label: String, description: String): LinearLayout =
-    LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(14), dp(8), dp(18), dp(8))
-        isFocusable = true
-        isFocusableInTouchMode = true
-        isClickable = true
-        contentDescription = description
-        background = StateListDrawable().apply {
-            fun pill(fill: Int, stroke: Int, width: Int) = GradientDrawable().apply {
-                cornerRadius = dp(12).toFloat()
-                setColor(fill)
-                setStroke(dp(width), stroke)
-            }
-            addState(intArrayOf(android.R.attr.state_focused), pill(CardArtFactory.mix(getColor(R.color.cb_night), getColor(R.color.cb_accent), 0.16f), getColor(R.color.cb_cyan), 2))
-            addState(intArrayOf(), pill(0xE611161B.toInt(), getColor(R.color.cb_line), 1))
-        }
-        addView(ImageView(context).apply {
-            setImageResource(iconRes)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(8) })
-        addView(text(label, 15f, getColor(R.color.cb_text), weight = 500))
-        setOnFocusChangeListener { view, focused -> view.animateFocus(focused, 1.06f) }
-    }
 
 /**
  * The full-screen background. In [Backdrop.FOCUSED_APP] it shows the focused

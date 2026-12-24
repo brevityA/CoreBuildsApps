@@ -5,6 +5,7 @@ import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +54,11 @@ class WeatherPlaceShots {
                         else -> WeatherPlace.CENTRE
                     }
                     assertEquals(place, third)
+                    assertTrue("the weather is on screen", w.isShown)
+                    if (place != WeatherPlace.CENTRE) {
+                        val date = HomeHarness.descendants(activity.window.decorView).filterIsInstance<CoreClock>().last { it.isShown }
+                        assertEquals("${date.text} is cut short", 0, date.layout.getEllipsisCount(0))
+                    }
                     HomeHarness.render(activity, "wx-${place.name.lowercase()}")
                 }
             }

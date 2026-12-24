@@ -18,7 +18,8 @@ import java.io.File
  * changed, the shelves are not even rebuilt.
  */
 internal object HomeCache {
-    private const val VERSION = 1
+    /** 2: icons are finished in [CardArtFactory]; a cache from before holds them unfinished. */
+    private const val VERSION = 2
 
     private fun dir(context: Context) = File(context.cacheDir, "home_cache")
 
@@ -45,9 +46,7 @@ internal object HomeCache {
                     .put("source", app.art.source.name)
                     .putOpt("banner", put("banner", app.art.banner))
                     .putOpt("icon", put("icon", app.art.icon))
-                    .putOpt("backdrop", put("backdrop", app.art.backdrop))
-                    .putOpt("glyph", put("glyph", app.art.glyph))
-                    .putOpt("plate", app.art.plate))
+                    .putOpt("backdrop", put("backdrop", app.art.backdrop)))
             }
             File(tmp, "index.json").writeText(JSONObject().put("v", VERSION).put("apps", list).toString())
             val target = dir(context)
@@ -80,8 +79,7 @@ internal object HomeCache {
                     tvOptimized = o.getBoolean("tv"),
                     lastUpdateTime = o.getLong("updated"),
                     art = CardArt(gpu("banner"), gpu("icon"), o.getInt("tint"), bmp("backdrop"),
-                        ArtSource.entries.firstOrNull { it.name == o.optString("source") } ?: ArtSource.APP,
-                        glyph = gpu("glyph"), plate = if (o.has("plate")) o.getInt("plate") else null).also { it.clear },
+                        ArtSource.entries.firstOrNull { it.name == o.optString("source") } ?: ArtSource.APP).also { it.clear },
                     artKey = o.optString("artKey"),
                     utility = o.optBoolean("utility"),
                     artCacheKey = o.optString("ck"),

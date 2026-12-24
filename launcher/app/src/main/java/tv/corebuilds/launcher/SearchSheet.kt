@@ -120,8 +120,6 @@ internal class SearchSheet(context: Context) : FrameLayout(context) {
         const val PREFETCH_MS = 350L
     }
 
-    fun forgetRecent() = prefs().edit().remove("recent").apply()
-
     private fun run(r: SmartSearch.Result) {
         if (r.kind == SmartSearch.Kind.SUM) return
         keep(r)

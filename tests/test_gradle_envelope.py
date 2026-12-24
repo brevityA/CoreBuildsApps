@@ -777,6 +777,7 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         # updater's signature check passes; a run without the key refuses, and a
         # debug-signed APK is refused before anything publishes. Tests run first.
         self.assertIn(":app:testDebugUnitTest", workflow)
+        self.assertNotIn("continue-on-error", workflow)  # a failing test stops the release
         self.assertIn(":app:assembleBeta", workflow)
         self.assertIn("tv.corebuilds.launcher.prototype.beta", workflow)
         self.assertNotIn("assembleRelease", workflow)

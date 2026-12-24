@@ -27,6 +27,8 @@ android {
             isIncludeAndroidResources = true
             all { test ->
                 test.maxHeapSize = "2g"
+                // Each class starts from HomeHarness.prepareTv(), so they can run side by side.
+                test.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 3)
                 // Where the screen tests write their 1920 x 1080 renders.
                 test.systemProperty("launcher.screens.dir", layout.buildDirectory.dir("screens").get().asFile.absolutePath)
             }

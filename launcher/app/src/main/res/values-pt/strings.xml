@@ -49,7 +49,6 @@
     <string name="setting_background">Fundo</string>
     <string name="setting_dim">Escurecer fundo</string>
     <string name="setting_card_size">Tamanho do card</string>
-    <string name="setting_recent">Fileira Abertos recentemente</string>
     <string name="setting_clock">Relógio</string>
     <string name="setting_favourites">Favoritos</string>
     <string name="setting_hidden">Apps ocultos</string>
@@ -91,7 +90,6 @@
     <string name="card_size_large">Grande</string>
     <string name="card_size_large_meta">4 cards por fileira</string>
     <string name="favourites_title">Favoritos</string>
-    <string name="favourites_body">OK adiciona ou remove um app. Novos favoritos vão para o fim da fileira; segure OK em um favorito e escolha Mover para mudar o lugar dele.</string>
     <string name="favourite_state_on">Nos favoritos</string>
     <string name="art_title">Imagem de %1$s</string>
     <string name="art_body">Escolha o card deste app. Imagem larga preenche o card; imagem quadrada fica sobre uma placa na cor dela.</string>
@@ -247,7 +245,6 @@
         <item quantity="other">%1$d ocultos</item>
     </plurals>
     <string name="qs_title">Configurações rápidas</string>
-    <string name="qs_button">Configurações</string>
     <string name="qs_button_description">Abrir configurações rápidas</string>
     <string name="qs_info_meta">Volume, entradas, imagem, som e configurações do sistema</string>
     <string name="qs_inputs">Entradas</string>
@@ -307,7 +304,6 @@
     <string name="info_input_meta">%1$s · OK para mudar</string>
     <string name="row_all_apps">Todos os apps</string>
     <string name="setting_rows">Fileiras e layout</string>
-    <string name="setting_rows_meta">Ordem, quais fileiras aparecem, espaçamento, grade ou fileira</string>
     <string name="rows_order">Ordem das fileiras</string>
     <string name="rows_order_body">Pressione OK em uma fileira para pegá-la, Cima e Baixo para movê-la, OK para soltá-la.</string>
     <string name="rows_order_carrying">Movendo: Cima e Baixo para posicionar, OK para soltar.</string>
@@ -493,8 +489,6 @@
     <string name="setting_now_playing_meta">O que está tocando, ao lado do relógio</string>
     <string name="setting_now_playing_access">Precisa do complemento Core Keys, com acesso a notificações (só mídia)</string>
     <string name="now_playing_listener">Core Keys: tocando agora</string>
-    <string name="group_cards">Cards</string>
-    <string name="group_cards_meta">Imagens, tamanho, transparência, nomes</string>
     <string name="group_top">Barra superior</string>
     <string name="group_top_meta">Relógio e status</string>
     <string name="group_apps">Apps</string>
@@ -691,7 +685,6 @@
     <string name="rows_layout_grid">Grade</string>
     <string name="rows_layout_row">Uma fileira</string>
     <string name="rows_spacing">Espaço entre fileiras</string>
-    <string name="rows_footer">Favoritos sempre aparece, então sempre há onde pousar.</string>
     <string name="spacing_tight">Justo</string>
     <string name="spacing_standard">Padrão</string>
     <string name="spacing_roomy">Espaçoso</string>
@@ -929,7 +922,6 @@
     <string name="updated_title">Você está no Core %1$s</string>
     <string name="updated_sub">Veja o que mudou.</string>
     <string name="updated_ok">OK</string>
-    <string name="toast_update_available">Core %1$s disponível: Personalizar › Sistema › Atualizações</string>
     <string name="setup_launcher">Launcher · beta</string>
     <string name="setup_step">Passo %1$d de %2$d</string>
     <string name="setup_welcome_eyebrow">Boas-vindas</string>
@@ -1519,6 +1511,7 @@
     </plurals>
     <plurals name="live_channels">
         <item quantity="one">%d canal</item>
+        <item quantity="many">%d canais</item>
         <item quantity="other">%d canais</item>
     </plurals>
 
@@ -1554,6 +1547,7 @@
     <string name="scores_no_channel">Nenhum canal indicado para este jogo</string>
     <plurals name="scores_leagues">
         <item quantity="one">%d liga</item>
+        <item quantity="many">%d ligas</item>
         <item quantity="other">%d ligas</item>
     </plurals>
     <string name="setting_honeycomb">Favo de mel</string>
@@ -1571,6 +1565,7 @@
     <string name="adb_keep_running">Manter o Core ativo</string>
     <plurals name="adb_run_all_meta">
         <item quantity="one">%d comando ainda não está ativo</item>
+        <item quantity="many">%d comandos ainda não estão ativos</item>
         <item quantity="other">%d comandos ainda não estão ativos</item>
     </plurals>
     <string name="widget_screen_below">Esta TV mostra %1$s</string>
@@ -1644,10 +1639,12 @@
     <string name="folder_apps_body">OK numa app põe-na ou tira-a. Uma app está no máximo numa pasta.</string>
     <plurals name="folder_count">
         <item quantity="one">%d app</item>
+        <item quantity="many">%d apps</item>
         <item quantity="other">%d apps</item>
     </plurals>
     <plurals name="folder_description">
         <item quantity="one">Pasta %1$s, %2$d app</item>
+        <item quantity="many">Pasta %1$s, %2$d apps</item>
         <item quantity="other">Pasta %1$s, %2$d apps</item>
     </plurals>
     <!-- An app's own page -->

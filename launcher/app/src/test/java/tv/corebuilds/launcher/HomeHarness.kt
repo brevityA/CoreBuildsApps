@@ -76,6 +76,9 @@ object HomeHarness {
         // Styling lives in objects that outlast a test: start each one from the defaults,
         // so a test that sets light cards, a font or a focus colour cannot leak into the next.
         Motion.level = MotionLevel.FULL
+        // Home's first draw comes in a part at a time as frames reach the screen, and no frame ever
+        // does here: pictures of Home came out blank. FirstDrawTest covers the staging itself.
+        FirstDraw.done = true
         Palette.use(SurfaceTone.DARK, TextTone.BRIGHT, false)
         Fonts.use(app, FontChoice.CORE_SERIF, FontChoice.OUTFIT)
         Accent.reset()
@@ -169,7 +172,8 @@ object HomeHarness {
         val deadline = System.currentTimeMillis() + 8_000
         while (System.currentTimeMillis() < deadline) {
             idle()
-            if (!expectCards || cards(activity).isNotEmpty()) break
+            // A layout in place of the rows has no cards to wait for: its own tiles will do.
+            if (!expectCards || cards(activity).isNotEmpty() || (activity as? LauncherActivity)?.loaderBusy == false && layoutShown(activity)) break
             Thread.sleep(10)
         }
         // Let a coalesced second scan (onResume after onCreate) land too, however long a busy machine takes:
@@ -182,6 +186,9 @@ object HomeHarness {
         }
         settle()
     }
+
+    private fun layoutShown(activity: Activity) =
+        descendants(activity.window.decorView).any { it is HomeStage && it.isShown && it.childCount > 0 && descendants(it).any { v -> v is HomeStage.Keyed } }
 
     fun focused(activity: Activity): View? = activity.window.currentFocus
 
@@ -239,6 +246,7 @@ object HomeHarness {
     /** Draws the window, and an open panel over it, into build/screens/<name>.png. */
     fun render(activity: Activity, name: String): File {
         settle()
+        check(FirstDraw.done) { "Home is still coming in part by part: $name would be blank" }
         val root = activity.window.decorView
         val bitmap = Bitmap.createBitmap(root.width.coerceAtLeast(1), root.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bitmap))

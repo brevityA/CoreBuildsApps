@@ -9,8 +9,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,23 +30,27 @@ class AdaptiveIconArtTest {
         return BitmapDrawable(context.resources, b)
     }
 
-    @Test fun anAdaptiveIconKeepsItsLogoLayerAndBackgroundColour() {
-        val icon = AdaptiveIconDrawable(ColorDrawable(0xFF1E88E5.toInt()), logo())
-        val art = CardArtFactory.create(spec, null, { null }, { icon })
-        assertNotNull(art.icon)
-        val glyph = assertNotNullAnd(art.glyph)
-        assertEquals(0xFF1E88E5.toInt(), art.plate)
-        // The logo layer is drawn without its background: the corners stay clear.
-        assertEquals(0, Color.alpha(glyph.getPixel(1, 1)))
-        assertEquals(255, Color.alpha(glyph.getPixel(glyph.width / 2, glyph.height / 2)))
+    private fun art(icon: android.graphics.drawable.Drawable, cut: Boolean = true) =
+        CardArtFactory.create(spec.copy(cutIcons = cut), null, { null }, { icon }).icon!!
+
+    @Test fun anAdaptiveIconIsBothItsLayersInCoresShape() {
+        val icon = art(AdaptiveIconDrawable(ColorDrawable(0xFF1E88E5.toInt()), logo()))
+        assertEquals(96, icon.width)
+        assertEquals("the hex cut takes the corner off", 0, Color.alpha(icon.getPixel(1, 1)))
+        assertEquals(0xFF1E88E5.toInt(), icon.getPixel(48, 4))
+        assertEquals(Color.WHITE, icon.getPixel(48, 48))
+        assertEquals("rounded where the look's cards are", 0, Color.alpha(art(AdaptiveIconDrawable(ColorDrawable(Color.RED), logo()), cut = false).getPixel(1, 1)))
     }
 
-    @Test fun aPlainIconHasNoLogoLayer() {
-        val plain = BitmapDrawable(context.resources, Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888))
-        val art = CardArtFactory.create(spec, null, { null }, { plain })
-        assertNull(art.glyph)
-        assertNull(art.plate)
+    @Test fun aSmallLogoIsBroughtUpOnItsPlate() {
+        // 28 of the 72 units shown: 37 px of 96 as Android would draw it.
+        val icon = art(AdaptiveIconDrawable(ColorDrawable(0xFF1E88E5.toInt()), logo()))
+        val white = (0 until 96).count { Color.red(icon.getPixel(it, 48)) > 138 }
+        assertTrue("the logo is $white px wide", white in 54..68)
     }
 
-    private fun assertNotNullAnd(b: Bitmap?): Bitmap { assertNotNull(b); return b!! }
+    @Test fun anIconWhoseLogoLayerIsEmptyFallsBackToTheWholeIcon() {
+        val empty = BitmapDrawable(context.resources, Bitmap.createBitmap(108, 108, Bitmap.Config.ARGB_8888))
+        assertEquals(96, art(AdaptiveIconDrawable(ColorDrawable(Color.RED), empty)).width)
+    }
 }

@@ -101,7 +101,7 @@ internal object LauncherAppCatalog {
                     packSource = if (customDrawable != null) ArtSource.CUSTOM else ArtSource.PACK,
                     // TV apps publish a 16:9 banner; it fills the card. Others show their icon.
                     appBanner = { if (tvOptimized) loadSafely { activity.loadBanner(pm) } else null },
-                    appIcon = { loadSafely { resolved.loadIcon(pm) } ?: pm.defaultActivityIcon },
+                    appIcon = { sharper(pm, resolved, loadSafely { resolved.loadIcon(pm) }, spec.iconSize) ?: pm.defaultActivityIcon },
                 )
             }.also { synchronized(artCache) { artCache[cacheKey] = it } }
             // A name the user gave the app shows everywhere (card, search, A-Z); its own name still decides what is a TV tool.
@@ -126,6 +126,23 @@ internal object LauncherAppCatalog {
     }
 
     internal fun seeded(key: String): CardArt? = synchronized(artCache) { artCache[key] }
+
+    /**
+     * [icon], or the app's larger copy of it when it is a picture smaller than it will be drawn:
+     * Android hands a 1080p TV the 96 px version even where the app ships a 192 px one.
+     */
+    private fun sharper(pm: PackageManager, resolved: ResolveInfo, icon: android.graphics.drawable.Drawable?, size: Int): android.graphics.drawable.Drawable? {
+        if (icon !is android.graphics.drawable.BitmapDrawable || icon.intrinsicWidth >= size) return icon
+        return try {
+            val id = resolved.iconResource
+            if (id == 0) icon else pm.getResourcesForApplication(resolved.activityInfo.applicationInfo)
+                .getDrawableForDensity(id, android.util.DisplayMetrics.DENSITY_XXHIGH, null) ?: icon
+        } catch (_: PackageManager.NameNotFoundException) {
+            icon
+        } catch (_: RuntimeException) {
+            icon
+        }
+    }
 
     private inline fun <T> loadSafely(block: () -> T?): T? = try {
         block()

@@ -49,7 +49,6 @@
     <string name="setting_background">Hintergrund</string>
     <string name="setting_dim">Hintergrund abdunkeln</string>
     <string name="setting_card_size">Kartengröße</string>
-    <string name="setting_recent">Reihe Zuletzt geöffnet</string>
     <string name="setting_clock">Uhr</string>
     <string name="setting_favourites">Favoriten</string>
     <string name="setting_hidden">Ausgeblendete Apps</string>
@@ -91,7 +90,6 @@
     <string name="card_size_large">Groß</string>
     <string name="card_size_large_meta">4 Karten pro Reihe</string>
     <string name="favourites_title">Favoriten</string>
-    <string name="favourites_body">OK fügt eine App hinzu oder entfernt sie. Neue Favoriten kommen ans Ende der Reihe; halte OK auf einem Favoriten und wähle Verschieben, um seinen Platz zu ändern.</string>
     <string name="favourite_state_on">In Favoriten</string>
     <string name="art_title">Bild für %1$s</string>
     <string name="art_body">Wähle die Karte dieser App. Breite Bilder füllen die Karte; quadratische sitzen auf einer Fläche in ihrer Farbe.</string>
@@ -239,7 +237,6 @@
         <item quantity="other">%1$d ausgeblendet</item>
     </plurals>
     <string name="qs_title">Schnelleinstellungen</string>
-    <string name="qs_button">Einstellungen</string>
     <string name="qs_button_description">Schnelleinstellungen öffnen</string>
     <string name="qs_info_meta">Lautstärke, Eingänge, Bild, Ton und Systemeinstellungen</string>
     <string name="qs_inputs">Eingänge</string>
@@ -299,7 +296,6 @@
     <string name="info_input_meta">%1$s · OK zum Umschalten</string>
     <string name="row_all_apps">Alle Apps</string>
     <string name="setting_rows">Reihen und Layout</string>
-    <string name="setting_rows_meta">Reihenfolge, welche Reihen, Abstand, Raster oder Reihe</string>
     <string name="rows_order">Reihenfolge</string>
     <string name="rows_order_body">OK auf einer Reihe hebt sie auf, Hoch und Runter verschieben, OK legt sie ab.</string>
     <string name="rows_order_carrying">Verschieben: Hoch und Runter zum Platzieren, OK zum Ablegen.</string>
@@ -482,8 +478,6 @@
     <string name="setting_now_playing_meta">Was gerade läuft, neben der Uhr</string>
     <string name="setting_now_playing_access">Braucht das Core Keys Add-on mit Benachrichtigungszugriff (nur Medien)</string>
     <string name="now_playing_listener">Core Keys: Läuft gerade</string>
-    <string name="group_cards">Karten</string>
-    <string name="group_cards_meta">Bilder, Größe, Transparenz, Namen</string>
     <string name="group_top">Obere Leiste</string>
     <string name="group_top_meta">Uhr und Status</string>
     <string name="group_apps">Apps</string>
@@ -680,7 +674,6 @@
     <string name="rows_layout_grid">Raster</string>
     <string name="rows_layout_row">Eine Reihe</string>
     <string name="rows_spacing">Reihenabstand</string>
-    <string name="rows_footer">Favoriten wird immer angezeigt, damit es immer einen Landeplatz gibt.</string>
     <string name="spacing_tight">Eng</string>
     <string name="spacing_standard">Standard</string>
     <string name="spacing_roomy">Großzügig</string>
@@ -918,7 +911,6 @@
     <string name="updated_title">Du hast jetzt Core %1$s</string>
     <string name="updated_sub">Das hat sich geändert.</string>
     <string name="updated_ok">OK</string>
-    <string name="toast_update_available">Core %1$s ist verfügbar: Anpassen › System › Updates</string>
     <string name="setup_launcher">Launcher · Beta</string>
     <string name="setup_step">Schritt %1$d von %2$d</string>
     <string name="setup_welcome_eyebrow">Willkommen</string>

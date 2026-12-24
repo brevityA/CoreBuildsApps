@@ -13,7 +13,9 @@ on:
       - 'tools/extract_launcher_gradle_diagnostics.py'
       - 'ticker/tests/fixtures/**'
   push:
-    branches: [main]
+    # The launcher is written and released from its own branch: without it here,
+    # nothing checked a push until a pull request was opened.
+    branches: [main, private/launcher-xgimi]
     paths:
       - 'launcher/**'
       - 'docs/CORE_LAUNCHER_PROTOTYPE_RESEARCH.md'
@@ -59,7 +61,7 @@ jobs:
         # API 30-35, and the remote, panels, Move and settings behave.
         # launcher-v0.1.0 built and linted clean yet closed on open on
         # Android 11+; nothing had run an activity.
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon --stacktrace
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :keys:assembleDebug --no-daemon --stacktrace
 
       - id: revision
         name: Record exact source commit for validation artifact
@@ -89,5 +91,5 @@ jobs:
         working-directory: launcher
         shell: bash
         run: |
-          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon --stacktrace --console=plain > build_out.txt 2>&1 || true
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :keys:assembleDebug --no-daemon --stacktrace --console=plain > build_out.txt 2>&1 || true
           python3 ../tools/extract_launcher_gradle_diagnostics.py build_out.txt

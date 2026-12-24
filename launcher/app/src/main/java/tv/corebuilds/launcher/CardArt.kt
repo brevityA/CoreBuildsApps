@@ -23,13 +23,6 @@ internal class CardArt(
     val backdrop: Bitmap?,
     /** Where the art came from: the app itself, the chosen icon pack, or the user's pick for this app. */
     val source: ArtSource,
-    /**
-     * An adaptive icon's logo layer on its own, transparent around it: what the layouts' tiles
-     * draw on a plate of [plate], Core's shape instead of the TV's icon mask.
-     */
-    val glyph: Bitmap? = null,
-    /** The adaptive icon's background colour, behind [glyph]. */
-    val plate: Int? = null,
 ) {
     @Volatile private var small: Bitmap? = null
 
@@ -96,13 +89,30 @@ internal object GpuBitmaps {
         else try { bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: bitmap } catch (_: Exception) { bitmap }
 }
 
-/** Pixel sizes the art is rendered at, from the card size in Customise. */
-/** [iconsOnly]: the look draws icons, never banners (Line), so app and pack banners give way to the app's icon. */
-internal data class ArtSpec(val cardWidth: Int, val cardHeight: Int, val iconSize: Int, val source: String, val cornerRadius: Float = 0f, val iconsOnly: Boolean = false)
+/**
+ * Pixel sizes the art is rendered at, from the card size in Customise.
+ * [iconsOnly]: the look draws icons, never banners (Line), so app and pack banners give way to the app's icon.
+ * [cutIcons]: icons take the hex-cut corners of the look's cards; otherwise rounded ones.
+ */
+internal data class ArtSpec(
+    val cardWidth: Int, val cardHeight: Int, val iconSize: Int, val source: String, val cornerRadius: Float = 0f,
+    val iconsOnly: Boolean = false, val cutIcons: Boolean = true,
+)
 
 internal object CardArtFactory {
     /** Pack art this much wider than tall is a banner; anything squarer is an icon. */
     private const val BANNER_ASPECT = 1.4f
+    /** A banner loses at most this much of itself to the card's crop before it is shown whole instead. */
+    private const val CROP_KEEPS = 0.94f
+    /** A plain icon drawn smaller than this share of its square has margins worth cutting... */
+    private const val SMALL_INK = 0.7f
+    /** ...and is brought up to this share, about what other icons fill. */
+    private const val INK = 0.86f
+    /** An adaptive icon's logo covers at least this share of its plate. */
+    private const val LOGO = 0.66f
+    private const val MAX_ZOOM = 3f
+    /** Behind art too dark for Core's cards. */
+    const val LIGHT_PLATE = 0xFFE6EDF3.toInt()
     private const val BACKDROP_WIDTH = 48
     private const val BACKDROP_HEIGHT = 27
 
@@ -133,38 +143,162 @@ internal object CardArtFactory {
         return w > 0 && h > 0 && w.toFloat() / h >= BANNER_ASPECT
     }
 
+    /**
+     * A 16:9 picture that fills the card. Art of another shape is cropped only when that costs next
+     * to nothing; else it is shown whole, its own edge colour carried on to the card's sides. A
+     * picture the user chose always fills the card.
+     */
     private fun bannerArt(spec: ArtSpec, drawable: Drawable, source: ArtSource): CardArt {
+        val w = spec.cardWidth.coerceAtLeast(1)
+        val h = spec.cardHeight.coerceAtLeast(1)
+        val shape = drawable.intrinsicWidth.toFloat() / drawable.intrinsicHeight / (w.toFloat() / h)
+        val whole = source != ArtSource.CUSTOM && shape > 0f && minOf(shape, 1 / shape) < CROP_KEEPS
         // Rounded in the bitmap itself, so the corners match the card wherever it is drawn.
-        val banner = render(drawable, spec.cardWidth, spec.cardHeight, crop = true, cornerRadius = spec.cornerRadius)
-        return CardArt(GpuBitmaps.of(banner), null, averageColor(banner), soften(banner), source)
-    }
-
-    private fun iconArt(spec: ArtSpec, drawable: Drawable, source: ArtSource): CardArt {
-        val icon = render(drawable, spec.iconSize, spec.iconSize, crop = false)
-        val adaptive = drawable as? android.graphics.drawable.AdaptiveIconDrawable
-        val glyph = adaptive?.foreground?.let { glyph(it, spec.iconSize) }
-        val plate = adaptive?.background?.let { bg ->
-            (bg as? android.graphics.drawable.ColorDrawable)?.color ?: averageColor(render(bg, 16, 16, crop = true))
+        var banner = render(drawable, w, h, crop = !whole, cornerRadius = if (whole) 0f else spec.cornerRadius)
+        val tint = averageColor(banner)
+        val ground = when {
+            source == ArtSource.APP && lostOnDark(banner) -> LIGHT_PLATE
+            whole -> edgeColor(banner, shape)
+            else -> null
         }
-        return CardArt(null, GpuBitmaps.of(icon), averageColor(icon), null, source,
-            glyph = glyph?.let { GpuBitmaps.of(it) }, plate = plate?.takeIf { glyph != null })
+        if (whole || ground != null) banner = grounded(banner, ground, spec.cornerRadius)
+        return CardArt(GpuBitmaps.of(banner), null, tint, soften(banner), source)
     }
 
     /**
-     * An adaptive icon's foreground at [size] px: Android draws 108 units of it and keeps the
-     * middle 72 inside its mask, so the middle 72 fill the bitmap. Null when it draws nothing.
+     * A square icon, finished here so that every place that draws it (rows, layouts, folders, lists)
+     * shows the same thing. An adaptive icon is its own two layers in Core's shape, not the TV's
+     * mask. An app's plain icon loses wide empty margins, takes that shape when it is a solid
+     * square, and gets a light plate when it is too dark to see. Pack and own art is left alone.
      */
-    private fun glyph(foreground: Drawable, size: Int): Bitmap? = try {
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val whole = size * 108 / 72
-        val off = (whole - size) / 2
-        val previous = Rect(foreground.bounds)
-        foreground.setBounds(-off, -off, whole - off, whole - off)
-        foreground.draw(Canvas(bitmap))
-        foreground.bounds = previous
-        bitmap.takeIf { hasInk(it) }
+    private fun iconArt(spec: ArtSpec, drawable: Drawable, source: ArtSource): CardArt {
+        val size = spec.iconSize.coerceAtLeast(1)
+        (drawable as? android.graphics.drawable.AdaptiveIconDrawable)?.let { adaptive(it, size, spec.cutIcons) }?.let {
+            return CardArt(null, GpuBitmaps.of(it), averageColor(it), null, source)
+        }
+        var icon = render(drawable, size, size, crop = false)
+        val tint = averageColor(icon)
+        if (source == ArtSource.APP) {
+            val box = inkBox(icon)
+            val share = maxOf(box.width(), box.height()).toFloat() / size
+            when {
+                share < SMALL_INK && share > 0f -> icon = zoomed(drawable, Rect(0, 0, size, size), box, minOf(INK / share, MAX_ZOOM), size)
+                solidCorners(icon) -> icon = shaped(icon, spec.cutIcons)
+            }
+            if (lostOnDark(icon)) icon = onLightPlate(icon, spec.cutIcons)
+        }
+        return CardArt(null, GpuBitmaps.of(icon), tint, null, source)
+    }
+
+    /**
+     * An adaptive icon at [size] px. Android draws 108 units of each layer and keeps the middle 72
+     * inside its mask, so the middle 72 fill the bitmap; a small logo is brought up to [LOGO] of it.
+     * Null when a layer is missing or the logo layer draws nothing.
+     */
+    private fun adaptive(icon: android.graphics.drawable.AdaptiveIconDrawable, size: Int, cut: Boolean): Bitmap? = try {
+        val background = icon.background
+        val foreground = icon.foreground
+        if (background == null || foreground == null) null else {
+            val whole = size * 108 / 72
+            val off = (whole - size) / 2
+            val frame = Rect(-off, -off, whole - off, whole - off)
+            var logo = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            draw(foreground, Canvas(logo), frame)
+            if (!hasInk(logo)) null else {
+                val box = inkBox(logo)
+                val share = maxOf(box.width(), box.height()).toFloat() / size
+                if (share < LOGO) logo = zoomed(foreground, frame, box, minOf(LOGO / share, MAX_ZOOM), size)
+                val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(out)
+                draw(background, canvas, frame)
+                canvas.drawBitmap(logo, 0f, 0f, null)
+                shaped(out, cut)
+            }
+        }
     } catch (_: RuntimeException) {
         null
+    }
+
+    private fun draw(drawable: Drawable, canvas: Canvas, bounds: Rect) {
+        val previous = Rect(drawable.bounds)
+        drawable.bounds = bounds
+        drawable.draw(canvas)
+        drawable.bounds = previous
+    }
+
+    /** [drawable], drawn in [frame] before, drawn again [by] times larger with [box] in the middle of a [size] px square. */
+    private fun zoomed(drawable: Drawable, frame: Rect, box: Rect, by: Float, size: Int): Bitmap {
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        fun x(v: Int) = ((v - box.exactCenterX()) * by + size / 2f).toInt()
+        fun y(v: Int) = ((v - box.exactCenterY()) * by + size / 2f).toInt()
+        draw(drawable, Canvas(out), Rect(x(frame.left), y(frame.top), x(frame.right), y(frame.bottom)))
+        return out
+    }
+
+    private fun pixels(b: Bitmap) = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
+
+    private fun inkBox(b: Bitmap): Rect = ArtBounds.trimmed(pixels(b), b.width, b.height)?.let { Rect(it[0], it[1], it[2], it[3]) } ?: Rect(0, 0, b.width, b.height)
+
+    private fun solidCorners(b: Bitmap): Boolean =
+        listOf(0, b.width - 1).all { x -> listOf(0, b.height - 1).all { y -> Color.alpha(b.getPixel(x, y)) == 255 } }
+
+    /** A logo on a clear ground whose colour would hardly show on Core's dark cards. */
+    private fun lostOnDark(b: Bitmap): Boolean {
+        val px = pixels(b)
+        val box = inkBox(b)
+        if (ArtBounds.filled(px, b.width, box.left, box.top, box.right, box.bottom)) return false
+        val colour = ArtBounds.mainColor(px) ?: return false
+        return Palette.contrast(colour, NIGHT) < ArtBounds.LOST_CONTRAST
+    }
+
+    /** [b] with the corners of an icon: hex-cut, or rounded. */
+    private fun shaped(b: Bitmap, cut: Boolean): Bitmap = filledShape(b.width, cut) {
+        shader = android.graphics.BitmapShader(b, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP)
+    }
+
+    private fun onLightPlate(icon: Bitmap, cut: Boolean): Bitmap {
+        val size = icon.width
+        val inset = size * (1 - LOGO) / 2
+        val out = filledShape(size, cut) { color = LIGHT_PLATE }
+        Canvas(out).drawBitmap(icon, null, RectF(inset, inset, size - inset, size - inset), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        return out
+    }
+
+    private inline fun filledShape(size: Int, cut: Boolean, fill: android.graphics.Paint.() -> Unit): Bitmap {
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val s = size.toFloat()
+        val path = Path()
+        if (cut) cutPath(path, 0f, 0f, s, s, s * 0.2f) else path.addRoundRect(RectF(0f, 0f, s, s), s * 0.22f, s * 0.22f, Path.Direction.CW)
+        Canvas(out).drawPath(path, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply(fill))
+        return out
+    }
+
+    /** [art] on a card-size ground of [ground] (clear when null) with [radius] corners. */
+    private fun grounded(art: Bitmap, ground: Int?, radius: Float): Bitmap {
+        val out = Bitmap.createBitmap(art.width, art.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        canvas.clipPath(Path().apply { addRoundRect(RectF(0f, 0f, art.width.toFloat(), art.height.toFloat()), radius, radius, Path.Direction.CW) })
+        ground?.let { canvas.drawColor(it) }
+        canvas.drawBitmap(art, 0f, 0f, null)
+        return out
+    }
+
+    /**
+     * The colour along the two edges a banner shown whole stops short at ([shape] below 1: its left
+     * and right, else its top and bottom); null when they are clear, for a logo with no ground.
+     */
+    private fun edgeColor(b: Bitmap, shape: Float): Int? {
+        var r = 0; var g = 0; var bl = 0; var n = 0
+        fun add(p: Int) { if (Color.alpha(p) > 200) { r += Color.red(p); g += Color.green(p); bl += Color.blue(p); n++ } }
+        val steps = 24
+        if (shape < 1f) {
+            val gap = ((b.width - b.width * shape) / 2).toInt() + 1
+            for (i in 0 until steps) { val y = b.height * i / steps; add(b.getPixel(gap.coerceIn(0, b.width - 1), y)); add(b.getPixel((b.width - 1 - gap).coerceAtLeast(0), y)) }
+        } else {
+            val gap = ((b.height - b.height / shape) / 2).toInt() + 1
+            for (i in 0 until steps) { val x = b.width * i / steps; add(b.getPixel(x, gap.coerceIn(0, b.height - 1))); add(b.getPixel(x, (b.height - 1 - gap).coerceAtLeast(0))) }
+        }
+        return if (n < steps) null else Color.rgb(r / n, g / n, bl / n)
     }
 
     private fun hasInk(bitmap: Bitmap): Boolean {
