@@ -3107,17 +3107,18 @@ class LauncherActivity : Activity() {
     }
 
     /** Lines the focused card's row up under the info area, and scrolls a shelf so the card shows whole. */
-    internal fun revealCard(card: FocusCard) {
+    internal fun revealCard(card: FocusCard, placed: Boolean = false) {
         val row = navRows.firstOrNull { r -> r.cards.any { it === card } } ?: return
         // Free widgets float where they were put: nothing scrolls to them.
         if (row.anchor === widgetLayer) return
         // Just rebuilt (a new card size or look): it has no position until the layout, and scrolling by
-        // that went to the top of Home and left the focused card off the screen.
-        if (!card.isLaidOut) {
+        // that went to the top of Home and left the focused card off the screen. Not isLaidOut: a row put back
+        // as it was built keeps its place without a layout of its own, so its cards never say they are laid out.
+        if (!placed && (card.width == 0 || shelvesContent.isLayoutRequested)) {
             shelves.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
                 override fun onPreDraw(): Boolean {
                     shelves.viewTreeObserver.removeOnPreDrawListener(this)
-                    if (card.isFocused && card.isLaidOut) revealCard(card)
+                    if (card.isFocused && card.width > 0) revealCard(card, placed = true)
                     return true
                 }
             })

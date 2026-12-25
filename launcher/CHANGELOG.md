@@ -5,18 +5,7 @@ shows (tools/generate_release_metadata.py reads the section whose version the
 tag publishes). Bullets under `### Fixed` show as fixed, the rest as new; the
 first sentence after a lead is its detail line.
 
-## [Unreleased]
-
-### Fixed
-
-- **Rows stay on screen under five or six widgets.** Five widgets wrapped onto a second line and left the row you were on as a strip at the foot of the screen. Five now share one line, and six use two shorter ones.
-- **Up next reads over any picture.** Its title sat on the brightest part of a game's poster; the picture is now darkened evenly behind the text.
-- **An app is named once.** The line about a card from one of your apps repeated the app's name and the row's, and ran onto a second line.
-- **Custom size always shows what it sizes.** It opened over rows that were not on screen: Favourites and TV inputs in Hive, a row that is switched off, or any row with Rows below the layout off. Core now says there is nothing to size and stays in the menu. The highlight also goes straight to the row being sized, or stays on the card you held.
-- **Home stays where you are when a look changes.** Changing a card size, or anything else that redraws the rows, while further down Home scrolled it to the top and left the highlighted card off the screen.
-- **The Radio row's order is named for what it is.** Its Card order said App's order; the stations are in the order you put them, so it says Your order.
-
-## [0.13.3-rc1] — 2026-12-25
+## [0.13.3] — 2026-12-26
 
 ### New
 
@@ -34,6 +23,12 @@ first sentence after a lead is its detail line.
 
 ### Fixed
 
+- **Rows stay on screen under five or six widgets.** Five widgets wrapped onto a second line and left the row you were on as a strip at the foot of the screen. Five now share one line, and six use two shorter ones.
+- **Up next reads over any picture.** Its title sat on the brightest part of a game's poster; the picture is now darkened evenly behind the text.
+- **An app is named once.** The line about a card from one of your apps repeated the app's name and the row's, and ran onto a second line.
+- **Custom size always shows what it sizes.** It opened over rows that were not on screen: Favourites and TV inputs in Hive, a row that is switched off, or any row with Rows below the layout off. Core now says there is nothing to size and stays in the menu. The highlight also goes straight to the row being sized, or stays on the card you held.
+- **Home stays where you are when a look changes.** Changing a card size, or anything else that redraws the rows, while further down Home scrolled it to the top and left the highlighted card off the screen.
+- **The Radio row's order is named for what it is.** Its Card order said App's order; the stations are in the order you put them, so it says Your order.
 - **The highlight stays put on the rows below a layout.** With Control Room, Now Line or Hive, any refresh while you were on the rows below (a score, a new poster, coming back from an app) moved the highlight to the top bar; it now stays on its card.
 - **A removed app row stays removed.** After a restart, a row taken off Home with Remove this row, or switched off under App channels, came back for a while.
 - **Progress bars on wide cards are easy to see.** The bar on a Card or Full art card was drawn under the dark fade behind the title; it now sits on top.

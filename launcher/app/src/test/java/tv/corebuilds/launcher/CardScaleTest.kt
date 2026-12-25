@@ -201,6 +201,24 @@ class CardScaleTest {
         assertTrue("on screen, at $top", top >= 0 && top + now.height <= activity.resources.displayMetrics.heightPixels)
     }
 
+    /** A refresh puts rows back as they were built; Home stopped scrolling to them, and focus went off the screen. */
+    @Test
+    fun homeScrollsToRowsReusedByARefresh() = launch(HomeLayout.ROWS) { activity ->
+        val before = activity.navRows.last().cards.last()
+        activity.renderShelves()
+        HomeHarness.settle()
+        val card = activity.navRows.last().cards.last()
+        assertTrue("the row was reused, not rebuilt", before === card)
+        val screen = activity.resources.displayMetrics.heightPixels
+        for (c in listOf(card, activity.navRows.first { it.anchor !== activity.widgetLayer }.cards.first(), card)) {
+            c.requestFocus()
+            HomeHarness.settle()
+            val top = IntArray(2).also { c.getLocationInWindow(it) }[1]
+            assertTrue("on screen, at $top", top >= 0 && top + c.height <= screen)
+        }
+        assertTrue("Home scrolled", activity.shelves.scrollY > 0)
+    }
+
     /** With the rows below switched off nothing sized would show: Core says so instead. */
     @Test
     fun withoutRowsBelowThereIsNothingToSize() {
