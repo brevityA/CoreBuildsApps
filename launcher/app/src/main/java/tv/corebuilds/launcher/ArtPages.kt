@@ -336,6 +336,12 @@ internal fun LauncherActivity.cardSizeLabel(size: CardSize) = getString(when (si
     CardSize.LARGE -> R.string.card_size_large
 })
 
+internal fun LauncherActivity.customSizeLabel(scale: Int) =
+    if (scale > 0) getString(R.string.card_size_custom_value, scale) else getString(R.string.card_size_custom)
+
+/** The Card size in use for every row that has none of its own: a preset's name, or Custom and its percent. */
+internal fun LauncherActivity.globalSizeLabel() = state.settings.let { if (it.cardScale > 0) customSizeLabel(it.cardScale) else cardSizeLabel(it.cardSize) }
+
 internal fun LauncherActivity.cardSizeMeta(size: CardSize) = getString(when (size) {
     CardSize.COMPACT -> R.string.card_size_compact_meta
     CardSize.STANDARD -> R.string.card_size_standard_meta

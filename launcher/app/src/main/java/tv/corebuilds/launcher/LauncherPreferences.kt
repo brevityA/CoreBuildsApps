@@ -56,6 +56,23 @@ internal enum class Dim(val scrimAlpha: Int) { LIGHT(90), MEDIUM(140), STRONG(19
 /** What sits behind an icon card's icon: the tinted plate, frosted glass, or nothing (the wallpaper shows). */
 internal enum class IconPlate { SOLID, GLASS, NONE, LOGO }
 
+/** A card size of your own, in percent of Standard; 0 is none, and one of [CardSize] applies. */
+internal object CardScale {
+    const val MIN = 70
+    const val MAX = 180
+    const val STEP = 5
+    /** Art is made no wider than Large's: apps' own TV banners are 320 px wide, and 41 apps' art at 180% would take 29 MB. */
+    const val ART_MAX = 130
+    /** Full art cards are 2.5 to a screen already: past this one alone is taller than the rows' space. */
+    const val FULL_MAX = 130
+
+    fun valid(v: Int?): Int = if (v == null || v <= 0) 0 else v.coerceIn(MIN, MAX)
+
+    fun step(now: Int, direction: Int): Int = (now + direction * STEP).coerceIn(MIN, MAX)
+
+    fun gapDp(scale: Int): Int = if (scale <= 85) 16 else 20
+}
+
 /** [tileScale]: the same choice for the app tiles of Control Room and Now Line, against Standard. */
 internal enum class CardSize(val perRow: Int, val tileScale: Float) { COMPACT(6, 0.8f), STANDARD(5, 1f), LARGE(4, 1.3f) }
 
@@ -191,6 +208,8 @@ internal data class HomeSettings(
     val fadeBottom: Boolean = true,
     /** Per-row layout, Continue Watching details, fonts, text size and colours. */
     val style: StyleSettings = StyleSettings(),
+    /** A card size of your own ([CardScale]); 0 follows [cardSize]. */
+    val cardScale: Int = 0,
 )
 
 internal const val OPACITY_MIN = 20
@@ -242,6 +261,7 @@ internal object LauncherPreferences {
     private const val KEY_BACKDROP = "backdrop"
     private const val KEY_DIM = "backdrop_dim"
     private const val KEY_CARD_SIZE = "card_size"
+    private const val KEY_CARD_SCALE = "card_scale"
     private const val KEY_SHOW_RECENTS = "show_recents"
     private const val KEY_SHOW_CLOCK = "show_clock"
     private const val KEY_ROW_ORDER = "row_order"
@@ -432,6 +452,7 @@ internal object LauncherPreferences {
             backdrop = enumValue(preferences.getString(KEY_BACKDROP, null), defaults.backdrop),
             dim = enumValue(preferences.getString(KEY_DIM, null), defaults.dim),
             cardSize = enumValue(preferences.getString(KEY_CARD_SIZE, null), defaults.cardSize),
+            cardScale = CardScale.valid(preferences.getInt(KEY_CARD_SCALE, 0)),
             showRecents = preferences.getBoolean(KEY_SHOW_RECENTS, defaults.showRecents),
             showClock = preferences.getBoolean(KEY_SHOW_CLOCK, defaults.showClock),
             rowOrder = parseRowOrder(preferences.getString(KEY_ROW_ORDER, null)),
@@ -533,6 +554,7 @@ internal object LauncherPreferences {
             .putString(KEY_BACKDROP, settings.backdrop.name)
             .putString(KEY_DIM, settings.dim.name)
             .putString(KEY_CARD_SIZE, settings.cardSize.name)
+            .putInt(KEY_CARD_SCALE, settings.cardScale)
             .putBoolean(KEY_SHOW_RECENTS, settings.showRecents)
             .putBoolean(KEY_SHOW_CLOCK, settings.showClock)
             .putString(KEY_ROW_ORDER, settings.rowOrder.joinToString(",") { it.name })

@@ -102,6 +102,8 @@ class LauncherActivity : Activity() {
         class Widget(val card: WidgetCard, val start: WidgetSpot, var spot: WidgetSpot, var resizing: Boolean = false) : Placing()
         class Bar(val start: TopBarPlace, var place: TopBarPlace) : Placing()
         class RowGap(val kind: RowKind, val start: Int, var gap: Int) : Placing()
+        /** [kind] null: every row without a size of its own. */
+        class Size(val kind: RowKind?, val start: Int, var scale: Int) : Placing()
     }
     private var placing: Placing? = null
     private lateinit var statusCapsule: LinearLayout
@@ -1300,7 +1302,7 @@ class LauncherActivity : Activity() {
         append(favouritesShown()).append(state.recents).append(state.hidden.sorted())
         append(allAppsShown().joinToString(",") { it.packageName })
         val s = state.settings
-        append(s.cardSize).append(s.showRecents).append(s.rowOrder).append(s.showInputs)
+        append(s.cardSize).append(s.cardScale).append('/').append(s.showRecents).append(s.rowOrder).append(s.showInputs)
         append(s.showAllApps).append(s.showFavourites).append(s.allAppsGrid).append(s.gridPanel).append(s.rowSpacing).append(s.showContinue).append(s.showNames)
         append(s.cardOpacity).append(s.iconPlate).append(s.theme).append(s.style)
         append(s.sideMargin).append(s.rowsAlign).append(resources.configuration.screenWidthDp).append('x').append(resources.configuration.screenHeightDp)
@@ -1312,7 +1314,8 @@ class LauncherActivity : Activity() {
 
     /** Card and icon pixel sizes for the chosen card size, from this screen's width. */
     internal fun artSpec(settings: HomeSettings): ArtSpec {
-        val (w, h) = cardSizeDp(settings.cardSize, settings.sideMargin)
+        val (w, h) = if (settings.cardScale > 0) scaledSizeDp(minOf(settings.cardScale, CardScale.ART_MAX), settings.sideMargin)
+            else cardSizeDp(settings.cardSize, settings.sideMargin)
         // Art is made no sharper than 1080p's 2 px per dp: a 4K screen scales it up, which a card
         // seen from the sofa never shows, and every app's art costs a quarter of the memory.
         val px = minOf(resources.displayMetrics.density, ART_MAX_DENSITY)
@@ -1334,9 +1337,19 @@ class LauncherActivity : Activity() {
         return width to width * 9f / 16f
     }
 
-    // Google TV's card gap is 20dp; six or more to a row keep a tighter one.
-    private fun gapDp(size: CardSize): Int = gapDp(size.perRow)
+    /** A card at [scale] percent of Standard, in dp. */
+    private fun scaledSizeDp(scale: Int, side: Int = state.settings.sideMargin): Pair<Float, Float> {
+        val w = cardSizeDp(CardSize.STANDARD, side).first * scale / 100f
+        return w to w * 9f / 16f
+    }
 
+    /** [kind]'s size of your own in percent: the row's, else the global one unless the row has a preset; 0 for none. */
+    private fun customScale(kind: RowKind): Int {
+        val row = state.settings.style.row(kind)
+        return if (row.scale > 0) row.scale else if (row.size == RowSize.AUTO) state.settings.cardScale else 0
+    }
+
+    // Google TV's card gap is 20dp; six or more to a row keep a tighter one.
     private fun gapDp(perRow: Int): Int = if (perRow >= 6) 16 else 20
 
     /** Cards across the screen for [kind] with [count] cards: its own size, the global one, or Fit (all of them, 3 to 8). */
@@ -1349,7 +1362,7 @@ class LauncherActivity : Activity() {
     }
 
     /** Card size for the layouts' app tiles, which are the favourites: that row's own size first, then the global one. */
-    private fun stageTileScale(): Float = when (state.settings.style.row(RowKind.FAVOURITES).size) {
+    private fun stageTileScale(): Float = customScale(RowKind.FAVOURITES).takeIf { it > 0 }?.let { it / 100f } ?: when (state.settings.style.row(RowKind.FAVOURITES).size) {
         RowSize.AUTO -> state.settings.cardSize.tileScale
         RowSize.COMPACT -> CardSize.COMPACT.tileScale
         RowSize.STANDARD, RowSize.FIT -> CardSize.STANDARD.tileScale
@@ -1357,8 +1370,12 @@ class LauncherActivity : Activity() {
     }
 
     /** All apps grid columns; Fit packs seven to a row so more of the grid is on screen. */
-    private fun allAppsPerRow(): Int =
-        if (state.settings.style.row(RowKind.ALL_APPS).size == RowSize.FIT) 7 else perRow(RowKind.ALL_APPS, 0)
+    private fun allAppsPerRow(): Int = customScale(RowKind.ALL_APPS).takeIf { it > 0 }?.let { scale ->
+        // As many whole cards as the width holds.
+        val gap = CardScale.gapDp(scale)
+        val usable = resources.configuration.screenWidthDp - sideDp() * 2
+        ((usable + gap) / (scaledSizeDp(scale).first + gap) + 0.001f).toInt().coerceAtLeast(1)
+    } ?: if (state.settings.style.row(RowKind.ALL_APPS).size == RowSize.FIT) 7 else perRow(RowKind.ALL_APPS, 0)
 
     internal fun plateFor(kind: RowKind): IconPlate = when (state.settings.style.row(kind).plate) {
         RowPlate.AUTO -> state.settings.iconPlate
@@ -2229,6 +2246,8 @@ class LauncherActivity : Activity() {
         val byPackage = apps.associateBy { it.packageName }
         // Each row has its own size: Auto (the global Card size), a size of its own, or Fit.
         fun sizeFor(kind: RowKind, count: Int): Triple<Int, Int, Int> {
+            val own = customScale(kind)
+            if (own > 0) return scaledSizeDp(own).let { (w, h) -> Triple(dp(w), dp(h), dp(CardScale.gapDp(own))) }
             val n = perRow(kind, count)
             val (w, h) = cardSizeDp(n)
             return Triple(dp(w), dp(h), dp(gapDp(n)))
@@ -2280,7 +2299,8 @@ class LauncherActivity : Activity() {
                 } else if (info.layout == WatchLayout.FULL) {
                     // Full art: two and a half big 16:9 cards across, so the next show peeks in from the edge.
                     val usable = resources.configuration.screenWidthDp - sideDp() * 2
-                    val fullW = dp((usable - gapDp(3) * 2) / 2.5f)
+                    val own = customScale(kind).takeIf { it > 0 }?.coerceAtMost(CardScale.FULL_MAX) ?: 100
+                    val fullW = dp((usable - gapDp(3) * 2) / 2.5f * own / 100f)
                     addShelf(getString(R.string.row_continue), kind, cards, fullW, fullW * 9 / 16, g)
                 } else {
                     // Monet-style pills: round ends, artwork with progress, show and episode beside it.
@@ -2289,7 +2309,8 @@ class LauncherActivity : Activity() {
                     val pillW = if (fit) {
                         val n = shown.size.coerceIn(2, 5)
                         dp((usable - gapDp(n) * (n - 1)).toFloat() / n)
-                    } else (w * 1.45f).toInt().coerceAtLeast(dp(300))
+                    } else if (customScale(kind) > 0) dp(300f * customScale(kind) / 100f)
+                    else (w * 1.45f).toInt().coerceAtLeast(dp(300))
                     addShelf(getString(R.string.row_continue), kind, cards, pillW, dp(PILL_H_DP), g)
                 }
                 loadWatchArt(cards)
@@ -2348,9 +2369,10 @@ class LauncherActivity : Activity() {
             // Widgets are never a row: they sit in the hub above the rows, or free (renderFreeWidgets).
             RowKind.WIDGETS -> Unit
             RowKind.ALL_APPS -> if (settings.showAllApps) reuseRow("all|$look|${foldersKey()}|${looseApps().joinToString { it.renderKey }}", nextBuilt) {
-                val n = allAppsPerRow()
-                val (w, h) = cardSizeDp(n)
-                addAllApps(dp(w), dp(h), dp(gapDp(n)))
+                val (w, h, g) = if (customScale(kind) > 0) sizeFor(kind, 0) else allAppsPerRow().let { n ->
+                    cardSizeDp(n).let { (w, h) -> Triple(dp(w), dp(h), dp(gapDp(n))) }
+                }
+                addAllApps(w, h, g)
             }
         }
         }
@@ -3668,8 +3690,9 @@ class LauncherActivity : Activity() {
         (hint.background as? android.graphics.drawable.GradientDrawable)?.setStroke(dp(2), Accent.primary)
         hint.text = text
         hint.contentDescription = text
-        // With the top bar at the bottom (or being tried there), the pill moves up so it never covers it.
-        val barLow = (placing as? Placing.Bar)?.place?.bottom ?: state.settings.topBarPlace.bottom
+        // With the top bar at the bottom (or being tried there), the pill moves up so it never covers it;
+        // and while cards are sized, so it does not cover the cards.
+        val barLow = placing is Placing.Size || (placing as? Placing.Bar)?.place?.bottom ?: state.settings.topBarPlace.bottom
         (hint.layoutParams as? FrameLayout.LayoutParams)?.let {
             val want = (if (barLow) Gravity.TOP else Gravity.BOTTOM) or Gravity.CENTER_HORIZONTAL
             if (it.gravity != want) {
@@ -3778,7 +3801,8 @@ class LauncherActivity : Activity() {
         }
         val neighbour = row.cards.getOrNull(target) as? AppCard ?: return
         // Move the neighbour, never the focused card, so focus never drops.
-        val gap = dp(gapDp(state.settings.cardSize))
+        val own = customScale(RowKind.FAVOURITES)
+        val gap = dp(if (own > 0) CardScale.gapDp(own) else gapDp(perRow(RowKind.FAVOURITES, row.cards.size)))
         parent.removeView(neighbour)
         parent.addView(neighbour, index)
         row.cards[index] = neighbour
@@ -4517,6 +4541,41 @@ class LauncherActivity : Activity() {
         showMoveHint(getString(R.string.move_hint_row_space, rowName(kind)))
     }
 
+    /**
+     * A card size of your own, sized on Home as a widget is: Up and Down grow and shrink the cards
+     * of [kind], or of every row with no size of its own. Shown live and saved by OK.
+     */
+    internal fun startCardSizing(kind: RowKind?) {
+        panel.close()
+        val s = state.settings
+        fun of(size: CardSize) = when (size) { CardSize.COMPACT -> 85; CardSize.STANDARD -> 100; CardSize.LARGE -> 130 }
+        val global = if (s.cardScale > 0) s.cardScale else of(s.cardSize)
+        val row = kind?.let { s.style.row(it) }
+        val now = when {
+            row == null -> global
+            row.scale > 0 -> row.scale
+            else -> when (row.size) {
+                RowSize.AUTO -> global
+                RowSize.COMPACT -> of(CardSize.COMPACT)
+                RowSize.STANDARD, RowSize.FIT -> of(CardSize.STANDARD)
+                RowSize.LARGE -> of(CardSize.LARGE)
+            }
+        }
+        // What is being sized has to be on screen: the layouts carry the favourites and inputs, and Hive sizes its own cells.
+        if (homeStage != null) {
+            val onRows = if (kind == null) s.homeLayout == HomeLayout.HIVE else kind != RowKind.FAVOURITES && kind != RowKind.INPUTS
+            if (onRows && !rowsPage) showRowsPage(true)
+        }
+        kind?.let { k -> navRows.firstOrNull { it.kind == k }?.cards?.firstOrNull()?.takeIf { it.isShown }?.requestFocus() }
+        placing = Placing.Size(kind, now, now)
+        showMoveHint(getString(R.string.move_hint_widget_size, now))
+    }
+
+    private fun sized(s: HomeSettings, p: Placing.Size): HomeSettings {
+        val kind = p.kind ?: return s.copy(cardScale = p.scale)
+        return s.copy(style = s.style.withRow(kind, s.style.row(kind).copy(size = RowSize.AUTO, scale = p.scale)))
+    }
+
     private fun placeStep(direction: Int, fast: Boolean) {
         val dx = when (direction) { View.FOCUS_LEFT -> -1; View.FOCUS_RIGHT -> 1; else -> 0 }
         val dy = when (direction) { View.FOCUS_UP -> -1; View.FOCUS_DOWN -> 1; else -> 0 }
@@ -4541,6 +4600,14 @@ class LauncherActivity : Activity() {
                 p.gap = (p.gap + dy * Placement.GAP_STEP).coerceIn(0, Placement.GAP_MAX)
                 setRowGapLive(p.kind, p.gap)
             }
+            is Placing.Size -> {
+                if (dy == 0) return
+                val next = CardScale.step(p.scale, -dy)
+                if (next == p.scale) return
+                p.scale = next
+                showMoveHint(getString(R.string.move_hint_widget_size, next))
+                preview { sized(it, p) }
+            }
             null -> Unit
         }
     }
@@ -4563,6 +4630,7 @@ class LauncherActivity : Activity() {
         when (p) {
             is Placing.Widget -> if (save) updateSettings { it.copy(widgetSpots = it.widgetSpots + (p.card.widget to p.spot)) } else { positionWidget(p.card, p.start); applyLayout(state.settings) }
             is Placing.Bar -> if (save) updateSettings { it.copy(topBarPlace = p.place) } else applyLayout(state.settings)
+            is Placing.Size -> if (save && p.scale != p.start) updateSettings(getString(R.string.setting_card_size)) { sized(it, p) } else endPreview()
             is Placing.RowGap -> if (save) updateSettings { it.copy(rowGaps = it.rowGaps + (p.kind to p.gap)) } else setRowGapLive(p.kind, p.start)
         }
     }

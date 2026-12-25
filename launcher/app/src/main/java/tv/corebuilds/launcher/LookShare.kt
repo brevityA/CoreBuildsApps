@@ -19,7 +19,7 @@ internal object LookShare {
     /** Settings that make up a look. Anything else in the preferences stays on this TV. */
     private val KEYS = setOf(
         "theme", "accent", "backdrop", "backdrop_dim", "wall_blur",
-        "card_size", "card_opacity", "icon_plate", "show_names", "all_apps_grid",
+        "card_size", "card_scale", "card_opacity", "icon_plate", "show_names", "all_apps_grid",
         "row_spacing", "rows_place", "rows_align", "rows_top_v2", "side_margin",
         "scroll_mode", "rows_above", "edge_fade", "fade_bottom",
         "show_headline", "clock_style",

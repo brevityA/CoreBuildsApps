@@ -199,19 +199,21 @@ internal fun LauncherActivity.importFont(uri: android.net.Uri) {
 
 internal fun LauncherActivity.rowSettingsPage(): PanelPage = page(getString(R.string.row_settings), RowKind.entries.filter { !MyRows.isMine(it) || MyRows.get(this, it) != null }.map { kind ->
     val st = state.settings.style.row(kind)
-    PanelItem(rowName(kind), value = rowSizeLabel(st.size), kind = ItemKind.NAV) { panel.push { rowStylePage(kind) } }
+    PanelItem(rowName(kind), value = rowSizeValue(st), kind = ItemKind.NAV) { panel.push { rowStylePage(kind) } }
 })
 
 internal fun LauncherActivity.watchAgeLabel(a: WatchAge) = if (a == WatchAge.ANY) getString(R.string.watch_age_any)
     else resources.getQuantityString(R.plurals.watch_age_days, a.days, a.days)
 
 internal fun LauncherActivity.rowSizeLabel(size: RowSize) = when (size) {
-    RowSize.AUTO -> getString(R.string.row_size_auto, cardSizeLabel(state.settings.cardSize))
+    RowSize.AUTO -> getString(R.string.row_size_auto, globalSizeLabel())
     RowSize.COMPACT -> cardSizeLabel(CardSize.COMPACT)
     RowSize.STANDARD -> cardSizeLabel(CardSize.STANDARD)
     RowSize.LARGE -> cardSizeLabel(CardSize.LARGE)
     RowSize.FIT -> getString(R.string.row_size_fit)
 }
+
+internal fun LauncherActivity.rowSizeValue(st: RowStyle) = if (st.scale > 0) customSizeLabel(st.scale) else rowSizeLabel(st.size)
 
 internal fun LauncherActivity.rowPlateLabel(p: RowPlate) = when (p) {
     RowPlate.AUTO -> getString(R.string.row_size_auto, plateLabel(state.settings.iconPlate))
@@ -250,7 +252,8 @@ internal fun LauncherActivity.rowStylePage(kind: RowKind, channel: AppChannel? =
             add(PanelItem(getString(R.string.feed_leagues), meta = getString(R.string.feed_leagues_meta), kind = ItemKind.NAV,
                 value = leaguesValue(channel.feedBase, channel.categories)) { panel.push { leaguesPage(channel.feedBase, channel.categories) } })
         }
-        add(cycle(getString(R.string.row_size), RowSize.entries, st.size, this@rowStylePage::rowSizeLabel, getString(R.string.row_size_meta), default = StyleSettings().row(kind).size) { v -> set { it.copy(size = v) } })
+        add(cycle(getString(R.string.row_size), RowSize.entries, st.size, { if (it == st.size) rowSizeValue(st) else rowSizeLabel(it) }, getString(R.string.row_size_meta), default = StyleSettings().row(kind).size) { v -> set { it.copy(size = v, scale = 0) } })
+        add(PanelItem(getString(R.string.row_size_custom), meta = getString(R.string.card_size_custom_meta)) { startCardSizing(kind) })
         if (kind == RowKind.WIDGETS) {
             add(PanelItem(getString(R.string.widgets_choose), meta = getString(R.string.widgets_choose_meta), kind = ItemKind.NAV,
                 value = state.settings.widgets.size.toString()) { panel.push { widgetsPage() } })

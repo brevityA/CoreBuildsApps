@@ -107,6 +107,10 @@
     <string name="card_size_standard_meta">5 cards a row</string>
     <string name="card_size_large">Large</string>
     <string name="card_size_large_meta">4 cards a row</string>
+    <string name="card_size_custom">Custom</string>
+    <string name="card_size_custom_value">Custom · %1$d%%</string>
+    <string name="card_size_custom_meta">Grow or shrink the cards on Home with Up and Down</string>
+    <string name="row_size_custom">Custom size</string>
 
     <string name="favourites_title">Favourites</string>
     <string name="favourite_state_on">In favourites</string>

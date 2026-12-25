@@ -20,8 +20,10 @@ internal data class RowStyle(
     val plate: RowPlate = RowPlate.AUTO,
     /** Carousel: the focused card stays in one place and the row slides under it, wrapping round at the ends. */
     val carousel: Boolean = false,
+    /** A size of the row's own in percent ([CardScale]), over [size]; 0 is none. */
+    val scale: Int = 0,
 ) {
-    fun stored() = "${size.name},$title,${plate.name},$carousel"
+    fun stored() = "${size.name},$title,${plate.name},$carousel,$scale"
 
     companion object {
         fun parse(value: String?): RowStyle {
@@ -31,6 +33,7 @@ internal data class RowStyle(
                 title = p.getOrNull(1)?.toBooleanStrictOrNull() ?: true,
                 plate = RowPlate.entries.firstOrNull { it.name == p.getOrNull(2) } ?: RowPlate.AUTO,
                 carousel = p.getOrNull(3)?.toBooleanStrictOrNull() ?: false,
+                scale = CardScale.valid(p.getOrNull(4)?.toIntOrNull()),
             )
         }
     }

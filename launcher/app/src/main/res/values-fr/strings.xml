@@ -89,6 +89,10 @@
     <string name="card_size_standard_meta">5 cartes par rangée</string>
     <string name="card_size_large">Grande</string>
     <string name="card_size_large_meta">4 cartes par rangée</string>
+    <string name="card_size_custom">Personnalisée</string>
+    <string name="card_size_custom_value">Personnalisée · %1$d%%</string>
+    <string name="card_size_custom_meta">Agrandissez ou réduisez les cartes sur l\'accueil avec Haut et Bas</string>
+    <string name="row_size_custom">Taille personnalisée</string>
     <string name="favourites_title">Favoris</string>
     <string name="favourite_state_on">Dans les favoris</string>
     <string name="art_title">Image de %1$s</string>

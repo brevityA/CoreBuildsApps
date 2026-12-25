@@ -311,7 +311,7 @@ internal fun LauncherActivity.lookPage(): PanelPage {
             updateStyle { it.copy(diamonds = v) }
             railDiamond?.setImageDrawable(Diamonds.drawable(this))
         },
-        PanelItem(getString(R.string.setting_card_size), value = cardSizeLabel(s.cardSize), kind = ItemKind.NAV, icon = R.drawable.set_cards) { panel.push { cardSizePage() } },
+        PanelItem(getString(R.string.setting_card_size), value = globalSizeLabel(), kind = ItemKind.NAV, icon = R.drawable.set_cards) { panel.push { cardSizePage() } },
         cycle(getString(R.string.cards_plate), IconPlate.entries, s.iconPlate, this@lookPage::plateLabel, getString(R.string.cards_plate_meta), default = HomeSettings().iconPlate) { v -> updateSettings { it.copy(iconPlate = v) } },
         PanelItem(getString(R.string.icon_fx_title), value = effectLabel(s.style.iconEffect), meta = getString(R.string.icon_fx_meta), kind = ItemKind.NAV, icon = R.drawable.set_cards) { panel.push { iconEffectsPage() } },
         slider(getString(R.string.cards_opacity), s.cardOpacity, OPACITY_MIN, 100, 10, getString(R.string.cards_opacity_meta)) { v -> updateSettings { it.copy(cardOpacity = v) } },

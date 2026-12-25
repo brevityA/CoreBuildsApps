@@ -9,6 +9,7 @@ first sentence after a lead is its detail line.
 
 ### New
 
+- **Any card size.** Customise › Look › Card size › Custom sizes the cards on Home itself, as widgets are: Up and Down go from 70% to 180% of Standard in steps of 5, OK keeps it, Back puts the old size back. A row can have a size of its own under Row settings › Custom size. It works in every row, Control Room and Now Line; in Hive it sizes the rows below, as Hive's cells fill the screen. Compact, Standard and Large are still there. Suggested after a tester's report.
 - **Eight effects for transparent icons.** Customise › Look › Transparent icons chooses how an icon with nothing behind it is drawn, each shown on Home as you move over it: Soft light (as before, and the default), Outline, Neon, Lifted, One colour, Wake, Etched glass and Reflection. They work in rows, folders, Control Room, Now Line and Hive, on icon-pack art and your own pictures with a clear background, and on every app's icon when Behind icons is Transparent or Logo + glow.
 - **Effect colour and strength.** The colour is Automatic, your accent, the app's own or white, and the strength Subtle, Standard or Strong; both also apply to Soft light. An app's own colour is taken from its mark, not from white lettering beside it. All three travel with a shared look.
 

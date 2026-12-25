@@ -20,7 +20,7 @@ internal enum class SettingsGroup {
     fun reset(s: HomeSettings): HomeSettings {
         val d = HomeSettings()
         return when (this) {
-            LOOK -> s.copy(theme = d.theme, accent = d.accent, style = d.style, cardSize = d.cardSize, showNames = d.showNames,
+            LOOK -> s.copy(theme = d.theme, accent = d.accent, style = d.style, cardSize = d.cardSize, cardScale = d.cardScale, showNames = d.showNames,
                 cardOpacity = d.cardOpacity, iconPlate = d.iconPlate, bootIntro = d.bootIntro, hubLook = d.hubLook)
             BACKGROUND -> s.copy(artwork = d.artwork, backdrop = d.backdrop, dim = d.dim, wallBlur = d.wallBlur, slideshow = d.slideshow)
             LAYOUT -> s.copy(rowsTop = d.rowsTop, sideMargin = d.sideMargin, showHeadline = d.showHeadline, showHints = d.showHints,

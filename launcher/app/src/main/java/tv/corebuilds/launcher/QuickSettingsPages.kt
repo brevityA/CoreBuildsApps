@@ -233,10 +233,10 @@ internal fun LauncherActivity.dimPage(): PanelPage = choicePage(
 internal fun LauncherActivity.cardSizePage(): PanelPage = choicePage(
     getString(R.string.card_size_title),
     CardSize.entries.map { size ->
-        PanelItem(cardSizeLabel(size), meta = cardSizeMeta(size), selected = state.settings.cardSize == size) {
-            updateSettings { it.copy(cardSize = size) }
+        PanelItem(cardSizeLabel(size), meta = cardSizeMeta(size), selected = state.settings.cardScale == 0 && state.settings.cardSize == size) {
+            updateSettings { it.copy(cardSize = size, cardScale = 0) }
         }
-    },
+    } + PanelItem(customSizeLabel(state.settings.cardScale), meta = getString(R.string.card_size_custom_meta), selected = state.settings.cardScale > 0) { startCardSizing(null) },
 )
 
 /** Core's own language, apart from the TV's: Android 13 and later keep it per app. */

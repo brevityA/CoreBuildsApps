@@ -89,6 +89,10 @@
     <string name="card_size_standard_meta">5 Karten pro Reihe</string>
     <string name="card_size_large">Groß</string>
     <string name="card_size_large_meta">4 Karten pro Reihe</string>
+    <string name="card_size_custom">Eigene</string>
+    <string name="card_size_custom_value">Eigene · %1$d%%</string>
+    <string name="card_size_custom_meta">Karten auf der Startseite mit Auf und Ab vergrößern oder verkleinern</string>
+    <string name="row_size_custom">Eigene Größe</string>
     <string name="favourites_title">Favoriten</string>
     <string name="favourite_state_on">In Favoriten</string>
     <string name="art_title">Bild für %1$s</string>

@@ -89,6 +89,10 @@
     <string name="card_size_standard_meta">5 cards por fileira</string>
     <string name="card_size_large">Grande</string>
     <string name="card_size_large_meta">4 cards por fileira</string>
+    <string name="card_size_custom">Personalizado</string>
+    <string name="card_size_custom_value">Personalizado · %1$d%%</string>
+    <string name="card_size_custom_meta">Aumente ou diminua os cards na tela inicial com Cima e Baixo</string>
+    <string name="row_size_custom">Tamanho personalizado</string>
     <string name="favourites_title">Favoritos</string>
     <string name="favourite_state_on">Nos favoritos</string>
     <string name="art_title">Imagem de %1$s</string>
