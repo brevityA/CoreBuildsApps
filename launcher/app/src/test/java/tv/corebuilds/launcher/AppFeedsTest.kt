@@ -142,6 +142,26 @@ class AppFeedsTest {
         assertTrue(rows.all { it.id < 0 })
     }
 
+    /** At a cold start the rows are read before the saved settings are in [LauncherActivity.state]: a removed row came back. */
+    @Test
+    fun aRemovedRowStaysAwayWhenTheRowsAreReadBeforeTheSettings() {
+        register()
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val results = AppFeeds.load(context, NOW).first { it.name == "Results" }.id
+        LauncherPreferences.saveSettings(context, LauncherPreferences.readSettings(context).copy(hiddenChannels = setOf(results)))
+        ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                HomeHarness.waitForApps(activity)
+                activity.showChannels(emptyList())
+                activity.state = activity.state.copy(settings = HomeSettings())
+                activity.loadChannels()
+                val until = System.currentTimeMillis() + 10_000
+                while (activity.channels.isEmpty() && System.currentTimeMillis() < until) { HomeHarness.settle(); Thread.sleep(20) }
+                assertEquals(listOf("Live & upcoming"), activity.channels.filter { it.packageName == PKG }.map { it.name })
+            }
+        }
+    }
+
     @Test
     fun aLeagueIsAShortWordNotAScore() {
         assertEquals("NBA", AppFeeds.category(null, "NBA"))

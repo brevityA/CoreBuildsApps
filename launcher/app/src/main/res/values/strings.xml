@@ -1896,4 +1896,27 @@
     <string name="shortcut_gemini">Assistant</string>
     <string name="shortcut_gemini_meta">Gemini or Google Assistant, by voice</string>
     <string name="shortcut_no_info">A shortcut has no app info of its own</string>
+    <string name="feed_live_all">All channels</string>
+    <string name="feed_live_title">%1$s channels</string>
+    <string name="feed_live_meta">Your live channels as rows on Home, all of them or by group</string>
+    <string name="feed_live_body">Pick up to %1$d rows. Each shows what is on now, and OK opens the channel in %2$s.</string>
+    <string name="feed_live_empty">%1$s has no channels to show yet. Load a playlist in it, then allow Core in its settings, under Guide › Channels on your launcher.</string>
+    <string name="feed_live_full">%1$d channel rows at most. Turn one off first.</string>
+    <string name="feed_live_on_home">Settings for each row</string>
+    <string name="feed_live_none">No channel rows on Home yet.</string>
+    <string name="feed_live_choose">Show as rows</string>
+    <string name="feed_live_row">This row\'s channels</string>
+    <string name="feed_live_row_meta">What the cards show, which channels, their order, the row\'s name</string>
+    <string name="feed_live_pick">Choose channel rows</string>
+    <string name="feed_live_style">Cards show</string>
+    <string name="feed_live_style_meta">A channel with no guide or picture shows its logo</string>
+    <string name="feed_live_style_logo">Logo</string>
+    <string name="feed_live_style_now">Logo and what\'s on</string>
+    <string name="feed_live_style_art">Programme picture</string>
+    <string name="feed_live_order">Channel order</string>
+    <string name="feed_live_favs_meta">Only channels marked as favourites in the app</string>
+    <plurals name="feed_live_count">
+        <item quantity="one">%d channel</item>
+        <item quantity="other">%d channels</item>
+    </plurals>
 </resources>

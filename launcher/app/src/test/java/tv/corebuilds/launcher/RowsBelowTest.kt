@@ -124,6 +124,24 @@ class RowsBelowTest {
         assertEquals(1f, activity.infoBox.scaleY, 0.001f)
     }
 
+    /** A channel row's cards change while it is in use (a programme moves on): focus had fallen to the top bar. */
+    @Test
+    fun focusStaysOnItsCardWhenTheRowsBelowAreRebuilt() = launch(HomeLayout.CONTROL_ROOM) { activity, stage ->
+        fun row(progress: Long) = listOf(AppChannel(-7L, "com.example.tv", "News", (1L..3L).map {
+            WatchItem(it, "Show $it", null, null, "Channel $it", progress, 100_000, "com.example.tv", null, null)
+        }))
+        activity.showChannels(row(10_000))
+        HomeHarness.settle()
+        downOut(activity, stage)
+        val second = HomeHarness.cards(activity).filterIsInstance<WatchCard>().first { it.item.id == 2L }
+        second.requestFocus()
+        HomeHarness.settle()
+        activity.showChannels(row(20_000))
+        HomeHarness.settle()
+        val now = HomeHarness.focused(activity)
+        assertTrue("focus is on ${HomeHarness.name(now)}", now is WatchCard && now !== second && now.item.id == 2L)
+    }
+
     private fun tiles(stage: HomeStage) = HomeHarness.descendants(stage).filterIsInstance<SourceTile>().toList()
 
     private fun resize(activity: LauncherActivity, change: (HomeSettings) -> HomeSettings) {

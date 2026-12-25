@@ -18,6 +18,9 @@ internal data class AppChannel(
     val label: String? = null,
     /** A row an app's home feed gave (Stadium Sync's, say): the ones with Games settings. */
     val fromFeed: Boolean = false,
+    /** A row of an app's live channels ([FeedLive]): the app, and which of its rows this is. */
+    val liveOf: AppFeeds.Source? = null,
+    val liveKey: String? = null,
 )
 
 /**
@@ -38,7 +41,8 @@ internal object AppChannels {
     /** Channels with at least one programme, the app's own order kept. Disk/binder work: off the main thread. */
     fun load(context: Context, hidden: Set<Long>): List<AppChannel> {
         // Home feeds come first: an app that hands Core its rows directly means them for Home.
-        val feeds = AppFeeds.load(context).filter { it.id !in hidden }
+        // Live channel rows lead: they are there only because the user picked them.
+        val feeds = (FeedLive.homeRows(context, AppFeeds.sources(context)) + AppFeeds.load(context)).filter { it.id !in hidden }
         // Live TV's rows, the ones picked in Customise › Live TV, come after the apps' own feeds.
         // Then the score rows, one per league followed under Customise › Scores.
         val live = LiveTv.homeChannels(context).filter { it.id !in hidden } + Scores.homeChannels(context).filter { it.id !in hidden }

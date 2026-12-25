@@ -109,6 +109,7 @@ internal fun LauncherActivity.rowsShownPage(): PanelPage {
         toggle(getString(R.string.row_recent), s.showRecents, default = HomeSettings().showRecents) { v -> updateSettings { it.copy(showRecents = v) } },
         toggle(getString(R.string.row_channels), s.showChannels, getString(R.string.row_channels_meta), default = HomeSettings().showChannels) { v -> updateSettings { it.copy(showChannels = v) } },
         PanelItem(getString(R.string.channels_choose), meta = getString(R.string.channels_choose_meta), kind = ItemKind.NAV) { if (!panel.crawling) channelList = null; panel.push { channelsPage() } },
+    ) + feedLiveItems() + listOf(
         toggle(getString(R.string.setting_media_rows), s.mediaRows, getString(R.string.setting_media_rows_meta), default = HomeSettings().mediaRows) { v -> updateSettings { it.copy(mediaRows = v) } },
         toggle(getString(R.string.row_all_apps), s.showAllApps, default = HomeSettings().showAllApps) { v -> updateSettings { it.copy(showAllApps = v) } },
         toggle(getString(R.string.setting_row_titles), RowKind.entries.any { s.style.row(it).title }, getString(R.string.setting_row_titles_meta)) { v ->

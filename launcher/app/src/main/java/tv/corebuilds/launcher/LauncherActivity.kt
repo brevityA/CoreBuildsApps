@@ -365,6 +365,7 @@ class LauncherActivity : Activity() {
             glanceTick++
             updateGlance()
             if (homeStage != null && loaded) renderStage()
+            if (FeedLive.due(channels, channelsReadAt, System.currentTimeMillis())) loadChannels()
             val s = state.settings
             if (s.slideshow > 0 && s.backdrop == Backdrop.WALLPAPER && System.currentTimeMillis() - lastSlideAt >= s.slideshow * 60_000L) {
                 lastSlideAt = System.currentTimeMillis()
@@ -2387,9 +2388,10 @@ class LauncherActivity : Activity() {
             // Rows page up: if this build left it no rows, applyHomeLayout() goes back to the layout.
             if (rowsPage) applyHomeLayout(state.settings)
             if (!rowsPage || panel.isOpen) return
-            // The rows page is up: keep focus on its rows, as Rows does after a rebuild.
+            // The rows page is up: keep focus on its rows, as Rows does after a rebuild. Taking the rows
+            // out had handed it to the top bar, which is attached and shown, so that alone is no sign.
             val now = window.currentFocus
-            if (now == null || !now.isAttachedToWindow || !now.isShown) (cardFor(restore) ?: pageRows().firstOrNull()?.cards?.firstOrNull())?.requestFocus()
+            if (cardHadFocus || now == null || !now.isAttachedToWindow || !now.isShown) (cardFor(restore) ?: pageRows().firstOrNull()?.cards?.firstOrNull())?.requestFocus()
             return
         }
 
@@ -4926,6 +4928,12 @@ class LauncherActivity : Activity() {
 
     /** The home feeds being watched, and the observer that reloads the rows when one changes. */
     internal var watchedFeeds: List<AppFeeds.Source> = emptyList()
+    /** When the channel rows were last asked for: [FeedLive.due]. */
+    internal var channelsReadAt = 0L
+    /** Feed apps that share their live channels, and the channels of the one whose page is open. */
+    internal var feedLiveApps: List<AppFeeds.Source> = emptyList()
+    internal var feedLiveList: Pair<String, List<FeedLive.Channel>>? = null
+    internal var feedLiveListLoading = false
     internal var feedObserver: android.database.ContentObserver? = null
 
     /** The channels page's list, read once per Customise visit. */

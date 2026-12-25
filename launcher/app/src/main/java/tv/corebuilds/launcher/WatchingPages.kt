@@ -54,10 +54,11 @@ internal fun LauncherActivity.loadWatchNext() {
             prefs.edit().putBoolean(KEY_LISTINGS_ASKED, true).apply()
             try { requestPermissions(arrayOf(WatchNext.PERMISSION), REQUEST_LISTINGS) } catch (_: Exception) { }
         }
-        return
     }
+    val feeds = state.settings.showContinue
     runLocal {
-        val items = WatchNext.load(applicationContext)
+        // Shows part-way through in an app that hands them to Core itself (Stadium Sync) join the TV's own list.
+        val items = WatchNext.load(applicationContext, if (feeds) FeedLive.continuing(applicationContext, AppFeeds.sources(applicationContext)) else emptyList())
         runOnUiThread { showWatching(items) }
     }
 }
@@ -67,11 +68,16 @@ internal fun LauncherActivity.loadChannels() {
         if (channels.isNotEmpty()) showChannels(emptyList())
         return
     }
-    val hidden = state.settings.hiddenChannels
+    channelsReadAt = System.currentTimeMillis()
     runLocal {
         val sources = AppFeeds.sources(applicationContext)
-        val list = AppChannels.load(applicationContext, hidden)
+        // The saved settings, not [state]: at a cold start this runs before they are in it, and
+        // every row removed from Home came back until the next read.
+        val saved = LauncherPreferences.readSettings(applicationContext)
+        val list = if (saved.showChannels) AppChannels.load(applicationContext, saved.hiddenChannels) else emptyList()
+        val live = sources.filter { FeedLive.shares(applicationContext, it) }
         runOnUiThread {
+            feedLiveApps = live
             watchFeeds(sources)
             showChannels(list)
         }
@@ -84,7 +90,7 @@ internal fun LauncherActivity.watchFeeds(sources: List<AppFeeds.Source>) {
     watchedFeeds = sources
     // Behind another app a feed's news waits: rebuilding Home unseen costs a TV playing video,
     // and coming back to Home reloads the rows anyway (resumeLoads).
-    feedObserver = AppFeeds.watch(this, sources) { if (!isDestroyed && !paused) loadChannels() }
+    feedObserver = AppFeeds.watch(this, sources) { if (!isDestroyed && !paused) { loadChannels(); loadWatchNext() } }
 }
 
 internal fun LauncherActivity.showChannels(list: List<AppChannel>) {
@@ -282,6 +288,8 @@ internal fun LauncherActivity.loadWatchArt(pills: List<WatchCard>) {
             val bitmap = WatchNext.art(applicationContext, pill.item) ?: return@execute
             runOnUiThread {
                 pill.item.art?.let { artAsked.remove(it) }
+                // A channel can be in two rows: the picture was asked for once, and goes to every card showing it.
+                navRows.flatMap { it.cards }.filterIsInstance<WatchCard>().forEach { if (it !== pill && it.item.art == pill.item.art && it.showArt == null) it.setArt(bitmap) }
                 if (!pill.isAttachedToWindow) return@runOnUiThread
                 pill.setArt(bitmap)
                 if (pill.isFocused) { updateInfo(pill); syncHero(pill) }

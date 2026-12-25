@@ -1883,4 +1883,27 @@
     <string name="shortcut_gemini">Assistant</string>
     <string name="shortcut_gemini_meta">Gemini ou l\'Assistant Google, à la voix</string>
     <string name="shortcut_no_info">Un raccourci n\'a pas d\'infos d\'appli à lui</string>
+    <string name="feed_live_all">Toutes les chaînes</string>
+    <string name="feed_live_title">Chaînes de %1$s</string>
+    <string name="feed_live_meta">Vos chaînes en direct en rangées sur l\'accueil, toutes ou par groupe</string>
+    <string name="feed_live_body">Choisissez jusqu\'à %1$d rangées. Chacune montre ce qui passe maintenant, et OK ouvre la chaîne dans %2$s.</string>
+    <string name="feed_live_empty">%1$s n\'a pas encore de chaînes à montrer. Chargez-y une playlist, puis autorisez Core dans ses réglages, sous Guide › Channels on your launcher.</string>
+    <string name="feed_live_full">%1$d rangées de chaînes au maximum. Désactivez-en une d\'abord.</string>
+    <string name="feed_live_on_home">Réglages de chaque rangée</string>
+    <string name="feed_live_none">Pas encore de rangées de chaînes sur l\'accueil.</string>
+    <string name="feed_live_choose">Afficher en rangées</string>
+    <string name="feed_live_row">Chaînes de cette rangée</string>
+    <string name="feed_live_row_meta">Ce que montrent les cartes, quelles chaînes, leur ordre, le nom de la rangée</string>
+    <string name="feed_live_pick">Choisir les rangées de chaînes</string>
+    <string name="feed_live_style">Les cartes montrent</string>
+    <string name="feed_live_style_meta">Une chaîne sans guide ni image montre son logo</string>
+    <string name="feed_live_style_logo">Logo</string>
+    <string name="feed_live_style_now">Logo et programme en cours</string>
+    <string name="feed_live_style_art">Image du programme</string>
+    <string name="feed_live_order">Ordre des chaînes</string>
+    <string name="feed_live_favs_meta">Seulement les chaînes marquées comme favorites dans l\'appli</string>
+    <plurals name="feed_live_count">
+        <item quantity="one">%d chaîne</item>
+        <item quantity="other">%d chaînes</item>
+    </plurals>
 </resources>

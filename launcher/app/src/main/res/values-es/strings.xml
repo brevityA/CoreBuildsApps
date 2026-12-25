@@ -1883,4 +1883,27 @@
     <string name="shortcut_gemini">Asistente</string>
     <string name="shortcut_gemini_meta">Gemini o el Asistente de Google, por voz</string>
     <string name="shortcut_no_info">Un acceso directo no tiene información de app propia</string>
+    <string name="feed_live_all">Todos los canales</string>
+    <string name="feed_live_title">Canales de %1$s</string>
+    <string name="feed_live_meta">Tus canales en directo como filas en Inicio, todos o por grupo</string>
+    <string name="feed_live_body">Elige hasta %1$d filas. Cada una muestra lo que se emite ahora, y OK abre el canal en %2$s.</string>
+    <string name="feed_live_empty">%1$s aún no tiene canales que mostrar. Carga una lista en la app y luego permite Core en sus ajustes, en Guide › Channels on your launcher.</string>
+    <string name="feed_live_full">%1$d filas de canales como máximo. Desactiva una primero.</string>
+    <string name="feed_live_on_home">Ajustes de cada fila</string>
+    <string name="feed_live_none">Aún no hay filas de canales en Inicio.</string>
+    <string name="feed_live_choose">Mostrar como filas</string>
+    <string name="feed_live_row">Canales de esta fila</string>
+    <string name="feed_live_row_meta">Qué muestran las tarjetas, qué canales, su orden, el nombre de la fila</string>
+    <string name="feed_live_pick">Elegir filas de canales</string>
+    <string name="feed_live_style">Las tarjetas muestran</string>
+    <string name="feed_live_style_meta">Un canal sin guía o imagen muestra su logo</string>
+    <string name="feed_live_style_logo">Logo</string>
+    <string name="feed_live_style_now">Logo y lo que se emite</string>
+    <string name="feed_live_style_art">Imagen del programa</string>
+    <string name="feed_live_order">Orden de los canales</string>
+    <string name="feed_live_favs_meta">Solo los canales marcados como favoritos en la app</string>
+    <plurals name="feed_live_count">
+        <item quantity="one">%d canal</item>
+        <item quantity="other">%d canales</item>
+    </plurals>
 </resources>

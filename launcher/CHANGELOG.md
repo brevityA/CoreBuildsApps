@@ -9,6 +9,8 @@ first sentence after a lead is its detail line.
 
 ### New
 
+- **Stadium Sync channels on Home.** Your live channels as rows: all of them, your favourites, or a row for each group you pick, up to six. A card shows the channel's logo, what is on now and how far through it is, and OK opens that channel in Stadium Sync. Off until you choose rows under Customise › Layout › Rows on Home › Stadium Sync channels. Each row has its own card look (logo, logo and what's on, or the programme's picture), favourites only, order, number of cards and name. Needs Stadium Sync 3.127 or newer with a playlist loaded.
+- **Stadium Sync in Continue watching.** Shows and films you are part-way through there join the Continue watching row, newest first, and a title two apps both list shows once. Needs Stadium Sync 3.128 or newer; it can be hidden there like any other app.
 - **Any card size.** Customise › Look › Card size › Custom sizes the cards on Home itself, as widgets are: Up and Down go from 70% to 180% of Standard in steps of 5, OK keeps it, Back puts the old size back. A row can have a size of its own under Row settings › Custom size. It works in every row, Control Room and Now Line; in Hive it sizes the rows below, as Hive's cells fill the screen. Compact, Standard and Large are still there. Suggested after a tester's report.
 - **Eight effects for transparent icons.** Customise › Look › Transparent icons chooses how an icon with nothing behind it is drawn, each shown on Home as you move over it: Soft light (as before, and the default), Outline, Neon, Lifted, One colour, Wake, Etched glass and Reflection. They work in rows, folders, Control Room, Now Line and Hive, on icon-pack art and your own pictures with a clear background, and on every app's icon when Behind icons is Transparent or Logo + glow.
 - **Effect colour and strength.** The colour is Automatic, your accent, the app's own or white, and the strength Subtle, Standard or Strong; both also apply to Soft light. An app's own colour is taken from its mark, not from white lettering beside it. All three travel with a shared look.
@@ -16,6 +18,12 @@ first sentence after a lead is its detail line.
 ### Changed
 
 - **Bold focus outlines transparent icons too.** With Bold focus on, an icon with no plate, or a Logo + glow banner, showed only its glow in focus; it now gets the outline every other card has.
+
+### Fixed
+
+- **The highlight stays put on the rows below a layout.** With Control Room, Now Line or Hive, any refresh while you were on the rows below (a score, a new poster, coming back from an app) moved the highlight to the top bar; it now stays on its card.
+- **A removed app row stays removed.** After a restart, a row taken off Home with Remove this row, or switched off under App channels, came back for a while.
+- **Progress bars on wide cards are easy to see.** The bar on a Card or Full art card was drawn under the dark fade behind the title; it now sits on top.
 
 ## [0.13.2] — 2026-12-25
 

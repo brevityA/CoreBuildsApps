@@ -1883,4 +1883,27 @@
     <string name="shortcut_gemini">Assistente</string>
     <string name="shortcut_gemini_meta">Gemini ou o Google Assistente, por voz</string>
     <string name="shortcut_no_info">Um atalho não tem informações de app próprias</string>
+    <string name="feed_live_all">Todos os canais</string>
+    <string name="feed_live_title">Canais do %1$s</string>
+    <string name="feed_live_meta">Seus canais ao vivo como fileiras na tela inicial, todos ou por grupo</string>
+    <string name="feed_live_body">Escolha até %1$d fileiras. Cada uma mostra o que está passando agora, e OK abre o canal no %2$s.</string>
+    <string name="feed_live_empty">%1$s ainda não tem canais para mostrar. Carregue uma playlist nele e depois permita o Core nas configurações do app, em Guide › Channels on your launcher.</string>
+    <string name="feed_live_full">No máximo %1$d fileiras de canais. Desative uma primeiro.</string>
+    <string name="feed_live_on_home">Ajustes de cada fileira</string>
+    <string name="feed_live_none">Ainda não há fileiras de canais na tela inicial.</string>
+    <string name="feed_live_choose">Mostrar como fileiras</string>
+    <string name="feed_live_row">Canais desta fileira</string>
+    <string name="feed_live_row_meta">O que os cartões mostram, quais canais, a ordem, o nome da fileira</string>
+    <string name="feed_live_pick">Escolher fileiras de canais</string>
+    <string name="feed_live_style">Os cartões mostram</string>
+    <string name="feed_live_style_meta">Um canal sem guia ou imagem mostra o logo</string>
+    <string name="feed_live_style_logo">Logo</string>
+    <string name="feed_live_style_now">Logo e o que está passando</string>
+    <string name="feed_live_style_art">Imagem do programa</string>
+    <string name="feed_live_order">Ordem dos canais</string>
+    <string name="feed_live_favs_meta">Só os canais marcados como favoritos no app</string>
+    <plurals name="feed_live_count">
+        <item quantity="one">%d canal</item>
+        <item quantity="other">%d canais</item>
+    </plurals>
 </resources>

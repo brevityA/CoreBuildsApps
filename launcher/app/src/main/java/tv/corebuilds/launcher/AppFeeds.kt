@@ -380,6 +380,8 @@ internal object FeedFilters {
         val maxCards: Int = CARD_COUNTS.last(),
         val name: String? = null,
         val leagueOrder: LeagueOrder = LeagueOrder.APP,
+        /** How a live channel row's cards look. */
+        val liveStyle: FeedLive.Style = FeedLive.Style.NOW,
     )
 
     fun options(context: Context, row: Long): Options {
@@ -392,8 +394,19 @@ internal object FeedFilters {
             maxCards = p.getInt("max:$row", d.maxCards).takeIf { it in CARD_COUNTS } ?: d.maxCards,
             name = p.getString("name:$row", null)?.trim()?.takeIf { it.isNotEmpty() },
             leagueOrder = p.getString("order:$row", null)?.let { o -> LeagueOrder.entries.firstOrNull { it.name == o } } ?: d.leagueOrder,
+            liveStyle = p.getString("live_style:$row", null)?.let { v -> FeedLive.Style.entries.firstOrNull { it.name == v } } ?: d.liveStyle,
         )
     }
+
+    /** The live channel rows picked for Home from one app ([FeedLive]); none until the user picks. */
+    fun liveRows(context: Context, authority: String): Set<String> = prefs(context).getStringSet("live:$authority", emptySet())!!.toSet()
+
+    fun setLiveRow(context: Context, authority: String, key: String, on: Boolean) {
+        val next = liveRows(context, authority).let { if (on) it + key else it - key }
+        prefs(context).edit().apply { if (next.isEmpty()) remove("live:$authority") else putStringSet("live:$authority", next) }.apply()
+    }
+
+    fun setLiveStyle(context: Context, row: Long, style: FeedLive.Style) { prefs(context).edit().putString("live_style:$row", style.name).apply() }
 
     /** Shows or hides one kind of card; the last kind shown stays, as a row with none would just disappear. */
     fun setKind(context: Context, row: Long, kind: AppFeeds.Kind, on: Boolean) {

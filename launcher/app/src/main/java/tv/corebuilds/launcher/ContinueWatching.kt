@@ -43,9 +43,12 @@ internal data class WatchItem(
     val engagedMs: Long = 0L,
     /** Started, not just on a watchlist; a feed's entries count as started. */
     val started: Boolean = true,
+    /** [art] is a channel's logo, not a picture: fitted whole on the card instead of filling it. */
+    val logo: Boolean = false,
 ) {
     val progress: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
-    val remainingMs: Long get() = (durationMs - positionMs).coerceAtLeast(0)
+    /** 0 when unknown: a feed gives a percentage, kept as a [durationMs] of 100, which is no length of time. */
+    val remainingMs: Long get() = if (durationMs < 1000) 0 else (durationMs - positionMs).coerceAtLeast(0)
 
     /** "S1 E6 · The Eye", or whatever part of it the app supplied. */
     fun shortLine(): String = listOfNotNull(
@@ -94,8 +97,10 @@ internal object WatchNext {
 
     fun granted(context: Context): Boolean = context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
 
-    /** Most recently watched first. Disk/binder work: call off the main thread. */
-    fun load(context: Context): List<WatchItem> {
+    /** Most recently watched first, with [more] from the home feeds among them. Disk/binder work: call off the main thread. */
+    fun load(context: Context, more: List<Entry> = emptyList()): List<WatchItem> {
+        // Without the permission there is no Watch Next to read, but a feed app's own shows still have their row.
+        if (!granted(context)) return pick(more)
         val c = TvContract.WatchNextPrograms.CONTENT_URI
         val columns = arrayOf(
             TvContract.WatchNextPrograms._ID,
@@ -142,9 +147,9 @@ internal object WatchNext {
                 }
             }
         } catch (_: Exception) {
-            return emptyList()
+            return pick(more)
         }
-        return pick(out)
+        return pick(out + more)
     }
 
     internal data class Entry(val engagedMs: Long, val item: WatchItem, val started: Boolean)
@@ -157,7 +162,7 @@ internal object WatchNext {
      */
     internal fun pick(entries: List<Entry>, limit: Int = LIMIT, perApp: Int = PER_APP): List<WatchItem> {
         val ranked = entries.sortedWith(compareByDescending<Entry> { it.started }.thenByDescending { it.engagedMs })
-            .distinctBy { it.item.title }.map { it.item }
+            .distinctBy { it.item.title.trim().lowercase(java.util.Locale.ROOT) }.map { it.item }
         val counts = HashMap<String?, Int>()
         val first = ranked.filter { (counts.merge(it.packageName, 1, Int::plus) ?: 0) <= perApp }.take(limit)
         if (first.size >= limit) return first
@@ -348,7 +353,9 @@ internal class WatchCard(
     override val showsRing: Boolean get() = !pill
     /** A pill in a hex-cut look is cut like every other card there, its artwork too: no capsule inside the cut. */
     private val cutPill = pill && Look.current.cut
-    private val thumb = RoundArt(context, if (info.progress) item.progress else 0f, round = pill && !cutPill, cut = cutPill)
+    private val thumb = RoundArt(context, if (info.progress && pill) item.progress else 0f, round = pill && !cutPill, cut = cutPill)
+    /** A card's progress bar, over the fade its text sits on: under it, the bar could hardly be seen. */
+    private val over = if (!pill && info.progress && item.progress > 0f) RoundArt(context, item.progress, round = false, barOnly = true) else null
     private val full = info.layout == WatchLayout.FULL
     private val title: TextView = context.text(item.title, if (full) 24f else if (pill) 16f else 15f, context.getColor(R.color.cb_text), weight = 600)
     private val lineText = listOfNotNull(
@@ -394,6 +401,7 @@ internal class WatchCard(
             if (lineText.isNotEmpty()) column.addView(line.apply { setTextColor(0xFFC9D1DA.toInt()) },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(2) })
             addView(column, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+            over?.let { addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
         }
         item.badge?.let { word ->
             val badge = context.text(word, 11f, 0xFFFFFFFF.toInt(), weight = 700).apply {
@@ -411,6 +419,9 @@ internal class WatchCard(
         }
         thumb.bitmap = WatchNext.cachedArt(item) ?: fallback
         thumb.isFallback = WatchNext.cachedArt(item) == null && fallback != null
+        thumb.logo = item.logo
+        // Two lines of text and a bar leave a logo less room above them than a name alone.
+        if (item.logo && lineText.isNotEmpty()) thumb.room = 0.5f
         paint(false)
         contentDescription = listOfNotNull(item.badge, item.title, lineText).filter { it.isNotEmpty() }.joinToString(". ")
     }
@@ -462,6 +473,7 @@ internal class WatchCard(
         paintedFor = Accent.generation
         val tone = tone()
         thumb.bar = tone?.let { ShowTone.lift(it) } ?: Accent.primary
+        over?.bar = thumb.bar
         if (!pill) {
             background = roundedBackground(tone?.let { CardArtFactory.mix(context.getColor(R.color.cb_night), it, 0.18f) } ?: context.getColor(R.color.cb_night))
             return
@@ -493,11 +505,16 @@ internal class WatchCard(
      * hand rather than clipped by an outline so the corners are exact on
      * every renderer.
      */
-    private class RoundArt(context: Context, private val progress: Float, private val round: Boolean, private val cut: Boolean = false) : android.view.View(context) {
+    private class RoundArt(context: Context, private val progress: Float, private val round: Boolean, private val cut: Boolean = false,
+        private val barOnly: Boolean = false) : android.view.View(context) {
         private val cutShape = android.graphics.Path()
         var bitmap: Bitmap? = null
             set(value) { field = value; invalidate() }
         var isFallback = false
+        /** The bitmap is a channel's logo: fitted whole, as a stand-in is. */
+        var logo = false
+        /** How much of a card's height, from the top, a fitted picture may take. */
+        var room = 0.64f
         /** The progress bar's fill. */
         var bar = Accent.primary
             set(value) { if (field != value) { field = value; invalidate() } }
@@ -512,6 +529,7 @@ internal class WatchCard(
             val w = width.toFloat()
             val h = height.toFloat()
             val r = if (round) h / 2f else 0f
+            if (barOnly) { drawBar(canvas, w, h, r); return }
             rect.set(0f, 0f, w, h)
             val art = bitmap
             paint.shader = null
@@ -526,11 +544,12 @@ internal class WatchCard(
             if (art != null) {
                 // Real artwork fills; an app banner or icon standing in is fitted whole, a little inset.
                 // On a card the title sits over the lower third, so a stand-in fits in the space above it.
-                val roomH = if (isFallback && !round) h * 0.64f else h
-                val scale = if (isFallback) minOf(w * 0.78f / art.width, roomH * 0.8f / art.height) else maxOf(w / art.width, h / art.height)
+                val fitted = isFallback || logo
+                val roomH = if (fitted && !round) h * room else h
+                val scale = if (fitted) minOf(w * 0.78f / art.width, roomH * 0.8f / art.height) else maxOf(w / art.width, h / art.height)
                 matrix.setScale(scale, scale)
                 matrix.postTranslate((w - art.width * scale) / 2f, (roomH - art.height * scale) / 2f)
-                if (isFallback) {
+                if (fitted) {
                     canvas.save()
                     canvas.concat(matrix)
                     canvas.drawBitmap(art, 0f, 0f, paint)
@@ -546,6 +565,10 @@ internal class WatchCard(
             }
             paint.shader = null
             if (cut) canvas.restore()
+            drawBar(canvas, w, h, r)
+        }
+
+        private fun drawBar(canvas: Canvas, w: Float, h: Float, r: Float) {
             if (progress <= 0f) return
             // Track: inset from the round ends (pills) or the card's edges, just above the bottom.
             val inset = if (round) r * 0.75f else w * 0.05f

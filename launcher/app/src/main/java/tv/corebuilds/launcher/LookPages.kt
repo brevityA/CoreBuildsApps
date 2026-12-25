@@ -248,6 +248,15 @@ internal fun LauncherActivity.rowStylePage(kind: RowKind, channel: AppChannel? =
             add(PanelItem(getString(R.string.feed_games), meta = getString(R.string.feed_games_meta), kind = ItemKind.NAV,
                 value = feedGamesValue(channel.feedBase)) { panel.push { feedGamesPage(channel) } })
         }
+        if (channel?.liveOf != null && channel.liveKey != null) {
+            add(PanelItem(getString(R.string.feed_live_row), meta = getString(R.string.feed_live_row_meta), kind = ItemKind.NAV) {
+                panel.push { feedLiveRowPage(channel.liveOf, channel.liveKey) }
+            })
+            add(PanelItem(getString(R.string.feed_live_pick), meta = getString(R.string.feed_live_meta), kind = ItemKind.NAV) {
+                if (!panel.crawling) feedLiveList = null
+                panel.push { feedLivePage(channel.liveOf) }
+            })
+        }
         if (channel != null && channel.categories.size >= 2) {
             add(PanelItem(getString(R.string.feed_leagues), meta = getString(R.string.feed_leagues_meta), kind = ItemKind.NAV,
                 value = leaguesValue(channel.feedBase, channel.categories)) { panel.push { leaguesPage(channel.feedBase, channel.categories) } })
