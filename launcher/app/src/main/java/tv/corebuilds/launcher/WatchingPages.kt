@@ -81,6 +81,17 @@ internal fun LauncherActivity.loadChannels() {
             watchFeeds(sources)
             showChannels(list)
         }
+        refreshTopLists(live)
+    }
+}
+
+/** Fetches the top lists shown on Home when they are out of date, then draws the rows again if they changed. */
+private fun LauncherActivity.refreshTopLists(sources: List<AppFeeds.Source>) {
+    val rows = sources.map { it.authority to FeedFilters.liveRows(applicationContext, it.authority) }.filter { r -> r.second.any(FeedLive::isList) }
+    if (rows.isNotEmpty()) runNet {
+        // Each in turn: one that changed must not skip the next.
+        val changed = rows.map { TopLists.refresh(applicationContext, it.first, it.second) }.any { it }
+        if (changed) runOnUiThread { if (!isDestroyed) loadChannels() }
     }
 }
 

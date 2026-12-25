@@ -18,7 +18,7 @@ internal data class AppChannel(
     val label: String? = null,
     /** A row an app's home feed gave (Stadium Sync's, say): the ones with Games settings. */
     val fromFeed: Boolean = false,
-    /** A row of an app's live channels ([FeedLive]): the app, and which of its rows this is. */
+    /** A row of an app's live channels, top lists or radio ([FeedLive]): the app, and which of its rows this is. */
     val liveOf: AppFeeds.Source? = null,
     val liveKey: String? = null,
 )

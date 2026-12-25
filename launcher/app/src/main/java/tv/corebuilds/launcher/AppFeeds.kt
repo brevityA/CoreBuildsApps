@@ -398,7 +398,7 @@ internal object FeedFilters {
         )
     }
 
-    /** The live channel rows picked for Home from one app ([FeedLive]); none until the user picks. */
+    /** The rows picked for Home from one app ([FeedLive]): channels, top lists, radio; none until the user picks. */
     fun liveRows(context: Context, authority: String): Set<String> = prefs(context).getStringSet("live:$authority", emptySet())!!.toSet()
 
     fun setLiveRow(context: Context, authority: String, key: String, on: Boolean) {

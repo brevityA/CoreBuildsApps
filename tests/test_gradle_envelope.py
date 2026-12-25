@@ -1034,7 +1034,9 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         # user typed in, and the logo links its list names: http or https, as IPTV panels serve.
         # Scores (Scores.kt) reads ESPN's public scoreboard, https only, that host only, no redirects,
         # and only once switched on under Customise › Scores.
-        self.assertEqual(users, ["AppUpdates.kt", "ContinueWatching.kt", "CoreApps.kt", "LiveGuide.kt", "LiveTv.kt", "Scores.kt", "TopBarWidgets.kt", "Updates.kt", "WallpaperPlugins.kt", "WallpaperStore.kt"])
+        # TopLists.kt reads the lists a feed app names, https only, once one is a row on Home;
+        # RadioStations.kt asks Radio Browser, that host only, no redirects, when the user searches.
+        self.assertEqual(users, ["AppUpdates.kt", "ContinueWatching.kt", "CoreApps.kt", "LiveGuide.kt", "LiveTv.kt", "RadioStations.kt", "Scores.kt", "TopBarWidgets.kt", "TopLists.kt", "Updates.kt", "WallpaperPlugins.kt", "WallpaperStore.kt"])
         scores = (self.SRC / "Scores.kt").read_text(encoding="utf-8")
         self.assertIn('require(target.protocol == "https" && target.host == HOST)', scores)
         self.assertIn("conn.instanceFollowRedirects = false", scores)
@@ -1060,12 +1062,17 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         apps = (self.SRC / "CoreApps.kt").read_text(encoding="utf-8")
         self.assertIn("UpdateRules.isApprovedManifestUrl(url)", apps)
         self.assertIn("UpdateRules.isApprovedApkUrl(apk)", apps)
+        # 0.13.3: the lists a feed app names stay on https; the radio directory is asked by name only.
+        lists = (self.SRC / "TopLists.kt").read_text(encoding="utf-8")
+        self.assertIn('require(target.protocol == "https")', lists)
+        radio = (self.SRC / "RadioStations.kt").read_text(encoding="utf-8")
+        self.assertIn('require(target.protocol == "https" && target.host == HOST)', radio)
         plugins = (self.SRC / "WallpaperPlugins.kt").read_text(encoding="utf-8")
         self.assertIn('require(target.protocol == "https")', plugins)
         sources = "".join(p.read_text(encoding="utf-8") for p in self.SRC.glob("*.kt"))
         import re as _re
         hosts = set(_re.findall(r'"https://([^/"?]+)', sources))
-        self.assertEqual(hosts, {"raw.githubusercontent.com", "github.com", "api.github.com", "geocoding-api.open-meteo.com", "api.open-meteo.com", "site.api.espn.com"})
+        self.assertEqual(hosts, {"raw.githubusercontent.com", "github.com", "api.github.com", "geocoding-api.open-meteo.com", "api.open-meteo.com", "site.api.espn.com", "all.api.radio-browser.info"})
         # The published list of servers names every one of them, so the doc cannot fall behind the code.
         doc = (self.SRC.parents[6] / "docs" / "NETWORK.md").read_text(encoding="utf-8")
         for host in hosts:

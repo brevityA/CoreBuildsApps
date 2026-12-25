@@ -57,6 +57,9 @@ class FeedLiveTest {
                     addRow(arrayOf("Next One", null, "https://img.example/n.jpg", null, 0, NOW, own("com.sportio.tv")))
                     addRow(arrayOf("Elsewhere", null, null, null, 10, NOW, own("com.other.app")))
                 }
+                "topx" -> if (mode == Mode.OLD) null else MatrixCursor(arrayOf("manifest_url", "shape", "show_year", "logo_color")).apply {
+                    if (mode == Mode.OPEN) addRow(arrayOf(manifest, "landscape", 0, 0))
+                }
                 else -> null
             }
         }
@@ -75,6 +78,8 @@ class FeedLiveTest {
         var base = 0L
         var extra = 0
         val asked = ArrayList<Int>()
+        const val LISTS = "https://lists.example/c/secret/manifest.json"
+        var manifest: String? = null
         fun own(pkg: String) = Intent().setClassName(pkg, "$pkg.Main").putExtra("title", 7).toUri(Intent.URI_INTENT_SCHEME)
     }
 
@@ -84,7 +89,10 @@ class FeedLiveTest {
 
     @Before
     fun register() {
-        mode = Mode.OPEN; base = 0L; extra = 0; asked.clear()
+        mode = Mode.OPEN; base = 0L; extra = 0; asked.clear(); manifest = null
+        TopLists.forget(context, AUTH)
+        got.clear(); down = false
+        TopLists.fetch = { url -> got += url; if (down) throw java.io.IOException("down"); web.getValue(url) }
         val info = ProviderInfo().apply {
             authority = AUTH; packageName = "com.sportio.tv"; name = Feed::class.java.name; exported = true
             applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = "com.sportio.tv" }
@@ -215,5 +223,147 @@ class FeedLiveTest {
         val risky = Intent().setClassName("com.sportio.tv", "com.sportio.tv.Main").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, WatchItem(1, "t", null, null, null, 0, 0, null, null,
             FeedLive.ownIntent(risky.toUri(Intent.URI_INTENT_SCHEME), "com.sportio.tv")).intent()!!.flags)
+    }
+
+    // ------------------------------------------------------------ top lists
+
+    private val got = ArrayList<String>()
+    private var down = false
+    private val films = "t:movie/today m"
+    private val web = hashMapOf(
+        LISTS to """{"catalogs":[{"id":"today m","type":"movie","name":"Top 25 Movies","extra":[{"name":"skip","isRequired":false}]},
+            {"id":"find","type":"movie","name":"Search","extra":[{"name":"search","isRequired":true}]},
+            {"id":"today-s","type":"series","name":"Top 25 Series"}]}""",
+        "https://lists.example/c/secret/catalog/movie/today%20m.json" to """{"metas":[
+            {"id":"tmdb:1","type":"movie","name":"First: \"One\" & Co","poster":"https://img.example/1.jpg","posterShape":"landscape","releaseInfo":"2026"},
+            {"id":"tt2","type":"movie","name":"Second","poster":"https://img.example/2.jpg","background":"https://img.example/2b.jpg"},
+            {"id":"tt2","type":"movie","name":"Second again"},{"name":"No id"},
+            {"id":"tt3","type":"movie","name":"Third","poster":"javascript:alert(1)"}]}""",
+    )
+    private fun refresh(at: Long = NOW, force: Boolean = false) = TopLists.refresh(context, AUTH, FeedFilters.liveRows(context, AUTH), force, at)
+
+    @Test
+    fun aTopListIsARowOnlyWhenPickedAndHomeNeverWaitsForIt() {
+        manifest = LISTS
+        assertFalse("nothing is asked until a list is on Home", refresh())
+        show(films)
+        assertTrue("Home draws what is saved, and does not fetch", rows().isEmpty())
+        assertTrue(got.isEmpty())
+        assertTrue(refresh())
+        val row = rows().single()
+        assertEquals("Top 25 Movies", row.name)
+        assertEquals(listOf("First: \"One\" & Co", "Second", "Third"), row.items.map { it.title })
+        assertEquals("only the list on Home is fetched", 2, got.size)
+        // A wide cover fills the card; a tall poster gives way to the backdrop, with the title over it.
+        assertEquals(listOf(true, false, false), row.items.map { it.cover })
+        assertEquals(listOf("https://img.example/1.jpg", "https://img.example/2b.jpg", null), row.items.map { it.art })
+    }
+
+    @Test
+    fun aTitleOpensItsOwnPageInTheApp() {
+        manifest = LISTS
+        show(films); refresh()
+        val open = rows().single().items.first().intent()!!
+        assertEquals("com.sportio.tv/com.sportio.tv.MainActivity", open.component!!.flattenToString())
+        val t = org.json.JSONObject(open.getStringExtra("deeplink_title")!!)
+        assertEquals(listOf("movie", "tmdb:1", "First: \"One\" & Co"), listOf(t.getString("type"), t.getString("id"), t.getString("name")))
+    }
+
+    @Test
+    fun listsAreAskedForOnceAnHourAndSurviveAServerThatIsDown() {
+        manifest = LISTS
+        show(films); refresh(); got.clear()
+        assertFalse(refresh(NOW + 30 * 60_000L))
+        assertTrue(got.isEmpty())
+        down = true
+        assertFalse(refresh(NOW + 61 * 60_000L))
+        assertEquals("the last copy still shows", 3, rows().single().items.size)
+        got.clear()
+        assertFalse(refresh(NOW + 63 * 60_000L))
+        assertTrue("not asked again for five minutes", got.isEmpty())
+        down = false
+        refresh(NOW + 67 * 60_000L)
+        assertEquals(1, got.size)
+    }
+
+    @Test
+    fun noListsPickedOrNotAllowedMeansNoRow() {
+        manifest = LISTS
+        show(films); refresh()
+        assertEquals(1, rows().size)
+        mode = Mode.BLOCKED
+        assertTrue(rows().isEmpty())
+        mode = Mode.OPEN; manifest = null
+        assertTrue(rows().isEmpty())
+        manifest = "http://lists.example/manifest.json"
+        assertTrue("https only", rows().isEmpty())
+        mode = Mode.OLD
+        assertTrue(rows().isEmpty())
+    }
+
+    @Test
+    fun theListsAddressIsNeverSaved() {
+        manifest = LISTS
+        show(films); refresh()
+        val kept = context.cacheDir.listFiles()!!.filter { it.name.startsWith("toplists") }
+        assertEquals(1, kept.size)
+        assertFalse("secret" in kept.single().readText())
+    }
+
+    // ------------------------------------------------------------ radio
+
+    private fun playsRadio() = shadowOf(context.packageManager).run {
+        val main = android.content.ComponentName("com.sportio.tv", "com.sportio.tv.MainActivity")
+        addActivityIfNotPresent(main)
+        addIntentFilterForActivity(main, android.content.IntentFilter(Intent.ACTION_VIEW).apply {
+            addCategory(Intent.CATEGORY_DEFAULT); addDataScheme("sportio"); addDataAuthority("radio", null)
+        })
+    }
+
+    @Test
+    fun aStationPlaysInTheAppByItsOwnSteadyNumber() {
+        show(RadioStations.KEY)
+        assertTrue("an app that plays no radio has no row", rows().isEmpty())
+        playsRadio()
+        assertEquals(listOf("sportio://radio"), rows().single().items.map { it.intent()!!.dataString })
+        assertTrue(RadioStations.add(context, "Jazz & Blues", "http://a.example/live?x=1&y=2", "https://a.example/l.png"))
+        assertTrue(RadioStations.add(context, "Rock", "https://b.example/rock", null))
+        assertTrue("the same station twice is one", RadioStations.add(context, "Again", "https://b.example/rock", null))
+        val first = rows().single().items.first().intent()!!
+        assertEquals("com.sportio.tv", first.`package`)
+        val link = first.data!!
+        assertEquals("http://a.example/live?x=1&y=2", link.getQueryParameter("url"))
+        assertEquals("Jazz & Blues", link.getQueryParameter("name"))
+        val number = link.getQueryParameter("channel")!!.toLong()
+        assertTrue(number < 0)
+        // Removed and another added: its number is not handed on, and it has the same one if it comes back.
+        val rock = RadioStations.all(context)[1].number
+        RadioStations.remove(context, rock)
+        RadioStations.add(context, "News", "https://c.example/news", null)
+        assertFalse(RadioStations.all(context).any { it.number == rock })
+        assertEquals(number, RadioStations.all(context)[0].number)
+        RadioStations.add(context, "Rock", "https://b.example/rock", null)
+        assertEquals(rock, RadioStations.all(context)[2].number)
+        RadioStations.remove(context, rock)
+        RadioStations.first(context, RadioStations.all(context)[1].number)
+        assertEquals(listOf("News", "Jazz & Blues"), RadioStations.all(context).map { it.name })
+    }
+
+    @Test
+    fun onlyAWebStreamIsAStation() {
+        listOf("", "file:///etc/hosts", "javascript:x", "intent:#Intent;end", "not a link", "ftp://a.example/x", "a.example/x", "https://nohost").forEach {
+            assertFalse(it, RadioStations.add(context, "x", it, null))
+        }
+        val found = RadioStations.parse("""[{"name":" Jazz ","url":"http://a.example/x.m3u","url_resolved":"http://a.example/x","favicon":"http://a.example/i.ico","countrycode":"US","codec":"MP3","bitrate":128},
+            {"name":"Jazz copy","url_resolved":"http://a.example/x"},{"name":"","url":"http://b.example"},{"name":"Bad","url":"mms://c.example"}]""")
+        assertEquals(listOf(RadioStations.Found("Jazz", "http://a.example/x", null, "US \u00B7 MP3 \u00B7 128 kbps")), found)
+    }
+
+    @Test
+    fun sixRowsAtMostOfEveryKindTogether() {
+        extra = 1; manifest = LISTS; playsRadio()
+        listOf(FeedLive.ALL, FeedLive.FAVOURITES, news, FeedLive.groupKey("Sports"), FeedLive.groupKey("Extra"), films, RadioStations.KEY).forEach(::show)
+        refresh()
+        assertEquals(FeedLive.MAX_ROWS, rows().size)
     }
 }

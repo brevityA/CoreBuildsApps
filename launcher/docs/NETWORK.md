@@ -10,6 +10,7 @@ Core Launcher has no account, no analytics, no crash reporting and no remote con
 | `geocoding-api.open-meteo.com` | Turning a place into coordinates | Once per place: the city you typed, or, if you typed none, the city in the TV's time zone name (for example `Europe/London` gives London) | That place name | Customise › Top bar › Weather off |
 | `api.open-meteo.com` | The temperature and weather icon in the top bar | At most every 30 minutes while Home is open; after a failure it waits 1, then 5, then 30 minutes | Latitude and longitude, rounded by Core to 0.1° (about 11 km) | Customise › Top bar › Weather off |
 | `site.api.espn.com` | Scores: today's games for the Scores widget and the score rows, from ESPN's public scoreboard (the source Core Line reads) | Off until you turn on Customise › Scores › Show scores. Then only while Home is in front, per league you follow: once a minute while it has a game on, every 5 minutes when one starts within the hour, else every 30 minutes; 3 minutes after a failure | A plain `GET` with `User-Agent: CoreLauncher-Scores/1.0 (Android TV)`: the league, nothing about you | Customise › Scores › Show scores off |
+| `all.api.radio-browser.info` | Radio: finding a station by name in Radio Browser, a free public directory, for the radio row of an app that plays stations (Stadium Sync) | Only when you search under Customise › Layout › Rows on Home › Stadium Sync rows › Radio stations › Find a station | The name you typed, in a plain `GET` with `User-Agent: CoreLauncher-Radio/1.0 (Android TV)` | Don't search; add a station by its address instead |
 
 ## This TV's own debug port
 
@@ -19,9 +20,11 @@ Wireless debugging (0.6.0) stays on the TV too. Pair Core with this TV looks for
 
 ## Hosts chosen by other apps, not by Core
 
-Two features fetch from addresses that other apps on the TV supply. Core does not pick these hosts and sends nothing but a `GET`.
+These features fetch from addresses that other apps on the TV, or Radio Browser, supply. Core does not pick these hosts and sends nothing but a `GET`.
 
 - **Continue watching posters.** An app's Watch Next entry names its own poster address, for example on `image.tmdb.org` or `i.ytimg.com`. Core downloads it over `https` (an `http` address is upgraded) to draw the card. Turn the row off in Customise › Rows › Continue watching. A home feed's cards work the same way: their poster, or for a game with no poster its two team badges (`home_badge`, `away_badge`), come from addresses the app names, over `https` only.
+- **Top X lists.** Stadium Sync names the server of the lists you picked in it (`…/manifest.json`, on `topx.stremio-italia.eu` when this was written). Core asks it for the lists you put on Home, over `https` only, with `User-Agent: CoreLauncher-Lists/1.0 (Android TV)`: each at most once an hour while Home is open, and 5 minutes apart after a failure. The address holds your choice of lists, so Core never logs or saves it. The covers come from the addresses the list names. Off until you add a list as a row; turn the row off to stop it.
+- **Radio stations.** Core draws a station's logo from the `https` address Radio Browser gives for it. The stream itself is played by Stadium Sync, never fetched by Core.
 - **Wallpaper plugins.** An installed wallpaper plugin app hands Core `https` picture addresses. Only plugins you add are asked.
 
 ## Live TV: the provider you add

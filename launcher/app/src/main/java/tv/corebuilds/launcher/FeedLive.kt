@@ -8,8 +8,9 @@ import android.util.Log
 
 /**
  * The live channels and the shows part-way through that a home feed app shares besides its cards
- * ([AppFeeds]). Stadium Sync does, from 3.127. All three are optional, read by column name, and an
- * app without them answers null:
+ * ([AppFeeds]), and the rows made from them, from its top lists ([TopLists]) and for its radio
+ * ([RadioStations]). Stadium Sync does, from 3.127. All are optional, read by column name, and an app
+ * without them answers null:
  *
  *  - `channels`: `_id`, `name`, `logo_uri`, `group_title`, `is_favorite`, in the app's own order.
  *  - `programs`: what is on, for the channel ids given as one comma-separated argument.
@@ -23,7 +24,7 @@ internal object FeedLive {
     const val ALL = "all"
     const val FAVOURITES = "favourites"
     private const val GROUP = "g:"
-    /** Channel rows on Home from one app. Each asks for the guide of the channels it shows. */
+    /** Rows on Home from one app, of every kind here. A channel row asks for the guide of the channels it shows. */
     const val MAX_ROWS = 6
     private const val MAX_CHANNELS = 600
     /** The most channel ids one `programs` read takes. */
@@ -38,12 +39,18 @@ internal object FeedLive {
 
     fun groupKey(group: String) = GROUP + group
 
-    /** The row's name, without the app's: a group's own, or Core's word for the other two. */
-    fun rowName(context: Context, key: String): String = when (key) {
-        ALL -> context.getString(R.string.feed_live_all)
-        FAVOURITES -> context.getString(R.string.live_favourites)
+    /** The row's name, without the app's: a group's or a list's own, or Core's word for the rest. */
+    fun rowName(context: Context, key: String, shelves: List<TopLists.Shelf>): String = when {
+        key == ALL -> context.getString(R.string.feed_live_all)
+        key == FAVOURITES -> context.getString(R.string.live_favourites)
+        key == RadioStations.KEY -> context.getString(R.string.radio_row)
+        isList(key) -> shelves.firstOrNull { it.key == key }?.name ?: key.substringAfterLast('/')
         else -> key.removePrefix(GROUP)
     }
+
+    fun isList(key: String) = key.startsWith(TopLists.PREFIX)
+    /** A row of live channels, not a top list or the radio. */
+    fun isChannels(key: String) = !isList(key) && key != RadioStations.KEY
 
     fun rowId(authority: String, key: String): Long = AppFeeds.rowId(authority, "\u0000live\u0000$key")
 
@@ -74,7 +81,7 @@ internal object FeedLive {
     fun shares(context: Context, source: AppFeeds.Source): Boolean =
         source.authority in sharing || (channels(context, source.authority) != null).also { if (it) sharing += source.authority }
 
-    private fun <T : Any> read(context: Context, authority: String, path: String, arg: String?, row: (Cursor) -> T?): List<T>? = try {
+    internal fun <T : Any> read(context: Context, authority: String, path: String, arg: String?, row: (Cursor) -> T?): List<T>? = try {
         context.contentResolver.query(Uri.parse("content://$authority/$path"), null, null, arg?.let { arrayOf(it) }, null)?.use { c ->
             buildList { while (c.moveToNext()) row(c)?.let(::add) }
         }
@@ -85,31 +92,42 @@ internal object FeedLive {
 
     // ------------------------------------------------------------ Home's rows
 
-    /** The channel rows picked for Home, from every feed app. Binder work: off the main thread. */
+    /** The rows picked for Home, from every feed app. Binder work: off the main thread. */
     fun homeRows(context: Context, sources: List<AppFeeds.Source>, now: Long = System.currentTimeMillis()): List<AppChannel> =
         sources.flatMap { homeRows(context, it, now) }
 
     private fun homeRows(context: Context, source: AppFeeds.Source, now: Long): List<AppChannel> {
         val picked = FeedFilters.liveRows(context, source.authority)
         if (picked.isEmpty()) return emptyList()
-        val all = channels(context, source.authority)?.takeIf { it.isNotEmpty() } ?: return emptyList()
-        val rows = keys(all).filter { it in picked }.take(MAX_ROWS).map { key ->
+        val all = if (picked.any(::isChannels)) channels(context, source.authority).orEmpty() else emptyList()
+        val rows = keys(all).filter { it in picked }.map { key ->
             val opts = FeedFilters.options(context, rowId(source.authority, key))
             Triple(key, opts, pick(all, key, opts))
         }.filter { it.third.isNotEmpty() }
         // One guide read for every row, and only for the channels Home shows.
         val asked = rows.filter { it.second.liveStyle != Style.LOGO }.flatMap { r -> r.third.map { it.id } }
         val guide = if (asked.isEmpty()) emptyMap() else onNow(context, source.authority, asked, now)
-        return rows.map { (key, opts, chans) ->
-            val id = rowId(source.authority, key)
-            AppChannel(id, source.packageName, rowName(context, key),
-                chans.map { card(source, key, it, guide[it.id].takeIf { opts.liveStyle != Style.LOGO }, opts.liveStyle, now) },
-                label = opts.name, liveOf = source, liveKey = key)
+        val live = rows.map { (key, opts, chans) ->
+            row(context, source, key, opts, emptyList(),
+                chans.map { card(source, key, it, guide[it.id].takeIf { opts.liveStyle != Style.LOGO }, opts.liveStyle, now) })
         }
+        val shelves = if (picked.any(::isList)) TopLists.shelves(context, source.authority) else emptyList()
+        val lists = shelves.filter { it.key in picked && it.titles.isNotEmpty() }.map { s ->
+            val opts = FeedFilters.options(context, rowId(source.authority, s.key))
+            row(context, source, s.key, opts, shelves, s.titles.take(opts.maxCards).map { TopLists.card(source, s, it) })
+        }
+        val radio = if (RadioStations.KEY in picked && RadioStations.playedBy(context, source.packageName)) {
+            val opts = FeedFilters.options(context, rowId(source.authority, RadioStations.KEY))
+            listOf(row(context, source, RadioStations.KEY, opts, emptyList(), RadioStations.cards(context, source, opts)))
+        } else emptyList()
+        return (live + lists + radio).take(MAX_ROWS)
     }
 
+    private fun row(context: Context, source: AppFeeds.Source, key: String, opts: FeedFilters.Options, shelves: List<TopLists.Shelf>, items: List<WatchItem>) =
+        AppChannel(rowId(source.authority, key), source.packageName, rowName(context, key, shelves), items, label = opts.name, liveOf = source, liveKey = key)
+
     /** Every row the channels can make, in order: favourites when there are any, all of them, then each group. */
-    fun keys(all: List<Channel>): List<String> = buildList {
+    fun keys(all: List<Channel>): List<String> = if (all.isEmpty()) emptyList() else buildList {
         if (all.any { it.favourite }) add(FAVOURITES)
         add(ALL)
         all.mapNotNull { it.group }.distinct().forEach { add(groupKey(it)) }
@@ -155,7 +173,7 @@ internal object FeedLive {
     private const val STADIUM = "com.sportio.tv"
 
     /**
-     * True when Home's channel cards are out of date: a programme on one has ended, or it is
+     * True when Home's rows here are out of date: a programme on one has ended, or it is
      * [REFRESH_MS] since the last read. The app does not say when its channels or guide change.
      */
     fun due(rows: List<AppChannel>, readAt: Long, now: Long): Boolean {

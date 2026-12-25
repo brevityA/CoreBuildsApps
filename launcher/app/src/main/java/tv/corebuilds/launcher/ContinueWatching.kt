@@ -45,6 +45,8 @@ internal data class WatchItem(
     val started: Boolean = true,
     /** [art] is a channel's logo, not a picture: fitted whole on the card instead of filling it. */
     val logo: Boolean = false,
+    /** [art] is a finished cover with the title on it: once it shows, a card draws no words over it. */
+    val cover: Boolean = false,
 ) {
     val progress: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     /** 0 when unknown: a feed gives a percentage, kept as a [durationMs] of 100, which is no length of time. */
@@ -363,6 +365,8 @@ internal class WatchCard(
         appLabel?.takeIf { info.appName },
     ).joinToString(" \u00B7 ")
     private val line: TextView = context.text(lineText, 12f, context.getColor(R.color.cb_text2))
+    /** The words on a card, over the art; null on a pill, whose words are beside it. */
+    private var words: android.view.View? = null
 
     init {
         tag = "watch:${item.id}"
@@ -401,6 +405,7 @@ internal class WatchCard(
             if (lineText.isNotEmpty()) column.addView(line.apply { setTextColor(0xFFC9D1DA.toInt()) },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(2) })
             addView(column, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+            words = column
             over?.let { addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
         }
         item.badge?.let { word ->
@@ -420,6 +425,7 @@ internal class WatchCard(
         thumb.bitmap = WatchNext.cachedArt(item) ?: fallback
         thumb.isFallback = WatchNext.cachedArt(item) == null && fallback != null
         thumb.logo = item.logo
+        if (item.cover && showArt != null) words?.visibility = GONE
         // Two lines of text and a bar leave a logo less room above them than a name alone.
         if (item.logo && lineText.isNotEmpty()) thumb.room = 0.5f
         paint(false)
@@ -442,6 +448,7 @@ internal class WatchCard(
     fun setArt(bitmap: Bitmap) {
         thumb.isFallback = false
         thumb.bitmap = bitmap
+        if (item.cover) words?.visibility = GONE
         // The artwork that sets the colour has arrived.
         if (info.colour == WatchColour.SHOW) paint(isFocused)
     }

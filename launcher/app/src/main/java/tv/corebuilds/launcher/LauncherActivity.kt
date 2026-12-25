@@ -4932,7 +4932,10 @@ class LauncherActivity : Activity() {
     internal var channelsReadAt = 0L
     /** Feed apps that share their live channels, and the channels of the one whose page is open. */
     internal var feedLiveApps: List<AppFeeds.Source> = emptyList()
-    internal var feedLiveList: Pair<String, List<FeedLive.Channel>>? = null
+    internal var feedLiveList: FeedLiveLists? = null
+    /** What Radio Browser found for the last search; null while it is asked. */
+    internal var radioFound: List<RadioStations.Found>? = null
+    internal var radioFailed = false
     internal var feedLiveListLoading = false
     internal var feedObserver: android.database.ContentObserver? = null
 
