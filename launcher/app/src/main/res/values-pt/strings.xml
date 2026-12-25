@@ -92,6 +92,7 @@
     <string name="card_size_custom">Personalizado</string>
     <string name="card_size_custom_value">Personalizado · %1$d%%</string>
     <string name="card_size_custom_meta">Aumente ou diminua os cards na tela inicial com Cima e Baixo</string>
+    <string name="card_size_nothing">Nenhum card da tela inicial usa este tamanho agora, então não há nada para ajustar.</string>
     <string name="row_size_custom">Tamanho personalizado</string>
     <string name="favourites_title">Favoritos</string>
     <string name="favourite_state_on">Nos favoritos</string>
@@ -1922,6 +1923,7 @@
     <string name="radio_type">Adicionar por endereço</string>
     <string name="radio_type_meta">Para uma estação que a busca não tem</string>
     <string name="radio_type_ask">O endereço web da transmissão, começando com http:// ou https://</string>
+    <string name="radio_order_yours">Sua ordem</string>
     <string name="radio_name">Nome da estação</string>
     <string name="radio_bad">Esse não é o endereço web de uma transmissão.</string>
     <string name="radio_full">No máximo %1$d estações. Remova uma primeiro.</string>

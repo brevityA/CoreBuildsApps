@@ -7,6 +7,15 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Rows stay on screen under five or six widgets.** Five widgets wrapped onto a second line and left the row you were on as a strip at the foot of the screen. Five now share one line, and six use two shorter ones.
+- **Up next reads over any picture.** Its title sat on the brightest part of a game's poster; the picture is now darkened evenly behind the text.
+- **An app is named once.** The line about a card from one of your apps repeated the app's name and the row's, and ran onto a second line.
+- **Custom size always shows what it sizes.** It opened over rows that were not on screen: Favourites and TV inputs in Hive, a row that is switched off, or any row with Rows below the layout off. Core now says there is nothing to size and stays in the menu. The highlight also goes straight to the row being sized, or stays on the card you held.
+- **Home stays where you are when a look changes.** Changing a card size, or anything else that redraws the rows, while further down Home scrolled it to the top and left the highlighted card off the screen.
+- **The Radio row's order is named for what it is.** Its Card order said App's order; the stations are in the order you put them, so it says Your order.
+
 ## [0.13.3-rc1] — 2026-12-25
 
 ### New

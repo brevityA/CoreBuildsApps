@@ -92,6 +92,7 @@
     <string name="card_size_custom">Personalizado</string>
     <string name="card_size_custom_value">Personalizado · %1$d%%</string>
     <string name="card_size_custom_meta">Agranda o reduce las tarjetas en Inicio con Arriba y Abajo</string>
+    <string name="card_size_nothing">Ahora ninguna tarjeta de Inicio usa este tamaño, así que no hay nada que ajustar.</string>
     <string name="row_size_custom">Tamaño personalizado</string>
     <string name="favourites_title">Favoritos</string>
     <string name="favourite_state_on">En favoritos</string>
@@ -1922,6 +1923,7 @@
     <string name="radio_type">Añadir por dirección</string>
     <string name="radio_type_meta">Para una emisora que la búsqueda no tiene</string>
     <string name="radio_type_ask">La dirección web de la emisión, que empieza por http:// o https://</string>
+    <string name="radio_order_yours">Tu orden</string>
     <string name="radio_name">Nombre de la emisora</string>
     <string name="radio_bad">Esa no es la dirección web de una emisión.</string>
     <string name="radio_full">%1$d emisoras como máximo. Quita una primero.</string>

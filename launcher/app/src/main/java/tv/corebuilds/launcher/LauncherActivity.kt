@@ -1532,8 +1532,7 @@ class LauncherActivity : Activity() {
         if (!s.showWidgets || s.widgets.isEmpty()) return 0
         val moving = placing as? Placing.Widget
         val spots = s.widgets.map { kind -> if (moving != null && moving.card.widget == kind) moving.spot else spotOf(kind) }
-        // Hub widgets keep the full base height, whatever their width.
-        if (s.widgetPlace == WidgetPlace.HUB) return spots.maxOf { it.y * resources.configuration.screenHeightDp / 1000 } + Placement.HUB_H
+        if (s.widgetPlace == WidgetPlace.HUB) return spots.maxOf { it.y * resources.configuration.screenHeightDp / 1000 } + Placement.hubHeight(spots)
         return Placement.floorDp(spots, resources.configuration.screenHeightDp)
     }
 
@@ -1771,9 +1770,10 @@ class LauncherActivity : Activity() {
 
     /**
      * Slides the layout up and its rows in ([on]), or back. [from]: the tile Down left, so Up off
-     * the first row returns to it; [focusEntry]: back to the layout's first source (Back, Home).
+     * the first row returns to it; [focusEntry]: back to the layout's first source (Back, Home);
+     * [focusRow]: the row to land on instead of the first.
      */
-    private fun showRowsPage(on: Boolean, from: View? = null, focusEntry: Boolean = false) {
+    private fun showRowsPage(on: Boolean, from: View? = null, focusEntry: Boolean = false, focusRow: RowKind? = null) {
         val st = homeStage ?: run { rowsPage = false; return }
         if (on == rowsPage) return
         if (on && !rowsBelowOn()) return
@@ -1805,7 +1805,7 @@ class LauncherActivity : Activity() {
             // The rows were GONE until now, so they have no positions yet: the card under the tile
             // Down left is chosen once they are laid out (before the first frame of the slide).
             val focusRows = {
-                if (rowsPage) (pageRows().firstOrNull()?.let { row -> from?.let { nearest(row, it) } ?: row.cards.firstOrNull() } ?: customiseButton).requestFocus()
+                if (rowsPage) ((pageRows().firstOrNull { it.kind == focusRow } ?: pageRows().firstOrNull())?.let { row -> from?.let { nearest(row, it) } ?: row.cards.firstOrNull() } ?: customiseButton).requestFocus()
             }
             if (shelves.isLaidOut && !shelves.isLayoutRequested) focusRows()
             else shelves.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
@@ -2759,8 +2759,9 @@ class LauncherActivity : Activity() {
             }
             card is WatchCard && card.kind == RowKind.CHANNELS -> {
                 val app = card.item.packageName?.let { pkg -> apps.firstOrNull { it.packageName == pkg } }
-                showInfoText(card.item.title, listOfNotNull(card.item.episodeTitle, app?.label, if (hints) getString(R.string.info_channel_hint) else null).joinToString(" \u00B7 "),
-                    channelName(card))
+                val row = channelName(card)
+                showInfoText(card.item.title, FeedLive.infoLine(card.item.episodeTitle, app?.label, row, if (hints) getString(R.string.info_channel_hint) else null),
+                    rowChip(RowKind.CHANNELS, row))
                 backdrop.show((card.showArt ?: WatchNext.cachedArt(card.item))?.let { AppChannels.backdrop(it) } ?: app?.art)
             }
             card is WatchCard -> {
@@ -3110,6 +3111,18 @@ class LauncherActivity : Activity() {
         val row = navRows.firstOrNull { r -> r.cards.any { it === card } } ?: return
         // Free widgets float where they were put: nothing scrolls to them.
         if (row.anchor === widgetLayer) return
+        // Just rebuilt (a new card size or look): it has no position until the layout, and scrolling by
+        // that went to the top of Home and left the focused card off the screen.
+        if (!card.isLaidOut) {
+            shelves.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    shelves.viewTreeObserver.removeOnPreDrawListener(this)
+                    if (card.isFocused && card.isLaidOut) revealCard(card)
+                    return true
+                }
+            })
+            return
+        }
         // A grid on a panel: every line scrolls to the panel's top while the whole panel fits,
         // so its edge and title are never cut. A panel taller than the screen goes line by line.
         val anchor = if (row.kind != RowKind.ALL_APPS) row.anchor
@@ -4433,19 +4446,20 @@ class LauncherActivity : Activity() {
     private fun showHubBackdrop(cards: List<WidgetCard>, look: HubLook?) {
         if (look == null || cards.isEmpty()) { hubBackdrop.show(null, emptyList(), emptyList()); return }
         val m = resources.displayMetrics
+        val h = dp(Placement.hubHeight(hubSpots(state.settings)))
         val cells = cards.map { card ->
             val spot = spotOf(card.widget)
             val left = m.widthPixels * spot.x / 1000f
             val top = m.heightPixels * spot.y / 1000f
-            android.graphics.RectF(left, top, left + dp(WidgetSpot.BASE_W * spot.scale / 100), top + dp(Placement.HUB_H))
+            android.graphics.RectF(left, top, left + dp(WidgetSpot.BASE_W * spot.scale / 100), top + h)
         }
         hubBackdrop.show(look, cells, cards.map { it.widget == WidgetKind.CLOCK })
     }
 
     private fun positionWidget(card: WidgetCard, spot: WidgetSpot) {
         val w = dp(WidgetSpot.BASE_W * spot.scale / 100)
-        // Hub widgets are narrowed to fit their line but keep the full height for their lines of text.
-        val h = dp(if (state.settings.widgetPlace == WidgetPlace.HUB) Placement.HUB_H else WidgetSpot.BASE_H * spot.scale / 100)
+        // On one line, hub widgets are narrowed to fit but keep the full height for their lines of text.
+        val h = dp(if (state.settings.widgetPlace == WidgetPlace.HUB) Placement.hubHeight(hubSpots(state.settings)) else WidgetSpot.BASE_H * spot.scale / 100)
         val lp = (card.layoutParams as? FrameLayout.LayoutParams) ?: FrameLayout.LayoutParams(w, h)
         lp.width = w; lp.height = h; lp.gravity = Gravity.TOP or Gravity.START
         lp.leftMargin = resources.displayMetrics.widthPixels * spot.x / 1000
@@ -4548,8 +4562,16 @@ class LauncherActivity : Activity() {
      * of [kind], or of every row with no size of its own. Shown live and saved by OK.
      */
     internal fun startCardSizing(kind: RowKind?) {
-        panel.close()
         val s = state.settings
+        // The layouts carry the favourites and inputs themselves, and only Control Room's and Now Line's
+        // tiles follow a card size: Hive's cells fill the screen, and the other rows are on the page below.
+        val onTiles = homeStage != null && s.homeLayout != HomeLayout.HIVE && (kind == null || kind == RowKind.FAVOURITES)
+        val hasRow = kind == null || navRows.any { it.kind == kind && it.cards.isNotEmpty() }
+        if (!onTiles && (!hasRow || homeStage != null && !rowsPage && !rowsBelowOn())) {
+            toast(getString(R.string.card_size_nothing))
+            return
+        }
+        panel.close()
         fun of(size: CardSize) = when (size) { CardSize.COMPACT -> 85; CardSize.STANDARD -> 100; CardSize.LARGE -> 130 }
         val global = if (s.cardScale > 0) s.cardScale else of(s.cardSize)
         val row = kind?.let { s.style.row(it) }
@@ -4563,12 +4585,14 @@ class LauncherActivity : Activity() {
                 RowSize.LARGE -> of(CardSize.LARGE)
             }
         }
-        // What is being sized has to be on screen: the layouts carry the favourites and inputs, and Hive sizes its own cells.
-        if (homeStage != null) {
-            val onRows = if (kind == null) s.homeLayout == HomeLayout.HIVE else kind != RowKind.FAVOURITES && kind != RowKind.INPUTS
-            if (onRows && !rowsPage) showRowsPage(true)
+        // What is being sized has to be on screen.
+        if (homeStage != null && !onTiles && !rowsPage) showRowsPage(true, focusRow = kind)
+        // The rows from apps share one kind, so a card held in the third of them keeps the highlight.
+        if (kind != null) {
+            val rows = navRows.filter { it.kind == kind }
+            val now = window.currentFocus
+            if (rows.none { row -> row.cards.any { it === now } }) rows.firstOrNull()?.cards?.firstOrNull()?.takeIf { it.isShown }?.requestFocus()
         }
-        kind?.let { k -> navRows.firstOrNull { it.kind == k }?.cards?.firstOrNull()?.takeIf { it.isShown }?.requestFocus() }
         placing = Placing.Size(kind, now, now)
         showMoveHint(getString(R.string.move_hint_widget_size, now))
     }

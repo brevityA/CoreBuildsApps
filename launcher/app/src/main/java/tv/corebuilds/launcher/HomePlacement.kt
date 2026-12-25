@@ -50,18 +50,30 @@ internal object Placement {
     /** A hub widget's height (dp): a little under the base, every line of text still fits at the hub's narrower widths. */
     const val HUB_H = 124
 
+    /** The smallest a hub widget shrinks to (percent) so the widgets stay on one line: five fit a 960 dp TV. */
+    const val HUB_MIN_SCALE = 60
+
+    /**
+     * A hub widget's height (dp). On two lines each is as tall as a free widget of its size, not
+     * [HUB_H]: two full lines left the rows under them only a strip at the foot of the screen.
+     */
+    fun hubHeight(spots: List<WidgetSpot>): Int =
+        if (spots.distinctBy { it.y }.size > 1) WidgetSpot.BASE_H * spots[0].scale / 100 else HUB_H
+
     /**
      * The hub: [count] widgets in one line starting [topDp] down, lined up to [align] inside the
      * side margins ([sideDp]). They share the base size, narrowed until the line fits but no
-     * smaller than [WidgetSpot.MIN_SCALE]; past that the line wraps. Hub widgets keep the full
-     * base height ([WidgetSpot.BASE_H]) so their smaller text still has room for every line.
+     * smaller than [HUB_MIN_SCALE]; past that the line wraps, at [WidgetSpot.MIN_SCALE]. On one line
+     * they keep [HUB_H] whatever their width, so their smaller text still has room for every line.
      */
     fun hubSpots(count: Int, screenW: Int, screenH: Int, topDp: Int, sideDp: Int, align: RowsAlign): List<WidgetSpot> {
         if (count <= 0 || screenW <= 0 || screenH <= 0) return emptyList()
         val avail = (screenW - 2 * sideDp).coerceAtLeast(WidgetSpot.BASE_W * WidgetSpot.MIN_SCALE / 100)
-        val scale = ((avail - HUB_GAP * (count - 1)) * 100 / (count * WidgetSpot.BASE_W)).coerceIn(WidgetSpot.MIN_SCALE, 100)
+        val oneLine = (avail - HUB_GAP * (count - 1)) * 100 / (count * WidgetSpot.BASE_W)
+        val scale = if (oneLine >= HUB_MIN_SCALE) minOf(oneLine, 100) else WidgetSpot.MIN_SCALE
         val w = WidgetSpot.BASE_W * scale / 100
         val perLine = ((avail + HUB_GAP) / (w + HUB_GAP)).coerceAtLeast(1)
+        val lineH = if (count > perLine) WidgetSpot.BASE_H * scale / 100 else HUB_H
         return (0 until count).map { i ->
             val line = i / perLine
             val col = i % perLine
@@ -72,7 +84,7 @@ internal object Placement {
                 RowsAlign.CENTRE -> (screenW - lineW) / 2
                 RowsAlign.RIGHT -> screenW - sideDp - lineW
             }
-            WidgetSpot((startX + col * (w + HUB_GAP)) * 1000 / screenW, (topDp + line * (HUB_H + HUB_GAP)) * 1000 / screenH, scale)
+            WidgetSpot((startX + col * (w + HUB_GAP)) * 1000 / screenW, (topDp + line * (lineH + HUB_GAP)) * 1000 / screenH, scale)
         }
     }
 

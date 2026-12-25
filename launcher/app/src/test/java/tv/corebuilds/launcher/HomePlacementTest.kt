@@ -182,10 +182,46 @@ class HomePlacementTest {
         val left = centre[0].x * 960 / 1000
         val rightGap = 960 - (centre[1].x * 960 / 1000 + w)
         assertTrue(kotlin.math.abs(left - rightGap) <= 2)
-        // Five can't fit one line at the smallest size: they wrap, every one still readable.
-        val five = Placement.hubSpots(5, 960, 540, 89, 48, RowsAlign.LEFT)
-        assertEquals(WidgetSpot.MIN_SCALE, five[0].scale)
-        assertTrue(five.map { it.y }.distinct().size == 2)
+        // Six can't fit one line at the smallest size: they wrap.
+        val six = Placement.hubSpots(6, 960, 540, 89, 48, RowsAlign.LEFT)
+        assertEquals(WidgetSpot.MIN_SCALE, six[0].scale)
+        assertEquals(2, six.map { it.y }.distinct().size)
         assertTrue(Placement.hubSpots(0, 960, 540, 89, 48, RowsAlign.LEFT).isEmpty())
+    }
+
+    /** Five widgets once wrapped, and the row in focus was a strip at the foot of the screen. */
+    @Test
+    fun everyHubLeavesTheRowsRoomForACard() {
+        for (count in 1..WidgetKind.entries.size) for (align in RowsAlign.entries) {
+            val spots = Placement.hubSpots(count, 960, 540, 89, 48, align)
+            val h = Placement.hubHeight(spots)
+            val w = WidgetSpot.BASE_W * spots[0].scale / 100
+            assertTrue("$count inside the margins", spots.all { it.x * 960 / 1000 >= 47 && it.x * 960 / 1000 + w <= 960 - 47 })
+            spots.zipWithNext().filter { (a, b) -> a.y != b.y }.forEach { (a, b) -> assertTrue(b.y * 540 / 1000 >= a.y * 540 / 1000 + h) }
+            val rowsTop = spots.maxOf { it.y * 540 / 1000 } + h + LauncherActivity.HUB_LINE_CLEAR_DP + LauncherActivity.HUB_INFO_DP + 8
+            // The fade band, the row's title and a Standard card (88 dp) with its lift.
+            assertTrue("$count widgets: rows start at $rowsTop", 540 - rowsTop >= LauncherActivity.FADE_DP + 14 + 12 + 88)
+        }
+        assertEquals(1, Placement.hubSpots(5, 960, 540, 89, 48, RowsAlign.LEFT).map { it.y }.distinct().size)
+    }
+
+    @Test
+    fun upNextReadsOverTheBrightestAndDarkestPoster() {
+        fun over(top: Int, under: Int): Int {
+            val a = top ushr 24 and 0xFF
+            fun c(shift: Int) = ((top shr shift and 0xFF) * a + (under shr shift and 0xFF) * (255 - a)) / 255 shl shift
+            return c(16) or c(8) or c(0) or (0xFF shl 24)
+        }
+        fun lum(c: Int): Double {
+            fun ch(v: Int): Double { val s = v / 255.0; return if (s <= 0.03928) s / 12.92 else Math.pow((s + 0.055) / 1.055, 2.4) }
+            return 0.2126 * ch(c shr 16 and 0xFF) + 0.7152 * ch(c shr 8 and 0xFF) + 0.0722 * ch(c and 0xFF)
+        }
+        fun contrast(a: Int, b: Int): Double { val x = lum(a); val y = lum(b); return (maxOf(x, y) + 0.05) / (minOf(x, y) + 0.05) }
+        // The dark look's second text on a white poster, and the light look's on a black one.
+        for ((ground, text, art) in listOf(Triple(0xFF0A0D10.toInt(), 0xFFAAB4C0.toInt(), 0xFFFFFFFF.toInt()), Triple(0xFFEEF3F7.toInt(), 0xFF4A5563.toInt(), 0xFF000000.toInt())))
+            WidgetCard.posterScrim(ground).forEach { stop ->
+                val c = contrast(text, over(stop, art))
+                assertTrue("contrast $c", c >= 4.5)
+            }
     }
 }

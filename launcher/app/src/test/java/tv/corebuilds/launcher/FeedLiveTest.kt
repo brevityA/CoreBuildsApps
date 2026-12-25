@@ -359,11 +359,30 @@ class FeedLiveTest {
         assertEquals(listOf(RadioStations.Found("Jazz", "http://a.example/x", null, "US \u00B7 MP3 \u00B7 128 kbps")), found)
     }
 
+    /** The stations are in the viewer's own order, not the app's: the row's setting says so. */
+    @Test
+    fun theRadioRowsOrderIsTheViewersOwn() {
+        val activity = Robolectric.buildActivity(LauncherActivity::class.java).setup().get()
+        fun order(key: String) = activity.feedLiveRowPage(source, key).items.first { it.title == activity.getString(R.string.feed_live_order) }.value
+        assertEquals(activity.getString(R.string.radio_order_yours), order(RadioStations.KEY))
+        assertEquals(activity.getString(R.string.feed_order_app), order(FeedLive.ALL))
+        FeedFilters.setLeagueOrder(context, FeedLive.rowId(AUTH, RadioStations.KEY), FeedFilters.LeagueOrder.NAME)
+        assertEquals(activity.getString(R.string.feed_order_name), order(RadioStations.KEY))
+    }
+
     @Test
     fun sixRowsAtMostOfEveryKindTogether() {
         extra = 1; manifest = LISTS; playsRadio()
         listOf(FeedLive.ALL, FeedLive.FAVOURITES, news, FeedLive.groupKey("Sports"), FeedLive.groupKey("Extra"), films, RadioStations.KEY).forEach(::show)
         refresh()
         assertEquals(FeedLive.MAX_ROWS, rows().size)
+    }
+
+    @Test
+    fun theInfoLineNamesTheAppOnce() {
+        assertEquals("Today 5:00 AM \u00B7 NFL \u00B7 OK to play",
+            FeedLive.infoLine("Today 5:00 AM \u00B7 NFL", "Stadium Sync", "Stadium Sync \u00B7 NFL", "OK to play"))
+        // A row renamed by the user no longer says whose it is, so the line does.
+        assertEquals("NFL \u00B7 Stadium Sync", FeedLive.infoLine("NFL", "Stadium Sync", "Sunday games", null))
     }
 }

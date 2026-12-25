@@ -110,6 +110,7 @@
     <string name="card_size_custom">Custom</string>
     <string name="card_size_custom_value">Custom · %1$d%%</string>
     <string name="card_size_custom_meta">Grow or shrink the cards on Home with Up and Down</string>
+    <string name="card_size_nothing">No cards on Home use this size right now, so there is nothing to size.</string>
     <string name="row_size_custom">Custom size</string>
 
     <string name="favourites_title">Favourites</string>
@@ -1935,6 +1936,7 @@
     <string name="radio_type">Add by address</string>
     <string name="radio_type_meta">For a station the search does not have</string>
     <string name="radio_type_ask">The stream\'s web address, starting with http:// or https://</string>
+    <string name="radio_order_yours">Your order</string>
     <string name="radio_name">Station name</string>
     <string name="radio_bad">That is not a stream\'s web address.</string>
     <string name="radio_full">%1$d stations at most. Remove one first.</string>

@@ -126,7 +126,10 @@ internal fun LauncherActivity.feedLiveRowPage(source: AppFeeds.Source, key: Stri
             FeedFilters.setMaxCards(this@feedLiveRowPage, id, v); changed()
         })
         // A top list's order is its ranking.
-        if (!FeedLive.isList(key)) add(cycle(getString(R.string.feed_live_order), listOf(FeedFilters.LeagueOrder.APP, FeedFilters.LeagueOrder.NAME), o.leagueOrder, this@feedLiveRowPage::leagueOrderLabel, default = d.leagueOrder) { v ->
+        if (!FeedLive.isList(key)) add(cycle(getString(R.string.feed_live_order), listOf(FeedFilters.LeagueOrder.APP, FeedFilters.LeagueOrder.NAME), o.leagueOrder, {
+            // The stations are the viewer's own, in the order they put them.
+            if (it == FeedFilters.LeagueOrder.APP && key == RadioStations.KEY) getString(R.string.radio_order_yours) else leagueOrderLabel(it)
+        }, default = d.leagueOrder) { v ->
             FeedFilters.setLeagueOrder(this@feedLiveRowPage, id, v); changed()
         })
         val own = "${feedLiveApp(source)} \u00B7 ${feedLiveName(source, key)}"

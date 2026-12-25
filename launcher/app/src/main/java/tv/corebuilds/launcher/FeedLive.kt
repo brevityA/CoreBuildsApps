@@ -48,6 +48,10 @@ internal object FeedLive {
         else -> key.removePrefix(GROUP)
     }
 
+    /** The line about a focused card. Its app is left out when the row's own name, shown with it, already says it. */
+    fun infoLine(line: String?, app: String?, rowName: String, hint: String?): String =
+        listOfNotNull(line, app?.takeUnless { rowName.contains(it, ignoreCase = true) }, hint).joinToString(" \u00B7 ")
+
     fun isList(key: String) = key.startsWith(TopLists.PREFIX)
     /** A row of live channels, not a top list or the radio. */
     fun isChannels(key: String) = !isList(key) && key != RadioStations.KEY

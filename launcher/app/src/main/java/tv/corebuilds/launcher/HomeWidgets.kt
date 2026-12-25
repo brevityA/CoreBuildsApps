@@ -494,9 +494,8 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
             val poster = shapes && widget == WidgetKind.UP_NEXT
             artView.alpha = if (poster) 0.95f else if (box == WidgetStyle.GLASS) 0.45f else 0.7f
             val ground = if (Palette.surface == SurfaceTone.LIGHT) 0xFFEEF3F7.toInt() else 0xFF0A0D10.toInt()
-            // A poster keeps its picture up top and darkens under the title; other art fades from the text side.
-            scrim.background = if (poster) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Accent.withAlpha(ground, 0x10), Accent.withAlpha(ground, 0x90), Accent.withAlpha(ground, 0xF0)))
+            // Up next fills its card with text from the top down, over posters that may be white: dark all over.
+            scrim.background = if (widget == WidgetKind.UP_NEXT) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, posterScrim(ground))
             else GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(Accent.withAlpha(ground, 0xF0), Accent.withAlpha(ground, 0xB0), Accent.withAlpha(ground, 0x40)))
         } else artView.setImageDrawable(null)
@@ -563,9 +562,13 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         post { lines[2].maxLines = if (room) 1 else 0; if (!room) lines[2].visibility = GONE }
     }
 
-    private companion object {
+    internal companion object {
+        /** Over Up next's poster, top to bottom: enough that every line reads on the brightest picture. */
+        fun posterScrim(ground: Int): IntArray =
+            intArrayOf(Accent.withAlpha(ground, 0xD8), Accent.withAlpha(ground, 0xD8), Accent.withAlpha(ground, 0xE8))
+
         /** The headline's largest size per widget: the clock's time is the big one. */
-        val HEAD_MAX = WidgetKind.entries.map { if (it == WidgetKind.CLOCK) 46f else 26f }
+        private val HEAD_MAX = WidgetKind.entries.map { if (it == WidgetKind.CLOCK) 46f else 26f }
     }
 }
 

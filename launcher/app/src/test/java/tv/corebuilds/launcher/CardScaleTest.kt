@@ -123,6 +123,98 @@ class CardScaleTest {
         assertEquals(before, tiles(activity).first().width)
     }
 
+    @Test
+    fun nowLinesDockFollowsAndStaysOnScreen() = launch(HomeLayout.NOW_LINE) { activity ->
+        val before = tiles(activity).first().width
+        activity.startCardSizing(null)
+        for ((key, scale, shot) in listOf(Triple(KeyEvent.KEYCODE_DPAD_UP, CardScale.MAX, "max"), Triple(KeyEvent.KEYCODE_DPAD_DOWN, CardScale.MIN, "min"))) {
+            press(activity, key, 25)
+            val t = tiles(activity).first()
+            HomeHarness.render(activity, "card-size-now-line-$shot")
+            assertEquals(before * scale / 100f, t.width.toFloat(), 3f)
+            assertTrue("bottom of the tile on screen", IntArray(2).also { t.getLocationInWindow(it) }[1] + t.height <= activity.resources.displayMetrics.heightPixels)
+            val hint = HomeHarness.descendants(activity.window.decorView).filterIsInstance<android.widget.TextView>().first { it.isShown && it.text.contains("$scale%") }
+            assertTrue("the hint is clear of the tiles", IntArray(2).also { hint.getLocationInWindow(it) }[1] + hint.height <= IntArray(2).also { t.getLocationInWindow(it) }[1])
+        }
+        press(activity, KeyEvent.KEYCODE_BACK)
+        assertEquals(before, tiles(activity).first().width)
+        assertEquals(0, saved().cardScale)
+    }
+
+    @Test
+    fun aRowBelowNowLineIsSizedInView() = launch(HomeLayout.NOW_LINE) { activity ->
+        val kind = activity.navRows.first { it.kind != RowKind.FAVOURITES && it.kind != RowKind.INPUTS }.kind
+        activity.startCardSizing(kind)
+        HomeHarness.settle()
+        assertTrue(activity.rowsPage)
+        press(activity, KeyEvent.KEYCODE_DPAD_UP, 4)
+        HomeHarness.render(activity, "card-size-now-line-row")
+        press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(120, saved().style.row(kind).scale)
+    }
+
+    /** Hive's cells hold the favourites and fill the screen: a size for that row would change nothing there. */
+    @Test
+    fun hivesFavouritesHaveNothingToSize() = launch(HomeLayout.HIVE) { activity ->
+        activity.startCardSizing(RowKind.FAVOURITES)
+        HomeHarness.settle()
+        press(activity, KeyEvent.KEYCODE_DPAD_UP, 2)
+        press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(0, saved().style.row(RowKind.FAVOURITES).scale)
+    }
+
+    @Test
+    fun aRowThatIsNotOnHomeIsNotSized() {
+        LauncherPreferences.saveSettings(app, LauncherPreferences.readSettings(app).copy(showInputs = false))
+        launch(HomeLayout.ROWS) { activity ->
+            activity.startCardSizing(RowKind.INPUTS)
+            press(activity, KeyEvent.KEYCODE_DPAD_UP, 2)
+            press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+            assertEquals(0, saved().style.row(RowKind.INPUTS).scale)
+        }
+    }
+
+    @Test
+    fun theRowBeingSizedHasFocusNotTheFirstOne() = launch(HomeLayout.HIVE) { activity ->
+        val rows = activity.navRows.filter { it.anchor !== activity.widgetLayer && it.cards.isNotEmpty() }
+        assertTrue("needs two rows", rows.size > 1)
+        val kind = rows.last().kind
+        activity.startCardSizing(kind)
+        HomeHarness.settle()
+        press(activity, KeyEvent.KEYCODE_DPAD_UP, 2)
+        val focused = HomeHarness.focused(activity)
+        assertTrue("on ${HomeHarness.name(focused)}", activity.navRows.first { it.kind == kind }.cards.any { it === focused })
+    }
+
+    @Test
+    fun theCardHeldKeepsTheHighlight() = launch(HomeLayout.ROWS) { activity ->
+        val held = activity.navRows.first { it.kind == RowKind.ALL_APPS }.cards.last() as AppCard
+        held.requestFocus()
+        activity.openPanel { activity.rowStylePage(RowKind.ALL_APPS) }
+        HomeHarness.settle()
+        activity.startCardSizing(RowKind.ALL_APPS)
+        press(activity, KeyEvent.KEYCODE_DPAD_UP, 2)
+        val now = HomeHarness.focused(activity) as AppCard
+        assertEquals(held.app.packageName, now.app.packageName)
+        HomeHarness.render(activity, "card-size-held")
+        val top = IntArray(2).also { now.getLocationInWindow(it) }[1]
+        assertTrue("on screen, at $top", top >= 0 && top + now.height <= activity.resources.displayMetrics.heightPixels)
+    }
+
+    /** With the rows below switched off nothing sized would show: Core says so instead. */
+    @Test
+    fun withoutRowsBelowThereIsNothingToSize() {
+        LauncherPreferences.saveSettings(app, LauncherPreferences.readSettings(app).copy(rowsBelow = false))
+        launch(HomeLayout.HIVE) { activity ->
+            activity.startCardSizing(null)
+            HomeHarness.settle()
+            press(activity, KeyEvent.KEYCODE_DPAD_UP, 2)
+            press(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+            assertEquals(0, saved().cardScale)
+            assertFalse(activity.rowsPage)
+        }
+    }
+
     /** Hive sizes its cells itself, so sizing the rows there has to bring the rows up. */
     @Test
     fun inHiveTheRowsComeUpToBeSized() = launch(HomeLayout.HIVE) { activity ->

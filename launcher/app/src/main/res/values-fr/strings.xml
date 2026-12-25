@@ -92,6 +92,7 @@
     <string name="card_size_custom">Personnalisée</string>
     <string name="card_size_custom_value">Personnalisée · %1$d%%</string>
     <string name="card_size_custom_meta">Agrandissez ou réduisez les cartes sur l\'accueil avec Haut et Bas</string>
+    <string name="card_size_nothing">Aucune carte de l\'accueil n\'utilise cette taille pour le moment : rien à régler.</string>
     <string name="row_size_custom">Taille personnalisée</string>
     <string name="favourites_title">Favoris</string>
     <string name="favourite_state_on">Dans les favoris</string>
@@ -1922,6 +1923,7 @@
     <string name="radio_type">Ajouter par adresse</string>
     <string name="radio_type_meta">Pour une station que la recherche n\'a pas</string>
     <string name="radio_type_ask">L\'adresse web du flux, commençant par http:// ou https://</string>
+    <string name="radio_order_yours">Votre ordre</string>
     <string name="radio_name">Nom de la station</string>
     <string name="radio_bad">Ce n\'est pas l\'adresse web d\'un flux.</string>
     <string name="radio_full">%1$d stations au maximum. Retirez-en une d\'abord.</string>

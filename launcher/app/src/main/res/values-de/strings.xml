@@ -92,6 +92,7 @@
     <string name="card_size_custom">Eigene</string>
     <string name="card_size_custom_value">Eigene · %1$d%%</string>
     <string name="card_size_custom_meta">Karten auf der Startseite mit Auf und Ab vergrößern oder verkleinern</string>
+    <string name="card_size_nothing">Derzeit nutzt keine Karte auf der Startseite diese Größe, daher gibt es nichts anzupassen.</string>
     <string name="row_size_custom">Eigene Größe</string>
     <string name="favourites_title">Favoriten</string>
     <string name="favourite_state_on">In Favoriten</string>
@@ -1889,6 +1890,7 @@
     <string name="radio_type">Per Adresse hinzufügen</string>
     <string name="radio_type_meta">Für einen Sender, den die Suche nicht kennt</string>
     <string name="radio_type_ask">Die Webadresse des Streams, beginnend mit http:// oder https://</string>
+    <string name="radio_order_yours">Deine Reihenfolge</string>
     <string name="radio_name">Name des Senders</string>
     <string name="radio_bad">Das ist keine Webadresse eines Streams.</string>
     <string name="radio_full">Höchstens %1$d Sender. Entferne zuerst einen.</string>
