@@ -7,6 +7,8 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.14.0] — 2026-12-27
+
 ### New
 
 - **Stadium Sync in one section.** Its games from every league sit in one framed row, your teams first, then live, then what starts soonest, with tabs for Live TV, Top X lists and Radio when you have them. It works for any app that gives Home several rows. Up from a card goes to the tabs, and Down leaves in one press. New setups start with it; a Home you already have keeps its separate rows and is asked once. Hold OK on a card for that league's own settings, or turn it on or off under Customise › Layout › Rows on Home › One section per app.
@@ -17,6 +19,7 @@ first sentence after a lead is its detail line.
 
 - **Cards cut off under many widgets.** With two lines of widgets and large cards, or Glide scrolling, the card you are on now shows whole instead of running off the bottom of the screen.
 - **Favourites after changing Home layout.** Switching from Control Room, Now Line or Hive to Rows brings your Favourites and Inputs rows back straight away. They stayed away until something else changed.
+- **Back to the widget you were on.** Closing the menu of any widget put the highlight on the first one; it now stays on the widget you held.
 
 ## [0.13.3] — 2026-12-26
 

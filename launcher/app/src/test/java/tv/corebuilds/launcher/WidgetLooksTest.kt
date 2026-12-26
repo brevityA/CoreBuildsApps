@@ -153,6 +153,21 @@ class WidgetLooksTest {
         assertEquals(setOf(WidgetPart.CPU), saved().widgetShows.off)
     }
 
+    /** Styling widgets one after another: each menu closes back onto its own widget, not the first one. */
+    @Test
+    fun closingAWidgetsMenuReturnsToThatWidget() = home(hub()) { activity ->
+        for ((round, kind) in listOf(WidgetKind.STATS, WidgetKind.CLOCK, WidgetKind.STATS).withIndex()) {
+            card(activity, kind).requestFocus()
+            card(activity, kind).performLongClick()
+            HomeHarness.settle()
+            assertTrue("$kind menu", activity.panel.isOpen)
+            activity.panel.close()
+            HomeHarness.settle()
+            val on = HomeHarness.focused(activity)
+            assertEquals("round $round: on ${HomeHarness.name(on)}", kind, (on as? WidgetCard)?.widget)
+        }
+    }
+
     @Test
     fun aSharedLookCarriesTheWidgetLooksButNotWhatTheyShow() {
         assertTrue(LookShare.isLookKey("widget_looks"))

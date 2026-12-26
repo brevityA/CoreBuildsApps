@@ -2835,7 +2835,7 @@ class LauncherActivity : Activity() {
 
     /** What identifies a card across re-renders: its app's package, or its input's id. */
     internal fun cardKey(card: FocusCard): String? =
-        (card as? AppCard)?.app?.packageName ?: (card as? FolderCard)?.let { Folders.key(it.folder) } ?: (card as? InputCard)?.input?.id ?: (card as? WatchCard)?.let { if (it.kind == RowKind.CHANNELS) "ch:${it.item.id}" else "watch:${it.item.title}" }
+        (card as? AppCard)?.app?.packageName ?: (card as? FolderCard)?.let { Folders.key(it.folder) } ?: (card as? InputCard)?.input?.id ?: (card as? WidgetCard)?.let { "widget:${it.widget.name}" } ?: (card as? WatchCard)?.let { if (it.kind == RowKind.CHANNELS) "ch:${it.item.id}" else "watch:${it.item.title}" }
 
     /** The card for (row, package) after a re-render: the same row first, then the same app anywhere. */
     internal fun cardFor(identity: Pair<RowKind, String?>?): FocusCard? {
