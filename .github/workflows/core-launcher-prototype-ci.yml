@@ -11,7 +11,9 @@ on:
       - 'tools/gradle_envelope.json'
       - 'tools/check_gradle_envelope.py'
       - 'tools/extract_launcher_gradle_diagnostics.py'
+      - 'tools/fetch_robolectric.py'
       - 'tests/test_gradle_envelope.py'
+      - 'tests/test_fetch_robolectric.py'
       - 'tests/test_launcher_release_notes.py'
       - 'ticker/tests/fixtures/**'
   push:
@@ -25,7 +27,9 @@ on:
       - 'tools/gradle_envelope.json'
       - 'tools/check_gradle_envelope.py'
       - 'tools/extract_launcher_gradle_diagnostics.py'
+      - 'tools/fetch_robolectric.py'
       - 'tests/test_gradle_envelope.py'
+      - 'tests/test_fetch_robolectric.py'
       - 'tests/test_launcher_release_notes.py'
       - 'ticker/tests/fixtures/**'
   workflow_dispatch:
@@ -50,6 +54,7 @@ jobs:
         run: |
           python3 tests/test_gradle_envelope.py
           python3 tests/test_launcher_release_notes.py
+          python3 tests/test_fetch_robolectric.py
 
       - uses: actions/setup-java@v6
         with:
@@ -64,14 +69,35 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      # The Android jars the tests run on, about 1 GB. Robolectric fetches them in the middle of
+      # the tests with no second try, so a dropped download failed a run that had nothing wrong.
+      - name: Restore the tests' Android jars
+        id: jars
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-4.17-1
+
+      - name: Fetch the tests' Android jars
+        run: python3 tools/fetch_robolectric.py
+
+      # Kept as soon as they are whole, so a run that fails later still saves the next one the download.
+      - name: Keep the tests' Android jars
+        if: steps.jars.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-4.17-1
+
       - id: build
         name: Build, lint and open-the-screens tests
         working-directory: launcher
+        shell: bash  # with pipefail: tee must not hide a failure
         # testDebugUnitTest runs the home screen under Robolectric: it opens on
         # API 30-35, and the remote, panels, Move and settings behave.
         # launcher-v0.1.0 built and linted clean yet closed on open on
         # Android 11+; nothing had run an activity.
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :keys:assembleDebug --no-daemon --stacktrace
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :keys:assembleDebug --no-daemon --stacktrace --console=plain 2>&1 | tee build_out.txt
 
       - id: revision
         name: Record exact source commit for validation artifact
@@ -93,13 +119,23 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Report failing unit tests
+        if: failure() && steps.build.outcome == 'failure'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for path in glob.glob("launcher/app/build/test-results/testDebugUnitTest/*.xml"):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  for bad in case.findall("failure") + case.findall("error"):
+                      text = (bad.get("message") or bad.text or "").replace("\n", " ")[:900]
+                      print(f"::error title={case.get('classname')}.{case.get('name')}::{text}")
+          PY
+
       # Keep the cause visible in check annotations as well as the job log.
       # This private-launcher job is a required merge gate, and the signed log
       # download is not always available to reviewers through the PR UI.
+      # Read from the run that failed: running Gradle again passed, and lost the cause.
       - name: Surface Gradle failure details
         if: failure() && steps.build.outcome == 'failure'
-        working-directory: launcher
-        shell: bash
-        run: |
-          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :keys:assembleDebug --no-daemon --stacktrace --console=plain > build_out.txt 2>&1 || true
-          python3 ../tools/extract_launcher_gradle_diagnostics.py build_out.txt
+        run: python3 tools/extract_launcher_gradle_diagnostics.py launcher/build_out.txt

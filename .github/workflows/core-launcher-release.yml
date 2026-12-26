@@ -123,12 +123,35 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      # The Android jars the tests run on, about 1 GB. Robolectric fetches them in the middle of
+      # the tests with no second try, so a dropped download failed a run that had nothing wrong.
+      - name: Restore the tests' Android jars
+        id: jars
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-4.17-1
+
+      - name: Fetch the tests' Android jars
+        shell: bash
+        # From the workflow's own commit: the tag being built may be older than the tool.
+        run: git show "$GITHUB_SHA:tools/fetch_robolectric.py" | python3 -
+
+      # Kept as soon as they are whole, so a run that fails later still saves the next one the download.
+      - name: Keep the tests' Android jars
+        if: steps.jars.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-4.17-1
+
       # A failing test stops the release: nothing below builds or publishes. Each
       # one is raised as an annotation, which the API shows without signing in.
       - name: Unit tests
         id: unit
         working-directory: launcher
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+        shell: bash  # with pipefail: tee must not hide a failure
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace --console=plain 2>&1 | tee build_out.txt
 
       - name: Report failing unit tests
         if: failure() && steps.unit.outcome == 'failure'
@@ -142,6 +165,11 @@ jobs:
                       text = (bad.get("message") or bad.text or "").replace("\n", " ")[:900]
                       print(f"::error title={case.get('classname')}.{case.get('name')}::{text}")
           PY
+
+      # A run can also stop with no failing test: a crashed test program, a failed download.
+      - name: Surface Gradle failure details
+        if: failure() && steps.unit.outcome == 'failure'
+        run: python3 tools/extract_launcher_gradle_diagnostics.py launcher/build_out.txt
 
       # The suite's release key (the icon pack's and Core EQ's), so every beta
       # installs over the last and the in-app updater's signature check passes.
