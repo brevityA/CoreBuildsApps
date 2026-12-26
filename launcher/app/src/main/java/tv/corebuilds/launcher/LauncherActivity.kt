@@ -988,7 +988,7 @@ class LauncherActivity : Activity() {
             isFocusable = false
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             addView(shelvesContent, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
-            setOnScrollChangeListener { _, _, _, _, _ -> updateChrome() }
+            setOnScrollChangeListener { _, _, _, _, _ -> updateChrome(); CardLayers.settled() }
             // New rows, or rows that changed size, get their fade worked out once they have a place.
             shelvesContent.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
                 updateChrome()
@@ -2814,7 +2814,7 @@ class LauncherActivity : Activity() {
         val target = if (hide) 0f else 1f
         if (topBar.alpha != target && topBar.tag != target) {
             topBar.tag = target
-            topBar.animate().alpha(target).setDuration(220).setInterpolator(Motion.EASE).withEndAction { topBar.tag = null }.start()
+            topBar.animate().withLayer().alpha(target).setDuration(220).setInterpolator(Motion.EASE).withEndAction { topBar.tag = null }.start()
             if (::glanceText.isInitialized) glanceText.animate().alpha(target).setDuration(220).start()
         }
     }

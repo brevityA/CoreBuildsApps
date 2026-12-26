@@ -40,7 +40,10 @@ internal object WallpaperStore {
     fun has(context: Context): Boolean = file(context).isFile
 
     /** The saved wallpaper at screen size, or null. Disk work: call off the main thread. */
-    fun load(context: Context): Bitmap? = file(context).takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path) }
+    fun load(context: Context): Bitmap? = file(context).takeIf { it.isFile }?.let { gpu(BitmapFactory.decodeFile(it.path)) }
+
+    /** The wallpaper stays on screen for good, so its 8 MB sit in graphics memory only, not in the heap as well. [bitmap] is given up. */
+    private fun gpu(bitmap: Bitmap?): Bitmap? = GpuBitmaps.of(bitmap).also { if (it !== bitmap) bitmap?.recycle() }
 
     fun clear(context: Context) {
         file(context).delete()
@@ -139,7 +142,7 @@ internal object WallpaperStore {
         val tmp = File(target.path + ".tmp")
         tmp.outputStream().use { sized.compress(Bitmap.CompressFormat.JPEG, 90, it) }
         tmp.renameTo(target)
-        return sized
+        return gpu(sized)
     }
 
     /** [bitmap] turned and mirrored as the picture's EXIF orientation says; itself when there is none. */

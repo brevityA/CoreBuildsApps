@@ -103,7 +103,9 @@ internal object Accent {
      * large dull sky. Null when the image is essentially grey.
      */
     fun dominant(bitmap: Bitmap): Int? {
-        val small = Bitmap.createScaledBitmap(bitmap, 48, 27, true)
+        val pixels = GpuBitmaps.readable(bitmap)
+        val small = Bitmap.createScaledBitmap(pixels, 48, 27, true)
+        if (pixels !== bitmap && pixels !== small) pixels.recycle()
         val weights = FloatArray(24)
         val sums = Array(24) { FloatArray(3) }
         val hsv = FloatArray(3)

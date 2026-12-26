@@ -513,7 +513,7 @@
     <string name="my_rows_section">Deine Reihen</string>
     <string name="my_row_default">Meine Reihe</string>
     <string name="my_row_new">Neue Reihe</string>
-    <string name="my_row_new_meta">Eine Reihe mit Apps deiner Wahl und eigenem Namen: Spiele, Kinder, Musik. Bis zu 3.</string>
+    <string name="my_row_new_meta">Eine Reihe mit Apps deiner Wahl und eigenem Namen: Spiele, Kinder, Musik. Bis zu 6.</string>
     <string name="my_row_name_hint">Spiele</string>
     <string name="my_row_apps_title">Apps in dieser Reihe</string>
     <string name="my_row_apps_meta">Apps und ihre Reihenfolge wählen</string>

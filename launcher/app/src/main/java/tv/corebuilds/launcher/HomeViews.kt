@@ -148,7 +148,12 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
         }
         animate().translationZ(if (gainFocus && castsShadow && Performance.richEffects) context.dp(look.liftDp).toFloat() else 0f)
         removeCallbacks(cacheLater)
-        if (gainFocus) syncLayer() else postDelayed(cacheLater, Motion.ms(look.focusMs).toLong() + 80)
+        settling = !gainFocus
+        if (gainFocus) {
+            syncLayer()
+            // The page is about to scroll to this card: the rows it brings in get their pictures first.
+            CardLayers.soon()
+        } else postDelayed(cacheLater, Motion.ms(look.focusMs).toLong() + 80)
     }
 
     /**
@@ -159,27 +164,39 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
      * its size, not mid-shrink. See-through cards are never cached: a layer would fade the
      * card as one picture, not each thing it draws.
      *
-     * Each cached card is a texture in the GPU's memory, so only [CardLayers.MAX] are kept: the
-     * first cards built (the rows on screen) and, as focus moves, the cards it has just left,
-     * which push out the ones cached longest ago. Every other card draws live, as the focused
-     * one does. A 2 GB TV with a few hundred apps would otherwise hold a texture per app.
+     * Each cached card is a texture in the GPU's memory, so only [CardLayers.MAX] are kept, and
+     * they follow the screen ([CardLayers.arrange]): the cards on it and a row either side. They
+     * used to go to the first cards built, so one long row (a section of 21 games, 5 of them on
+     * screen) took them, and the widgets and the rows below were redrawn on every frame.
      */
-    private val cacheLater = Runnable { syncLayer(evict = true) }
+    private val cacheLater = Runnable { settling = false; syncLayer(evict = true) }
+
+    /** Just left, still shrinking back to its size: cached once it is there. */
+    private var settling = false
 
     private fun syncLayer(evict: Boolean = false) {
-        val cache = !isFocused && restOpacity >= 0.99f && cacheCards
-        val want = if (cache && CardLayers.take(this, evict)) LAYER_TYPE_HARDWARE else LAYER_TYPE_NONE
+        val want = if (cacheable && CardLayers.take(this, evict)) LAYER_TYPE_HARDWARE else LAYER_TYPE_NONE
         if (want == LAYER_TYPE_NONE) CardLayers.drop(this)
         if (layerType != want) setLayerType(want, null)
     }
 
+    private val cacheable get() = !isFocused && !settling && restOpacity >= 0.99f && cacheCards
+
+    /** [near]: on screen or about to be. Only then is a picture of this card worth its memory. */
+    internal fun cacheNear(near: Boolean) {
+        if (near) { if (layerType == LAYER_TYPE_NONE && cacheable) syncLayer() }
+        else if (layerType != LAYER_TYPE_NONE) { CardLayers.drop(this); setLayerType(LAYER_TYPE_NONE, null) }
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        syncLayer()
+        CardLayers.attached(this)
     }
 
     override fun onDetachedFromWindow() {
         removeCallbacks(cacheLater)
+        settling = false
+        CardLayers.detached(this)
         // Off screen for good or for now: its texture goes, and its place in the budget with it.
         CardLayers.drop(this)
         if (layerType != LAYER_TYPE_NONE) setLayerType(LAYER_TYPE_NONE, null)
@@ -235,6 +252,7 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         if (Look.current.cut) invalidateOutline()
+        CardLayers.soon()
     }
 
     /** A hex-cut card clips everything it draws (plate, art, focus) to the cut; the edge line covers the step. */
@@ -432,6 +450,56 @@ internal object CardLayers {
     }
 
     fun drop(card: View) { held.remove(card) }
+
+    private val cards = LinkedHashSet<FocusCard>()
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+    private val run = Runnable { arrange() }
+    private val rest = Runnable { arrange() }
+    private const val REST_MS = 160L
+    private val at = IntArray(2)
+
+    fun attached(card: FocusCard) { cards.add(card); soon() }
+    fun detached(card: FocusCard) { cards.remove(card) }
+
+    /** [arrange], once, after what is happening now. */
+    fun soon() {
+        ui.removeCallbacks(run)
+        ui.post(run)
+    }
+
+    /** [arrange] once the page has stopped moving: it may have gone further than a row (Back to the top). */
+    fun settled() {
+        ui.removeCallbacks(rest)
+        ui.postDelayed(rest, REST_MS)
+    }
+
+    /**
+     * The pictures go where the screen is: first the cards on it, then those within a row of
+     * it, which the next press brings in. Every other card gives its texture back.
+     */
+    fun arrange() {
+        val on = ArrayList<FocusCard>()
+        val near = ArrayList<FocusCard>()
+        for (card in cards) {
+            val root = card.rootView
+            if (card.width == 0 || root.width == 0) continue
+            if (!card.isShown) { card.cacheNear(false); continue }
+            card.getLocationInWindow(at)
+            val x = at[0]
+            val y = at[1]
+            val across = x < root.width && x + card.width > 0
+            val beside = x < root.width + card.width * 1.3f && x + card.width * 2.3f > 0
+            val reach = card.height * 2
+            when {
+                across && y < root.height && y + card.height > 0 -> on += card
+                beside && y < root.height + reach && y + card.height + reach > 0 -> near += card
+                else -> card.cacheNear(false)
+            }
+        }
+        if (on.size + near.size > MAX) near.drop((MAX - on.size).coerceAtLeast(0)).forEach { it.cacheNear(false) }
+        on.forEach { it.cacheNear(true) }
+        near.take((MAX - on.size).coerceAtLeast(0)).forEach { it.cacheNear(true) }
+    }
 }
 
 /** An app's card: its banner filling the card, or its icon and name on a plate tinted from the icon. */
@@ -963,8 +1031,10 @@ internal class BackdropView(context: Context) : View(context) {
         if (blur == 0) return source
         softCache[source]?.let { return it }
         val factor = intArrayOf(1, 10, 18, 30)[blur]
-        val small = Bitmap.createScaledBitmap(source, maxOf(16, source.width / factor), maxOf(9, source.height / factor), true)
+        val pixels = GpuBitmaps.readable(source)
+        val small = Bitmap.createScaledBitmap(pixels, maxOf(16, source.width / factor), maxOf(9, source.height / factor), true)
             .copy(Bitmap.Config.ARGB_8888, true)
+        if (pixels !== source) pixels.recycle()
         boxBlur(small, 2, 3)
         if (softCache.size > 3) softCache.clear()
         softCache[source] = small

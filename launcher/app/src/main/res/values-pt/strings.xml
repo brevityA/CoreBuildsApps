@@ -524,7 +524,7 @@
     <string name="my_rows_section">Suas fileiras</string>
     <string name="my_row_default">Minha fileira</string>
     <string name="my_row_new">Nova fileira</string>
-    <string name="my_row_new_meta">Uma fileira de apps que você escolhe, com nome próprio: Jogos, Crianças, Música. Até 3.</string>
+    <string name="my_row_new_meta">Uma fileira de apps que você escolhe, com nome próprio: Jogos, Crianças, Música. Até 6.</string>
     <string name="my_row_name_hint">Jogos</string>
     <string name="my_row_apps_title">Apps nesta fileira</string>
     <string name="my_row_apps_meta">Escolha os apps e a ordem</string>

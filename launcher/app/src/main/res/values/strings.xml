@@ -539,7 +539,7 @@
     <string name="my_rows_section">Your rows</string>
     <string name="my_row_default">My row</string>
     <string name="my_row_new">New row</string>
-    <string name="my_row_new_meta">A row of apps you pick, with a name of your own: Games, Kids, Music. Up to 3.</string>
+    <string name="my_row_new_meta">A row of apps you pick, with a name of your own: Games, Kids, Music. Up to 6.</string>
     <string name="my_row_name_hint">Games</string>
     <string name="my_row_apps_title">Apps in this row</string>
     <string name="my_row_apps_meta">Pick the apps and their order</string>

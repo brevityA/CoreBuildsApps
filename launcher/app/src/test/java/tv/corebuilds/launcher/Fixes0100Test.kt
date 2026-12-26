@@ -151,6 +151,34 @@ class Fixes0100Test {
         cards.forEach { CardLayers.drop(it) }
         assertEquals(0, CardLayers.count)
     }
+
+    /** One long row used to take every picture, leaving the rows on screen below it to be redrawn each frame. */
+    @Test
+    fun cachedCardsFollowTheScreen() {
+        val activity = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        val page = android.widget.FrameLayout(activity)
+        fun card(x: Int, y: Int) = FocusCard(activity, RowKind.WIDGETS).also {
+            page.addView(it, android.widget.FrameLayout.LayoutParams(60, 40).apply { leftMargin = x; topMargin = y })
+        }
+        val row = List(CardLayers.MAX * 2) { card(it * 70, 0) }
+        val below = card(0, 100)
+        activity.setContentView(page)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        val right = activity.window.decorView.width
+        assertTrue("the row runs off the screen", row.last().left > right + 200)
+        CardLayers.arrange()
+        assertEquals(View.LAYER_TYPE_HARDWARE, row.first().layerType)
+        assertEquals(View.LAYER_TYPE_HARDWARE, below.layerType)
+        assertEquals("far off to the right", View.LAYER_TYPE_NONE, row.last().layerType)
+        assertTrue(CardLayers.count <= CardLayers.MAX)
+        // The page moves on: the pictures go with it.
+        page.scrollTo(row.last().left - 100, 0)
+        CardLayers.arrange()
+        assertEquals(View.LAYER_TYPE_NONE, row.first().layerType)
+        assertEquals(View.LAYER_TYPE_HARDWARE, row.last().layerType)
+        page.removeAllViews()
+        assertEquals("cards that are gone hold nothing", View.LAYER_TYPE_NONE, row.last().layerType)
+    }
 }
 
 /** The widget waiting on Android's answer survives Core being recreated meanwhile. */

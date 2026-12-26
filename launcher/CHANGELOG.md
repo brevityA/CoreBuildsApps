@@ -15,11 +15,17 @@ first sentence after a lead is its detail line.
 - **A look for each widget.** Hold OK on a widget and choose Look and contents: its own box, colour, see-through amount and text size. Widgets match each other until you change one, and one press puts a widget back.
 - **Choose what each widget shows.** Leave out the date or weather, any line of This TV or the picture, set how many games and shows Up next lists, and pick the leagues for Scores.
 
+### Changed
+
+- **Smoother scrolling.** Moving through a full Home takes a quarter to a third less time per frame on our test projector. Core keeps ready-drawn pictures of the cards on screen and one row either side; one long row used to take them all, so your widgets and the rows below were redrawn on every frame.
+- **Less memory for your wallpaper.** The picture is kept once, on the graphics side, instead of twice.
+
 ### Fixed
 
 - **Cards cut off under many widgets.** With two lines of widgets and large cards, or Glide scrolling, the card you are on now shows whole instead of running off the bottom of the screen.
 - **Favourites after changing Home layout.** Switching from Control Room, Now Line or Hive to Rows brings your Favourites and Inputs rows back straight away. They stayed away until something else changed.
 - **Back to the widget you were on.** Closing the menu of any widget put the highlight on the first one; it now stays on the widget you held.
+- **Rows of your own say 6.** The note on making a new row still said up to 3.
 
 ## [0.13.3] — 2026-12-26
 

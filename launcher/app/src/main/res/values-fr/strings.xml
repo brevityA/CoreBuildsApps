@@ -524,7 +524,7 @@
     <string name="my_rows_section">Vos rangées</string>
     <string name="my_row_default">Ma rangée</string>
     <string name="my_row_new">Nouvelle rangée</string>
-    <string name="my_row_new_meta">Une rangée d\'applis que vous choisissez, avec votre propre nom : Jeux, Enfants, Musique. Jusqu\'à 3.</string>
+    <string name="my_row_new_meta">Une rangée d\'applis que vous choisissez, avec votre propre nom : Jeux, Enfants, Musique. Jusqu\'à 6.</string>
     <string name="my_row_name_hint">Jeux</string>
     <string name="my_row_apps_title">Applis de cette rangée</string>
     <string name="my_row_apps_meta">Choisir les applis et leur ordre</string>

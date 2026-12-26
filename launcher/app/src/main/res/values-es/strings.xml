@@ -524,7 +524,7 @@
     <string name="my_rows_section">Tus filas</string>
     <string name="my_row_default">Mi fila</string>
     <string name="my_row_new">Fila nueva</string>
-    <string name="my_row_new_meta">Una fila de apps que eliges, con un nombre propio: Juegos, Niños, Música. Hasta 3.</string>
+    <string name="my_row_new_meta">Una fila de apps que eliges, con un nombre propio: Juegos, Niños, Música. Hasta 6.</string>
     <string name="my_row_name_hint">Juegos</string>
     <string name="my_row_apps_title">Apps de esta fila</string>
     <string name="my_row_apps_meta">Elige las apps y su orden</string>
