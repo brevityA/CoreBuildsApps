@@ -244,6 +244,9 @@ internal fun LauncherActivity.rowStylePage(kind: RowKind, channel: AppChannel? =
         add(PanelItem(getString(R.string.row_space), meta = getString(R.string.row_space_meta),
             value = (state.settings.rowGaps[kind] ?: 0).takeIf { it > 0 }?.let { "+$it dp" }) { startGapPlacing(kind) })
         add(removeRowItem(kind, channel))
+        if (channel != null && (channel.fromFeed || channel.liveOf != null || channel.tabs.isNotEmpty())) add(sectionsItem())
+        // Held on a section's tab: its channels, lists and radio are picked where the separate rows' are.
+        if (channel?.tabs?.isNotEmpty() == true) addAll(feedLiveItems(channel.packageName))
         if (channel != null && channel.fromFeed) {
             add(PanelItem(getString(R.string.feed_games), meta = getString(R.string.feed_games_meta), kind = ItemKind.NAV,
                 value = feedGamesValue(channel.feedBase)) { panel.push { feedGamesPage(channel) } })

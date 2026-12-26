@@ -225,6 +225,7 @@ internal fun LauncherActivity.focusName(v: View): String? = when {
     v is WidgetCard -> Widgets.name(this, v.widget)
     v is FolderCard -> v.folder.name
     v is FocusCard -> rowName(v.kind)
+    v is SectionTabView -> channels.firstOrNull { it.id == v.sectionId }?.let(this@focusName::channelTitle)
     else -> null
 }
 
@@ -552,7 +553,7 @@ internal fun LauncherActivity.spotFor(page: PanelPage): Spot? {
         t(R.string.row_settings), t(R.string.rows_shown), t(R.string.rows_order), t(R.string.rows_spacing), t(R.string.card_size_title),
         t(R.string.group_apps), t(R.string.hidden_title) -> Spot.ROWS
         t(R.string.widgets_choose) -> Spot.WIDGETS
-        else -> if (RowKind.entries.any { runCatching { rowName(it) }.getOrNull() == page.title }) Spot.ROWS else null
+        else -> if (WidgetKind.entries.any { Widgets.name(this, it) == page.title }) Spot.WIDGETS else if (RowKind.entries.any { runCatching { rowName(it) }.getOrNull() == page.title }) Spot.ROWS else null
     }
 }
 

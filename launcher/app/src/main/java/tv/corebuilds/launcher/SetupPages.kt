@@ -201,8 +201,36 @@ internal fun LauncherActivity.setupTidy(): SetupStep {
         body = getString(R.string.tidy_body), choices = choices)
 }
 
+/**
+ * An install from before sections with an app giving it several rows is asked, once, whether to gather
+ * them. Only on a Home nobody has touched since Core started: never over something being done.
+ */
+internal fun LauncherActivity.maybeOfferSections() {
+    if (state.settings.appSections || !loaded || userInteracted || paused || setupDue || setup.isOpen || panel.isOpen || quick.isOpen || updatePrompt.isOpen) return
+    if (!Setup.done(this) || !Setup.seenNew(this) || Setup.sectionsOffered(this)) return
+    val app = channels.filter { it.fromFeed || it.liveOf != null }.groupBy { it.packageName }.values.firstOrNull { it.size >= 2 }?.first() ?: return
+    val name = apps.firstOrNull { it.packageName == app.packageName }?.label ?: return
+    Setup.markSectionsOffered(applicationContext)
+    shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+    topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+    whatsNewOpen = true
+    setup.onFinish = { whatsNewFinished() }
+    setup.open(listOf({
+        SetupStep(eyebrow = getString(R.string.new_eyebrow), title = getString(R.string.sections_offer_title, name), body = getString(R.string.sections_offer_body, name),
+            choices = listOf(
+                SetupChoice(getString(R.string.sections_offer_yes), getString(R.string.sections_offer_yes_meta), primary = true) {
+                    setAppSections(true, undoLabel = getString(R.string.setting_app_sections)); setup.finish()
+                },
+                SetupChoice(getString(R.string.sections_offer_no), getString(R.string.sections_offer_no_meta)) { setup.finish() },
+            ))
+    }), 0, focusSelected = false)
+}
+
 internal fun LauncherActivity.setupFinished() {
+    // The first setup only, never one run again: an update leaves a Home's rows as they were.
+    val first = !Setup.done(applicationContext)
     Setup.markDone(applicationContext)
+    if (first) setAppSections(true)
     // Setup now holds everything What's new would show.
     Setup.markSeenNew(applicationContext)
     // Setup offered TV listings as its own choice (or was skipped): Core does not ask again by itself.

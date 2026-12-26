@@ -21,6 +21,8 @@ internal data class AppChannel(
     /** A row of an app's live channels, top lists or radio ([FeedLive]): the app, and which of its rows this is. */
     val liveOf: AppFeeds.Source? = null,
     val liveKey: String? = null,
+    /** One app's rows gathered into a section ([AppSections]): its tabs. Empty for a plain row. */
+    val tabs: List<SectionTab> = emptyList(),
 )
 
 /**
@@ -42,14 +44,21 @@ internal object AppChannels {
     fun load(context: Context, hidden: Set<Long>): List<AppChannel> {
         // Home feeds come first: an app that hands Core its rows directly means them for Home.
         // Live channel rows lead: they are there only because the user picked them.
-        val feeds = (FeedLive.homeRows(context, AppFeeds.sources(context)) + AppFeeds.load(context)).filter { it.id !in hidden }
+        val settings = LauncherPreferences.readSettings(context)
+        val sources = AppFeeds.sources(context)
+        val feeds = if (settings.appSections) {
+            // Every game before any limit: the section picks from all the leagues at once.
+            val now = System.currentTimeMillis()
+            AppSections.of(AppFeeds.load(context, now, full = true) + FeedLive.homeRows(context, sources, now),
+                sources.mapTo(HashSet()) { AppFeeds.guideId(it.authority) }, hidden, now)
+        } else (FeedLive.homeRows(context, sources) + AppFeeds.load(context)).filter { it.id !in hidden }
         // Live TV's rows, the ones picked in Customise › Live TV, come after the apps' own feeds.
         // Then the score rows, one per league followed under Customise › Scores.
         val live = LiveTv.homeChannels(context).filter { it.id !in hidden } + Scores.homeChannels(context).filter { it.id !in hidden }
         if (!WatchNext.granted(context)) return (feeds + live).take(MAX_CHANNELS)
         // The TV's own channels, one row of what is on now, after the apps' rows.
         val guide = listOfNotNull(TvGuide.homeChannel(context)?.takeIf { it.id !in hidden })
-        val media = if (LauncherPreferences.readSettings(context).mediaRows) MediaRows.homeChannels(context, hidden) else emptyList()
+        val media = if (settings.mediaRows) MediaRows.homeChannels(context, hidden) else emptyList()
         return (feeds + live + previewChannels(context, hidden) + media + guide).take(MAX_CHANNELS)
     }
 
@@ -88,7 +97,11 @@ internal object AppChannels {
     }
 
     /** Every preview channel, programmes or not, for the settings list. */
-    fun all(context: Context): List<Triple<Long, String, String>> = AppFeeds.load(context).map { Triple(it.id, it.packageName, it.name) } + try {
+    fun all(context: Context): List<Triple<Long, String, String>> = AppFeeds.load(context).let { rows ->
+        // A section taken off Home comes back here, above the rows inside it.
+        val sections = if (LauncherPreferences.readSettings(context).appSections) rows.map { it.packageName }.distinct().map { Triple(AppSections.id(it), it, "") } else emptyList()
+        sections + rows.map { Triple(it.id, it.packageName, it.name) }
+    } + try {
         val out = ArrayList<Triple<Long, String, String>>()
         context.contentResolver.query(
             TvContract.Channels.CONTENT_URI,

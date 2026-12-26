@@ -163,19 +163,24 @@ internal fun LauncherActivity.registerPluginReceiver(f: IntentFilter) {
 internal fun LauncherActivity.updateHomeWidgets(cards: List<WidgetCard>) {
     if (cards.isEmpty()) return
     val now = System.currentTimeMillis()
+    val shows = state.settings.widgetShows
     for (card in cards) updateWidgetArt(card)
     for (card in cards) card.show(when (card.widget) {
-        WidgetKind.CLOCK -> Widgets.clock(this, if (state.settings.weather) WeatherStore.cached(this) else null,
-            if (state.settings.weather) WeatherStore.outlook(this) else null, state.settings.tempUnit, now)
+        WidgetKind.CLOCK -> (state.settings.weather && shows.has(WidgetPart.WEATHER)).let { weather ->
+            Widgets.clock(this, if (weather) WeatherStore.cached(this) else null, if (weather) WeatherStore.outlook(this) else null, state.settings.tempUnit, now, showDate = shows.has(WidgetPart.DATE))
+        }
         WidgetKind.NOW_PLAYING -> Widgets.nowPlaying(this, NowPlayingReader.current(this), NowPlayingReader.allowed(this)) { pkg -> apps.firstOrNull { it.packageName == pkg }?.label }
-        WidgetKind.STATS -> Widgets.stats(this, DeviceStats.latest(this))
-        WidgetKind.UP_NEXT -> Widgets.upNext(this, Widgets.upcoming(channels, now), now)
-        WidgetKind.SCORES -> Widgets.scores(this, Scores.enabled(this), Scores.all(this), now)
+        WidgetKind.STATS -> Widgets.stats(this, DeviceStats.latest(this), shows)
+        WidgetKind.UP_NEXT -> Widgets.upNext(this, Widgets.upcoming(channels, now, shows.next), now)
+        WidgetKind.SCORES -> Widgets.scores(this, Scores.enabled(this), widgetScores(), now)
         WidgetKind.RADIO -> state.settings.radioApp.let { pkg ->
             Widgets.radio(this, pkg, apps.firstOrNull { it.packageName == pkg }?.label, NowPlayingReader.current(this), NowPlayingReader.allowed(this))
         }
     })
 }
+
+/** The followed games the Scores widget keeps to. */
+internal fun LauncherActivity.widgetScores() = state.settings.widgetShows.games(Scores.all(this), Scores.leagues(this))
 
 internal fun LauncherActivity.widgetStyleOf(kind: WidgetKind) = state.settings.widgetStyles[kind] ?: WidgetStyle.default(kind)
 
@@ -188,7 +193,7 @@ internal fun LauncherActivity.updateWidgetArt(card: WidgetCard) {
     when (card.widget) {
         WidgetKind.NOW_PLAYING -> card.showArt(appArt(NowPlayingReader.current(this)?.packageName))
         WidgetKind.RADIO -> card.showArt(appArt(state.settings.radioApp))
-        WidgetKind.UP_NEXT -> {
+        WidgetKind.UP_NEXT -> if (!state.settings.widgetShows.has(WidgetPart.PICTURE)) card.showArt(null) else {
             val item = Widgets.upcoming(channels, System.currentTimeMillis()).firstOrNull()
             val cached = item?.let { WatchNext.cachedArt(it) }
             card.showArt(cached ?: item?.packageName?.let { appArt(it) })
@@ -201,7 +206,7 @@ internal fun LauncherActivity.updateWidgetArt(card: WidgetCard) {
                     try {
                         artLoader.execute {
                             val bitmap = WatchNext.art(applicationContext, item) ?: return@execute
-                            runOnUiThread { artAsked.remove(item.art); if (card.isAttachedToWindow) card.showArt(bitmap) }
+                            runOnUiThread { artAsked.remove(item.art); if (card.isAttachedToWindow && state.settings.widgetShows.has(WidgetPart.PICTURE)) card.showArt(bitmap) }
                         }
                     } catch (_: RejectedExecutionException) { }
                 }
@@ -220,7 +225,7 @@ internal fun LauncherActivity.widgetClicked(widget: WidgetKind) {
         WidgetKind.STATS -> freeUpMemory()
         WidgetKind.CLOCK -> Unit
         // The game on screen: its channel in Live TV when the provider carries it.
-        WidgetKind.SCORES -> Scores.widgetGame(this)?.takeIf { Scores.enabled(this) }?.let { openGame(it) } ?: openPanel { scoresPage() }
+        WidgetKind.SCORES -> Scores.widgetGame(widgetScores())?.takeIf { Scores.enabled(this) }?.let { openGame(it) } ?: openPanel { scoresPage() }
         WidgetKind.RADIO -> {
             val pkg = state.settings.radioApp
             val app = apps.firstOrNull { it.packageName == pkg }

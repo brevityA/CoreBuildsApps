@@ -49,7 +49,9 @@ import java.util.concurrent.RejectedExecutionException
 class LauncherActivity : Activity() {
 
     /** A shelf as the remote sees it: its cards in order, and the view the scroll lines up. */
-    internal class NavRow(val kind: RowKind, val anchor: View, val cards: MutableList<FocusCard>, val scroller: HorizontalScrollView?)
+    internal class NavRow(val kind: RowKind, val anchor: View, val cards: MutableList<FocusCard>, val scroller: HorizontalScrollView?,
+        /** Set when the row is an app's section: its tabs, over the cards. */
+        val section: SectionView? = null)
 
     internal val appLoader = java.util.concurrent.ThreadPoolExecutor(1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS, java.util.concurrent.LinkedBlockingQueue())
 
@@ -64,7 +66,7 @@ class LauncherActivity : Activity() {
     internal var loaded = false
     private var scanning = false
     private var rescanRequested = false
-    private var userInteracted = false
+    internal var userInteracted = false
     internal var resetArmed = false
     internal var speedUpArmed = false
     /** The app whose artwork a pack browser or the image picker is choosing, across the round trip. */
@@ -693,7 +695,7 @@ class LauncherActivity : Activity() {
     }
 
     /** First-run setup is about to open. */
-    private var setupDue = false
+    internal var setupDue = false
 
     /** What the first draw after a start brings in, and in what order ([FirstDraw]). */
     private fun firstScene(): FirstDraw.Scene {
@@ -1304,11 +1306,13 @@ class LauncherActivity : Activity() {
         append(allAppsShown().joinToString(",") { it.packageName })
         val s = state.settings
         append(s.cardSize).append(s.cardScale).append('/').append(s.showRecents).append(s.rowOrder).append(s.showInputs)
+        // Under a layout the favourites and inputs are its own, so the rows differ.
+        append(s.homeLayout == HomeLayout.ROWS)
         append(s.showAllApps).append(s.showFavourites).append(s.allAppsGrid).append(s.gridPanel).append(s.rowSpacing).append(s.showContinue).append(s.showNames)
         append(s.cardOpacity).append(s.iconPlate).append(s.theme).append(s.style)
         append(s.sideMargin).append(s.rowsAlign).append(resources.configuration.screenWidthDp).append('x').append(resources.configuration.screenHeightDp)
         append(s.hiddenWatchApps.sorted())
-        append(s.showWidgets).append(s.widgets).append(s.widgetPlace).append(s.rowGaps).append(s.radioApp).append(s.widgetStyles).append(s.hubLook)
+        append(s.showWidgets).append(s.widgets).append(s.widgetPlace).append(s.rowGaps).append(s.radioApp).append(s.widgetStyles).append(s.widgetLooks).append(s.widgetShows).append(s.hubLook)
         watchingShown.forEach { append(it.id).append(':').append(it.positionMs).append(',') }
         channels.forEach { ch -> append('#').append(ch.id); ch.items.forEach { append(it.hashCode()).append(',') } }
     }
@@ -1988,7 +1992,7 @@ class LauncherActivity : Activity() {
             clock = Widgets.clock(this, if (s.weather) WeatherStore.cached(this) else null, if (s.weather) WeatherStore.outlook(this) else null, s.tempUnit, now),
             stats = Widgets.stats(this, DeviceStats.latest(this)),
             upNext = Widgets.upNext(this, Widgets.upcoming(channels, now), now),
-            scores = if (Scores.enabled(this) && s.showWidgets && WidgetKind.SCORES in s.widgets) Widgets.scores(this, true, Scores.all(this), now) else null,
+            scores = if (Scores.enabled(this) && s.showWidgets && WidgetKind.SCORES in s.widgets) Widgets.scores(this, true, widgetScores(), now) else null,
             nowMs = now,
             opened = opened,
         )
@@ -2235,7 +2239,15 @@ class LauncherActivity : Activity() {
     internal fun renderShelves() {
         val restore = if (panel.isOpen) null else focusedIdentity() ?: lastCard
         // Removing the shelves hands focus to the top bar; a card that had focus must get it back.
-        val cardHadFocus = window.currentFocus is FocusCard
+        val tabHadFocus = window.currentFocus as? SectionTabView
+        val cardHadFocus = window.currentFocus is FocusCard || tabHadFocus != null
+        // A game that has ended goes with its card: focus then stays in its section, at the same place.
+        val inSection = navRows.firstOrNull { r -> r.section != null && r.cards.any { it.isFocused } }?.let { r -> r.section!!.channel.id to r.cards.indexOfFirst { it.isFocused } }
+        fun restored(): View? {
+            fun section(id: Long) = navRows.firstOrNull { it.section?.channel?.id == id }
+            tabHadFocus?.let { t -> section(t.sectionId)?.let { r -> return r.section!!.let { s -> s.tabs.firstOrNull { it.tab == t.tab } ?: s.openTab } ?: r.cards.firstOrNull() } }
+            return cardFor(restore) ?: inSection?.let { (id, at) -> section(id)?.cards?.let { it.getOrNull(at) ?: it.lastOrNull() } }
+        }
         val firstRender = !userInteracted && navRows.isEmpty()
         navRows.clear()
         shelvesContent.removeAllViews()
@@ -2351,17 +2363,12 @@ class LauncherActivity : Activity() {
             }
             RowKind.CHANNELS -> if (settings.showChannels) {
                 // One row per app channel, Google TV style: wide artwork cards, the title beneath.
-                val info = WatchInfo(layout = WatchLayout.CARD, episode = true, timeLeft = false, doneBy = false, progress = true, appName = false)
-                for (ch in channels) reuseRow("ch|$look|${ch.hashCode()}|${keyOf(byPackage[ch.packageName])}", nextBuilt) {
+                for (ch in channels) if (ch.tabs.isNotEmpty()) reuseRow("sec|$look|${ch.hashCode()}|${keyOf(byPackage[ch.packageName])}", nextBuilt) {
+                    val (w, h, g) = sizeFor(kind, ch.tabs.maxOf { it.cards.size })
+                    addSection(ch, byPackage[ch.packageName], w, h, g)
+                } else reuseRow("ch|$look|${ch.hashCode()}|${keyOf(byPackage[ch.packageName])}", nextBuilt) {
                     val app = byPackage[ch.packageName]
-                    val cards = ch.items.map { item ->
-                        WatchCard(this, item, info, app?.art?.banner ?: app?.art?.icon, app?.label, RowKind.CHANNELS).apply {
-                            tag = ch
-                            setOnClickListener { resume(item) }
-                            setOnLongClickListener { openRowSettings(this); true }
-                            setOnFocusChangeListener { view, focused -> onCardFocus(view as FocusCard, focused) }
-                        }
-                    }
+                    val cards = ch.items.map { channelCard(it, ch, app) }
                     val (w, h, g) = sizeFor(kind, cards.size)
                     addShelf(channelTitle(ch), kind, cards, w, h, g)
                     loadWatchArt(cards)
@@ -2391,7 +2398,7 @@ class LauncherActivity : Activity() {
             // The rows page is up: keep focus on its rows, as Rows does after a rebuild. Taking the rows
             // out had handed it to the top bar, which is attached and shown, so that alone is no sign.
             val now = window.currentFocus
-            if (cardHadFocus || now == null || !now.isAttachedToWindow || !now.isShown) (cardFor(restore) ?: pageRows().firstOrNull()?.cards?.firstOrNull())?.requestFocus()
+            if (cardHadFocus || now == null || !now.isAttachedToWindow || !now.isShown) (restored() ?: pageRows().firstOrNull()?.cards?.firstOrNull())?.requestFocus()
             return
         }
 
@@ -2404,7 +2411,7 @@ class LauncherActivity : Activity() {
         if (panel.isOpen) return
         val target = when {
             firstRender -> navRows.firstOrNull { it.anchor !== widgetLayer }?.cards?.firstOrNull()
-            else -> cardFor(restore)
+            else -> restored()
         } ?: navRows.firstOrNull { it.anchor !== widgetLayer }?.cards?.firstOrNull() ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton
         val current = window.currentFocus
         if (firstRender || cardHadFocus || current == null || !current.isAttachedToWindow || current is FocusCard) {
@@ -2541,6 +2548,126 @@ class LauncherActivity : Activity() {
         navRows += NavRow(kind, container, cards.toMutableList(), scroller)
     }
 
+    /** A card of an app's row; [row] is the row it came from, whose settings a hold opens. */
+    private fun channelCard(item: WatchItem, row: AppChannel, app: LaunchableApp?) =
+        WatchCard(this, item, CHANNEL_INFO, app?.art?.banner ?: app?.art?.icon, app?.label, RowKind.CHANNELS).apply {
+            tag = row
+            setOnClickListener { resume(item) }
+            setOnLongClickListener { openRowSettings(this); true }
+            setOnFocusChangeListener { view, focused -> onCardFocus(view as FocusCard, focused) }
+        }
+
+    /** The tab each section was left on, by section, while Core runs. */
+    private val openTabs = HashMap<Long, SectionTabKind>()
+
+    /** An app's section: its name and tabs on one line over one row of cards, on a panel in the app's colour. */
+    private fun addSection(ch: AppChannel, app: LaunchableApp?, cardW: Int, cardH: Int, gap: Int) {
+        val pad = dp(FROST_PAD_DP)
+        val label = channelTitle(ch)
+        val holder = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            // The cards scroll inside the panel: they are cut at its edges, with room above and below for the lift.
+            clipToPadding = false
+            setPadding(0, dp(12), 0, dp(4))
+            background = sectionBackground(app?.art?.tint ?: Accent.primary)
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(pad, 0, pad, 0)
+        }
+        if (state.settings.style.row(RowKind.CHANNELS).title || ch.tabs.size < 2) header.addView(shelfTitle(label), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(12) })
+        // One tab says nothing the name does not.
+        val tabs = if (ch.tabs.size < 2) emptyList() else ch.tabs.map { t ->
+            SectionTabView(this, ch.id, t.kind).also { header.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(4) }) }
+        }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            clipChildren = false
+            clipToPadding = false
+            setPadding(pad, dp(CARD_PAD_DP), if (state.settings.style.row(RowKind.CHANNELS).carousel) (resources.displayMetrics.widthPixels - sidePx() * 2 + pad - cardW).coerceAtLeast(pad) else pad, dp(CARD_PAD_DP))
+        }
+        val scroller = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            clipChildren = false
+            clipToPadding = false
+            isFocusable = false
+            addView(row, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        }
+        val wide = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        holder.addView(header, wide)
+        holder.addView(scroller, LinearLayout.LayoutParams(wide))
+        shelvesContent.addView(holder, LinearLayout.LayoutParams(wide).apply {
+            leftMargin = sidePx() - pad; rightMargin = sidePx() - pad
+            // A plain row ends in open space; a panel's edge needs some of its own before the next title.
+            bottomMargin = dp(12)
+            if (navRows.isNotEmpty()) topMargin = dp(state.settings.rowSpacing.dp)
+        })
+        val section = SectionView(ch, app, row, scroller, tabs, cardW, cardH, gap)
+        val nav = NavRow(RowKind.CHANNELS, holder, ArrayList(), scroller, section)
+        navRows += nav
+        openTabs[ch.id]?.takeIf { k -> ch.tabs.any { it.kind == k } }?.let { section.open = it }
+        fillSection(nav, section)
+        tabs.forEach { t ->
+            // Moving along the tabs shows each one's cards once you rest on it, so a slow TV builds only that one.
+            val show = Runnable { if (t.isFocused) showTab(nav, t.tab) }
+            t.setOnFocusChangeListener { _, focused ->
+                t.removeCallbacks(show)
+                if (focused) {
+                    lightTitles(nav)
+                    showInfoText(label, getString(R.string.section_hint), eyebrow = "")
+                    t.postDelayed(show, TAB_REST_MS)
+                }
+            }
+            t.setOnClickListener { showTab(nav, t.tab); nav.cards.firstOrNull()?.requestFocus() }
+            t.setOnLongClickListener { openPanel { rowStylePage(RowKind.CHANNELS, ch) }; true }
+        }
+    }
+
+    /** Builds the open tab's cards, and only those. */
+    private fun fillSection(nav: NavRow, s: SectionView) {
+        val tab = s.channel.tabs.first { it.kind == s.open }
+        val cards = tab.cards.mapIndexed { i, item -> channelCard(item, tab.rowOf(i), s.app) }
+        s.row.removeAllViews()
+        cards.forEachIndexed { i, card -> s.row.addView(card, LinearLayout.LayoutParams(s.cardW, s.cardH).apply { if (i > 0) marginStart = s.gap }) }
+        nav.cards.clear()
+        nav.cards += cards
+        s.tabs.forEach { it.open = it.tab == s.open }
+        loadWatchArt(cards)
+    }
+
+    private fun showTab(nav: NavRow, kind: SectionTabKind) {
+        val s = nav.section ?: return
+        if (s.open == kind) return
+        s.open = kind
+        openTabs[s.channel.id] = kind
+        scrolls.remove(s.scroller to "scrollX")?.first?.cancel()
+        s.scroller.scrollX = 0
+        fillSection(nav, s)
+    }
+
+    /** An arrow on a section's tab: along the tabs, down to the open one's cards, up out of the section. */
+    private fun navigateTabs(tab: SectionTabView, direction: Int) {
+        val at = navRows.indexOfFirst { r -> r.section?.tabs?.any { it === tab } == true }
+        val nav = navRows.getOrNull(at) ?: return
+        val tabs = nav.section!!.tabs
+        when (direction) {
+            View.FOCUS_LEFT -> tabs.getOrNull(tabs.indexOf(tab) - 1)?.requestFocus()
+            View.FOCUS_RIGHT -> tabs.getOrNull(tabs.indexOf(tab) + 1)?.requestFocus()
+            View.FOCUS_DOWN -> { showTab(nav, tab.tab); nav.cards.firstOrNull { it.left >= (nav.scroller?.scrollX ?: 0) }.let { it ?: nav.cards.firstOrNull() }?.requestFocus() }
+            View.FOCUS_UP -> leaveUp(at, tab)
+        }
+    }
+
+    /** Up off the row at [rowIndex]: to the row above, or from the first row to the layout or the top bar. */
+    private fun leaveUp(rowIndex: Int, from: View) {
+        if (rowIndex == 0) {
+            // The layout's rows page: Up off the first row goes back to the layout.
+            if (rowsPage) showRowsPage(false) else if (!state.settings.topBarPlace.bottom) customiseButton.requestFocus()
+        } else navRows[rowIndex - 1].let { above -> (if (above.anchor === widgetLayer) lowestNear(above, from) else nearest(above, from))?.requestFocus() }
+    }
+
     /** How far a row of [count] cards moves right to sit centred or right-aligned; 0 when left-aligned or it fills the width. */
     private fun alignShift(count: Int, cardW: Int, gap: Int): Int {
         if (state.settings.rowsAlign == RowsAlign.LEFT || count <= 0) return 0
@@ -2636,6 +2763,7 @@ class LauncherActivity : Activity() {
     private fun titleOf(row: NavRow): View? {
         val anchor = row.anchor
         if (anchor.tag == SHELF_TITLE) return anchor
+        if (row.section != null) return anchor.findViewWithTag(SHELF_TITLE)
         if (anchor is ViewGroup) (anchor.getChildAt(0))?.takeIf { it.tag == SHELF_TITLE }?.let { return it }
         // A later grid row: its title is the first row's anchor.
         val first = navRows.firstOrNull { it.kind == row.kind && it.anchor.tag == SHELF_TITLE }
@@ -3016,6 +3144,7 @@ class LauncherActivity : Activity() {
             }
             return
         }
+        (focused as? SectionTabView)?.let { navigateTabs(it, direction); return }
         val card = focused as? FocusCard
         val rowIndex = navRows.indexOfFirst { row -> row.cards.any { it === card } }
         if (card == null || rowIndex < 0) {
@@ -3032,11 +3161,7 @@ class LauncherActivity : Activity() {
         when (direction) {
             View.FOCUS_LEFT -> (row.cards.getOrNull(col - 1) ?: row.cards.lastOrNull()?.takeIf { carousel(row) })?.requestFocus()
             View.FOCUS_RIGHT -> (row.cards.getOrNull(col + 1) ?: row.cards.firstOrNull()?.takeIf { carousel(row) })?.requestFocus()
-            View.FOCUS_UP -> if (rowIndex == 0) {
-                    // The layout's rows page: Up off the first row goes back to the layout.
-                    if (rowsPage) showRowsPage(false) else if (!state.settings.topBarPlace.bottom) customiseButton.requestFocus()
-                }
-                else navRows[rowIndex - 1].let { above -> (if (above.anchor === widgetLayer) lowestNear(above, card) else nearest(above, card))?.requestFocus() }
+            View.FOCUS_UP -> row.section?.openTab?.requestFocus() ?: leaveUp(rowIndex, card)
             View.FOCUS_DOWN -> navRows.getOrNull(rowIndex + 1)?.let { nearest(it, card)?.requestFocus() }
                 ?: if (state.settings.topBarPlace.bottom) customiseButton.requestFocus() else Unit
         }
@@ -3149,7 +3274,8 @@ class LauncherActivity : Activity() {
         animateScroll(shelves, "scrollY", targetY)
 
         val scroller = row.scroller ?: return
-        val margin = sidePx()
+        // A section's cards start inside its panel, which already stands in from the screen's edge.
+        val margin = if (row.section != null) dp(FROST_PAD_DP) else sidePx()
         val left = card.left
         val right = card.right
         val view = scroller.scrollX
@@ -4434,7 +4560,7 @@ class LauncherActivity : Activity() {
         applyLayout(state.settings)
         val moving = (placing as? Placing.Widget)?.card
         val hubLook = if (free) null else s.hubLook
-        cards.forEach { if (it !== moving) positionWidget(it, spotOf(it.widget)); it.applyStyle(widgetStyleOf(it.widget), hubLook) }
+        cards.forEach { if (it !== moving) positionWidget(it, spotOf(it.widget)); it.applyStyle(widgetStyleOf(it.widget), hubLook, widgetLookOf(it.widget)) }
         showHubBackdrop(cards, hubLook)
         if (cards.isEmpty()) return
         // For the remote they are one row above the first: left to right as they sit, then top to bottom.
@@ -4483,11 +4609,9 @@ class LauncherActivity : Activity() {
                 ) else emptyArray()),
                 *(if (card.widget == WidgetKind.SCORES) scoresItems().toTypedArray() else emptyArray()),
                 PanelItem(getString(R.string.widget_move), meta = getString(R.string.widget_move_meta)) { startWidgetPlacing(card) },
-                // In the hub one look covers them all; a free widget has a look of its own.
-                if (s.widgetPlace == WidgetPlace.HUB) hubLookItem(s)
-                else cycle(getString(R.string.widget_style), WidgetStyle.entries, widgetStyleOf(card.widget), ::widgetStyleLabel, meta = getString(R.string.widget_style_meta)) { v ->
-                    updateSettings { it.copy(widgetStyles = it.widgetStyles + (card.widget to v)) }
-                },
+                widgetPageItem(card.widget),
+                // In the hub one look covers them all, but for what this widget's page changes; a free widget's box is on its page.
+                *(if (s.widgetPlace == WidgetPlace.HUB) arrayOf(hubLookItem(s)) else emptyArray()),
                 PanelItem(getString(R.string.widget_remove)) {
                     panel.close()
                     updateSettings { it.copy(widgets = it.widgets - card.widget) }
@@ -4499,7 +4623,7 @@ class LauncherActivity : Activity() {
         }
     }
 
-    private fun widgetStyleLabel(st: WidgetStyle) = getString(when (st) {
+    internal fun widgetStyleLabel(st: WidgetStyle) = getString(when (st) {
         WidgetStyle.CARD -> R.string.widget_style_card
         WidgetStyle.GLASS -> R.string.widget_style_glass
         WidgetStyle.BARE -> R.string.widget_style_bare
@@ -5158,6 +5282,12 @@ class LauncherActivity : Activity() {
         const val CLOCK_TAG = "top_clock"
         /** How far the frosted all-apps panel reaches past the cards on each side. */
         const val FROST_PAD_DP = 20
+
+        /** How long focus rests on a section's tab before its cards are built. */
+        const val TAB_REST_MS = 180L
+
+        /** What an app's card shows: Google TV style, wide artwork with the title beneath. */
+        val CHANNEL_INFO = WatchInfo(layout = WatchLayout.CARD, episode = true, timeLeft = false, doneBy = false, progress = true, appName = false)
         /** Space between the lowest free widget and the rows under it. */
         const val WIDGET_CLEAR_DP = 4
         const val TOP_BAR_DP = 54

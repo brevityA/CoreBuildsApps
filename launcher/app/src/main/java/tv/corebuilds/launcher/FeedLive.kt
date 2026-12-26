@@ -181,7 +181,8 @@ internal object FeedLive {
      * [REFRESH_MS] since the last read. The app does not say when its channels or guide change.
      */
     fun due(rows: List<AppChannel>, readAt: Long, now: Long): Boolean {
-        val live = rows.filter { it.liveKey != null }
+        // A section's live tabs count as the rows they were made from.
+        val live = rows.flatMap { r -> r.tabs.filter { it.kind != SectionTabKind.GAMES }.map { r.copy(items = it.cards) } } + rows.filter { it.liveKey != null }
         if (live.isEmpty() || now - readAt < MIN_REFRESH_MS) return false
         return now - readAt >= REFRESH_MS || live.any { r -> r.items.any { it.endMs in 1..now } }
     }

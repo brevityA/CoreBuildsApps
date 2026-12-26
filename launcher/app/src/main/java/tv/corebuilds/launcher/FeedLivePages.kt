@@ -5,7 +5,7 @@ package tv.corebuilds.launcher
 // ---------------------------------------------------------------- an app's channels, top lists and radio on Home
 
 /** "Stadium Sync rows", one for each app that shares its channels with Core. */
-internal fun LauncherActivity.feedLiveItems(): List<PanelItem> = feedLiveApps.map { source ->
+internal fun LauncherActivity.feedLiveItems(only: String? = null): List<PanelItem> = feedLiveApps.filter { only == null || it.packageName == only }.map { source ->
     val on = feedLiveOn(source).size
     PanelItem(getString(R.string.feed_live_title, feedLiveApp(source)), meta = getString(R.string.feed_live_meta), kind = ItemKind.NAV,
         value = if (on == 0) getString(R.string.value_off) else on.toString()) {
@@ -20,6 +20,17 @@ private fun LauncherActivity.feedLiveApp(source: AppFeeds.Source): String =
 /** The rows picked from [source] and not since removed from Home. */
 private fun LauncherActivity.feedLiveOn(source: AppFeeds.Source): Set<String> =
     FeedFilters.liveRows(this, source.authority).filterTo(HashSet()) { FeedLive.rowId(source.authority, it) !in state.settings.hiddenChannels }
+
+/** Each feed app's rows as one section, or a row each as before. */
+internal fun LauncherActivity.sectionsItem(): PanelItem =
+    toggle(getString(R.string.setting_app_sections), state.settings.appSections, getString(R.string.setting_app_sections_meta), default = HomeSettings().appSections) { v -> setAppSections(v) }
+
+internal fun LauncherActivity.setAppSections(on: Boolean, undoLabel: String? = null) {
+    // Chosen by hand either way: there is nothing left to offer.
+    Setup.markSectionsOffered(applicationContext)
+    updateSettings(undoLabel) { it.copy(appSections = on) }
+    loadChannels()
+}
 
 /** What [authority]'s app can make rows of, read when its page opens. */
 internal class FeedLiveLists(val authority: String, val channels: List<FeedLive.Channel>, val shelves: List<TopLists.Shelf>, val radio: Boolean) {

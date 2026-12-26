@@ -80,6 +80,7 @@ internal fun LauncherActivity.loadChannels() {
             feedLiveApps = live
             watchFeeds(sources)
             showChannels(list)
+            maybeOfferSections()
         }
         refreshTopLists(live)
     }
@@ -127,6 +128,8 @@ internal fun LauncherActivity.channelTitle(ch: AppChannel): String {
 }
 
 internal fun LauncherActivity.channelName(card: WatchCard): String =
+    // In a section the card knows the row it came from: the section itself has only the app's name.
+    (card.tag as? AppChannel)?.takeIf { row -> channels.any { c -> c.tabs.any { t -> t.rows.any { it.id == row.id } } } }?.let(this@channelName::channelTitle) ?:
     // By id too: a feed read again makes new items, and the card on screen may still hold the old one.
     (channels.firstOrNull { ch -> ch.items.any { it === card.item } } ?: channels.firstOrNull { ch -> ch.items.any { it.id == card.item.id } })?.let(this@channelName::channelTitle) ?: getString(R.string.row_channels)
 

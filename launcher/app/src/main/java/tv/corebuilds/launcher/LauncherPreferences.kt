@@ -123,6 +123,8 @@ internal data class HomeSettings(
     val honeycomb: Boolean = true,
     /** Rows from media apps' libraries (MediaRows). */
     val mediaRows: Boolean = true,
+    /** An app's home feed rows gathered into one framed section with tabs ([AppSections]). First-run setup turns it on; an update never does. */
+    val appSections: Boolean = false,
     /** Control Room's monitor shows the focused HDMI input live. */
     val inputPreview: Boolean = true,
     /** The Core Builds logo in the top bar. */
@@ -189,6 +191,10 @@ internal data class HomeSettings(
     val widgetSpots: Map<WidgetKind, WidgetSpot> = emptyMap(),
     /** Card, glass or no box, per widget; a widget not in here uses [WidgetStyle.default]. */
     val widgetStyles: Map<WidgetKind, WidgetStyle> = emptyMap(),
+    /** One widget's own box, colour, see-through and text size over the shared look; only the ones changed are in here. */
+    val widgetLooks: Map<WidgetKind, WidgetLook> = emptyMap(),
+    /** What the widgets leave out, and how much Up next and Scores show. */
+    val widgetShows: WidgetShows = WidgetShows(),
     /** How the hub draws its widgets; free widgets keep [widgetStyles]. */
     val hubLook: HubLook = HubLook.SHAPES,
     /** Where the top bar sits. */
@@ -276,6 +282,8 @@ internal object LauncherPreferences {
     private const val KEY_RADIO_APP = "radio_app"
     private const val KEY_WIDGET_SPOTS = "widget_spots"
     private const val KEY_WIDGET_STYLES = "widget_styles"
+    private const val KEY_WIDGET_LOOKS = "widget_looks"
+    private const val KEY_WIDGET_SHOWS = "widget_shows"
     private const val KEY_HUB_LOOK = "hub_look"
     private const val KEY_TOP_BAR_PLACE = "top_bar_place"
     private const val KEY_ROW_GAPS = "row_gaps"
@@ -295,6 +303,7 @@ internal object LauncherPreferences {
     private const val KEY_GLANCE = "glance"
     private const val KEY_HONEYCOMB = "honeycomb"
     private const val KEY_MEDIA_ROWS = "media_rows"
+    private const val KEY_APP_SECTIONS = "app_sections"
     private const val KEY_INPUT_PREVIEW = "input_preview"
     private const val KEY_BRAND_MARK = "brand_mark"
     private const val KEY_BOOT_INTRO = "boot_intro"
@@ -463,6 +472,7 @@ internal object LauncherPreferences {
             glance = preferences.getBoolean(KEY_GLANCE, defaults.glance),
             honeycomb = preferences.getBoolean(KEY_HONEYCOMB, defaults.honeycomb),
             mediaRows = preferences.getBoolean(KEY_MEDIA_ROWS, defaults.mediaRows),
+            appSections = preferences.getBoolean(KEY_APP_SECTIONS, defaults.appSections),
             inputPreview = preferences.getBoolean(KEY_INPUT_PREVIEW, defaults.inputPreview),
             brandMark = enumValue(preferences.getString(KEY_BRAND_MARK, null), defaults.brandMark),
             bootIntro = preferences.getBoolean(KEY_BOOT_INTRO, defaults.bootIntro),
@@ -502,6 +512,8 @@ internal object LauncherPreferences {
             widgetPlace = enumValue(preferences.getString(KEY_WIDGET_PLACE, null), defaults.widgetPlace),
             widgetSpots = Placement.parseSpots(preferences.getString(KEY_WIDGET_SPOTS, null)),
             widgetStyles = WidgetStyle.parse(preferences.getString(KEY_WIDGET_STYLES, null)),
+            widgetLooks = WidgetLook.parse(preferences.getString(KEY_WIDGET_LOOKS, null)),
+            widgetShows = WidgetShows.parse(preferences.getString(KEY_WIDGET_SHOWS, null)),
             hubLook = enumValue(preferences.getString(KEY_HUB_LOOK, null), defaults.hubLook),
             topBarPlace = enumValue(preferences.getString(KEY_TOP_BAR_PLACE, null), defaults.topBarPlace),
             rowGaps = Placement.parseGaps(preferences.getString(KEY_ROW_GAPS, null)),
@@ -565,6 +577,7 @@ internal object LauncherPreferences {
             .putBoolean(KEY_GLANCE, settings.glance)
             .putBoolean(KEY_HONEYCOMB, settings.honeycomb)
             .putBoolean(KEY_MEDIA_ROWS, settings.mediaRows)
+            .putBoolean(KEY_APP_SECTIONS, settings.appSections)
             .putBoolean(KEY_INPUT_PREVIEW, settings.inputPreview)
             .putString(KEY_BRAND_MARK, settings.brandMark.name)
             .putBoolean(KEY_BOOT_INTRO, settings.bootIntro)
@@ -604,6 +617,8 @@ internal object LauncherPreferences {
             .putString(KEY_RADIO_APP, settings.radioApp)
             .putString(KEY_WIDGET_SPOTS, Placement.storeSpots(settings.widgetSpots))
             .putString(KEY_WIDGET_STYLES, WidgetStyle.stored(settings.widgetStyles))
+            .putString(KEY_WIDGET_LOOKS, WidgetLook.stored(settings.widgetLooks))
+            .putString(KEY_WIDGET_SHOWS, settings.widgetShows.stored())
             .putString(KEY_HUB_LOOK, settings.hubLook.name)
             .putString(KEY_TOP_BAR_PLACE, settings.topBarPlace.name)
             .putString(KEY_ROW_GAPS, Placement.storeGaps(settings.rowGaps))

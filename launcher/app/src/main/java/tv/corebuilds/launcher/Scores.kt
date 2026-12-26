@@ -584,8 +584,8 @@ internal object Scores {
     internal fun widgetIndex(count: Int, now: Long) = if (count <= 0) 0 else ((now / WIDGET_STEP_MS) % count).toInt()
 
     /** The game the widget shows right now, for OK. */
-    fun widgetGame(context: Context, now: Long = System.currentTimeMillis()): Game? {
-        val list = widgetGames(all(context))
+    fun widgetGame(all: List<Game>, now: Long = System.currentTimeMillis()): Game? {
+        val list = widgetGames(all)
         return list.getOrNull(widgetIndex(list.size, now))
     }
 }

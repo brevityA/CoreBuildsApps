@@ -77,6 +77,9 @@ internal class MeterView(context: Context) : android.view.View(context) {
     var meters: List<Meter> = emptyList()
         set(value) { if (field != value) { field = value; requestLayout(); invalidate() } }
     var textColor = 0
+    /** The widget's own colour; 0 follows the accent. */
+    var tint = 0
+        set(value) { if (field != value) { field = value; invalidate() } }
     var scale = 1f
         set(value) { field = value; requestLayout(); invalidate() }
     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
@@ -112,8 +115,8 @@ internal class MeterView(context: Context) : android.view.View(context) {
             paint.color = Accent.withAlpha(textColor, 0x33)
             canvas.drawRoundRect(rect, bar / 2, bar / 2, paint)
             rect.right = width * m.fraction.coerceIn(0.02f, 1f)
-            paint.shader = if (m.warn) null else fill()
-            paint.color = if (m.warn) 0xFFFF5A5F.toInt() else Accent.primary
+            paint.shader = if (m.warn || tint != 0) null else fill()
+            paint.color = if (m.warn) 0xFFFF5A5F.toInt() else if (tint != 0) tint else Accent.primary
             canvas.drawRoundRect(rect, bar / 2, bar / 2, paint)
         }
     }
@@ -128,6 +131,9 @@ internal class LevelBars(context: Context) : android.view.View(context) {
     private var t = 0f
     /** Bar heights (0 to 1) while paused; the default rests them low. */
     var rest: FloatArray = floatArrayOf(0.25f, 0.25f, 0.25f, 0.25f)
+    /** The widget's own colour; 0 follows the accent. */
+    var tint = 0
+        set(value) { if (field != value) { field = value; invalidate() } }
     var playing = false
         set(value) {
             if (field == value) return
@@ -160,7 +166,7 @@ internal class LevelBars(context: Context) : android.view.View(context) {
         val n = 4
         val gap = width * 0.12f
         val w = (width - gap * (n - 1)) / n
-        paint.color = Accent.primary
+        paint.color = if (tint != 0) tint else Accent.primary
         for (i in 0 until n) {
             // Each bar on its own phase: a still frame when paused, a gentle bounce when playing.
             val level = if (!playing) rest[i % rest.size] else if (anim == null) 0.6f
@@ -187,6 +193,9 @@ internal class HexGauge(context: Context) : android.view.View(context) {
     var fraction = 0f
         set(value) { if (field != value) { field = value; invalidate() } }
     var warn = false
+        set(value) { if (field != value) { field = value; invalidate() } }
+    /** The widget's own colour; 0 follows the accent. */
+    var tint = 0
         set(value) { if (field != value) { field = value; invalidate() } }
     var textColor = 0
         set(value) { if (field != value) { field = value; invalidate() } }
@@ -215,7 +224,7 @@ internal class HexGauge(context: Context) : android.view.View(context) {
         measure.setPath(path, false)
         part.reset()
         measure.getSegment(0f, measure.length * fraction.coerceIn(0f, 1f), part, true)
-        stroke.color = if (warn) 0xFFFF5A5F.toInt() else Accent.primary
+        stroke.color = if (warn) 0xFFFF5A5F.toInt() else if (tint != 0) tint else Accent.primary
         canvas.drawPath(part, stroke)
         label.color = textColor
         label.textSize = r * 0.52f
@@ -361,6 +370,9 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     // Declared before init: applyStyle reads them there.
     private var artShown: android.graphics.Bitmap? = null
     private var textScale = 1f
+    private var own = WidgetLook()
+    /** The label's colour, readable on this widget's ground. */
+    private var label = Accent.primary
 
     init {
         addView(artView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -393,7 +405,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     override val showsEdge: Boolean get() = box != WidgetStyle.BARE
 
     /** Core Signal's edge light: each widget in its own brand colour. */
-    override val edgeAccent: Int get() = when (widget) {
+    override val edgeAccent: Int get() = if (own.tint != WidgetTint.SAME) own.tint.argb else when (widget) {
         WidgetKind.NOW_PLAYING, WidgetKind.RADIO -> 0xFFA366FF.toInt()
         WidgetKind.UP_NEXT -> 0xFFFFB020.toInt()
         WidgetKind.SCORES -> 0xFFFF5A5F.toInt()
@@ -401,21 +413,27 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     }
     override val castsShadow: Boolean get() = box == WidgetStyle.CARD && super.castsShadow
 
+    /** A card with no picture over its plate: the one kind the wallpaper can show through. */
+    val takesThrough: Boolean get() = box == WidgetStyle.CARD && artView.visibility != VISIBLE
+
     /** Shapes gives media widgets an art tile and the stats a gauge; Up next keeps its full poster. */
     private val shapes get() = hub == HubLook.SHAPES
 
     /**
      * The widget's box, or none, in the current look: its corners, the colour theme's plate or
      * glass, and text that reads on it. In the hub, [nextHub] overrides [next]. Called on every
-     * render; does nothing when nothing changed.
+     * render; does nothing when nothing changed. [look] is this widget's own part, over all of it.
      */
-    fun applyStyle(next: WidgetStyle, nextHub: HubLook? = null, force: Boolean = false) {
+    fun applyStyle(next: WidgetStyle, nextHub: HubLook? = null, ownLook: WidgetLook = own, force: Boolean = false) {
         val look = Look.current
-        val key = listOf(next, nextHub, look.radiusDp, look.shape, look.edgeLight, look.serif, Accent.generation, Palette.generation).joinToString()
+        val key = listOf(next, nextHub, ownLook, look.radiusDp, look.shape, look.edgeLight, look.serif, Accent.generation, Palette.generation).joinToString()
         if (!force && key == styleKey) return
         styleKey = key
         style = next
         hub = nextHub
+        own = ownLook
+        // A box picked for this widget above the rows is drawn as picked; free widgets are picked in [next].
+        val picked = ownLook.box.takeIf { nextHub != null }
         val chosen = when (nextHub) {
             null -> next
             HubLook.STRIP, HubLook.MASTHEAD -> WidgetStyle.BARE
@@ -423,19 +441,19 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         }
         // The Glass and None card shapes carry over to widgets drawn as cards, in the hub too.
         box = when {
+            picked != null -> picked
             chosen != WidgetStyle.CARD -> chosen
             look.shape == CardShape.GLASS -> WidgetStyle.GLASS
             look.shape == CardShape.NONE -> WidgetStyle.BARE
             else -> chosen
         }
-        onPanel = nextHub == HubLook.STRIP
+        onPanel = nextHub == HubLook.STRIP && box == WidgetStyle.BARE
         radius = context.dp(look.radiusDp).toFloat()
         val tint = Accent.primary
         background = when (box) {
             // Core Signal: a Panel Ink plate falling to Night; the colour arrives as the edge light.
-            WidgetStyle.CARD -> (if (look.edgeLight) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Palette.plateTop(0xFF151923.toInt()), Palette.plateBottom(0xFF0D1117.toInt())))
-                else GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Palette.plateTop(CardArtFactory.mix(tint, 0xFF11161B.toInt(), 0.7f)), Palette.plateBottom(tint))))
-                .apply { cornerRadius = radius }
+            WidgetStyle.CARD -> GradientDrawable(if (look.edgeLight) GradientDrawable.Orientation.TOP_BOTTOM else GradientDrawable.Orientation.TL_BR, plate(tint, look.edgeLight, ownLook.through))
+                .apply { cornerRadius = radius; alpha = 255 * (100 - ownLook.through) / 100 }
             WidgetStyle.GLASS -> GradientDrawable().apply { cornerRadius = radius; setColor(Palette.glass(0x8C)) }
             // Nothing behind it: the wallpaper (or the strip's panel) is the widget's ground; a faint fill shows only while it has focus.
             WidgetStyle.BARE -> android.graphics.drawable.StateListDrawable().apply {
@@ -445,13 +463,25 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         }
         val onWallpaper = box == WidgetStyle.BARE && !onPanel
         val main = if (onWallpaper) Palette.text(context) else Palette.onSurface(context)
-        val soft = if (onWallpaper) Palette.text2(context) else Palette.onSurface2(context)
+        // With the wallpaper showing through, the smaller lines take the main colour: the softer one no longer reads over a white one.
+        val through = box == WidgetStyle.CARD && ownLook.through > 0
+        val soft = if (through) main else if (onWallpaper) Palette.text2(context) else Palette.onSurface2(context)
+        val tinted = ownLook.tint != WidgetTint.SAME
+        val light = Palette.surface == SurfaceTone.LIGHT && !onWallpaper && !onPanel
+        // A colour of its own is moved until it reads on what is under it, on dark and light cards alike.
+        val ground = if (through) worstGround(tint, ownLook.through) else if (light) 0xFFDCE3EA.toInt() else 0xFF11161B.toInt()
+        val ownTint = if (tinted) legibleOn(ownLook.tint.argb, ground) else 0
+        label = if (tinted) ownTint else if (through) legibleOn(Accent.primary, ground) else Accent.primary
+        meterView.tint = ownTint
+        gauge.tint = ownTint
+        levels.tint = ownTint
+        tileBars.tint = ownTint
         headline.setTextColor(main)
         lines.forEach { it.setTextColor(soft) }
         meterView.textColor = soft
         gauge.textColor = main
         // Text straight on the wallpaper sits on any wallpaper: a soft shadow keeps it readable on a bright one.
-        (listOf(headline, eyebrow) + lines).forEach { if (onWallpaper) it.setShadowLayer(context.dp(6).toFloat(), 0f, context.dp(1).toFloat(), 0xCC000000.toInt()) else it.setShadowLayer(0f, 0f, 0f, 0) }
+        (listOf(headline, eyebrow) + lines).forEach { if (onWallpaper || through && !light) it.setShadowLayer(context.dp(6).toFloat(), 0f, context.dp(1).toFloat(), 0xCC000000.toInt()) else it.setShadowLayer(0f, 0f, 0f, 0) }
         // The clock's time in the look's headline face (Core's serif), like the headline over the rows.
         headline.typeface = if (widget == WidgetKind.CLOCK && look.serif) Voice.display else Type.outfit(context, if (widget == WidgetKind.CLOCK) 300 else 600)
         headline.letterSpacing = if (widget == WidgetKind.CLOCK) -0.03f else 0f
@@ -505,9 +535,10 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     }
 
     /** A resized widget's text grows and shrinks with it ([f] = its size against the base). */
-    fun textScale(f: Float, force: Boolean = false) {
-        if (f == textScale && !force) return
-        textScale = f
+    fun textScale(size: Float, force: Boolean = false) {
+        if (size == textScale && !force) return
+        textScale = size
+        val f = size * own.text / 100f
         val sp = android.util.TypedValue.COMPLEX_UNIT_SP
         eyebrow.setTextSize(sp, 10f * f)
         val max = HEAD_MAX[widget.ordinal] * (if (shapes && widget == WidgetKind.CLOCK) 1.35f else 1f)
@@ -539,7 +570,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         val content = shown ?: return refreshLead()
         val gauged = shapes && content.gaugeHeadline != null
         eyebrow.text = content.eyebrow.uppercase(Locale.getDefault())
-        eyebrow.setTextColor(if (content.live) 0xFFFF5A5F.toInt() else Accent.primary)
+        eyebrow.setTextColor(if (content.live) 0xFFFF5A5F.toInt() else label)
         headline.text = if (gauged) content.gaugeHeadline else content.headline
         val shownLines = if (gauged) listOfNotNull(content.gaugeLine) + content.lines else content.lines
         lines.forEachIndexed { i, v ->
@@ -563,6 +594,22 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     }
 
     internal companion object {
+        /** A card's two ends. With the wallpaper coming [through], a dark card is made darker first, so its text still reads over a white one. */
+        private fun plate(tint: Int, edgeLight: Boolean, through: Int): IntArray {
+            val ends = if (edgeLight) intArrayOf(Palette.plateTop(0xFF151923.toInt()), Palette.plateBottom(0xFF0D1117.toInt()))
+                else intArrayOf(Palette.plateTop(CardArtFactory.mix(tint, 0xFF11161B.toInt(), 0.7f)), Palette.plateBottom(tint))
+            if (through == 0 || Palette.surface == SurfaceTone.LIGHT) return ends
+            return IntArray(ends.size) { Palette.mix(ends[it], 0xFF050608.toInt(), 0.85f) }
+        }
+
+        /** What a card's plate looks like at its hardest to read on: [through] percent of a white wallpaper (black under a light card) coming through. */
+        fun worstGround(tint: Int, through: Int): Int {
+            val dark = Palette.surface != SurfaceTone.LIGHT
+            val behind = if (dark) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+            val ends = (plate(tint, false, through) + plate(tint, true, through)).map { Palette.mix(it, behind, through / 100f) }
+            return if (dark) ends.maxBy(Palette::luminance) else ends.minBy(Palette::luminance)
+        }
+
         /** Over Up next's poster, top to bottom: enough that every line reads on the brightest picture. */
         fun posterScrim(ground: Int): IntArray =
             intArrayOf(Accent.withAlpha(ground, 0xD8), Accent.withAlpha(ground, 0xD8), Accent.withAlpha(ground, 0xE8))
@@ -587,12 +634,12 @@ internal object Widgets {
         WidgetKind.SCORES -> R.string.widget_scores
     })
 
-    fun clock(context: Context, weather: Weather?, outlook: WeatherStore.Outlook?, unit: TempUnit, now: Long = System.currentTimeMillis()): WidgetContent {
+    fun clock(context: Context, weather: Weather?, outlook: WeatherStore.Outlook?, unit: TempUnit, now: Long = System.currentTimeMillis(), showDate: Boolean = true): WidgetContent {
         val date = Date(now)
         val time = DateFormat.getTimeFormat(context).format(date)
         val day = DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), date).toString()
         val lines = ArrayList<String>()
-        lines += day
+        if (showDate) lines += day
         if (weather != null) {
             val hiLo = outlook?.let { o -> context.getString(R.string.widget_hi_lo, Weather(o.highC, 0).degrees(unit), Weather(o.lowC, 0).degrees(unit)) }
             // With the high and low beside it, the sky's symbol stands for its name: the words
@@ -641,21 +688,22 @@ internal object Widgets {
             (if (mine.playing) "▶  " else "❙❙  ") + context.getString(R.string.widget_radio_hint)), live = mine.playing, playing = mine.playing)
     }
 
-    fun stats(context: Context, s: DeviceStats.Snapshot): WidgetContent = WidgetContent(
+    fun stats(context: Context, s: DeviceStats.Snapshot, shows: WidgetShows = WidgetShows()): WidgetContent = WidgetContent(
         name(context, WidgetKind.STATS),
         context.getString(R.string.widget_ram, DeviceStats.ramLine(s), s.ramPercent),
         // The clock and the network each on a line of their own: together they ran past the widget's edge.
         listOfNotNull(
-            s.cpuMhz?.let { String.format(Locale.ROOT, "CPU %.2f GHz", it / 1000f) },
-            if (s.downKbps != null && s.upKbps != null) "↓ ${DeviceStats.rate(s.downKbps)}  ↑ ${DeviceStats.rate(s.upKbps)}" else null,
-            s.display?.let { DeviceStats.screenLine(it) },
-            s.display?.takeIf { it.belowBest }?.let { context.getString(R.string.widget_screen_below, "${it.bestWidth}×${it.bestHeight}") },
+            s.cpuMhz?.takeIf { shows.has(WidgetPart.CPU) }?.let { String.format(Locale.ROOT, "CPU %.2f GHz", it / 1000f) },
+            if (shows.has(WidgetPart.NETWORK) && s.downKbps != null && s.upKbps != null) "↓ ${DeviceStats.rate(s.downKbps)}  ↑ ${DeviceStats.rate(s.upKbps)}" else null,
+            s.display?.takeIf { shows.has(WidgetPart.SCREEN) }?.let { DeviceStats.screenLine(it) },
+            s.display?.takeIf { it.belowBest && shows.has(WidgetPart.SCREEN) }?.let { context.getString(R.string.widget_screen_below, "${it.bestWidth}×${it.bestHeight}") },
+            // Said whatever is switched off: it is why the TV is slow.
             if (s.hot) context.getString(R.string.widget_hot) else null,
         ),
         meters = listOfNotNull(
             Meter(context.getString(R.string.widget_meter_memory), s.ramPercent / 100f, warn = s.ramPercent >= 90),
-            s.tempC?.let { Meter(String.format(Locale.ROOT, "%s %.0f °C", context.getString(R.string.widget_meter_heat), it), (it / 90f), warn = it >= 75f || s.hot) },
-            s.storageUsed?.let { used -> Meter(context.getString(R.string.widget_storage, Formatter.formatShortFileSize(context, s.storageFreeBytes ?: 0L)), used) },
+            s.tempC?.takeIf { shows.has(WidgetPart.HEAT) }?.let { Meter(String.format(Locale.ROOT, "%s %.0f °C", context.getString(R.string.widget_meter_heat), it), (it / 90f), warn = it >= 75f || s.hot) },
+            s.storageUsed?.takeIf { shows.has(WidgetPart.STORAGE) }?.let { used -> Meter(context.getString(R.string.widget_storage, Formatter.formatShortFileSize(context, s.storageFreeBytes ?: 0L)), used) },
         ),
         gaugeHeadline = context.getString(R.string.widget_meter_memory),
         gaugeLine = DeviceStats.ramLine(s),

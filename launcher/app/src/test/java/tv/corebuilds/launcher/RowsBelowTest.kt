@@ -259,4 +259,23 @@ class RowsBelowTest {
         assertEquals(320, TileFit.width(3, 1800, 20, 240, 320))
         assertEquals(240, TileFit.width(20, 1800, 20, 240, 320))
     }
+
+    /** Hive carries the favourites itself: going back to Rows has to bring their row back at once, not at the next change. */
+    @Test
+    fun rowsBringFavouritesBackAfterALayout() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        LauncherPreferences.saveSettings(app, LauncherPreferences.readSettings(app).copy(homeLayout = HomeLayout.HIVE, showFavourites = true))
+        ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                HomeHarness.waitForApps(activity)
+                HomeHarness.settle()
+                for (to in listOf(HomeLayout.ROWS, HomeLayout.HIVE, HomeLayout.ROWS)) {
+                    activity.updateSettings { it.copy(homeLayout = to) }
+                    HomeHarness.waitForApps(activity)
+                    HomeHarness.settle()
+                    assertEquals("favourites row on $to", to == HomeLayout.ROWS, activity.navRows.any { it.kind == RowKind.FAVOURITES })
+                }
+            }
+        }
+    }
 }

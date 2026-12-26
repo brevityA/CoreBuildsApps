@@ -88,6 +88,7 @@ object HomeHarness {
         // First-run setup covers Home; tests that want it (SetupShots) clear this.
         Setup.markDone(app)
         Setup.markSeenNew(app)
+        Setup.markSectionsOffered(app)
         // New installs start with the widget dashboard (0.7.0). These tests are about the app rows,
         // so they run as an install from before that, which stored the dashboard off.
         // Likewise Rows, the layout before 0.8.0 (new installs start on Control Room), and the

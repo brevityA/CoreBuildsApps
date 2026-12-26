@@ -42,6 +42,9 @@ internal object Setup {
     /** Whether this install has shown its "What's new" (profiles, Undo everywhere, freeing memory). */
     fun seenNew(context: Context) = prefs(context).getBoolean("new_profiles_v1", false)
     fun markSeenNew(context: Context) = prefs(context).edit().putBoolean("new_profiles_v1", true).apply()
+    /** Whether an app's rows in one section were offered (or chosen by hand): once per install. */
+    fun sectionsOffered(context: Context) = prefs(context).getBoolean("sections_offered_v1", false)
+    fun markSectionsOffered(context: Context, offered: Boolean = true) = prefs(context).edit().putBoolean("sections_offered_v1", offered).apply()
 }
 
 /**
@@ -184,6 +187,9 @@ internal class SetupScreen(context: Context, onFinish: () -> Unit) : FrameLayout
         // Counted over the steps this run shows: Simple setup is shorter.
         val shown = steps.indices.filter { it == index || !skip(it) }
         stepLabel.text = c.getString(R.string.setup_step, shown.indexOf(index) + 1, shown.size).uppercase()
+        // One question on its own is not a step of anything.
+        stepLabel.visibility = if (shown.size > 1) VISIBLE else INVISIBLE
+        dots.visibility = stepLabel.visibility
         dots.removeAllViews()
         for (i in shown) {
             // Core Signal's step marks: done and to-come steps as diamonds, this one a cut accent bar.

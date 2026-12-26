@@ -54,10 +54,13 @@ internal object AppFeeds {
     }
 
     /** Every feed's shelves, each a stable negative id so the hide switches and the channels' own ids never meet. */
-    fun load(context: Context, now: Long = System.currentTimeMillis()): List<AppChannel> =
-        sources(context).flatMap { read(context, it, now) }.also { if (it.isNotEmpty()) Log.i(TAG, "${it.size} feed rows") }
+    fun load(context: Context, now: Long = System.currentTimeMillis(), full: Boolean = false): List<AppChannel> =
+        sources(context).flatMap { read(context, it, now, full) }.also { if (it.isNotEmpty()) Log.i(TAG, "${it.size} feed rows") }
 
     fun rowId(authority: String, row: String): Long = -1L - (("$authority/$row").hashCode().toLong() and 0x7FFFFFFFL)
+
+    /** The id of the card that opens an app's own guide. */
+    fun guideId(authority: String): Long = rowId(authority, "guide")
 
     /** One app's feed cards as it sends them, before any row's settings: where a score card looks for its game. */
     fun cards(context: Context, packageName: String, now: Long = System.currentTimeMillis()): List<Card> =
@@ -135,7 +138,9 @@ internal object AppFeeds {
         return rows
     }
 
-    private fun read(context: Context, source: Source, now: Long): List<AppChannel> {
+    /** [full] leaves out the limits on rows and cards, for a section that chooses among them all; a row set to fewer cards keeps to that. */
+    private fun read(context: Context, source: Source, now: Long, full: Boolean): List<AppChannel> {
+        val memory = if (full) "${source.authority}|full" else source.authority
         val base = Uri.parse("content://${source.authority}")
         var infoTitle: String? = null
         var guideTitle: String? = null
@@ -158,7 +163,7 @@ internal object AppFeeds {
         // its last rows for half an hour rather than leaving only the guide card. Games that have ended since
         // drop out; results that had already ended stay.
         if (rows.isEmpty()) {
-            val kept = synchronized(lastGood) { lastGood[source.authority] }
+            val kept = synchronized(lastGood) { lastGood[memory] }
             if (kept != null && now - kept.first < KEEP_MS) {
                 val still = kept.second.map { ch -> ch.copy(items = ch.items.filter { it.endMs == 0L || it.endMs > now || it.endMs <= kept.first }) }
                     .filter { it.items.isNotEmpty() }
@@ -182,7 +187,7 @@ internal object AppFeeds {
             }
         } else FeedStore.save(context, source.authority, now, saved)
         val teams = FeedFilters.teams(context)
-        val out = rows.entries.take(MAX_ROWS).flatMap { (name, all) ->
+        val out = rows.entries.take(if (full) Int.MAX_VALUE else MAX_ROWS).flatMap { (name, all) ->
             val base = rowId(source.authority, name)
             val opts = FeedFilters.options(context, base)
             // The row's own settings run on every card the app sent, before the cap: a row kept to
@@ -192,8 +197,9 @@ internal object AppFeeds {
                 if (fav) card.copy(item = card.item.copy(badge = card.item.badge?.let { "\u2605 $it" } ?: "\u2605"), favourite = true) else card
             }.filter { !opts.favouritesOnly || it.favourite }
             val label = opts.name
+            val most = if (full && opts.maxCards == FeedFilters.CARD_COUNTS.last()) Int.MAX_VALUE else opts.maxCards
             fun channel(id: Long, title: String, cards: List<Card>, categories: List<String>, custom: String?) =
-                AppChannel(id, source.packageName, title, order(cards).map { it.item }.take(opts.maxCards), feedBase = base, categories = categories, label = custom, fromFeed = true)
+                AppChannel(id, source.packageName, title, order(cards).map { it.item }.take(most), feedBase = base, categories = categories, label = custom, fromFeed = true)
             val categories = all.mapNotNull { it.category }.distinct()
             if (categories.size < 2) return@flatMap listOf(channel(base, name, items, emptyList(), label))
             val only = FeedFilters.only(context, base).filter { it in categories }.toSet()
@@ -205,7 +211,7 @@ internal object AppFeeds {
                 } + (if (only.isEmpty()) listOf(channel(base, name, items.filter { it.category == null }, categories, label)) else emptyList())
             } else listOf(channel(base, name, if (only.isEmpty()) items else items.filter { it.category in only }, categories, label))
         }.filter { it.items.isNotEmpty() }.toMutableList()
-        if (out.isNotEmpty() && !fromDisk) synchronized(lastGood) { lastGood[source.authority] = now to out.toList() }
+        if (out.isNotEmpty() && !fromDisk) synchronized(lastGood) { lastGood[memory] = now to out.toList() }
         return withGuide(context, out, source, infoTitle, guideTitle, guideUri)
     }
 
@@ -267,7 +273,7 @@ internal object AppFeeds {
         val guide = launchUri(guideUri, source.packageName)
         if (guide != null) {
             val card = WatchItem(
-                id = rowId(source.authority, "guide"),
+                id = guideId(source.authority),
                 title = guideTitle ?: context.getString(R.string.feed_guide),
                 season = null, episode = null, episodeTitle = null,
                 positionMs = 0, durationMs = 0,

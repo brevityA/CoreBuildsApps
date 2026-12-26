@@ -5,6 +5,18 @@ shows (tools/generate_release_metadata.py reads the section whose version the
 tag publishes). Bullets under `### Fixed` show as fixed, the rest as new; the
 first sentence after a lead is its detail line.
 
+## [Unreleased]
+
+### New
+
+- **Stadium Sync in one section.** Its games from every league sit in one framed row, your teams first, then live, then what starts soonest, with tabs for Live TV, Top X lists and Radio when you have them. It works for any app that gives Home several rows. Up from a card goes to the tabs, and Down leaves in one press. New setups start with it; a Home you already have keeps its separate rows and is asked once. Hold OK on a card for that league's own settings, or turn it on or off under Customise › Layout › Rows on Home › One section per app.
+- **A look for each widget.** Hold OK on a widget and choose Look and contents: its own box, colour, see-through amount and text size. Widgets match each other until you change one, and one press puts a widget back.
+- **Choose what each widget shows.** Leave out the date or weather, any line of This TV or the picture, set how many games and shows Up next lists, and pick the leagues for Scores.
+
+### Fixed
+
+- **Favourites after changing Home layout.** Switching from Control Room, Now Line or Hive to Rows brings your Favourites and Inputs rows back straight away. They stayed away until something else changed.
+
 ## [0.13.3] — 2026-12-26
 
 ### New
