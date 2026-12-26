@@ -1,53 +1,53 @@
 {
-  "versionCode": 25,
-  "versionName": "0.13.1",
-  "releaseDate": "2026-12-24",
+  "versionCode": 28,
+  "versionName": "0.13.3",
+  "releaseDate": "2026-12-26",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "c92516aa2671460c57502568580b6af28657d46855d520bab40c963a7029f45c",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.13.1",
+  "apkSha256": "77063436b9c04b870ddecda240d7c6f069d6722499b32f69d22a758211752867",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.13.3",
   "minSdk": 30,
   "addon": {
-    "versionCode": 25,
-    "versionName": "0.13.1",
+    "versionCode": 28,
+    "versionName": "0.13.3",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "ad4b5a50391959359b92997951a07c2a5f8414b3bae24cbdca8472bd88475dea"
+    "apkSha256": "b7ec9ed8c0178df9ad79e834afcc7fa1b51de3ed6214a669618582c523482e6f"
   },
   "highlights": [
-    "Profiles.",
-    "Undo reaches everywhere in Customise.",
-    "Free memory when idle.",
-    "Rows below the layout.",
-    "Speed up all apps.",
-    "Google TV's Assistant as a tile.",
-    "Transparent icons, everywhere.",
-    "Matchup cards."
+    "Stadium Sync channels on Home.",
+    "Stadium Sync in Continue watching.",
+    "Stadium Sync's Top X lists on Home.",
+    "Radio stations on Home.",
+    "Any card size.",
+    "Eight effects for transparent icons.",
+    "Effect colour and strength.",
+    "Bold focus outlines transparent icons too."
   ],
   "new": [
     {
-      "title": "Profiles",
-      "detail": "Customise \u203a Profiles keeps a Home for each person, up to 6: favourites and hidden apps, layout and look, feed rows and teams, Quick settings and remote buttons."
+      "title": "Stadium Sync channels on Home",
+      "detail": "Your live channels as rows: all of them, your favourites, or a row for each group you pick, up to six."
     },
     {
-      "title": "Undo reaches everywhere in Customise",
-      "detail": "Changes on each app's page, remote buttons, Quick settings, folders, feed rows and profiles can be taken back too, not only Home's own settings."
+      "title": "Stadium Sync in Continue watching",
+      "detail": "Shows and films you are part-way through there join the Continue watching row, newest first, and a title two apps both list shows once."
     },
     {
-      "title": "Speed up all apps",
-      "detail": "Status \u203a Speed up all apps compiles every app you installed for this TV now, over the ADB link from Pair Core with this TV, instead of waiting for Android's\u2026"
+      "title": "Stadium Sync's Top X lists on Home",
+      "detail": "Each list you pick in Stadium Sync (Settings \u203a Streaming \u203a Posters \u203a TOP X lists) can be a row of its own: its finished covers with no text over them, in the\u2026"
     }
   ],
   "fixed": [
     {
-      "title": "Fewer freezes at start-up",
-      "detail": "On a busy device Core could stop responding while its first screen was being drawn."
+      "title": "Rows stay on screen under five or six widgets",
+      "detail": "Five widgets wrapped onto a second line and left the row you were on as a strip at the foot of the screen."
     },
     {
-      "title": "Home feeds survive a restart",
-      "detail": "After the TV or Core restarted, a feed whose app answers with nothing until it has run (Stadium Sync 3.121 does) left its rows empty, with only the guide card."
+      "title": "Up next reads over any picture",
+      "detail": "Its title sat on the brightest part of a game's poster; the picture is now darkened evenly behind the text."
     },
     {
-      "title": "Search no longer stalls Home",
-      "detail": "Search read all of Customise in one go to find settings by name: 390 rows held the main thread for 904 ms on the XGIMI test emulator, the keyboard stuttered\u2026"
+      "title": "An app is named once",
+      "detail": "The line about a card from one of your apps repeated the app's name and the row's, and ran onto a second line."
     }
   ]
 }
