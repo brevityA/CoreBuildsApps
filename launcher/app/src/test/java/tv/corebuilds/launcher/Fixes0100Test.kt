@@ -138,6 +138,8 @@ class Fixes0100Test {
 
     @Test
     fun cachedCardsStayWithinTheBudget() {
+        // One list for the whole process: start from empty, whatever tests ran before this one.
+        (CardLayers::class.java.getDeclaredField("held").apply { isAccessible = true }.get(CardLayers) as MutableSet<*>).clear()
         val cards = (0 until CardLayers.MAX + 1).map { View(context) }
         cards.take(CardLayers.MAX).forEach { assertTrue(CardLayers.take(it, evict = false)); it.setLayerType(View.LAYER_TYPE_HARDWARE, null) }
         // Built after the budget is spent: draws live.

@@ -362,12 +362,15 @@ class FeedLiveTest {
     /** The stations are in the viewer's own order, not the app's: the row's setting says so. */
     @Test
     fun theRadioRowsOrderIsTheViewersOwn() {
-        val activity = Robolectric.buildActivity(LauncherActivity::class.java).setup().get()
+        // Closed when done: a Home left open keeps its cards in CardLayers for every later test.
+        val home = Robolectric.buildActivity(LauncherActivity::class.java).setup()
+        val activity = home.get()
         fun order(key: String) = activity.feedLiveRowPage(source, key).items.first { it.title == activity.getString(R.string.feed_live_order) }.value
         assertEquals(activity.getString(R.string.radio_order_yours), order(RadioStations.KEY))
         assertEquals(activity.getString(R.string.feed_order_app), order(FeedLive.ALL))
         FeedFilters.setLeagueOrder(context, FeedLive.rowId(AUTH, RadioStations.KEY), FeedFilters.LeagueOrder.NAME)
         assertEquals(activity.getString(R.string.feed_order_name), order(RadioStations.KEY))
+        home.close()
     }
 
     @Test
