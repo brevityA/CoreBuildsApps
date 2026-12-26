@@ -57,12 +57,17 @@ class LayoutShots {
             HomeHarness.render(activity, "scroll-1-snap")
             assertTrue("snap scrolls", shelves(activity).scrollY > 0)
         }
-        // Glide with Dim: one row down, the page has not moved and the row above is dimmed, not gone.
+        // Glide with Dim: one row down, the page moves only as far as the card needs to show whole, and the row above is dimmed, not gone.
         shot("scroll-2-glide-dim", HomeSettings(scrollMode = ScrollMode.GLIDE, rowsAbove = RowsAbove.DIM)) { activity ->
             HomeHarness.press(activity, android.view.KeyEvent.KEYCODE_DPAD_DOWN)
             HomeHarness.settle()
             HomeHarness.render(activity, "scroll-2-glide-dim")
-            assertTrue("glide keeps the page", shelves(activity).scrollY == 0)
+            val card = HomeHarness.focused(activity)!!
+            val at = android.graphics.Rect().also { card.getDrawingRect(it); (shelves(activity).getChildAt(0) as android.view.ViewGroup).offsetDescendantRectToMyCoords(card, it) }
+            val moved = shelves(activity).scrollY
+            val need = (at.bottom - shelves(activity).height).coerceAtLeast(0)
+            assertTrue("the card shows whole", moved >= need && at.top >= moved)
+            assertTrue("glide moves no further than it must ($moved for $need)", moved <= need + activity.dp(LauncherActivity.CARD_PAD_DP))
             val first = blocks(activity).first { it.height > 0 }
             assertTrue("row above dimmed (${first.alpha})", first.alpha in 0.3f..0.4f)
         }

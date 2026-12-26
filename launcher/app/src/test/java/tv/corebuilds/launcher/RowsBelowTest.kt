@@ -150,6 +150,8 @@ class RowsBelowTest {
         // The apps are read again off the main thread; the layout is rebuilt when they are back.
         val until = System.currentTimeMillis() + 10_000
         while (before.isAttachedToWindow && System.currentTimeMillis() < until) { HomeHarness.settle(); Thread.sleep(20) }
+        // A scan already running when the size changed lands first, and the one with the new size after it.
+        HomeHarness.waitForApps(activity, expectCards = false)
         HomeHarness.settle()
         assertFalse("the layout was rebuilt", before.isAttachedToWindow)
     }

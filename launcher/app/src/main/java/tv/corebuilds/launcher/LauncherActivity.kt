@@ -1205,6 +1205,8 @@ class LauncherActivity : Activity() {
                     }
                     android.util.Log.i("CoreStart", "scan ${loadedApps.size} apps (${if (reuse) "reused" else "read"}) at ${scanned}ms, ${if (rebuilt) "rebuilt" else "unchanged"} at ${since()}ms")
                     if (panel.isOpen) panel.refresh()
+                    // An app's rows can be in before the apps are: whichever comes last asks.
+                    maybeOfferSections()
                     if (homeKey != savedHomeKey) {
                         savedHomeKey = homeKey
                         try { appLoader.execute { HomeCache.save(applicationContext, loadedApps) } } catch (_: RejectedExecutionException) { }
@@ -2616,6 +2618,7 @@ class LauncherActivity : Activity() {
                 t.removeCallbacks(show)
                 if (focused) {
                     lightTitles(nav)
+                    revealTabs(nav)
                     showInfoText(label, getString(R.string.section_hint), eyebrow = "")
                     t.postDelayed(show, TAB_REST_MS)
                 }
@@ -3259,7 +3262,7 @@ class LauncherActivity : Activity() {
         val maxScroll = (shelvesContent.height - shelves.height).coerceAtLeast(0)
         // The row's top lands just under the fade band, where the first row sits unscrolled.
         // With the hero, or Glide, the rows above stay where they are: scroll only as far as the row needs.
-        val targetY = if (heroWanted(card) || state.settings.scrollMode == ScrollMode.GLIDE) {
+        val lined = if (heroWanted(card) || state.settings.scrollMode == ScrollMode.GLIDE) {
             val current = shelves.scrollY
             when {
                 rect.top - dp(FADE_DP) < current -> rect.top - dp(FADE_DP)
@@ -3270,6 +3273,11 @@ class LauncherActivity : Activity() {
             // The panel: its top under the fade band if it all fits there, else its bottom on the screen's edge.
             maxOf(rect.top - dp(FADE_DP), rect.bottom - shelves.height).coerceIn(0, maxScroll)
         } else (rect.top - dp(FADE_DP)).coerceIn(0, maxScroll)
+        // Under a tall hub the rows' window can be shorter than a row: the title gives way, so the focused card shows whole.
+        val whole = Rect()
+        card.getDrawingRect(whole)
+        shelvesContent.offsetDescendantRectToMyCoords(card, whole)
+        val targetY = maxOf(lined, minOf(whole.bottom + dp(CARD_PAD_DP), whole.centerY() + shelves.height / 2) - shelves.height).coerceIn(0, maxScroll)
         shelvesTarget = targetY
         animateScroll(shelves, "scrollY", targetY)
 
@@ -3289,6 +3297,16 @@ class LauncherActivity : Activity() {
         }
         val maxX = ((scroller.getChildAt(0)?.width ?: 0) - visibleWidth).coerceAtLeast(0)
         animateScroll(scroller, "scrollX", target.coerceIn(0, maxX))
+    }
+
+    /** Brings a section's tabs back under the fade band when the card below them had pushed them off. */
+    private fun revealTabs(nav: NavRow) {
+        // Just rebuilt: it has no place yet, and the scroll Home kept is the right one.
+        if (nav.anchor.height == 0 || shelvesContent.isLayoutRequested) return
+        val top = nav.anchor.top - dp(FADE_DP)
+        if (top >= shelves.scrollY) return
+        shelvesTarget = top.coerceAtLeast(0)
+        animateScroll(shelves, "scrollY", shelvesTarget)
     }
 
     /** A row set to Carousel in its row settings (a one-card row has nothing to carry round). */

@@ -244,7 +244,41 @@ class AppSectionTest {
         assertFalse(a.setup.isOpen)
     }
 
+    /** The rows can arrive before the app list: the list then asks, not only the next read of the rows. */
+    @Test
+    fun theAppListAsksWhenTheRowsCameFirst() {
+        sections(false)
+        val a = open()
+        assertFalse(a.setup.isOpen)
+        Setup.markSectionsOffered(context, false)
+        a.refreshApps()
+        until { a.setup.isOpen }
+        assertTrue(Setup.sectionsOffered(context))
+    }
+
     private fun reload2(a: LauncherActivity) { a.loadChannels(); HomeHarness.waitForApps(a) }
+
+    /** Six widgets leave less room than a row of large cards needs: the card shows whole, and so do the tabs once focus is on them. */
+    @Test
+    fun underATallHubTheFocusedCardAndTheTabsShowWhole() {
+        FeedFilters.setLiveRow(context, AUTH, FeedLive.ALL, true)
+        LauncherPreferences.saveSettings(context, LauncherPreferences.readSettings(context).copy(
+            showWidgets = true, widgets = WidgetKind.entries.toList(), widgetPlace = WidgetPlace.HUB, cardSize = CardSize.LARGE))
+        val a = open()
+        fun shown(v: android.view.View): Boolean {
+            val y = IntArray(2).also { v.getLocationInWindow(it) }[1]
+            val top = IntArray(2).also { a.shelves.getLocationInWindow(it) }[1]
+            return y >= top && y + v.height <= top + a.shelves.height
+        }
+        for (row in a.navRows.filter { it.anchor !== a.widgetLayer }) {
+            row.cards.first().requestFocus(); HomeHarness.settle()
+            assertTrue("a card of ${row.kind} is cut off", shown(row.cards.first()))
+        }
+        section(a).cards.first().requestFocus(); HomeHarness.settle()
+        HomeHarness.press(a, KeyEvent.KEYCODE_DPAD_UP); HomeHarness.settle()
+        assertTrue(HomeHarness.focused(a) is SectionTabView)
+        assertTrue("the tabs are cut off", shown(HomeHarness.focused(a)!!))
+    }
 
     @Test
     fun oneTabShowsNoTabsAndPicturesTheSection() {

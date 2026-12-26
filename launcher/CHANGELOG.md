@@ -15,6 +15,7 @@ first sentence after a lead is its detail line.
 
 ### Fixed
 
+- **Cards cut off under many widgets.** With two lines of widgets and large cards, or Glide scrolling, the card you are on now shows whole instead of running off the bottom of the screen.
 - **Favourites after changing Home layout.** Switching from Control Room, Now Line or Hive to Rows brings your Favourites and Inputs rows back straight away. They stayed away until something else changed.
 
 ## [0.13.3] — 2026-12-26
