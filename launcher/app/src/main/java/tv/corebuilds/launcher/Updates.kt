@@ -404,7 +404,7 @@ internal object Updates {
             if (sha256(file) != want.lowercase(Locale.US)) { file.delete(); error("APK checksum does not match the feed") }
         }
         val pm = context.packageManager
-        val archive = pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+        val archive = archiveInfo(pm, file)
             ?: run { file.delete(); error("download is not an installable APK") }
         if (archive.packageName != offer.packageName) { file.delete(); error("APK is for ${archive.packageName}") }
         val have = if (offer.packageName == context.packageName) installedCode(context) else Bridge.addonVersion(context) ?: 0L
@@ -418,6 +418,14 @@ internal object Updates {
             error("the update is signed with another key: uninstall this build and install the new one from GitHub")
         }
     }
+
+    /**
+     * A downloaded APK's details with its signing key. Android 9 (Fire OS 7) leaves the key out of an
+     * APK file unless it is asked the old way too, and then every update looks signed by someone else.
+     */
+    @Suppress("DEPRECATION", "PackageManagerGetSignatures")
+    internal fun archiveInfo(pm: PackageManager, file: File): PackageInfo? =
+        pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES)
 
     internal fun certs(info: PackageInfo): Set<String> {
         val signing = info.signingInfo ?: return emptySet()

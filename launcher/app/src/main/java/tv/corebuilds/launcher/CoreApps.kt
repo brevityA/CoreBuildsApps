@@ -202,7 +202,7 @@ internal object CoreApps {
             check(Updates.sha256(file) == want.lowercase(Locale.US)) { "checksum does not match the feed" }
         }
         val pm = context.packageManager
-        val archive = pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+        val archive = Updates.archiveInfo(pm, file)
             ?: error("download is not an installable APK")
         check(archive.packageName == app.installPackage) { "APK is for ${archive.packageName}" }
         installedCode(context, app.installPackage)?.let { have ->

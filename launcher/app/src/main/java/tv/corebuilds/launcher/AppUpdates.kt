@@ -285,7 +285,7 @@ internal object AppUpdates {
     /** Same package, a higher versionCode, and a key the installed copy is signed with. Nothing else installs. */
     private fun verify(context: Context, file: java.io.File, pkg: String) {
         val pm = context.packageManager
-        val archive = pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+        val archive = Updates.archiveInfo(pm, file)
             ?: error("download is not an installable APK")
         check(archive.packageName == pkg) { "APK is for ${archive.packageName}, not $pkg" }
         val have = versionCode(context, pkg) ?: error("$pkg is no longer installed")
