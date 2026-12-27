@@ -64,7 +64,7 @@ class HomeSummaryScreenTest {
             assertFalse(a.shown(R.id.text_home_empty))
             assertFalse(a.shown(R.id.btn_measure_first))
             assertTrue(a.shown(R.id.btn_remeasure))
-            assertEquals(a.getString(R.string.home_key_off), a.text(R.id.text_home_key))
+            assertEquals(a.getString(R.string.home_key_off_target), a.text(R.id.text_home_key))
             assertEquals(R.id.btn_toggle_correction, ScreenHarness.focused(a)?.id)
             assertEquals(emptyList<String>(), ScreenHarness.textProblems(a))
         }

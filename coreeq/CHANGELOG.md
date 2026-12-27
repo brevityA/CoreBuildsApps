@@ -16,13 +16,20 @@ Nothing here has been heard on a TV yet.
   shows one large curve: the measured sound, and the sound expected with
   correction on. The line you are hearing is solid. The switch and "Hear it
   without" sit above it; mode, Night and measuring sit below.
+- **Measuring is four short steps.** Pick the room size, sit down, let it
+  listen, read the result in plain words. The exact figures, seats, repeats,
+  target and range are under More choices.
+- **Listen before you decide.** "Listen first" on the result plays a short
+  music loop with and without the correction, at the same loudness both ways.
+- **The curve is drawn against the target.** The straight line is the sound
+  being aimed for. Targets ask for more bass and less treble, so a room that
+  was right used to look uneven.
 - **Details holds the exact information.** The engine, the bands, the profile's
   full line and the last message moved from Home to Details, one press away.
 - **Auto loudness asks before it changes your sound.** If an earlier version
   left it on, it stays as it was (no effect) and Extra effects offers "Use
   corrected Auto loudness". Switching it on now always uses the corrected one,
   and the volume at that moment becomes the output's normal volume.
-
 - **The 25-band engine is used where Android accepts it.** It replaces the
   Equalizer fallback (five bands on many devices), so correction follows the
   measured curve more closely and will sound different after this update.
@@ -38,6 +45,12 @@ Nothing here has been heard on a TV yet.
   +6 dB, and fades out below the speaker's measured roll-off. Everything else
   is lowered by the largest lift, so quiet listening is a little quieter
   overall.
+- **One measurement, one profile.** Pressing the button after the automatic
+  save no longer adds a second copy.
+- **A profile with an unknown target opens.** A file from a newer version could
+  close the Profiles screen; it now shows its curve without a target line.
+- **A REW import keeps to the range you chose.** It ignored the correction
+  ceiling set on the Measure screen.
 - **One refusal no longer stops correction of the whole TV.** When Android
   refuses the output-mix effect, Core EQ asks again after 10 seconds, 1 minute
   and 5 minutes, and when the output changes, Core EQ is opened or a

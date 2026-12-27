@@ -18,6 +18,10 @@ import kotlin.math.max
  * measured. The side being heard is solid, the other dotted. No dB grid and no
  * frequencies in Hz; the exact numbers are in Manual EQ, Profiles and Details.
  *
+ * With a target, the curves are drawn against it, so the straight line is the
+ * sound being aimed for. Targets ask for more bass and less treble; drawn
+ * without that, a room that is exactly right looks wrong.
+ *
  * "Expected" is the measurement plus the EQ that was asked for. It is a
  * calculation, not a second measurement.
  */
@@ -58,11 +62,11 @@ class RoomCurveView @JvmOverloads constructor(
     private var hearingExpected = true
     private val path = Path()
 
-    fun setCurves(hz: DoubleArray, room: DoubleArray?, expected: DoubleArray, hearingExpected: Boolean) {
-        require(expected.size == hz.size && (room == null || room.size == hz.size))
+    fun setCurves(hz: DoubleArray, room: DoubleArray?, expected: DoubleArray, hearingExpected: Boolean, target: DoubleArray? = null) {
+        require(expected.size == hz.size && (room == null || room.size == hz.size) && (target == null || target.size == hz.size))
         this.hz = hz
-        this.room = room
-        this.expected = expected
+        this.room = room?.let { against(it, target) }
+        this.expected = against(expected, target)
         this.hearingExpected = hearingExpected
         invalidate()
     }
@@ -127,6 +131,9 @@ class RoomCurveView @JvmOverloads constructor(
     }
 
     companion object {
+        internal fun against(db: DoubleArray, target: DoubleArray?): DoubleArray =
+            if (target == null) db else DoubleArray(db.size) { db[it] - target[it] }
+
         /**
          * Slopes for a cubic through every point that never passes a measured
          * peak or dip: flat where the direction turns, the harmonic mean of the

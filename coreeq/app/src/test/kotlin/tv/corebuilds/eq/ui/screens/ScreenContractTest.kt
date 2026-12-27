@@ -114,7 +114,7 @@ class ScreenContractTest(private val screen: Screen) {
             Screen(
                 "measure", MeasureActivity::class.java,
                 wiredOnly = setOf("btn_measure_start", "btn_measure_repeat", "btn_measure_add_seat", "btn_measure_check"),
-                opensOn = "btn_room_size"
+                opensOn = "btn_room_medium"
             ),
             Screen(
                 "first-run", FirstRunActivity::class.java,

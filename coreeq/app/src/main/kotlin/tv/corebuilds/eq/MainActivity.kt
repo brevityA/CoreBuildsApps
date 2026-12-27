@@ -425,8 +425,15 @@ class MainActivity : TvActivity() {
             val expected = DoubleArray(hz.size) {
                 room[it] + measured.correctionAt(hz[it]) + ManualEq.responseDb(measured.manualFilters, hz[it])
             }
-            graphHome.setCurves(hz, room, expected, hearing)
-            textKey.setText(if (hearing) R.string.home_key_on else R.string.home_key_off)
+            val target = measured.targetDb(hz)
+            graphHome.setCurves(hz, room, expected, hearing, target)
+            textKey.setText(
+                when {
+                    target == null -> if (hearing) R.string.home_key_on else R.string.home_key_off
+                    hearing -> R.string.home_key_on_target
+                    else -> R.string.home_key_off_target
+                }
+            )
         } else if (manual != null) {
             val hz = DspConstants.ISO_CENTRES_HZ.filter { it in DspConstants.F_MIN..DspConstants.F_MAX }.toDoubleArray()
             graphHome.setCurves(hz, null, DoubleArray(hz.size) { ManualEq.responseDb(manual.manualFilters, hz[it]) }, hearing)

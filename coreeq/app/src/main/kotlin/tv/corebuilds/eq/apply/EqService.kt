@@ -1498,7 +1498,7 @@ class EqService : Service() {
         currentCard = content
         currentCardFallback = fallback
         if (!appliedNotice.onApplied(profile.id, modeName)) return
-        if (!store.announceApplied) return
+        if (!store.announceApplied || resultOnScreen) return
         showCard(content, fallback)
     }
 
@@ -1734,6 +1734,9 @@ class EqService : Service() {
     }
 
     companion object {
+        /** Measure is in front and already says what was applied: the card would only cover its result. */
+        @Volatile var resultOnScreen = false
+
         const val ACTION_START = "tv.corebuilds.eq.action.START"
         const val ACTION_STOP = "tv.corebuilds.eq.action.STOP"
         /**

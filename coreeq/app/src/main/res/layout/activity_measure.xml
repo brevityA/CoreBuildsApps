@@ -1,462 +1,741 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Measure, one question at a time: the room, where to sit, listening, and the
+  result in plain words. MeasureActivity shows one page_* at a time. Target,
+  ceiling, extra seats, checks, imports and every exact figure are on
+  page_more, which is not a step.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@color/cb_night"
-    android:paddingLeft="@dimen/cb_gutter_side"
-    android:paddingRight="@dimen/cb_gutter_side"
-    android:paddingTop="@dimen/cb_gutter_top"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:paddingStart="@dimen/cb_gutter_side"
+    android:paddingEnd="@dimen/cb_gutter_side"
+    android:paddingTop="@dimen/cb_gutter_bottom"
     android:paddingBottom="@dimen/cb_gutter_bottom">
 
-    <!-- Header -->
-    <TextView
-        style="@style/CoreEQ.Eyebrow"
-        android:text="@string/measure_title" />
-
-    <TextView
-        style="@style/CoreEQ.Title"
-        android:layout_marginTop="2dp"
-        android:text="@string/measure_heading" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/measure_sub"
-        android:textColor="@color/cb_slate"
-        android:textSize="@dimen/cb_text_data"
-        android:layout_marginTop="4dp" />
-
-    <!-- Two-pane content -->
     <LinearLayout
+        android:id="@+id/step_bar"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="4dp"
         android:orientation="horizontal"
-        android:layout_marginTop="@dimen/cb_space_md">
+        android:layout_marginBottom="@dimen/cb_space_lg">
 
-        <!-- Left column: scrolls so the optional REW import cannot clip on a 540dp panel. -->
-        <ScrollView
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp"
-                android:clipToPadding="true"
-            android:requiresFadingEdge="vertical"
-            android:fadingEdgeLength="@dimen/cb_space_xl"
-            android:layout_width="340dp"
-            android:layout_height="match_parent"
-            android:fillViewport="true"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-            <!-- Step 1: the room and the target -->
-            <LinearLayout
-                android:id="@+id/card_step_1"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_section"
-                android:padding="@dimen/cb_space_md"
-                android:layout_marginBottom="@dimen/cb_space_xs">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/measure_step_1"
-                    android:textColor="@color/cb_cta_end"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:textAllCaps="true"
-                    android:letterSpacing="0.12"
-                    android:textFontWeight="600" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/measure_step1_title"
-                    android:textColor="@color/cb_ink"
-                    android:textSize="@dimen/cb_text_label"
-                    android:textFontWeight="600"
-                    android:layout_marginTop="2dp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/measure_step1_sub"
-                    android:textColor="@color/cb_slate"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:layout_marginTop="2dp" />
-
-                <Button
-        android:stateListAnimator="@animator/focus_raise"
-                    android:id="@+id/btn_room_size"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/cb_target_min"
-                    android:background="@drawable/bg_ghost"
-                    android:textColor="@color/ghost_text"
-                    android:textSize="@dimen/cb_text_data"
-                    android:textAllCaps="false"
-                    android:gravity="start|center_vertical"
-                    android:paddingStart="@dimen/cb_space_sm"
-                    android:paddingEnd="@dimen/cb_space_sm"
-                    android:focusable="true"
-                    android:layout_marginTop="@dimen/cb_space_xs" />
-
-                <Button
-        android:stateListAnimator="@animator/focus_raise"
-                    android:id="@+id/btn_target"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/cb_target_min"
-                    android:background="@drawable/bg_ghost"
-                    android:textColor="@color/ghost_text"
-                    android:textSize="@dimen/cb_text_data"
-                    android:textAllCaps="false"
-                    android:gravity="start|center_vertical"
-                    android:paddingStart="@dimen/cb_space_sm"
-                    android:paddingEnd="@dimen/cb_space_sm"
-                    android:focusable="true"
-                    android:layout_marginTop="@dimen/cb_space_xs" />
-                <Button
-        android:stateListAnimator="@animator/focus_raise"
-                    android:id="@+id/btn_ceiling"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/cb_target_min"
-                    android:background="@drawable/bg_ghost"
-                    android:textColor="@color/ghost_text"
-                    android:textSize="@dimen/cb_text_data"
-                    android:textAllCaps="false"
-                    android:gravity="start|center_vertical"
-                    android:paddingStart="@dimen/cb_space_sm"
-                    android:paddingEnd="@dimen/cb_space_sm"
-                    android:focusable="true"
-                    android:layout_marginTop="@dimen/cb_space_xs" />
-                <Button
-        android:stateListAnimator="@animator/focus_raise"
-                    android:id="@+id/btn_target_import"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/cb_target_min"
-                    android:background="@drawable/bg_ghost"
-                    android:textColor="@color/ghost_text"
-                    android:textSize="@dimen/cb_text_data"
-                    android:textAllCaps="false"
-                    android:gravity="start|center_vertical"
-                    android:paddingStart="@dimen/cb_space_sm"
-                    android:paddingEnd="@dimen/cb_space_sm"
-                    android:focusable="true"
-                    android:text="@string/measure_target_import_button"
-                    android:layout_marginTop="@dimen/cb_space_xs" />
-            </LinearLayout>
-
-            <!-- Step 2 -->
-            <LinearLayout
-                android:id="@+id/card_step_2"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_section"
-                android:padding="@dimen/cb_space_md"
-                android:layout_marginBottom="@dimen/cb_space_xs">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/measure_step_2"
-                    android:textColor="@color/cb_warning"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:textAllCaps="true"
-                    android:letterSpacing="0.12"
-                    android:textFontWeight="600" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/measure_step2_title"
-                    android:textColor="@color/cb_ink"
-                    android:textSize="@dimen/cb_text_label"
-                    android:textFontWeight="600"
-                    android:layout_marginTop="2dp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/measure_step2_sub"
-                    android:textColor="@color/cb_slate"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:layout_marginTop="2dp" />
-            </LinearLayout>
-
-            <!-- Step 3 -->
-            <LinearLayout
-                android:id="@+id/card_step_3"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_section"
-                android:padding="@dimen/cb_space_md">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/measure_step_3"
-                    android:textColor="@color/cb_slate"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:textAllCaps="true"
-                    android:letterSpacing="0.12"
-                    android:textFontWeight="600" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/measure_step3_title"
-                    android:textColor="@color/cb_ink"
-                    android:textSize="@dimen/cb_text_label"
-                    android:textFontWeight="600"
-                    android:layout_marginTop="2dp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/measure_step3_sub"
-                    android:textColor="@color/cb_slate"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:layout_marginTop="2dp" />
-            </LinearLayout>
-
-            <!-- Before saving: average more seats, or check the correction. Shown once a
-                 sweep is on screen; in the rail because it scrolls, and the action row
-                 under the graph has no width left at 960dp. -->
-            <LinearLayout
-                android:id="@+id/card_refine"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_section"
-                android:padding="@dimen/cb_space_md"
-                android:visibility="gone"
-                android:layout_marginTop="@dimen/cb_space_xs">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/measure_refine_kicker"
-                    android:textColor="@color/cb_success"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:textAllCaps="true"
-                    android:letterSpacing="0.12"
-                    android:textFontWeight="600" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/measure_refine_title"
-                    android:textColor="@color/cb_ink"
-                    android:textSize="@dimen/cb_text_label"
-                    android:textFontWeight="600"
-                    android:layout_marginTop="2dp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/measure_refine_sub"
-                    android:textColor="@color/cb_slate"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:layout_marginTop="2dp" />
-
-                <Button
-        android:stateListAnimator="@animator/focus_raise"
-                    android:id="@+id/btn_measure_add_seat"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/cb_target_min"
-                    android:background="@drawable/bg_ghost"
-                    android:textColor="@color/ghost_text"
-                    android:textSize="@dimen/cb_text_data"
-                    android:textAllCaps="false"
-                    android:gravity="start|center_vertical"
-                    android:paddingStart="@dimen/cb_space_sm"
-                    android:paddingEnd="@dimen/cb_space_sm"
-                    android:focusable="true"
-                    android:layout_marginTop="@dimen/cb_space_xs" />
-
-                <Button
-        android:stateListAnimator="@animator/focus_raise"
-                    android:id="@+id/btn_measure_check"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/cb_target_min"
-                    android:background="@drawable/bg_ghost"
-                    android:text="@string/measure_check_button"
-                    android:textColor="@color/ghost_text"
-                    android:textSize="@dimen/cb_text_data"
-                    android:textAllCaps="false"
-                    android:gravity="start|center_vertical"
-                    android:paddingStart="@dimen/cb_space_sm"
-                    android:paddingEnd="@dimen/cb_space_sm"
-                    android:focusable="true"
-                    android:layout_marginTop="@dimen/cb_space_xs" />
-
-                <Button
-        android:stateListAnimator="@animator/focus_raise"
-                    android:id="@+id/btn_measure_refine"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/cb_target_min"
-                    android:background="@drawable/bg_ghost"
-                    android:text="@string/measure_refine_button"
-                    android:textColor="@color/ghost_text"
-                    android:textSize="@dimen/cb_text_data"
-                    android:textAllCaps="false"
-                    android:gravity="start|center_vertical"
-                    android:paddingStart="@dimen/cb_space_sm"
-                    android:paddingEnd="@dimen/cb_space_sm"
-                    android:focusable="true"
-                    android:visibility="gone"
-                    android:layout_marginTop="@dimen/cb_space_xs" />
-
-            </LinearLayout>
-
-            <!-- REW import (plan M10): measure elsewhere, correct here. -->
-            <Button
-        android:stateListAnimator="@animator/focus_raise"
-                android:id="@+id/btn_measure_import"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/cb_target_min"
-                android:background="@drawable/bg_ghost"
-                android:text="@string/measure_import_rew"
-                android:textColor="@color/ghost_text"
-                android:textSize="@dimen/cb_text_label"
-                android:focusable="true"
-                android:layout_marginTop="@dimen/cb_space_sm" />
-
-            </LinearLayout>
-        </ScrollView>
-
-        <!-- Right pane: Live capture graph + Progress -->
-        <LinearLayout
+        <View
+            android:id="@+id/step_bar_1"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
+            android:background="@drawable/bg_step"
+            android:layout_marginEnd="@dimen/cb_space_xs" />
+
+        <View
+            android:id="@+id/step_bar_2"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_step"
+            android:layout_marginEnd="@dimen/cb_space_xs" />
+
+        <View
+            android:id="@+id/step_bar_3"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_step"
+            android:layout_marginEnd="@dimen/cb_space_xs" />
+
+        <View
+            android:id="@+id/step_bar_4"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_step" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipChildren="false">
+
+        <LinearLayout
+            android:id="@+id/page_room"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             android:orientation="vertical"
-            android:layout_marginStart="@dimen/cb_space_lg">
-
-            <!-- The flexible part of the pane (1.3.2), as on Home: after a sweep
-                 the status and the recording/room lines can take five lines,
-                 and a fixed 220dp graph pushed Save below a 540dp screen. -->
-            <tv.corebuilds.eq.ui.CurveGraphView
-                android:id="@+id/graph_measure"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:minHeight="140dp" />
+            android:clipChildren="false"
+            android:clipToPadding="false">
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/measure_progress_title"
-                android:textColor="@color/cb_slate"
-                android:textSize="@dimen/cb_text_kicker"
-                android:fontFamily="monospace"
-                android:layout_marginTop="@dimen/cb_space_sm" />
-
-            <!-- Capture progress bar -->
-            <ProgressBar
-                android:id="@+id/progress_measure"
-                style="?android:attr/progressBarStyleHorizontal"
+                style="@style/CoreEQ.Title"
                 android:layout_width="match_parent"
-                android:layout_height="18dp"
-                android:max="100"
-                android:progress="0"
-                android:layout_marginTop="6dp" />
+                android:text="@string/measure_room_title" />
 
             <TextView
-                android:id="@+id/text_measure_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/measure_ready"
-                android:textColor="@color/cb_slate"
-                android:textSize="@dimen/cb_text_kicker"
-                android:fontFamily="monospace"
-                android:layout_marginTop="6dp" />
-
-            <!-- Measurement quality (1.3.0): shown once a result exists. -->
-            <TextView
-                android:id="@+id/text_measure_quality"
+                android:id="@+id/text_room_sub"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textColor="@color/cb_slate"
-                android:textSize="@dimen/cb_text_kicker"
-                android:fontFamily="monospace"
-                android:visibility="gone"
-                android:layout_marginTop="4dp" />
+                android:textSize="@dimen/cb_text_label"
+                android:layout_marginTop="4dp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                tools:text="A rough guess is fine. Measuring TV speakers." />
 
-            <TextView
-                android:id="@+id/text_measure_repeatability"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textColor="@color/cb_slate"
-                android:textSize="@dimen/cb_text_kicker"
-                android:fontFamily="monospace"
-                android:visibility="gone"
-                android:layout_marginTop="4dp" />
-
-            <!-- Action buttons -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginTop="@dimen/cb_space_md">
+                android:gravity="center_vertical"
+                android:clipChildren="false"
+                android:layout_marginTop="@dimen/cb_space_lg">
+
+                <LinearLayout
+                    android:id="@+id/btn_room_small"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_card"
+                    android:padding="@dimen/cb_space_md"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:stateListAnimator="@animator/focus_raise"
+                    android:layout_marginEnd="@dimen/cb_space_md">
+
+                    <ImageView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_room_small" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/measure_room_small"
+                        android:textColor="@color/cb_ink"
+                        android:textSize="@dimen/cb_text_section"
+                        android:textFontWeight="600"
+                        android:layout_marginTop="@dimen/cb_space_sm" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/measure_room_small_sub"
+                        android:textColor="@color/cb_slate"
+                        android:textSize="@dimen/cb_text_data" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btn_room_medium"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_card"
+                    android:padding="@dimen/cb_space_md"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:stateListAnimator="@animator/focus_raise"
+                    android:layout_marginEnd="@dimen/cb_space_md">
+
+                    <ImageView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_room_medium" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/measure_room_medium"
+                        android:textColor="@color/cb_ink"
+                        android:textSize="@dimen/cb_text_section"
+                        android:textFontWeight="600"
+                        android:layout_marginTop="@dimen/cb_space_sm" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/measure_room_medium_sub"
+                        android:textColor="@color/cb_slate"
+                        android:textSize="@dimen/cb_text_data" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btn_room_large"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_card"
+                    android:padding="@dimen/cb_space_md"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:stateListAnimator="@animator/focus_raise">
+
+                    <ImageView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_room_large" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/measure_room_large"
+                        android:textColor="@color/cb_ink"
+                        android:textSize="@dimen/cb_text_section"
+                        android:textFontWeight="600"
+                        android:layout_marginTop="@dimen/cb_space_sm" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/measure_room_large_sub"
+                        android:textColor="@color/cb_slate"
+                        android:textSize="@dimen/cb_text_data" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:clipChildren="false"
+                android:layout_marginTop="@dimen/cb_space_lg">
+
+                <Button
+                    android:id="@+id/btn_room_open"
+                    style="@style/Widget.CoreEQ.Pill"
+                    android:text="@string/measure_room_open" />
+
+                <Button
+                    android:id="@+id/btn_room_unsure"
+                    style="@style/Widget.CoreEQ.Pill"
+                    android:text="@string/measure_room_unsure"
+                    android:layout_marginStart="@dimen/cb_space_sm" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <Button
+                    android:id="@+id/btn_measure_more"
+                    style="@style/Widget.CoreEQ.Pill.Ghost"
+                    android:text="@string/measure_more"
+                    android:layout_marginStart="@dimen/cb_space_sm" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/page_sit"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/CoreEQ.Title"
+                android:layout_width="match_parent"
+                android:text="@string/measure_sit_title" />
+
+            <TextView
+                android:id="@+id/text_sit_sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/cb_slate"
+                android:textSize="@dimen/cb_text_label"
+                android:layout_marginTop="4dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/measure_sit_effects"
+                android:textColor="@color/cb_ink"
+                android:textSize="@dimen/cb_text_label"
+                android:drawableStart="@drawable/ic_bullet"
+                android:drawablePadding="@dimen/cb_space_sm"
+                android:layout_marginTop="@dimen/cb_space_lg" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/measure_sit_volume"
+                android:textColor="@color/cb_ink"
+                android:textSize="@dimen/cb_text_label"
+                android:drawableStart="@drawable/ic_bullet"
+                android:drawablePadding="@dimen/cb_space_sm"
+                android:layout_marginTop="@dimen/cb_space_sm" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/measure_sit_quiet"
+                android:textColor="@color/cb_ink"
+                android:textSize="@dimen/cb_text_label"
+                android:drawableStart="@drawable/ic_bullet"
+                android:drawablePadding="@dimen/cb_space_sm"
+                android:layout_marginTop="@dimen/cb_space_sm" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/measure_sit_avr"
+                android:textColor="@color/cb_ink"
+                android:textSize="@dimen/cb_text_label"
+                android:drawableStart="@drawable/ic_bullet"
+                android:drawablePadding="@dimen/cb_space_sm"
+                android:layout_marginTop="@dimen/cb_space_sm" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:clipChildren="false"
+                android:layout_marginTop="@dimen/cb_space_lg">
 
                 <Button
                     android:id="@+id/btn_measure_start"
-                    android:layout_width="140dp"
-                    android:layout_height="@dimen/cb_target_min"
-                    android:background="@drawable/bg_cta"
+                    style="@style/Widget.CoreEQ.Pill.Cta"
                     android:text="@string/measure_start"
-                    android:textColor="@color/cta_text"
-                    android:textSize="@dimen/cb_text_label"
-                    android:textFontWeight="600"
-                    android:focusable="true"
-                    android:layout_marginEnd="@dimen/cb_space_sm" />
+                    android:drawableStart="@drawable/ic_action_mic"
+                    android:drawableTint="@color/cb_cta_ink"
+                    android:drawablePadding="8dp"
+                    android:paddingStart="16dp" />
 
                 <Button
-                    android:id="@+id/btn_measure_repeat"
-                    android:layout_width="170dp"
-                    android:layout_height="@dimen/cb_target_min"
-                    android:background="@drawable/bg_ghost"
-                    android:text="@string/measure_repeat_button"
-                    android:textColor="@color/ghost_text"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:textAllCaps="false"
-                    android:visibility="gone"
-                    android:focusable="true"
-                    android:layout_marginEnd="@dimen/cb_space_sm" />
+                    android:id="@+id/btn_measure_phone"
+                    style="@style/Widget.CoreEQ.Pill"
+                    android:text="@string/measure_phone"
+                    android:layout_marginStart="@dimen/cb_space_sm" />
+            </LinearLayout>
+        </LinearLayout>
 
-                <Button
-                    android:id="@+id/btn_measure_stop"
-                    android:layout_width="140dp"
-                    android:layout_height="@dimen/cb_target_min"
-                    android:background="@drawable/bg_ghost"
-                    android:text="@string/measure_stop"
-                    android:textColor="@color/ghost_text"
-                    android:textSize="@dimen/cb_text_label"
-                    android:visibility="gone"
-                    android:focusable="true"
-                    android:layout_marginEnd="@dimen/cb_space_sm" />
+        <LinearLayout
+            android:id="@+id/page_listen"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:gravity="center"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/text_measure_countdown"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/cb_signal_cyan"
+                android:textSize="@dimen/cb_text_countdown"
+                android:textFontWeight="700"
+                android:includeFontPadding="false"
+                android:importantForAccessibility="no"
+                tools:text="9" />
+
+            <TextView
+                android:id="@+id/text_listen_title"
+                style="@style/CoreEQ.Title"
+                android:accessibilityLiveRegion="polite"
+                android:layout_marginTop="@dimen/cb_space_md" />
+
+            <TextView
+                android:id="@+id/text_listen_sub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/cb_slate"
+                android:textSize="@dimen/cb_text_label"
+                android:layout_marginTop="4dp" />
+
+            <ProgressBar
+                android:id="@+id/progress_measure"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="450dp"
+                android:layout_height="8dp"
+                android:progressDrawable="@drawable/bg_progress"
+                android:max="100"
+                android:layout_marginTop="@dimen/cb_space_lg" />
+
+            <Button
+                android:id="@+id/btn_measure_stop"
+                style="@style/Widget.CoreEQ.Pill"
+                android:text="@string/measure_stop"
+                android:layout_marginTop="@dimen/cb_space_lg" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/page_result"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/text_result_title"
+                style="@style/CoreEQ.Title"
+                android:layout_width="match_parent"
+                android:accessibilityLiveRegion="polite" />
+
+            <TextView
+                android:id="@+id/text_result_detail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/cb_slate"
+                android:textSize="@dimen/cb_text_label"
+                android:layout_marginTop="4dp" />
+
+            <tv.corebuilds.eq.ui.RoomCurveView
+                android:id="@+id/graph_result"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:importantForAccessibility="no"
+                android:layout_marginTop="@dimen/cb_space_md" />
+
+            <TextView
+                android:id="@+id/text_result_key"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/cb_ink"
+                android:textSize="@dimen/cb_text_data"
+                android:layout_marginTop="@dimen/cb_space_xs"
+                tools:text="@string/home_key_on" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:clipChildren="false"
+                android:layout_marginTop="@dimen/cb_space_md">
 
                 <Button
                     android:id="@+id/btn_measure_save"
-                    android:layout_width="150dp"
-                    android:layout_height="@dimen/cb_target_min"
-                    android:background="@drawable/bg_cta"
-                    android:text="@string/measure_save"
-                    android:textColor="@color/cta_text"
-                    android:textSize="@dimen/cb_text_label"
-                    android:textFontWeight="600"
+                    style="@style/Widget.CoreEQ.Pill.Cta"
                     android:visibility="gone"
-                    android:focusable="true" />
-            </LinearLayout>
+                    android:layout_marginEnd="@dimen/cb_space_sm" />
 
+                <Button
+                    android:id="@+id/btn_measure_listen"
+                    style="@style/Widget.CoreEQ.Pill"
+                    android:text="@string/measure_listen"
+                    android:drawableStart="@drawable/ic_action_compare"
+                    android:drawableTint="@color/cb_ink"
+                    android:drawablePadding="8dp"
+                    android:paddingStart="16dp"
+                    android:layout_marginEnd="@dimen/cb_space_sm" />
+
+                <Button
+                    android:id="@+id/btn_listen_stop"
+                    style="@style/Widget.CoreEQ.Pill"
+                    android:text="@string/measure_stop"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/btn_measure_again"
+                    style="@style/Widget.CoreEQ.Pill"
+                    android:text="@string/home_measure_again"
+                    android:layout_marginEnd="@dimen/cb_space_sm" />
+
+                <Button
+                    android:id="@+id/btn_result_more"
+                    style="@style/Widget.CoreEQ.Pill.Ghost"
+                    android:text="@string/measure_more" />
+            </LinearLayout>
         </LinearLayout>
 
-    </LinearLayout>
+        <LinearLayout
+            android:id="@+id/page_more"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:visibility="gone">
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:clipChildren="false">
+
+                <TextView
+                    style="@style/CoreEQ.Title"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/measure_more" />
+
+                <Button
+                    android:id="@+id/btn_more_done"
+                    style="@style/Widget.CoreEQ.Pill"
+                    android:text="@string/measure_more_done" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:layout_marginTop="@dimen/cb_space_sm">
+
+                <ScrollView
+                    android:layout_width="340dp"
+                    android:layout_height="match_parent"
+                    android:requiresFadingEdge="vertical"
+                    android:fadingEdgeLength="@dimen/cb_space_xl"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingTop="2dp"
+                        android:paddingBottom="@dimen/cb_space_xs">
+
+                    <Button
+                        android:id="@+id/btn_room_size"
+                        android:stateListAnimator="@animator/focus_raise"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/cb_target_min"
+                        android:background="@drawable/bg_ghost"
+                        android:textColor="@color/ghost_text"
+                        android:textSize="@dimen/cb_text_data"
+                        android:gravity="start|center_vertical"
+                        android:paddingStart="@dimen/cb_space_sm"
+                        android:paddingEnd="@dimen/cb_space_sm" />
+
+                    <Button
+                        android:id="@+id/btn_target"
+                        android:stateListAnimator="@animator/focus_raise"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/cb_target_min"
+                        android:background="@drawable/bg_ghost"
+                        android:textColor="@color/ghost_text"
+                        android:textSize="@dimen/cb_text_data"
+                        android:gravity="start|center_vertical"
+                        android:paddingStart="@dimen/cb_space_sm"
+                        android:paddingEnd="@dimen/cb_space_sm"
+                        android:layout_marginTop="@dimen/cb_space_xs" />
+
+                    <Button
+                        android:id="@+id/btn_ceiling"
+                        android:stateListAnimator="@animator/focus_raise"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/cb_target_min"
+                        android:background="@drawable/bg_ghost"
+                        android:textColor="@color/ghost_text"
+                        android:textSize="@dimen/cb_text_data"
+                        android:gravity="start|center_vertical"
+                        android:paddingStart="@dimen/cb_space_sm"
+                        android:paddingEnd="@dimen/cb_space_sm"
+                        android:layout_marginTop="@dimen/cb_space_xs" />
+
+                    <Button
+                        android:id="@+id/btn_target_import"
+                        android:stateListAnimator="@animator/focus_raise"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/cb_target_min"
+                        android:background="@drawable/bg_ghost"
+                        android:text="@string/measure_target_import_button"
+                        android:textColor="@color/ghost_text"
+                        android:textSize="@dimen/cb_text_data"
+                        android:gravity="start|center_vertical"
+                        android:paddingStart="@dimen/cb_space_sm"
+                        android:paddingEnd="@dimen/cb_space_sm"
+                        android:layout_marginTop="@dimen/cb_space_xs" />
+
+                    <Button
+                        android:id="@+id/btn_measure_import"
+                        android:stateListAnimator="@animator/focus_raise"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/cb_target_min"
+                        android:background="@drawable/bg_ghost"
+                        android:text="@string/measure_import_rew"
+                        android:textColor="@color/ghost_text"
+                        android:textSize="@dimen/cb_text_data"
+                        android:gravity="start|center_vertical"
+                        android:paddingStart="@dimen/cb_space_sm"
+                        android:paddingEnd="@dimen/cb_space_sm"
+                        android:layout_marginTop="@dimen/cb_space_xs" />
+
+                    <!-- Only once a sweep is on screen: more evidence for it, or a check of its correction. -->
+                    <LinearLayout
+                        android:id="@+id/card_refine"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:background="@drawable/bg_section"
+                        android:padding="@dimen/cb_space_md"
+                        android:visibility="gone"
+                        android:layout_marginTop="@dimen/cb_space_sm">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/measure_refine_title"
+                            android:textColor="@color/cb_ink"
+                            android:textSize="@dimen/cb_text_label"
+                            android:textFontWeight="600" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/measure_refine_sub"
+                            android:textColor="@color/cb_slate"
+                            android:textSize="@dimen/cb_text_kicker"
+                            android:layout_marginTop="2dp" />
+
+                    <Button
+                        android:id="@+id/btn_measure_add_seat"
+                        android:stateListAnimator="@animator/focus_raise"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/cb_target_min"
+                        android:background="@drawable/bg_ghost"
+                        android:textColor="@color/ghost_text"
+                        android:textSize="@dimen/cb_text_data"
+                        android:gravity="start|center_vertical"
+                        android:paddingStart="@dimen/cb_space_sm"
+                        android:paddingEnd="@dimen/cb_space_sm"
+                        android:layout_marginTop="@dimen/cb_space_xs" />
+
+                    <Button
+                        android:id="@+id/btn_measure_check"
+                        android:stateListAnimator="@animator/focus_raise"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/cb_target_min"
+                        android:background="@drawable/bg_ghost"
+                        android:text="@string/measure_check_button"
+                        android:textColor="@color/ghost_text"
+                        android:textSize="@dimen/cb_text_data"
+                        android:gravity="start|center_vertical"
+                        android:paddingStart="@dimen/cb_space_sm"
+                        android:paddingEnd="@dimen/cb_space_sm"
+                        android:layout_marginTop="@dimen/cb_space_xs" />
+
+                    <Button
+                        android:id="@+id/btn_measure_refine"
+                        android:stateListAnimator="@animator/focus_raise"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/cb_target_min"
+                        android:background="@drawable/bg_ghost"
+                        android:text="@string/measure_refine_button"
+                        android:textColor="@color/ghost_text"
+                        android:textSize="@dimen/cb_text_data"
+                        android:gravity="start|center_vertical"
+                        android:paddingStart="@dimen/cb_space_sm"
+                        android:paddingEnd="@dimen/cb_space_sm"
+                        android:visibility="gone"
+                        android:layout_marginTop="@dimen/cb_space_xs" />
+
+                    <Button
+                        android:id="@+id/btn_measure_repeat"
+                        android:stateListAnimator="@animator/focus_raise"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/cb_target_min"
+                        android:background="@drawable/bg_ghost"
+                        android:text="@string/measure_repeat_button"
+                        android:textColor="@color/ghost_text"
+                        android:textSize="@dimen/cb_text_data"
+                        android:gravity="start|center_vertical"
+                        android:paddingStart="@dimen/cb_space_sm"
+                        android:paddingEnd="@dimen/cb_space_sm"
+                        android:visibility="gone"
+                        android:layout_marginTop="@dimen/cb_space_xs" />
+
+                    </LinearLayout>
+                    </LinearLayout>
+                </ScrollView>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:layout_marginStart="@dimen/cb_space_lg">
+
+                    <tv.corebuilds.eq.ui.CurveGraphView
+                        android:id="@+id/graph_measure"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <!-- The exact figures. Right enters it, Up and Down scroll, Left leaves. -->
+                    <ScrollView
+                        android:id="@+id/scroll_measure_details"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_section_focusable"
+                        android:padding="@dimen/cb_space_sm"
+                        android:clipToPadding="true"
+                        android:focusable="true"
+                        android:requiresFadingEdge="vertical"
+                        android:fadingEdgeLength="@dimen/cb_space_xl"
+                        android:scrollbars="none"
+                        android:layout_marginTop="@dimen/cb_space_sm">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/text_measure_status"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/cb_slate"
+                            android:textSize="@dimen/cb_text_kicker" />
+
+                        <TextView
+                            android:id="@+id/text_measure_quality"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/cb_slate"
+                            android:textSize="@dimen/cb_text_kicker"
+                    android:visibility="gone"
+                            android:layout_marginTop="4dp" />
+
+                        <TextView
+                            android:id="@+id/text_measure_repeatability"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/cb_slate"
+                            android:textSize="@dimen/cb_text_kicker"
+                    android:visibility="gone"
+                            android:layout_marginTop="4dp" />
+
+                    </LinearLayout>
+                    </ScrollView>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- What went wrong or needs knowing, under the step it is about. -->
+    <TextView
+        android:id="@+id/text_measure_notice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="assertive"
+        android:textColor="@color/cb_warning"
+        android:textSize="@dimen/cb_text_data"
+        android:visibility="gone"
+        android:layout_marginTop="@dimen/cb_space_sm" />
 </LinearLayout>

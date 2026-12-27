@@ -104,6 +104,11 @@ class ProfileTargetPointsTest {
     }
 
     @Test
+    fun `a target this version does not know draws no target instead of crashing the screen`() {
+        assertNull(profile("something-newer", emptyList()).targetDb(freqs))
+    }
+
+    @Test
     fun `fewer than two usable points read back as no curve, and draw no target`() {
         val json = JSONObject(Formats.exportProfileJson(profile(CustomTarget.KEY, measuredAgainst)))
         json.put("target_points", pointsJson(1_000.0 to 0.0, "x" to 1.0))

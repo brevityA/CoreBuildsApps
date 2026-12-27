@@ -74,5 +74,6 @@
     <!-- How far a focused control rises (its shadow is tinted cyan). -->
     <dimen name="cb_lift_z">6dp</dimen>
     <dimen name="cb_text_button">15sp</dimen>
+    <dimen name="cb_text_countdown">96sp</dimen>
     <dimen name="cb_text_stage_title">28sp</dimen>
 </resources>

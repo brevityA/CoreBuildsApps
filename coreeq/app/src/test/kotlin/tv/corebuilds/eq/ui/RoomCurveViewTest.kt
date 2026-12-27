@@ -1,5 +1,6 @@
 package tv.corebuilds.eq.ui
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,6 +23,13 @@ class RoomCurveViewTest {
                 assertTrue("segment $i at $t: $value", value in minOf(y[i - 1], y[i]) - 0.01f..maxOf(y[i - 1], y[i]) + 0.01f)
             }
         }
+    }
+
+    @Test fun `a room that hits its target is drawn as the straight line`() {
+        val target = doubleArrayOf(6.0, 0.0, -3.0)
+        assertArrayEquals(doubleArrayOf(0.0, 0.0, 0.0), RoomCurveView.against(target, target.copyOf()), 0.0)
+        assertArrayEquals(doubleArrayOf(2.0, 0.0, 1.0), RoomCurveView.against(doubleArrayOf(8.0, 0.0, -2.0), target), 0.0)
+        assertArrayEquals(doubleArrayOf(8.0, 0.0, -2.0), RoomCurveView.against(doubleArrayOf(8.0, 0.0, -2.0), null), 0.0)
     }
 
     @Test fun `peaks and dips are flat, one point alone has no slope`() {
