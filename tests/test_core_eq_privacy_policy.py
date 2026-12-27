@@ -152,7 +152,7 @@ class CoreEqPrivacyPolicy(unittest.TestCase):
         for path in KT.rglob("*.kt"):
             source = read(path)
             if any(token in source for token in NETWORK_TOKENS):
-                found.add(str(path.relative_to(KT)))
+                found.add(path.relative_to(KT).as_posix())
         self.assertEqual(NETWORK_FILES, found,
                          "a new network path needs a row on docs/coreeq-privacy.html first")
 
@@ -161,7 +161,7 @@ class CoreEqPrivacyPolicy(unittest.TestCase):
         for path in KT.rglob("*.kt"):
             source = read(path)
             if any(token in source for token in FILE_READ_TOKENS):
-                readers.add(str(path.relative_to(KT)))
+                readers.add(path.relative_to(KT).as_posix())
         self.assertEqual(FILE_READERS, readers,
                          "a new file read needs a line on docs/coreeq-privacy.html first")
         for name in FILE_READERS:
@@ -176,7 +176,7 @@ class CoreEqPrivacyPolicy(unittest.TestCase):
         callers = set()
         for path in KT.rglob("*.kt"):
             source = read(path)
-            relative = str(path.relative_to(KT))
+            relative = path.relative_to(KT).as_posix()
             if any(token in source for token in SHARED_WRITE_TOKENS):
                 writers.add(relative)
             if "Formats.exportToDevice(" in source:

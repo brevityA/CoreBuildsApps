@@ -22,6 +22,8 @@
         android:layout_marginBottom="@dimen/cb_gutter_bottom"
         android:orientation="vertical"
         android:background="@drawable/bg_section"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:padding="@dimen/cb_space_lg">
 
         <TextView
@@ -83,6 +85,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/cb_space_md"
             android:orientation="horizontal"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:gravity="end">
 
             <Button

@@ -233,6 +233,9 @@
     <string name="capability_verdict_title">On this TV</string>
     <string name="capability_fallback_title">Use the TV\'s own sound menu</string>
     <string name="capability_fallback_desc">If an app still sounds uncorrected, save these numbers as a file and enter them in the TV\'s own sound settings. It is the same correction.</string>
+    <string name="reminder_channel">Reminders</string>
+    <string name="reminder_title">Sound correction is off</string>
+    <string name="reminder_text">Android didn\'t let Core EQ start by itself. Open it to turn correction back on.</string>
     <string name="cap_checking">Checking…</string>
     <string name="cap_apps_title">Sound from other apps</string>
     <string name="cap_apps_working">Being corrected now.</string>

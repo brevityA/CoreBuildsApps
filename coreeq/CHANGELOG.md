@@ -47,6 +47,10 @@ Nothing here has been heard on a TV yet.
 
 - **Checking your TV no longer stops the correction.** Opening Capability while
   correction was running reset it to six flat bands until something reapplied it.
+- **A reminder when Android keeps correction off.** Android 15 and later don't let it
+  start by itself after the TV restarts. A notification now says to open Core EQ.
+- **The computer permission finds players on Android 14.** Core EQ could not read how
+  that version lists them, so it saw nothing playing.
 - **The sound follows the app.** With automatic detection on, starting a different kind
   of app often left Bass boost, Loudness and the speech lift set for the last one.
 - **The 25-band engine starts.** Core EQ refused its own setup because Android

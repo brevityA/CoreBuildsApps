@@ -15,6 +15,9 @@ import tv.corebuilds.eq.export.Profile
  */
 object QualityText {
 
+    /** "1 filter", "2 filters". */
+    fun counted(count: Int, noun: String): String = if (count == 1) "1 $noun" else "$count ${noun}s"
+
     /**
      * A sweep profile's recording score, worked out from the SNR and RT60 it
      * saved rather than read from `quality_score`. That field held 1.3.0's

@@ -74,6 +74,12 @@ object DumpsysSessions {
 
     /** The `pid/uid` column of a Tracks table row, sometimes printed `pid/ uid`. */
     private val CLIENT_TOKEN = Regex("""^\d+/\d+$""")
+    /**
+     * AudioService's player row: `u/pid:10128/4770`, uid first. The event log
+     * below it writes `uid/pid:` for players that may be long gone; those rows
+     * must stay unread.
+     */
+    private val PLAYER_CLIENT = Regex("""(?<![A-Za-z])u/pid:\s*(\d+)/(\d+)""")
     private val CLIENT_SPLIT = Regex("""(\d+)/\s+(\d+)""")
 
     private val MULTIWORD_COLUMNS = listOf(
@@ -234,8 +240,9 @@ object DumpsysSessions {
 
         val session = (key("session", "sessionid", "session_id") ?: return null)
             .trim().toIntOrNull() ?: return null
-        val uid = key("uid")?.toIntOrNull()
-        val pid = key("pid")?.toIntOrNull()
+        val player = PLAYER_CLIENT.find(line)
+        val uid = player?.groupValues?.get(1)?.toIntOrNull() ?: key("uid")?.toIntOrNull()
+        val pid = player?.groupValues?.get(2)?.toIntOrNull() ?: key("pid")?.toIntOrNull()
         if (uid == null && pid == null) return null
         val active = when (key("state", "active")?.lowercase()) {
             "started", "playing", "active", "yes", "true" -> true

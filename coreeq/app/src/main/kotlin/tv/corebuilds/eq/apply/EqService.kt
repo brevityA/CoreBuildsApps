@@ -502,6 +502,7 @@ class EqService : Service() {
             // Android 12+ refuses foreground starts from the background, and
             // Android 15 refuses media-playback ones after a reboot.
             Log.e(TAG, "startForeground refused", e)
+            RestartReminder.show(this)
             store.setStatus(
                 "Android would not let correction run (${e.javaClass.simpleName}). It resumes as soon as you open Core EQ.",
                 isError = true
@@ -509,6 +510,7 @@ class EqService : Service() {
             stopSelf()
             return
         }
+        RestartReminder.clear(this)
         val filter = IntentFilter().apply {
             addAction(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
             addAction(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
@@ -1712,6 +1714,7 @@ class EqService : Service() {
     }
 
     private fun stopAfterExplicitOff() {
+        RestartReminder.clear(this)
         createChannel()
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
         try {

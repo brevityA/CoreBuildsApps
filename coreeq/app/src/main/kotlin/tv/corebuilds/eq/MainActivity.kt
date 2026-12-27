@@ -489,7 +489,7 @@ class MainActivity : TvActivity() {
 
     private fun describe(profile: Profile): CharSequence {
         val output = profile.outputName ?: profile.outputKind?.let { OutputRoute.label(it) } ?: "any output"
-        val bands = profile.manualFilters.size.let { if (it == 1) "1 tone band" else "$it tone bands" }
+        val bands = QualityText.counted(profile.manualFilters.size, "tone band")
         if (profile.manualOnly) return "Manual EQ · no room measurement · $bands · $output"
         val targetName = "${tv.corebuilds.eq.dsp.Targets.label(profile.target)} target"
         val rt = profile.rt60Seconds?.let { String.format(Locale.US, "RT60 %.2f s", it) } ?: "RT60 unknown"
@@ -497,7 +497,7 @@ class MainActivity : TvActivity() {
         val manual = if (profile.manualFilters.isNotEmpty()) " · $bands" else ""
         return QualityText.prependTo(
             this,
-            "$targetName · ${profile.filters.size} filters$manual · $rt · ${profile.micType} · $output$limit",
+            "$targetName · ${QualityText.counted(profile.filters.size, "filter")}$manual · $rt · ${profile.micType} · $output$limit",
             QualityText.scoreOf(profile)
         )
     }
