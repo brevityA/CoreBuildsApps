@@ -1,6 +1,6 @@
 # Core EQ Home status: states, evidence, precedence
 
-Home's first summary line says what Core EQ has **applied**, which is not the
+The first line in Home's Details says what Core EQ has **applied**, which is not the
 same as what is switched on. This page lists every state it can show, the
 evidence behind each one, and which state wins when several conditions hold
 at once. The logic is `HomeSummary.stateOf` (pure Kotlin). Its facts are read
@@ -31,7 +31,7 @@ confirm which stream passes through it."
 The first row whose condition holds is the state shown. Later rows assume
 every earlier condition is false.
 
-| # | State | Condition | Home says | Why it outranks the rows below |
+| # | State | Condition | Details says | Why it outranks the rows below |
 |---|---|---|---|---|
 | 1 | Off | Correction is off | "Correction is off. Nothing Core EQ does is applied." | The user's switch is certain; nothing else matters while it is off |
 | 2 | Measuring | Service running and suspended for a measurement | "Paused while a room is measured…" | A measurement deliberately pauses everything, including a first measurement with no profile yet |
@@ -44,8 +44,18 @@ every earlier condition is false.
 | 9 | Pending | Everything else: correction on, running, a profile for the output, no engine yet | "Pending: correction is on and waiting for a player or a route check." | |
 
 A profile saved before outputs were recorded (or for an output Android did not
-name) can apply while Android names no output. Home then shows **Applied**
-with "output not identified by Android" instead of implying a known output.
+name) can apply while Android names no output. Details then shows **Applied**
+with "output not identified by Android", and Home says "This output".
+
+## Home's plain words
+
+Home itself shows `HomeSummary.headline`: the same nine states, in the same
+order, as a short title and one sentence. "Correction is on" is shown only for
+**Applied**; its evidence and its limits are the ones above, and the sentence
+that Android does not confirm which stream passes through it is in Details.
+The curve's "expected with it on" is the measurement plus the EQ that was
+asked for. It is calculated, not measured. The line that is solid follows the
+state: the expected line only while correction is Applied and not bypassed.
 
 ## Tests
 

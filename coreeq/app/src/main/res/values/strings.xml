@@ -9,7 +9,6 @@
     <string name="action_measure">Measure</string>
     <string name="action_remeasure">Re-measure</string>
     <string name="action_tv_export">Export for TV settings</string>
-    <string name="platform_eq_title">Live engine bands when applied · profile preview otherwise · gain in dB</string>
     <string name="action_manual_eq">Manual EQ</string>
     <string name="home_mode_button">Mode: %1$s</string>
     <string name="mode_title">Core EQ · Content modes</string>
@@ -181,19 +180,14 @@
     <string name="correction_on">Correction: On</string>
     <string name="correction_off">Correction: Off</string>
     <!-- A/B switch: same average level, two shapes. -->
-    <string name="ab_hear_bypass">Hear it without correction</string>
-    <string name="ab_hear_corrected">Back to corrected</string>
+    <string name="ab_hear_bypass">Hear it without</string>
+    <string name="ab_hear_corrected">Hear it corrected</string>
     <string name="ab_bypass_note">Bypassed: same level, no correction shape. Press again to compare.</string>
     <string name="status_bypass_on">BYPASS · the correction is off but the level is matched, so what you hear is the shape and nothing else.</string>
     <string name="status_bypass_off">Correction back on. The shape you measured is applied again.</string>
     <!-- Home's status line while the switch is off: what Off means, not Off again -->
     <string name="status_correction_off">Nothing is applied: audio plays exactly as it would without Core EQ.</string>
     <string name="status_correction_starting">Starting audio correction…</string>
-
-    <!-- Correction indicator badge (Home screen, under the switch) -->
-    <string name="indicator_live">PLAYING · COVERAGE UNKNOWN</string>
-    <string name="indicator_standby">ON · WAITING FOR PLAYBACK</string>
-    <string name="indicator_not_applied">NOT APPLIED</string>
 
     <!-- Profiles screen -->
     <string name="profiles_title">Core EQ · Profiles</string>
@@ -420,7 +414,6 @@
     <string name="home_card_allow">Allow</string>
 
     <!-- Screen labels moved out of layouts (1.3.0) -->
-    <string name="home_kicker">Active profile</string>
     <!-- Rail (1.12.0): the left navigation on every screen that has one. -->
     <string name="rail_home">Core EQ</string>
     <string name="rail_home_description">Core EQ home</string>
@@ -515,6 +508,26 @@
          equal to it and to the icon pack's. -->
     <string name="support_card_title">Support</string>
     <string name="support_card_note">Every Core Builds app is free. Two QR codes, GitHub Sponsors and Ko-fi, for your phone.</string>
+    <!-- Home: plain words; HomeSummary.headline writes the two lines at the top. -->
+    <string name="home_measure_first">Measure this room</string>
+    <string name="home_measure_again">Measure again</string>
+    <string name="home_details">Details</string>
+    <string name="home_empty">The TV plays a rising tone and the microphone in your remote listens. Core EQ then works out a correction for this room.</string>
+    <string name="home_night">Night: %1$s</string>
+    <string name="home_night_unavailable">Night: %1$s, not running</string>
+    <string name="home_night_spoken">Night mode, %1$s. Press OK to change the level.</string>
+    <string name="home_key_on">Dotted: without correction.  Solid: expected with it on.</string>
+    <string name="home_key_off">Solid: without correction.  Dotted: expected with it on.</string>
+    <string name="home_key_manual">Your own EQ. Nothing has been measured here.</string>
+    <string name="home_passthrough">Dolby and DTS sound may skip Core EQ here. Details says how to fix it.</string>
+    <string name="curve_bass">Deep bass</string>
+    <string name="curve_voices">Voices</string>
+    <string name="curve_treble">Treble</string>
+    <string name="details_title">Details</string>
+    <string name="details_close">Close</string>
+    <string name="details_bands_live">Bands running now, gain in dB</string>
+    <string name="details_bands_preview">Bands in this profile, gain in dB. Not running now.</string>
+    <string name="details_last_message">Last message: %1$s</string>
     <!-- Home's two summary lines: what is applied, then the listening effects switched on. -->
     <string name="home_summary_lines">%1$s\n%2$s</string>
     <!-- The diagnostics summary on Capability. Preview first; nothing is sent. -->

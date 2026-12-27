@@ -80,7 +80,7 @@ class ScreenContractTest(private val screen: Screen) {
             Screen(
                 "home", MainActivity::class.java,
                 opens = mapOf(
-                    "btn_remeasure" to MeasureActivity::class.java,
+                    "btn_measure_first" to MeasureActivity::class.java,
                     "btn_nav_manual_eq" to ManualEqActivity::class.java,
                     "btn_nav_modes" to ModeActivity::class.java,
                     "btn_nav_profiles" to ProfilesActivity::class.java,
@@ -91,7 +91,7 @@ class ScreenContractTest(private val screen: Screen) {
                     "btn_nav_content_type" to ContentTypeActivity::class.java,
                     "btn_nav_extras" to EnhancedAudioSettingsActivity::class.java
                 ),
-                opensOn = "btn_remeasure"
+                opensOn = "btn_measure_first"
             ),
             Screen("manual-eq", ManualEqActivity::class.java, finishes = setOf("btn_manual_eq_done"), opensOn = "manual_eq_bands"),
             Screen("extras", EnhancedAudioSettingsActivity::class.java, opensOn = "btn_extras_stereo"),

@@ -125,7 +125,7 @@ class BandSlidersView @JvmOverloads constructor(
 
         val n = bands.size
         val dense = n > 10
-        val labelSize = if (dense) 14f else 22f
+        val labelSize = 22f
         textPaint.textSize = labelSize
         textActivePaint.textSize = labelSize
         val slotWidth = w / n
@@ -162,6 +162,10 @@ class BandSlidersView @JvmOverloads constructor(
             // Thumb
             canvas.drawCircle(cx, y, 10f, thumbPaint)
 
+            // Twenty-five labels do not fit at a readable size: every other one, and the focused band's.
+            val focusedLabel = if (hasFocus()) focusedBandIndex else -2
+            if (dense && !isFocused && (i % 2 != 0 || kotlin.math.abs(i - focusedLabel) == 1)) continue
+
             // Frequency label below
             val freqLabel = if (b.centerHz >= 1000.0) {
                 String.format(Locale.US, "%.1fk", b.centerHz / 1000.0)
@@ -170,7 +174,10 @@ class BandSlidersView @JvmOverloads constructor(
             } else {
                 String.format(Locale.US, "%.0fHz", b.centerHz)
             }
-            canvas.drawText(freqLabel, cx, h - 14f, if (isFocused) textActivePaint else textPaint)
+            val labelPaint = if (isFocused) textActivePaint else textPaint
+            // The first and last labels are wider than a dense slot: keep them inside the view.
+            val half = labelPaint.measureText(freqLabel) / 2f + 6f
+            canvas.drawText(freqLabel, cx.coerceIn(half, max(half, w - half)), h - 14f, labelPaint)
 
             // Dense engine layouts omit units from each tick; the heading supplies them.
             val sign = if (db > 0) "+" else ""

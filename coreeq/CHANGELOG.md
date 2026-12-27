@@ -12,6 +12,12 @@ Nothing here has been heard on a TV yet.
 
 ### Changed
 
+- **Home is simpler.** It says what correction is doing in plain words and
+  shows one large curve: the measured sound, and the sound expected with
+  correction on. The line you are hearing is solid. The switch and "Hear it
+  without" sit above it; mode, Night and measuring sit below.
+- **Details holds the exact information.** The engine, the bands, the profile's
+  full line and the last message moved from Home to Details, one press away.
 - **Auto loudness asks before it changes your sound.** If an earlier version
   left it on, it stays as it was (no effect) and Extra effects offers "Use
   corrected Auto loudness". Switching it on now always uses the corrected one,

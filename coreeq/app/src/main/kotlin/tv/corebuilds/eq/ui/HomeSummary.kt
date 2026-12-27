@@ -64,6 +64,49 @@ object HomeSummary {
         else -> State.PENDING
     }
 
+    /** What Home says in large type, and the one plain sentence under it. */
+    data class Headline(val title: String, val detail: String)
+
+    /**
+     * The same state as [appliedLine] in everyday words, for Home; the exact
+     * wording, engine names and caveats are one press away in Details.
+     * [profileName] is null for a profile that is only the viewer's own EQ.
+     */
+    fun headline(f: Facts, profileName: String?): Headline {
+        val output = f.outputLabel?.takeIf { f.outputKnown } ?: "This output"
+        val using = profileName?.let { "$output, using $it" } ?: "$output, using your own EQ"
+        return when (stateOf(f)) {
+            State.OFF -> Headline(
+                "Correction is off",
+                when {
+                    // Android refused the switch: without the reason, pressing it seems to do nothing.
+                    f.faultMessage != null -> f.faultMessage
+                    !f.anyProfile -> "Measure this room to get started."
+                    !f.profileForOutput -> nothingFor(f)
+                    else -> "Turn it on for $using."
+                }
+            )
+            State.MEASURING -> Headline("Paused for a measurement", "Correction comes back when it ends.")
+            State.NO_PROFILE -> Headline("Let’s measure this room", "Correction has nothing to use yet.")
+            State.NOT_RUNNING ->
+                if (f.faultMessage != null) Headline("Correction isn’t working", f.faultMessage)
+                // Home starts the service whenever it opens, so this is normally a moment, not a fault.
+                else Headline("Starting correction", "If this doesn’t change, switch it off and on again.")
+            State.FAULT -> Headline("Correction isn’t working", "Open Details to see what the TV said.")
+            State.OUTPUT_UNKNOWN, State.NO_PROFILE_FOR_OUTPUT -> Headline("Correction is paused", nothingFor(f))
+            State.APPLIED -> if (f.bypass) {
+                Headline("You’re hearing it without", "Same volume, no correction.")
+            } else {
+                Headline("Correction is on", "$using.")
+            }
+            State.PENDING -> Headline("Getting ready", "Checking where the TV’s sound is going.")
+        }
+    }
+
+    private fun nothingFor(f: Facts): String =
+        if (!f.outputKnown) "The TV hasn’t said which speakers are in use."
+        else "Nothing measured for ${f.outputLabel ?: "this output"} yet."
+
     private fun appliedLine(f: Facts): String = when (stateOf(f)) {
         State.OFF -> "Correction is off. Nothing Core EQ does is applied."
         State.MEASURING -> "Paused while a room is measured. It resumes when the measurement ends, is cancelled or fails."
