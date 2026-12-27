@@ -1,0 +1,36 @@
+{
+  "versionCode": 30,
+  "versionName": "0.14.1-test1",
+  "releaseDate": "2026-12-27",
+  "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher-test/core-builds-launcher.apk",
+  "apkSha256": "4be635415ddb58dcf33d1f4be8a2ada525007ebd8cd6c8933d1348649778b926",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.14.1-test1",
+  "minSdk": 28,
+  "addon": {
+    "versionCode": 30,
+    "versionName": "0.14.1-test1",
+    "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher-test/core-keys.apk",
+    "apkSha256": "9ef6cdc400b70a40ac1800397e322fe104623496698577b9228e0ec0bcdc3d04"
+  },
+  "highlights": [
+    "Core installs on Android 9 and 10.",
+    "Home on older Android.",
+    "Core Keys knows more Home screens."
+  ],
+  "new": [
+    {
+      "title": "Core installs on Android 9 and 10",
+      "detail": "That includes Fire TV on Fire OS 7."
+    },
+    {
+      "title": "Home on older Android",
+      "detail": "With Core Keys on, Core opens when the TV's own Home screen comes up."
+    }
+  ],
+  "fixed": [
+    {
+      "title": "Core Keys knows more Home screens",
+      "detail": "It missed a TV's Home when that was a second name for another screen, as on Android TV's own launcher."
+    }
+  ]
+}
