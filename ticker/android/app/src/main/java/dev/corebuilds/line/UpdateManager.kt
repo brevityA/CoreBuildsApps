@@ -196,7 +196,12 @@ object UpdateManager {
 
     private fun archivePackageInfo(pm: PackageManager, file: File): PackageInfo? {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+            // Android 9 (Fire OS 7) leaves the key out of an APK file unless it is asked the old way too.
+            @Suppress("DEPRECATION")
+            pm.getPackageArchiveInfo(
+                file.absolutePath,
+                PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+            )
         } else {
             @Suppress("DEPRECATION")
             pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNATURES)

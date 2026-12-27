@@ -8,6 +8,12 @@ The repo-root `CHANGELOG.md` is the icon pack's. Core Line keeps its own here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Updates install on Android 9.** The in-app update refused every download
+  there as signed differently, Fire TV on Fire OS 7 included: Android 9
+  leaves the key out of an APK unless it is asked the old way too.
+
 ## [1.5.2] — 2026-12-23
 
 A fix for a tester's report: on 1.5.1, importing a big IPTV playlist still
