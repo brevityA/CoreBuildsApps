@@ -495,12 +495,10 @@ class EqService : Service() {
         store.appliedEngine = null
         store.measurementPaused = false
         createChannel()
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
         try {
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification("Starting audio correction…"), type)
+            goForeground("Starting audio correction…")
         } catch (e: Exception) {
-            // Android 12+ refuses foreground starts from the background, and
-            // Android 15 refuses media-playback ones after a reboot.
+            // Android 12+ refuses foreground starts from the background.
             Log.e(TAG, "startForeground refused", e)
             RestartReminder.show(this)
             store.setStatus(
@@ -1716,9 +1714,8 @@ class EqService : Service() {
     private fun stopAfterExplicitOff() {
         RestartReminder.clear(this)
         createChannel()
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
         try {
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification("Audio correction is off."), type)
+            goForeground("Audio correction is off.")
         } catch (e: Exception) {
             // Refused (a background or post-reboot start): there is no
             // foreground request to honour, so stopping below is safe.
@@ -1726,6 +1723,22 @@ class EqService : Service() {
         }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    /**
+     * Media playback is what this service is, so it is asked for first. Android
+     * 15 refuses that type to a service started by a restart; special use is
+     * allowed then, and exists from Android 14. Throws when both are refused.
+     */
+    private fun goForeground(text: String) {
+        val media = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
+        try {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(text), media)
+        } catch (e: IllegalStateException) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) throw e
+            Log.w(TAG, "Media-playback start refused, asking for special use", e)
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(text), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        }
     }
 
     private fun createChannel() {

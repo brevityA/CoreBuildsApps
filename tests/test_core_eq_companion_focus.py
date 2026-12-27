@@ -233,7 +233,7 @@ class CorrectionLifecycleContract(unittest.TestCase):
         # enable() uses startForegroundService(); Android crashes an app whose
         # service stops before startForeground(), so go foreground, then stop.
         stop = _method_body(self.source, "stopAfterExplicitOff") or ""
-        self.assertLess(stop.index("ServiceCompat.startForeground"), stop.index("stopSelf()"))
+        self.assertLess(stop.index("goForeground("), stop.index("stopSelf()"))
         self.assertIn("ServiceCompat.STOP_FOREGROUND_REMOVE", stop)
 
     def test_queued_stop_cannot_write_over_a_newer_user_choice(self) -> None:

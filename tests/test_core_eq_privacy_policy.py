@@ -71,6 +71,7 @@ PERMISSION_WORDS = {
     "android.permission.WRITE_SETTINGS": "Modify system settings",
     "android.permission.FOREGROUND_SERVICE": "Foreground service",
     "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK": "media-playback",
+    "android.permission.FOREGROUND_SERVICE_SPECIAL_USE": "Special-use foreground service",
     "android.permission.RECEIVE_BOOT_COMPLETED": "Run at startup",
     "android.permission.SYSTEM_ALERT_WINDOW": "Display over other apps",
     "android.permission.POST_NOTIFICATIONS": "Post notifications",

@@ -22,6 +22,9 @@
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Android 15+ refuses a media-playback service after a restart; the
+         special-use type is the one that may bring correction back then. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- 1.3.0: the on-screen card (AppliedCard) that says, over whatever is
          playing, that correction is on and which profile is in use. The same
@@ -160,7 +163,11 @@
         <service
             android:name=".apply.EqService"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
+            android:foregroundServiceType="mediaPlayback|specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the sound correction the user switched on applied to the TV's audio, and brings it back after the TV restarts." />
+        </service>
 
         <!-- Optional user-granted access to active media-session package/state only. -->
         <service

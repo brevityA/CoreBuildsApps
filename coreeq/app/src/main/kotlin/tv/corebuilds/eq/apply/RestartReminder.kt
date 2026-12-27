@@ -10,8 +10,8 @@ import tv.corebuilds.eq.MainActivity
 import tv.corebuilds.eq.R
 
 /**
- * Says that Android kept correction off, usually after the TV restarted:
- * Android 15 lets no media-playback service start then. Opening Core EQ
+ * Says that Android kept correction off, when it refused every way
+ * [EqService] has of starting by itself. Opening Core EQ
  * starts it again, and the reminder goes away. Shown only while notifications
  * are allowed; Home says the same thing either way.
  */

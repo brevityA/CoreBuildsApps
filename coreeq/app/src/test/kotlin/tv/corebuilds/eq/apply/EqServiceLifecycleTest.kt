@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,6 +19,9 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowService
 import tv.corebuilds.eq.R
 import tv.corebuilds.eq.export.ProfileStore
 import tv.corebuilds.eq.ui.screens.ScreenSeed
@@ -76,6 +80,33 @@ class EqServiceLifecycleTest {
             assertNull(notifications.getNotification(RestartReminder.ID))
         } finally {
             allowed.destroy()
+        }
+    }
+
+    /** Android 15 after a restart: media playback is refused, special use is not. */
+    @Implements(Service::class)
+    class RefusesMediaPlayback : ShadowService() {
+        @Implementation(minSdk = 29)
+        override fun startForeground(id: Int, notification: Notification, type: Int) {
+            if (type == ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) throw IllegalStateException("not allowed at boot")
+            super.startForeground(id, notification, type)
+        }
+    }
+
+    @Test
+    @Config(shadows = [RefusesMediaPlayback::class])
+    fun `correction starts as special use when Android refuses media playback`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        ScreenSeed.measuredRoom()
+        ProfileStore(app).correctionEnabled = true
+        val controller = Robolectric.buildService(EqService::class.java).create()
+        try {
+            val service = controller.get()
+            assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE, service.foregroundServiceType)
+            assertFalse(shadowOf(service).isStoppedBySelf)
+            assertNull(shadowOf(app.getSystemService(NotificationManager::class.java)).getNotification(RestartReminder.ID))
+        } finally {
+            controller.destroy()
         }
     }
 }

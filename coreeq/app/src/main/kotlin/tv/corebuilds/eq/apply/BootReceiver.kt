@@ -11,8 +11,8 @@ import tv.corebuilds.eq.export.ProfileStore
  *
  * Session broadcasts are not received here: [EqService] registers for those
  * itself, because implicit broadcasts no longer reach manifest receivers.
- * Android 15 forbids starting a media-playback service from BOOT_COMPLETED;
- * when that happens the refusal is recorded for Home, and [RestartReminder]
+ * Android 15 forbids starting a media-playback service from BOOT_COMPLETED, so
+ * [EqService] falls back to the special-use type there. If a start is still refused, the refusal is recorded for Home, and [RestartReminder]
  * says that opening Core EQ turns correction back on.
  */
 class BootReceiver : BroadcastReceiver() {
