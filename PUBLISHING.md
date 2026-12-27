@@ -1,6 +1,6 @@
 # Publishing CoreBuildsApps
 
-This repo ships five products from independent Gradle roots. Keep versioned tags and floating Downloader tags separate. Never use GitHub `latest/download` for permanent Downloader URLs because `latest` can point at the wrong app.
+This repo ships seven products from independent Gradle roots. Keep versioned tags and floating Downloader tags separate. Never use GitHub `latest/download` for permanent Downloader URLs because `latest` can point at the wrong app.
 
 ## Stable tags and assets
 
@@ -14,6 +14,7 @@ This repo ships five products from independent Gradle roots. Keep versioned tags
 | Core Motion | `motion-v<version>` | `motion` | `coremotion-release.apk` | `[USER TO SUPPLY]` |
 | Core Doctor | `doctor-v<version>` | `doctor` | `coredoctor-release.apk` | `8664938` |
 | Core EQ | `coreeq-v<version>` | `coreeq` | `coreeq-release.apk` | `7946159` |
+| Core Builds Launcher (public beta, pre-release) | `launcher-v<version>` | `launcher` | `core-builds-launcher.apk` plus `core-keys.apk` | `9745273` |
 | Core EQ (legacy test channel; publication disabled) | none | `coreeq-test` | `coreeq-debug.apk` | none |
 | Icon Pack (test channel) | none — `workflow_dispatch` only | `iconpack-test` | `iconpack-test.apk` | `9255317` |
 
