@@ -228,32 +228,52 @@
     <string name="profiles_unreadable_kept">A saved profile list on this TV could not be read. Its text is kept unchanged, and new profiles go in a new list.</string>
 
     <!-- Capability screen -->
-    <string name="capability_title">Core EQ · Capability</string>
-    <string name="capability_heading">What this device will accept</string>
-    <string name="capability_sub">Android has no global equaliser API. Each row is a path we probe, and the verdict is the truth.</string>
-    <string name="capability_verdict_title">Verdict on this set</string>
-    <string name="capability_fallback_title">If nothing applies, the curve still travels</string>
-    <string name="capability_fallback_desc">Export the profile and set the numbers in the TV\'s own sound settings, or in the player\'s built-in equaliser. It is the same curve.</string>
-    <string name="capability_discovery_title">DUMP discovery (optional)</string>
-    <string name="capability_discovery_granted">Granted · Core EQ will try to inspect active media/game sessions. Dump formats, UID visibility and effect support vary; this is not a coverage guarantee.</string>
-    <string name="capability_discovery_denied">Not granted · Android documents DUMP as not for third-party apps, so a grant may be refused on a stock or release build. If your TV allows it, try once from a computer with ADB:</string>
+    <string name="capability_heading">What this TV supports</string>
+    <string name="capability_sub">What Core EQ can do here, app updates and help.</string>
+    <string name="capability_verdict_title">On this TV</string>
+    <string name="capability_fallback_title">Use the TV\'s own sound menu</string>
+    <string name="capability_fallback_desc">If an app still sounds uncorrected, save these numbers as a file and enter them in the TV\'s own sound settings. It is the same correction.</string>
+    <string name="cap_checking">Checking…</string>
+    <string name="cap_apps_title">Sound from other apps</string>
+    <string name="cap_apps_working">Being corrected now.</string>
+    <string name="cap_apps_all">This TV accepts one correction for all apps. An app that sends Dolby or DTS straight to a soundbar can still skip it.</string>
+    <string name="cap_apps_single">This TV only accepts a correction for one app at a time. Core EQ adds it as each app plays.</string>
+    <string name="cap_apps_none">This TV doesn\'t accept one correction for all apps.</string>
+    <string name="cap_bands_title">How fine the correction is</string>
+    <plurals name="cap_bands_fine">
+        <item quantity="one">%1$d band.</item>
+        <item quantity="other">%1$d bands, so it can follow the bumps and dips of your room.</item>
+    </plurals>
+    <plurals name="cap_bands_broad">
+        <item quantity="one">%1$d band, so it can only shape the sound broadly.</item>
+        <item quantity="other">%1$d bands, so it can only shape the sound broadly.</item>
+    </plurals>
+    <string name="cap_bands_unknown">Not known yet. Turn correction on and play something to find out.</string>
+    <string name="cap_playing_title">Seeing which app is playing</string>
+    <string name="cap_playing_yes">Allowed, so Pick for me can follow the app you open.</string>
+    <string name="cap_playing_no">Not allowed yet. You can allow it under Listening, with Pick for me on.</string>
+    <string name="cap_adb_title">Extra permission from a computer</string>
+    <string name="cap_adb_note">Optional. This command lets Core EQ correct apps one at a time. Some TVs refuse it.</string>
+    <string name="cap_adb_done">Given. Core EQ can look for apps to correct one at a time.</string>
+    <string name="cap_verdict_working">Correction is working</string>
+    <string name="cap_verdict_ready">Ready for correction</string>
+    <string name="cap_verdict_single">Works one app at a time</string>
+    <string name="cap_verdict_none">Can\'t correct other apps</string>
+    <string name="cap_verdict_engine">%1$s, %2$d bands</string>
+    <string name="cap_verdict_not_running">Not running right now. Turn it on from Home.</string>
+    <string name="cap_verdict_use_tv">You can still use the numbers in the TV\'s own sound menu, below.</string>
     <string name="capability_discovery_command">adb shell pm grant tv.corebuilds.eq android.permission.DUMP</string>
-    <string name="capability_app_identity_not_granted">app identity: DUMP not granted · broadcasts are rescan triggers only</string>
-    <string name="capability_app_identity_detected">DUMP apps: %1$d package(s) identified</string>
-    <string name="capability_app_identity_partial">DUMP apps: %1$d package(s) identified · another session is unknown</string>
-    <string name="capability_app_identity_unknown">DUMP apps: active session found, package identity unavailable</string>
-    <string name="capability_app_identity_none">DUMP apps: none recorded yet · enable correction and start playback</string>
 
     <!-- App updates (Capability card + Home bar) -->
     <string name="update_title">App updates</string>
     <string name="update_installed">Installed: Core EQ %1$s</string>
     <string name="update_check_now">Check for updates</string>
-    <string name="update_checking">Checking the release feed…</string>
+    <string name="update_checking">Looking for a newer version…</string>
     <string name="update_available">Core EQ %1$s is available</string>
     <string name="update_up_to_date">Core EQ %1$s is the newest release</string>
     <string name="update_failed">Update check failed: %1$s</string>
     <string name="update_downloading">Downloading update · %1$d%%</string>
-    <string name="update_verifying">Verifying package, version, checksum and signature…</string>
+    <string name="update_verifying">Checking the download is genuine…</string>
     <string name="update_now">Update</string>
     <string name="update_later">Later</string>
     <string name="update_permission_needed">Allow Core EQ to install unknown apps, then press Update again.</string>
@@ -261,8 +281,8 @@
     <string name="update_installed_done">Update handed to Android. Core EQ closes while it installs.</string>
     <string name="update_auto_on">Check for updates on open: On</string>
     <string name="update_auto_off">Check for updates on open: Off</string>
-    <string name="update_no_feed">This test build has no update feed · release builds install from the coreeq-v* tags</string>
-    <string name="update_note">Checks the same release feed the other Core apps use (Latestrelease/coreeq-version.json on main). A download is offered only when the release APK matches this app\'s package, is newer than this build, and is signed by the certificate that signed it — otherwise the file is deleted and nothing is installed.</string>
+    <string name="update_no_feed">This test build can\'t update itself.</string>
+    <string name="update_note">Core EQ looks at its public release list. It only installs a newer version signed with the same key as this one, and deletes anything else.</string>
 
     <!-- Display calibration -->
     <string name="calibration_title">Core Display · Calibration</string>
@@ -524,14 +544,6 @@
     <string name="setup_report_copied">Report copied.</string>
     <string name="setup_no_clipboard">This TV has no clipboard. Select the text to copy it by hand.</string>
     <string name="action_display_calibration">Picture calibration</string>
-    <string name="cap_global_title">Global output mix (session 0)</string>
-    <string name="cap_signals_title">Playback and session signals</string>
-    <string name="cap_signals_note">They request a fresh DUMP scan; broadcast extras are not trusted as app or session identity.</string>
-    <string name="cap_own_title">This app\'s own playback</string>
-    <string name="cap_own_note">Always works. The correction applies to what Core EQ plays.</string>
-    <string name="cap_dp_title">DynamicsProcessing (API 28+)</string>
-    <string name="cap_eq_title">Platform Equalizer</string>
-    <string name="cap_verdict_note">Profiles from other sets keep the limits they were built under.</string>
 
     <!-- Support, opened from the Capability screen. The URLs are the ones
          .github/FUNDING.yml names; tests/test_support_links.py holds them

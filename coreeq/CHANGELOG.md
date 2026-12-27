@@ -19,6 +19,8 @@ Nothing here has been heard on a TV yet.
   anime, sitcoms, documentaries and podcasts are now part of these five.
 - **A shorter menu.** Seven items. What this TV supports, the set-up check and picture
   calibration are under Advanced.
+- **What this TV supports, in plain words.** It says whether correction works here and
+  how many bands it really has, instead of always counting the older five-band engine.
 - **Home is simpler.** It says what correction is doing in plain words and
   shows one large curve: the measured sound, and the sound expected with
   correction on. The line you are hearing is solid. The switch and "Hear it
@@ -43,6 +45,8 @@ Nothing here has been heard on a TV yet.
 
 ### Fixed
 
+- **Checking your TV no longer stops the correction.** Opening Capability while
+  correction was running reset it to six flat bands until something reapplied it.
 - **The sound follows the app.** With automatic detection on, starting a different kind
   of app often left Bass boost, Loudness and the speech lift set for the last one.
 - **The 25-band engine starts.** Core EQ refused its own setup because Android

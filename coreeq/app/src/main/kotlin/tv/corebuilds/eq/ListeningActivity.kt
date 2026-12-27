@@ -14,9 +14,8 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
-import tv.corebuilds.eq.apply.DumpsysDiscovery
 import tv.corebuilds.eq.apply.EqService
-import tv.corebuilds.eq.apply.MediaSessionDiscovery
+import tv.corebuilds.eq.apply.PlayingApps
 import tv.corebuilds.eq.export.ProfileStore
 import tv.corebuilds.eq.mode.ContentModeStore
 import tv.corebuilds.eq.mode.ContentTypeRegistry
@@ -113,9 +112,7 @@ class ListeningActivity : TvActivity() {
         btnAccess.isVisible = offerAccess
     }
 
-    /** The developer permission alone misses players on some Android versions, so finding none proves nothing. */
-    private fun canSeeApps() = MediaSessionDiscovery.hasAccess(this) ||
-        (DumpsysDiscovery.hasGrant(this) && (!EqService.running || modeStore.lastActivePackages().isNotEmpty()))
+    private fun canSeeApps() = PlayingApps.visible(this, modeStore)
 
     /** One or two plain sentences: what is lit, and why. */
     private fun why(current: Listening): String {

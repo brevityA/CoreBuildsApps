@@ -14,14 +14,15 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import tv.corebuilds.eq.apply.BandMapping
 import tv.corebuilds.eq.dsp.TvSoundEq
 import tv.corebuilds.eq.apply.DumpsysDiscovery
-import tv.corebuilds.eq.apply.EffectLadder
-import tv.corebuilds.eq.apply.EqService
 import tv.corebuilds.eq.apply.OutputRoute
+import tv.corebuilds.eq.apply.PlayingApps
 import tv.corebuilds.eq.apply.RuntimeCounters
 import tv.corebuilds.eq.apply.RuntimeTimings
+import tv.corebuilds.eq.apply.TvSupport
 import tv.corebuilds.eq.export.Formats
 import tv.corebuilds.eq.export.ProfileStore
 import tv.corebuilds.eq.mode.ContentModeStore
@@ -36,18 +37,19 @@ import tv.corebuilds.eq.update.UpdateInstaller
 import tv.corebuilds.eq.update.UpdatePrefs
 import kotlin.concurrent.thread
 
+/** "What this TV supports": what Core EQ can do here, app updates and help. */
 class CapabilityActivity : TvActivity() {
 
     private lateinit var profileStore: ProfileStore
     private lateinit var modeStore: ContentModeStore
-    private lateinit var statusSession0: TextView
-    private lateinit var statusDp: TextView
-    private lateinit var statusPlatformEq: TextView
-    private lateinit var statusDiscovery: TextView
-    private lateinit var textDiscoveryCommand: TextView
-    private lateinit var textVerdictBands: TextView
-    private lateinit var textVerdictSession: TextView
-    private lateinit var textVerdictGlobal: TextView
+    private lateinit var statusApps: TextView
+    private lateinit var statusBands: TextView
+    private lateinit var statusPlaying: TextView
+    private lateinit var rowAdb: View
+    private lateinit var statusAdb: TextView
+    private lateinit var textAdbCommand: TextView
+    private lateinit var textVerdict: TextView
+    private lateinit var textVerdictDetail: TextView
     private lateinit var btnExportTv: Button
     private lateinit var updatePrefs: UpdatePrefs
     private lateinit var textUpdateInstalled: TextView
@@ -64,14 +66,14 @@ class CapabilityActivity : TvActivity() {
         profileStore = ProfileStore(this)
         modeStore = ContentModeStore(this)
 
-        statusSession0 = findViewById(R.id.status_session0)
-        statusDp = findViewById(R.id.status_dp)
-        statusPlatformEq = findViewById(R.id.status_platform_eq)
-        statusDiscovery = findViewById(R.id.status_discovery)
-        textDiscoveryCommand = findViewById(R.id.text_discovery_command)
-        textVerdictBands = findViewById(R.id.text_verdict_bands)
-        textVerdictSession = findViewById(R.id.text_verdict_session)
-        textVerdictGlobal = findViewById(R.id.text_verdict_global)
+        statusApps = findViewById(R.id.status_apps)
+        statusBands = findViewById(R.id.status_bands)
+        statusPlaying = findViewById(R.id.status_playing)
+        rowAdb = findViewById(R.id.row_adb)
+        statusAdb = findViewById(R.id.status_adb)
+        textAdbCommand = findViewById(R.id.text_adb_command)
+        textVerdict = findViewById(R.id.text_verdict)
+        textVerdictDetail = findViewById(R.id.text_verdict_detail)
         btnExportTv = findViewById(R.id.btn_export_tv_settings)
 
         btnExportTv.setOnClickListener { exportForTvSettings() }
@@ -81,8 +83,11 @@ class CapabilityActivity : TvActivity() {
         findViewById<Button>(R.id.btn_diagnostics).setOnClickListener { showDiagnostics(it) }
 
         setUpUpdateCard()
-        showDiscoveryGrant()
-        runCapabilityProbe()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        showSupport()
     }
 
     private var diagnosticsOpen = false
@@ -304,56 +309,43 @@ class CapabilityActivity : TvActivity() {
         textUpdateStatus.text = getString(R.string.update_installed_done)
     }
 
-    /**
-     * Ladder rung 2 is optional and clearly labelled (plan §6): the row names
-     * the grant state, and without the grant it shows the exact one-time
-     * command rather than a dead end.
-     */
-    private fun showDiscoveryGrant() {
-        val granted = DumpsysDiscovery.hasGrant(this)
-        statusDiscovery.text = getString(
-            if (granted) R.string.capability_discovery_granted else R.string.capability_discovery_denied
+    private fun showSupport() {
+        val hasDump = DumpsysDiscovery.hasGrant(this)
+        statusPlaying.setText(
+            if (PlayingApps.visible(this, modeStore)) R.string.cap_playing_yes else R.string.cap_playing_no
         )
-        textDiscoveryCommand.visibility = if (granted) View.GONE else View.VISIBLE
-    }
-
-    private fun runCapabilityProbe() {
-        thread(name = "CapabilityProbeThread") {
-            val verdict = EffectLadder.probe(this)
+        thread(name = "TvSupportThread") {
+            val support = TvSupport.read(this, profileStore)
             runOnUiThread {
-                statusSession0.text = if (verdict.session0Supported) {
-                    "Supported on this hardware HAL"
-                } else {
-                    "Not supported (HAL rejects session 0)"
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                val bands = support.bands
+                statusApps.setText(
+                    when {
+                        support.working -> R.string.cap_apps_working
+                        support.allApps -> R.string.cap_apps_all
+                        hasDump -> R.string.cap_apps_single
+                        else -> R.string.cap_apps_none
+                    }
+                )
+                statusBands.text = when {
+                    bands == 0 -> getString(R.string.cap_bands_unknown)
+                    bands >= FINE_BANDS -> resources.getQuantityString(R.plurals.cap_bands_fine, bands, bands)
+                    else -> resources.getQuantityString(R.plurals.cap_bands_broad, bands, bands)
                 }
-
-                statusDp.text = if (verdict.dynamicsProcessingSupported) {
-                    "API 28+ effect available; configuration is verified on apply, with Equalizer fallback."
-                } else {
-                    "Unavailable on this Android version; Equalizer fallback."
-                }
-
-                statusPlatformEq.text = if (verdict.platformEqualizerSupported) {
-                    "${verdict.bandCount} bands · range ${verdict.minMillibel / 100} to +${verdict.maxMillibel / 100} dB"
-                } else {
-                    "Default 5-band layout"
-                }
-
-                textVerdictBands.text = "${verdict.bandCount} Equalizer fallback bands"
-                val activePackages = if (EqService.running) modeStore.lastActivePackages() else emptySet()
-                val unidentifiedPlayer = EqService.running && modeStore.lastActivePlayerUnknown()
-                textVerdictSession.text = when {
-                    !DumpsysDiscovery.hasGrant(this@CapabilityActivity) ->
-                        getString(R.string.capability_app_identity_not_granted)
-                    unidentifiedPlayer && activePackages.isNotEmpty() ->
-                        getString(R.string.capability_app_identity_partial, activePackages.size)
-                    activePackages.isNotEmpty() ->
-                        getString(R.string.capability_app_identity_detected, activePackages.size)
-                    unidentifiedPlayer ->
-                        getString(R.string.capability_app_identity_unknown)
-                    else -> getString(R.string.capability_app_identity_none)
-                }
-                textVerdictGlobal.text = "global mix: ${if (verdict.session0Supported) "supported" else "not supported"}"
+                textVerdict.setText(
+                    when {
+                        support.working -> R.string.cap_verdict_working
+                        support.allApps -> R.string.cap_verdict_ready
+                        hasDump -> R.string.cap_verdict_single
+                        else -> R.string.cap_verdict_none
+                    }
+                )
+                textVerdictDetail.text = support.engine?.let { getString(R.string.cap_verdict_engine, it, bands) }
+                    ?: getString(if (support.allApps) R.string.cap_verdict_not_running else R.string.cap_verdict_use_tv)
+                // Only a TV that refuses one effect for everything has any use for the command.
+                rowAdb.isVisible = hasDump || !support.allApps
+                statusAdb.setText(if (hasDump) R.string.cap_adb_done else R.string.cap_adb_note)
+                textAdbCommand.isVisible = !hasDump
             }
         }
     }
@@ -393,6 +385,8 @@ class CapabilityActivity : TvActivity() {
 
     private companion object {
         const val REQ_INSTALL = 9
+        /** Fewer than this can only shape the sound broadly. */
+        const val FINE_BANDS = 15
         const val QR_TAG = "diagnostics_qr"
     }
 }

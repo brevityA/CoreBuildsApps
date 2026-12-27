@@ -132,7 +132,7 @@
         <activity
             android:name=".CapabilityActivity"
             android:exported="false"
-            android:label="@string/capability_title" />
+            android:label="@string/capability_heading" />
 
         <activity
             android:name=".display.DisplayCalibrationActivity"

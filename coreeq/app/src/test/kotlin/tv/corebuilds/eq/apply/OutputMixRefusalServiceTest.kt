@@ -1,6 +1,8 @@
 package tv.corebuilds.eq.apply
 
 import android.app.Application
+import android.view.View
+import android.widget.TextView
 import android.content.Intent
 import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
@@ -23,6 +25,8 @@ import org.robolectric.annotation.Implements
 import org.robolectric.annotation.RealObject
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.util.ReflectionHelpers.ClassParameter
+import tv.corebuilds.eq.CapabilityActivity
+import tv.corebuilds.eq.R
 import tv.corebuilds.eq.export.ProfileStore
 import tv.corebuilds.eq.mode.ContentType
 import tv.corebuilds.eq.ui.screens.ScreenHarness
@@ -112,6 +116,47 @@ class OutputMixRefusalServiceTest {
             assertEquals("the same kind of app needs nothing new", asked, EffectGate.attempts)
             assertTrue(status(), status().startsWith("Output-mix effect configured"))
         }
+    }
+
+    @Test fun `opening What this TV supports leaves a running correction alone and shows its real bands`() {
+        EffectGate.refuse = false
+        service {
+            val bands = store.runtimeBands().size
+            assertTrue("no correction to protect", store.appliedEngine != null && bands > 0)
+            val asked = EffectGate.attempts
+            val screen = Robolectric.buildActivity(CapabilityActivity::class.java).setup()
+            try {
+                val shown = supportText(screen.get())
+                assertEquals("a trial effect resets the running one", asked, EffectGate.attempts)
+                assertEquals(app.getString(R.string.cap_verdict_working), shown)
+                assertEquals(
+                    app.resources.getQuantityString(R.plurals.cap_bands_fine, bands, bands),
+                    screen.get().findViewById<TextView>(R.id.status_bands).text.toString()
+                )
+            } finally {
+                screen.pause().stop().destroy()
+            }
+        }
+    }
+
+    @Test fun `with nothing running the screen asks the TV`() {
+        EffectGate.refuse = false
+        val screen = Robolectric.buildActivity(CapabilityActivity::class.java).setup()
+        assertEquals(app.getString(R.string.cap_verdict_ready), supportText(screen.get()))
+        assertTrue(EffectGate.attempts > 0)
+        assertEquals(View.GONE, screen.get().findViewById<View>(R.id.row_adb).visibility)
+        screen.pause().stop().destroy()
+    }
+
+    /** The verdict, once the screen's background read is in. */
+    private fun supportText(screen: CapabilityActivity): String {
+        val verdict = screen.findViewById<TextView>(R.id.text_verdict)
+        val until = System.nanoTime() + 5_000_000_000
+        while (verdict.text.toString() == app.getString(R.string.cap_checking) && System.nanoTime() < until) {
+            Thread.sleep(10)
+            ScreenHarness.idle()
+        }
+        return verdict.text.toString()
     }
 
     private fun plays(service: EqService, app: String) {

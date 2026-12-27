@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <tv.corebuilds.eq.ui.RailStageLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="horizontal"
@@ -40,7 +39,7 @@
         android:clipChildren="false"
         android:layout_marginTop="@dimen/cb_space_md">
 
-        <!-- Left column: the probed paths, scroll-bounded so an added row can
+        <!-- Left column, scroll-bounded so an added row can
              never clip on a 540dp panel -->
         <ScrollView
             android:requiresFadingEdge="vertical"
@@ -57,7 +56,6 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Row 1: Global session 0 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -71,22 +69,21 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/cap_global_title"
+                    android:text="@string/cap_apps_title"
                     android:textColor="@color/cb_ink"
                     android:textSize="@dimen/cb_text_data"
                     android:textFontWeight="600" />
 
                 <TextView
-                    android:id="@+id/status_session0"
+                    android:id="@+id/status_apps"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="Deprecated in 2012, never removed. Probing..."
+                    android:layout_marginTop="2dp"
+                    android:text="@string/cap_checking"
                     android:textColor="@color/cb_slate"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:layout_marginTop="2dp" />
+                    android:textSize="@dimen/cb_text_kicker" />
             </LinearLayout>
 
-            <!-- Row 2: session/playback signals trigger rescans only -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -100,21 +97,21 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/cap_signals_title"
+                    android:text="@string/cap_bands_title"
                     android:textColor="@color/cb_ink"
                     android:textSize="@dimen/cb_text_data"
                     android:textFontWeight="600" />
 
                 <TextView
+                    android:id="@+id/status_bands"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/cap_signals_note"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/cap_checking"
                     android:textColor="@color/cb_slate"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:layout_marginTop="2dp" />
+                    android:textSize="@dimen/cb_text_kicker" />
             </LinearLayout>
 
-            <!-- Row 3: DUMP discovery (optional, ladder rung 2) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -128,118 +125,63 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/capability_discovery_title"
+                    android:text="@string/cap_playing_title"
                     android:textColor="@color/cb_ink"
                     android:textSize="@dimen/cb_text_data"
                     android:textFontWeight="600" />
 
                 <TextView
-                    android:id="@+id/status_discovery"
+                    android:id="@+id/status_playing"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/capability_discovery_granted"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/cap_checking"
                     android:textColor="@color/cb_slate"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:layout_marginTop="2dp" />
+                    android:textSize="@dimen/cb_text_kicker" />
+            </LinearLayout>
+
+            <!-- Shown only where one effect for every app is refused. -->
+            <LinearLayout
+                android:id="@+id/row_adb"
+                android:visibility="gone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:padding="@dimen/cb_card_padding"
+                android:focusable="true"
+                android:stateListAnimator="@animator/focus_raise"
+                android:layout_marginBottom="6dp">
 
                 <TextView
-                    android:id="@+id/text_discovery_command"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:text="@string/cap_adb_title"
+                    android:textColor="@color/cb_ink"
+                    android:textSize="@dimen/cb_text_data"
+                    android:textFontWeight="600" />
+
+                <TextView
+                    android:id="@+id/status_adb"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/cap_checking"
+                    android:textColor="@color/cb_slate"
+                    android:textSize="@dimen/cb_text_kicker" />
+
+                <TextView
+                    android:id="@+id/text_adb_command"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:text="@string/capability_discovery_command"
                     android:textColor="@color/cb_signal_cyan"
                     android:textSize="@dimen/cb_text_kicker"
-                    android:fontFamily="monospace"
-                    android:layout_marginTop="2dp"
-                    android:visibility="gone" />
+                    android:fontFamily="monospace" />
             </LinearLayout>
 
-            <!-- Row 4: This app's own playback -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_card"
-                android:padding="@dimen/cb_card_padding"
-                android:focusable="true"
-                android:stateListAnimator="@animator/focus_raise"
-                android:layout_marginBottom="6dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/cap_own_title"
-                    android:textColor="@color/cb_ink"
-                    android:textSize="@dimen/cb_text_data"
-                    android:textFontWeight="600" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/cap_own_note"
-                    android:textColor="@color/cb_slate"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:layout_marginTop="2dp" />
-            </LinearLayout>
-
-            <!-- Row 5: DynamicsProcessing -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_card"
-                android:padding="@dimen/cb_card_padding"
-                android:focusable="true"
-                android:stateListAnimator="@animator/focus_raise"
-                android:layout_marginBottom="6dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/cap_dp_title"
-                    android:textColor="@color/cb_ink"
-                    android:textSize="@dimen/cb_text_data"
-                    android:textFontWeight="600" />
-
-                <TextView
-                    android:id="@+id/status_dp"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    tools:text="Your own band layout, up to 31 bands, plus a limiter."
-                    android:textColor="@color/cb_slate"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:layout_marginTop="2dp" />
-            </LinearLayout>
-
-            <!-- Row 6: Platform Equalizer -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_card"
-                android:padding="@dimen/cb_card_padding"
-                android:focusable="true"
-                android:stateListAnimator="@animator/focus_raise">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/cap_eq_title"
-                    android:textColor="@color/cb_ink"
-                    android:textSize="@dimen/cb_text_data"
-                    android:textFontWeight="600" />
-
-                <TextView
-                    android:id="@+id/status_platform_eq"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    tools:text="Device reports its own bands and millibel range. Always present."
-                    android:textColor="@color/cb_slate"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:layout_marginTop="2dp" />
-            </LinearLayout>
-
-            <!-- Row 7: App updates. Same release feed the other Core apps poll;
+            <!-- App updates. Same release feed the other Core apps poll;
                  the card exists so a user can ask for a check on a build whose
                  automatic check is off, and so the test channel can say why it
                  has no feed instead of silently never offering one. -->
@@ -313,7 +255,7 @@
                     android:layout_marginTop="@dimen/cb_space_xs" />
             </LinearLayout>
 
-            <!-- Row 8: Support. Here beside the installed build rather than on
+            <!-- Support. Here beside the installed build rather than on
                  Home, whose menu has no row to spare at 540dp. Opens the two
                  QR codes; this card itself shows no code and sends nothing. -->
             <LinearLayout
@@ -394,42 +336,22 @@
                     android:textFontWeight="600" />
 
                 <TextView
-                    android:id="@+id/text_verdict_bands"
+                    android:id="@+id/text_verdict"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="5 bands"
+                    android:text="@string/cap_checking"
                     android:textColor="@color/cb_ink"
                     android:textSize="26sp"
                     android:textFontWeight="600"
                     android:layout_marginTop="4dp" />
 
                 <TextView
-                    android:id="@+id/text_verdict_session"
+                    android:id="@+id/text_verdict_detail"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="app identity: DUMP not granted"
                     android:textColor="@color/cb_slate"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:fontFamily="monospace"
+                    android:textSize="@dimen/cb_text_data"
                     android:layout_marginTop="4dp" />
-
-                <TextView
-                    android:id="@+id/text_verdict_global"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    tools:text="global mix: not supported"
-                    android:textColor="@color/cb_slate"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:fontFamily="monospace"
-                    android:layout_marginTop="2dp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/cap_verdict_note"
-                    android:textColor="@color/cb_slate"
-                    android:textSize="@dimen/cb_text_kicker"
-                    android:layout_marginTop="@dimen/cb_space_xs" />
             </LinearLayout>
 
             <TextView
