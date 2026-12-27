@@ -162,6 +162,10 @@ class EqService : Service() {
     private var playbackActiveHint = false
     private var globalEffect: AppliedEffect? = null
     private var globalError: String? = null
+    private val globalRetry = OutputMixRetry()
+    private val globalRetryRunnable = Runnable {
+        if (globalEffect == null && globalError != null) applyAll()
+    }
     private var suspended = false
     // Public `running` describes the process, not this instance. A route probe
     // can finish after destruction and after a replacement service starts.
@@ -373,6 +377,7 @@ class EqService : Service() {
         }
         // A previous output's curve is not safe while the new route settles.
         // Home/status pauses immediately; a brief transition does not spam cards.
+        clearGlobalRefusal() // another output may accept what the last one refused
         outputPaused = true
         setAllEnabled(false)
         RuntimeCounters.correctionPause()
@@ -565,6 +570,7 @@ class EqService : Service() {
                 suspended = false
                 store.measurementPaused = false
                 mediaSessionMonitor.setEnabled(MediaSessionDiscovery.hasAccess(this))
+                clearGlobalRefusal()
                 reapplyWithConfirmedRoute()
                 if (playerDiscoveryAvailable()) scheduleDiscovery(0L)
             }
@@ -617,7 +623,14 @@ class EqService : Service() {
                     )
                 }
             }
-            ACTION_REFRESH_PLAYBACK_HUD -> publish()
+            ACTION_REFRESH_PLAYBACK_HUD -> {
+                publish()
+                // Sent when a Core EQ screen opens: ask again for a refused effect.
+                if (globalEffect == null && globalError != null && !suspended) {
+                    clearGlobalRefusal()
+                    reapplyWithConfirmedRoute()
+                }
+            }
             ACTION_REFRESH_DISCOVERY -> {
                 mediaSessionMonitor.setEnabled(MediaSessionDiscovery.hasAccess(this))
                 if (playerDiscoveryAvailable()) scheduleDiscovery(0L)
@@ -626,6 +639,7 @@ class EqService : Service() {
             else -> {
                 // Never flash an estimate's profile before a cold/held probe
                 // completes. Explicit reapply is also the held-route recovery.
+                clearGlobalRefusal()
                 reapplyWithConfirmedRoute()
             }
         }
@@ -762,13 +776,15 @@ class EqService : Service() {
         outputPaused = false
 
         var createdGlobalNow = false
-        if (globalEffect == null && globalError == null) {
+        if (globalEffect == null && globalRetry.mayTry(SystemClock.elapsedRealtime())) {
             try {
                 globalEffect = createBestEffect(0, profile)
                 createdGlobalNow = true
+                clearGlobalRefusal()
+                globalError = null
             } catch (e: Exception) {
                 Log.w(TAG, "Output-mix correction refused", e)
-                globalError = e.message ?: e.javaClass.simpleName
+                globalRefused(e)
             }
         }
 
@@ -792,7 +808,7 @@ class EqService : Service() {
                 Log.w(TAG, "Output-mix correction could not be configured", e)
                 releaseApplied(global)
                 globalEffect = null
-                globalError = e.message ?: e.javaClass.simpleName
+                globalRefused(e)
             }
         }
 
@@ -825,6 +841,19 @@ class EqService : Service() {
                 RuntimeTimings.Outcome.NOT_APPLIED
             }
         }
+    }
+
+    /** Remember why, and ask again later: a refusal is not always permanent ([OutputMixRetry]). */
+    private fun globalRefused(e: Exception) {
+        globalError = e.message ?: e.javaClass.simpleName
+        mainHandler.removeCallbacks(globalRetryRunnable)
+        globalRetry.refused(SystemClock.elapsedRealtime())?.let { mainHandler.postDelayed(globalRetryRunnable, it) }
+    }
+
+    /** The next apply may ask again. [globalError] stays, for the status text, until one is accepted. */
+    private fun clearGlobalRefusal() {
+        mainHandler.removeCallbacks(globalRetryRunnable)
+        globalRetry.reset()
     }
 
     /** What to say when nothing is attached: the way forward, named per grant. */
@@ -1578,6 +1607,7 @@ class EqService : Service() {
             lowVolumeBassDb = bass,
             stereoDownmix = prefs.stereoSpeakersEnabled,
             loudnessBandGains = loudness,
+            loudnessLegacy = prefs.autoLoudnessLegacy,
             // What is playing right now: only the stereo speech lift listens (1.11.0),
             // from the same auto-detect/manual pick ExtraPlan already gets.
             contentType = extrasContentType()

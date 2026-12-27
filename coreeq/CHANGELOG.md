@@ -8,6 +8,35 @@ must never land there. Releases are `coreeq-v<version>` tags (see
 
 ## [Unreleased]
 
+Nothing here has been heard on a TV yet.
+
+### Changed
+
+- **Auto loudness asks before it changes your sound.** If an earlier version
+  left it on, it stays as it was (no effect) and Extra effects offers "Use
+  corrected Auto loudness". Switching it on now always uses the corrected one,
+  and the volume at that moment becomes the output's normal volume.
+
+- **The 25-band engine is used where Android accepts it.** It replaces the
+  Equalizer fallback (five bands on many devices), so correction follows the
+  measured curve more closely and will sound different after this update.
+
+### Fixed
+
+- **The 25-band engine starts.** Core EQ refused its own setup because Android
+  marks an unused stage "not in use, enabled", and fell back to Equalizer. The
+  protection limiter and Night mode need this engine, so they could not run
+  either. Seen and fixed on an Android 14 emulator; not checked on a TV.
+- **Auto loudness works.** Since 1.10.2 it gave every band the same gain, which
+  the headroom shift removed. It now follows the equal-loudness curve, up to
+  +6 dB, and fades out below the speaker's measured roll-off. Everything else
+  is lowered by the largest lift, so quiet listening is a little quieter
+  overall.
+- **One refusal no longer stops correction of the whole TV.** When Android
+  refuses the output-mix effect, Core EQ asks again after 10 seconds, 1 minute
+  and 5 minutes, and when the output changes, Core EQ is opened or a
+  measurement ends. Before, it waited for correction to be switched off and on.
+
 ## [1.14.0] — 2026-11-12
 
 versionCode 30. Holds #474 (listening, profile safety, Home status,

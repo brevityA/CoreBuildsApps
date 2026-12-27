@@ -378,7 +378,8 @@ class ManualEqActivity : TvActivity() {
         )
         val enhanced = EnhancedAudioPrefs(this)
         val layers = SmartSuggestion.Layers(
-            autoLoudness = enhanced.autoLoudnessEnabled,
+            // The old version applied nothing, so it is not already compensating.
+            autoLoudness = enhanced.autoLoudnessEnabled && !enhanced.autoLoudnessLegacy,
             lowVolumeBass = enhanced.lowVolumeBassEnabled,
             dialogueBoost = enhanced.clarityDb > 0.0
         )

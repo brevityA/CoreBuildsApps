@@ -41,7 +41,9 @@ object HomeSummary {
         val lowVolumeBass: Boolean,
         val autoLoudness: Boolean,
         val bassBoost: Boolean,
-        val loudnessEnhancer: Boolean
+        val loudnessEnhancer: Boolean,
+        /** Auto loudness is still the version that applied nothing; see EnhancedAudioPrefs.autoLoudnessLegacy. */
+        val autoLoudnessLegacy: Boolean = false
     )
 
     data class Summary(val state: State, val applied: String, val listening: String)
@@ -93,8 +95,8 @@ object HomeSummary {
             }
             if (f.clarityDb > 0.0) add(String.format(java.util.Locale.US, "clarity +%.0f dB", f.clarityDb))
             if (f.stereoSpeakers) add("stereo speakers")
-            // Known issue (roadmap AL): Auto loudness configures nothing in this version. Say so.
-            if (f.autoLoudness) add("auto loudness (no effect in this version)") else if (f.lowVolumeBass) add("low-volume bass")
+            if (f.autoLoudness) add(if (f.autoLoudnessLegacy) "auto loudness (old version, no effect; see Extra effects)" else "auto loudness")
+            else if (f.lowVolumeBass) add("low-volume bass")
             if (f.bassBoost) add("bass boost (Android effect)")
             if (f.loudnessEnhancer) add("loudness (Android effect)")
         }

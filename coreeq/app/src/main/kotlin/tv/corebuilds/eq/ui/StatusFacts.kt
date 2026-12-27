@@ -70,7 +70,8 @@ object StatusFacts {
             lowVolumeBass = prefs.lowVolumeBassEnabled,
             autoLoudness = prefs.autoLoudnessEnabled,
             bassBoost = prefs.bassBoostEnabled,
-            loudnessEnhancer = prefs.loudnessEnhancerEnabled
+            loudnessEnhancer = prefs.loudnessEnhancerEnabled,
+            autoLoudnessLegacy = prefs.autoLoudnessLegacy
         )
     }
 }
