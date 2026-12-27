@@ -24,7 +24,7 @@ internal object FeedStore {
     /** The items columns Core reads; [AppFeeds] reads nothing else from a saved copy. */
     private val COLUMNS = arrayOf(
         "_id", "row", "title", "subtitle", "state", "start_time", "end_time", "poster_uri", "intent_uri", "progress",
-        "category", "league", "home_badge", "away_badge", "home_color", "away_color",
+        "category", "league", "home_badge", "away_badge", "home_color", "away_color", "home_name", "away_name",
     )
 
     /** What each feed's file last held, so an unchanged feed is not written again on every read. */

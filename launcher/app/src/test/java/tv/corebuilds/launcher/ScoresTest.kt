@@ -145,6 +145,22 @@ class ScoresTest {
     }
 
     @Test
+    fun hidingScoresKeepsTheGames() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        fun widget() = Widgets.scores(context, true, Scores.shown(context, games().filter { it.state != Scores.State.UPCOMING }), 0L)
+        assertEquals("71\u201368", widget().short)
+        Scores.setHidden(context, true)
+        val shown = Scores.shown(context, games())
+        assertEquals(games().map { it.id }, shown.map { it.id })
+        assertEquals(listOf("DUKE at UNC", "KU at UK", "GONZ at BAY"), shown.map { Scores.card(context, it).title })
+        assertTrue(shown.none { it.away!!.winner || it.home!!.winner })
+        assertEquals("LIVE", widget().short)
+        assertTrue(widget().toString().let { "71" !in it && "68" !in it })
+        Scores.setHidden(context, false)
+        assertEquals("71\u201368", widget().short)
+    }
+
+    @Test
     fun aLeagueIsReadOftenOnlyWhileItHasAGameOn() {
         val g = games()
         val now = Scores.time("2026-12-15T00:30Z")

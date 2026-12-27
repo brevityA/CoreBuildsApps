@@ -41,7 +41,7 @@ class AppFeedsTest {
                     addRow(arrayOf(3, "Live & upcoming", "Derby", "88 – 79", "live", now - hour, now + hour, "sports://events?id=3"))
                     // Marked upcoming, but its start has passed: it is on now.
                     addRow(arrayOf(4, "Live & upcoming", "Kick-off passed", null, "upcoming", now - 60_000, now + hour, "sports://events?id=4"))
-                    addRow(arrayOf(5, "Results", "Old game", "31 – 24", "final", now - 20 * hour, now - 18 * hour, "sports://events?id=5"))
+                    addRow(arrayOf(5, "Results", "Old game", "31 – 24 · Final", "final", now - 20 * hour, now - 18 * hour, "sports://events?id=5"))
                     addRow(arrayOf(6, "Results", null, "no title: skipped", "final", 0, 0, null))
                 }
                 else -> null
@@ -118,6 +118,32 @@ class AppFeedsTest {
     }
 
     @Test
+    fun aKeptCopySaysLiveNotItsOldScore() {
+        register()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        fun line(at: Long, row: Int = 0, title: String = "Derby") = AppFeeds.load(context, at)[row].items.first { it.title == title }.also { if (row == 0) assertTrue(it.live) }.episodeTitle
+        val min = 60_000L
+        AppFeeds.forget()
+        assertEquals("88 – 79", line(NOW))
+        // Empty for a moment while its app refreshes: the score still stands. Ten minutes on it does not.
+        empty = true
+        assertEquals("88 – 79", line(NOW + 2 * min))
+        assertEquals(null, line(NOW + 10 * min))
+        // The same after a restart; a result's score does not age.
+        AppFeeds.forget()
+        assertEquals(null, line(NOW + 10 * min))
+        assertTrue(line(NOW + 10 * min, 1, "Old game")!!.contains("31 – 24"))
+        // Hide scores covers results too, from a kept copy or a fresh one.
+        Scores.setHidden(context, true)
+        assertEquals("Final", line(NOW + 10 * min, 1, "Old game"))
+        empty = false
+        assertEquals(null, line(NOW))
+        assertEquals("Final", line(NOW, 1, "Old game"))
+        Scores.setHidden(context, false)
+        assertEquals("88 – 79", line(NOW))
+    }
+
+    @Test
     fun readsRowsInOrder() {
         register()
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -136,7 +162,7 @@ class AppFeedsTest {
         assertEquals(Uri.parse("sports://events?id=2"), open.data)
         assertEquals(Uri.parse("sports://guide"), first.last().intent()!!.data)
         assertEquals(listOf("Old game"), rows[1].items.map { it.title })
-        assertTrue(rows[1].items[0].episodeTitle!!.startsWith("Final"))
+        assertEquals("Final · 31 – 24", rows[1].items[0].episodeTitle)
         // Ids stay put between reads, so the hide switches hold.
         assertEquals(rows.map { it.id }, AppFeeds.load(context, NOW).map { it.id })
         assertTrue(rows.all { it.id < 0 })

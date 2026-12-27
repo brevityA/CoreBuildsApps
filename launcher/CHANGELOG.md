@@ -11,7 +11,10 @@ first sentence after a lead is its detail line.
 
 ### New
 
-- **Stadium Sync in one section.** Its games from every league sit in one framed row, your teams first, then live, then what starts soonest, with tabs for Live TV, Top X lists and Radio when you have them. It works for any app that gives Home several rows. Up from a card goes to the tabs, and Down leaves in one press. New setups start with it; a Home you already have keeps its separate rows and is asked once. Hold OK on a card for that league's own settings, or turn it on or off under Customise › Layout › Rows on Home › One section per app.
+- **Stadium Sync in one section.** Its games from every league sit in one framed row, your teams' live games first, then the other live ones, your teams' games in the next day, then what starts soonest, with tabs for Live TV, Top X lists and Radio when you have them. It works for any app that gives Home several rows. Up from a card goes to the tabs, and Down leaves in one press. New setups start with it; a Home you already have keeps its separate rows and is asked once. Turn it on or off under Customise › Layout › Rows on Home › One section per app.
+- **Clearer game cards.** Each team has a line of its own, and one label says how the game stands: LIVE with the score when the app sends one, a countdown in the last hour, the start time, Final or Replay. The label keeps time by itself. A game with no picture shows its teams' badges or initials instead of the app's logo.
+- **Follow a team from its game.** Hold OK on a game to follow either team or hide its league; a hidden league comes back under More settings › Hidden leagues. Team names no longer have to be typed in.
+- **Hide scores.** One switch keeps every score off Home: cards, the headline and widgets say LIVE or Final instead. It is in a game's own menu (hold OK) and under Customise › Scores, off until you turn it on. A picture an app sends with the score drawn on it is shown as it is.
 - **A look for each widget.** Hold OK on a widget and choose Look and contents: its own box, colour, see-through amount and text size. Widgets match each other until you change one, and one press puts a widget back.
 - **Choose what each widget shows.** Leave out the date or weather, any line of This TV or the picture, set how many games and shows Up next lists, and pick the leagues for Scores.
 
@@ -19,9 +22,12 @@ first sentence after a lead is its detail line.
 
 - **Smoother scrolling.** Moving through a full Home takes a quarter to a third less time per frame on our test projector. Core keeps ready-drawn pictures of the cards on screen and one row either side; one long row used to take them all, so your widgets and the rows below were redrawn on every frame.
 - **Less memory for your wallpaper.** The picture is kept once, on the graphics side, instead of twice.
+- **Easier to read titles.** The dark fade on cards with pictures now starts above the words, so a title no longer sits on bright artwork.
 
 ### Fixed
 
+- **The same game twice.** A game an app lists twice under slightly different team names shows once, and Up next leaves out the game a section already leads with.
+- **Old scores after a restart.** Until a sports app sends its games again, Core shows its last copy, up to 12 hours old, with the scores as they were. A live game from a copy older than 5 minutes now says just LIVE.
 - **Cards cut off under many widgets.** With two lines of widgets and large cards, or Glide scrolling, the card you are on now shows whole instead of running off the bottom of the screen.
 - **Favourites after changing Home layout.** Switching from Control Room, Now Line or Hive to Rows brings your Favourites and Inputs rows back straight away. They stayed away until something else changed.
 - **Back to the widget you were on.** Closing the menu of any widget put the highlight on the first one; it now stays on the widget you held.

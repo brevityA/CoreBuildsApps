@@ -18,20 +18,33 @@ import android.net.Uri
 internal object Matchup {
     private const val SCHEME = "core-matchup"
 
-    /** The art address for a game with at least one web badge; null when there is none to draw. */
-    fun uri(homeBadge: String?, awayBadge: String?, homeColour: String?, awayColour: String?): String? {
+    /** The art address for a game with a web badge, or both teams' names to draw in their place; null with neither. */
+    fun uri(homeBadge: String?, awayBadge: String?, homeColour: String?, awayColour: String?, homeName: String? = null, awayName: String? = null): String? {
         val home = secure(homeBadge)
         val away = secure(awayBadge)
-        if (home == null && away == null) return null
+        if (home == null && away == null && (homeName == null || awayName == null)) return null
         return Uri.Builder().scheme(SCHEME).authority("game").apply {
             home?.let { appendQueryParameter("h", it) }
             away?.let { appendQueryParameter("a", it) }
+            homeName?.let { appendQueryParameter("hn", it) }
+            awayName?.let { appendQueryParameter("an", it) }
             colour(homeColour)?.let { appendQueryParameter("hc", it) }
             colour(awayColour)?.let { appendQueryParameter("ac", it) }
         }.build().toString()
     }
 
     fun isMatchup(uri: String): Boolean = uri.startsWith("$SCHEME:")
+
+    fun hasBadge(uri: String): Boolean = Uri.parse(uri).let { it.getQueryParameter("h") != null || it.getQueryParameter("a") != null }
+
+    /** A team in up to three letters: its words' initials, or the start of a one-word name. */
+    internal fun initials(name: String): String {
+        val words = name.split(' ', '-').mapNotNull { w -> w.filter(Char::isLetterOrDigit).takeIf { it.isNotEmpty() } }
+        return (if (words.size > 1) words.take(3).joinToString("") { it.take(1) } else words.firstOrNull().orEmpty().take(3)).uppercase()
+    }
+
+    /** A steady colour for a team with none sent and no badge to take one from. */
+    private fun named(name: String?): Int? = name?.let { Color.HSVToColor(floatArrayOf(((it.lowercase().hashCode() and 0x7FFFFFFF) % 360).toFloat(), 0.6f, 0.75f)) }
 
     /** Badges load over https, as posters do: an http link is tried over https; anything else is dropped. */
     private fun secure(url: String?): String? = when {
@@ -41,8 +54,12 @@ internal object Matchup {
         else -> null
     }
 
-    /** A drawn card; [complete] is false when a badge it names could not be had, so it is worth trying again later. */
-    class Drawn(val bitmap: Bitmap, val complete: Boolean)
+    /**
+     * A drawn card; [complete] is false when a badge it names could not be had, so it is worth trying again later.
+     * [field] is the two colours alone, for the backdrop, when a team's initials are drawn: blurred up to
+     * the whole screen they would still be letters.
+     */
+    class Drawn(val bitmap: Bitmap, val complete: Boolean, val field: Bitmap? = null)
 
     /** "#1D428A", "1D428A" or "#fff" as Core keeps it ("#1D428A"); anything else is dropped. */
     internal fun colour(raw: String?): String? {
@@ -63,19 +80,22 @@ internal object Matchup {
         val u = Uri.parse(uri)
         val height = width * 9 / 16
         // Cards draw their title over the lower part of the art: the badges keep to the top.
-        val size = height * 48 / 100
+        // A game's card also has its time along the top: they sit between the two.
+        val size = height * 38 / 100
         val homeUrl = u.getQueryParameter("h")
         val awayUrl = u.getQueryParameter("a")
         val home = homeUrl?.let { badge(it, size) }
         val away = awayUrl?.let { badge(it, size) }
-        if (home == null && away == null) return null
+        val homeName = u.getQueryParameter("hn")
+        val awayName = u.getQueryParameter("an")
+        if (home == null && away == null && (homeName == null || awayName == null)) return null
         val complete = (homeUrl == null || home != null) && (awayUrl == null || away != null)
         val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         canvas.drawColor(NIGHT)
         val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-        val homeTint = u.getQueryParameter("hc")?.let(::parse) ?: home?.let(::average) ?: HOME_FALLBACK
-        val awayTint = u.getQueryParameter("ac")?.let(::parse) ?: away?.let(::average) ?: AWAY_FALLBACK
+        val homeTint = u.getQueryParameter("hc")?.let(::parse) ?: home?.let(::average) ?: named(homeName) ?: HOME_FALLBACK
+        val awayTint = u.getQueryParameter("ac")?.let(::parse) ?: away?.let(::average) ?: named(awayName) ?: AWAY_FALLBACK
         // The split leans like a slash, as a broadcast matchup card does.
         val left = Path().apply {
             moveTo(0f, 0f); lineTo(width * 0.56f, 0f); lineTo(width * 0.44f, height.toFloat()); lineTo(0f, height.toFloat()); close()
@@ -88,12 +108,22 @@ internal object Matchup {
         fill.color = 0x33FFFFFF
         fill.strokeWidth = width / 240f
         canvas.drawLine(width * 0.56f, 0f, width * 0.44f, height.toFloat(), fill)
+        val field = if (home == null || away == null) Bitmap.createScaledBitmap(out, 96, 54, true) else null
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        home?.let { canvas.drawBitmap(it, null, fit(it, width * 0.25f, height * 0.36f, size.toFloat()), paint) }
-        away?.let { canvas.drawBitmap(it, null, fit(it, width * 0.75f, height * 0.36f, size.toFloat()), paint) }
+        home?.let { canvas.drawBitmap(it, null, fit(it, width * 0.25f, height * CENTRE, size.toFloat()), paint) } ?: letters(canvas, homeName, width * 0.25f, height)
+        away?.let { canvas.drawBitmap(it, null, fit(it, width * 0.75f, height * CENTRE, size.toFloat()), paint) } ?: letters(canvas, awayName, width * 0.75f, height)
         home?.recycle()
         away?.recycle()
-        return Drawn(out, complete)
+        return Drawn(out, complete, field)
+    }
+
+    /** A team's initials where its badge would be. */
+    private fun letters(canvas: Canvas, name: String?, cx: Float, height: Int) {
+        val text = name?.let(::initials)?.takeIf { it.isNotEmpty() } ?: return
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xE6FFFFFF.toInt(); textAlign = Paint.Align.CENTER; textSize = height * 0.24f; typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+        canvas.drawText(text, cx, height * CENTRE - (p.ascent() + p.descent()) / 2, p)
     }
 
     private fun fit(b: Bitmap, cx: Float, cy: Float, box: Float): RectF {
@@ -123,6 +153,7 @@ internal object Matchup {
     /** Dark enough that a white badge or a light one both read on it. */
     private fun dim(c: Int): Int = Color.rgb(Color.red(c) * 45 / 100, Color.green(c) * 45 / 100, Color.blue(c) * 45 / 100)
 
+    private const val CENTRE = 0.4f
     private const val NIGHT = 0xFF0D1117.toInt()
     private const val HOME_FALLBACK = 0xFF1D3A5F.toInt()
     private const val AWAY_FALLBACK = 0xFF5F1D2E.toInt()

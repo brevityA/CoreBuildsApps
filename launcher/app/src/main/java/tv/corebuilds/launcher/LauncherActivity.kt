@@ -367,6 +367,7 @@ class LauncherActivity : Activity() {
             glanceTick++
             updateGlance()
             if (homeStage != null && loaded) renderStage()
+            System.currentTimeMillis().let { now -> navRows.forEach { r -> if (r.kind == RowKind.CHANNELS) r.cards.forEach { (it as? WatchCard)?.refreshGame(now) } } }
             if (FeedLive.due(channels, channelsReadAt, System.currentTimeMillis())) loadChannels()
             val s = state.settings
             if (s.slideshow > 0 && s.backdrop == Backdrop.WALLPAPER && System.currentTimeMillis() - lastSlideAt >= s.slideshow * 60_000L) {
@@ -2619,13 +2620,21 @@ class LauncherActivity : Activity() {
                 if (focused) {
                     lightTitles(nav)
                     revealTabs(nav)
-                    showInfoText(label, getString(R.string.section_hint), eyebrow = "")
+                    // The section's own name is in its header: the headline says what the tab holds.
+                    showInfoText(getString(t.tab.label), tabMeta(ch.tabs.first { it.kind == t.tab }), eyebrow = "")
                     t.postDelayed(show, TAB_REST_MS)
                 }
             }
             t.setOnClickListener { showTab(nav, t.tab); nav.cards.firstOrNull()?.requestFocus() }
             t.setOnLongClickListener { openPanel { rowStylePage(RowKind.CHANNELS, ch) }; true }
         }
+    }
+
+    /** "Live 2 · Upcoming 18": what a section's games come to; nothing for the other tabs, whose cards say it. */
+    private fun tabMeta(tab: SectionTab): String {
+        val now = System.currentTimeMillis()
+        val kinds = tab.cards.mapNotNull { c -> c.game?.let { if (GameCards.live(c, now)) AppFeeds.Kind.LIVE else it.kind } }
+        return AppFeeds.Kind.entries.mapNotNull { k -> kinds.count { it == k }.takeIf { it > 0 }?.let { "${feedKindLabel(k)} $it" } }.joinToString(" \u00B7 ")
     }
 
     /** Builds the open tab's cards, and only those. */
@@ -4047,6 +4056,9 @@ class LauncherActivity : Activity() {
     /** Hold OK on a Continue Watching, input or Add card: straight to that row's settings. */
     private fun openRowSettings(card: FocusCard) {
         lastCard = card.kind to cardKey(card)
+        val game = (card as? WatchCard)?.item?.takeIf { it.game != null }
+        val row = card.tag as? AppChannel
+        if (game != null && row != null) { openPanel { gamePage(game, row) }; return }
         val watchApp = if (card.kind == RowKind.CONTINUE) (card as? WatchCard)?.item?.packageName else null
         val scoresWidget = (card as? WidgetCard)?.widget == WidgetKind.SCORES
         openPanel { rowStylePage(card.kind, card.tag as? AppChannel, watchApp, scoresWidget) }

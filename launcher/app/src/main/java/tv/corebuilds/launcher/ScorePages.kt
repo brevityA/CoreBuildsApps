@@ -39,6 +39,13 @@ internal fun LauncherActivity.openGame(game: Scores.Game) {
     toast(if (game.networks.isNotEmpty()) getString(R.string.scores_on, game.networks.take(2).joinToString(", ")) else getString(R.string.scores_no_channel))
 }
 
+/** One switch for every score on Home, wherever it is offered: Scores, a feed row's Games, a game's own menu. */
+internal fun LauncherActivity.hideScoresItem(): PanelItem =
+    toggle(getString(R.string.scores_hide), Scores.hidden(this), getString(R.string.scores_hide_meta), default = false) { v ->
+        Scores.setHidden(this, v)
+        panel.refresh()
+    }
+
 internal fun LauncherActivity.scoresPage(): PanelPage {
     val on = Scores.enabled(this)
     val s = state.settings
@@ -48,6 +55,7 @@ internal fun LauncherActivity.scoresPage(): PanelPage {
             if (v) Scores.refresh(this)
             panel.refresh()
         },
+        hideScoresItem(),
     )
     if (on) {
         items += PanelItem(getString(R.string.scores_leagues_title), value = scoresStatusLabel(), meta = getString(R.string.scores_leagues_meta), kind = ItemKind.NAV) { panel.push { scoresLeaguesPage() } }
@@ -101,6 +109,7 @@ internal fun LauncherActivity.scoresOpenerLabel(opener: Scores.Opener) = getStri
 internal fun LauncherActivity.scoresItems(): List<PanelItem> = listOf(
     PanelItem(getString(R.string.scores_leagues_title), value = scoresStatusLabel(), meta = getString(R.string.scores_leagues_meta), kind = ItemKind.NAV) { panel.push { scoresLeaguesPage() } },
     toggle(getString(R.string.scores_rows), Scores.rowsOn(this), meta = getString(R.string.scores_rows_meta, Scores.MAX_ROWS)) { v -> Scores.setRowsOn(this, v); panel.refresh() },
+    hideScoresItem(),
     PanelItem(getString(R.string.scores_all_settings), meta = getString(R.string.scores_menu_meta), kind = ItemKind.NAV) { panel.push { scoresPage() } },
 )
 

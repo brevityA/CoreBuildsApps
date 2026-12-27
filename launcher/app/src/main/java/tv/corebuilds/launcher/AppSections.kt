@@ -26,6 +26,8 @@ internal data class SectionTab(val kind: SectionTabKind, val rows: List<AppChann
  */
 internal object AppSections {
     private const val GAMES_MAX = 20
+    /** How far ahead a favourite team's game still goes before everyone else's. */
+    private const val SOON_MS = 24 * 3_600_000L
     private const val TAB_MAX = 40
     /** The fewest cards each row keeps when several share a tab. */
     private const val SHARE_MIN = 6
@@ -45,14 +47,24 @@ internal object AppSections {
             if (tabs.isEmpty()) null else AppChannel(id(pkg), pkg, "", tabs.flatMap { it.cards }, tabs = tabs)
         }
 
-    /** Every league together: favourite teams, then live, then what starts soonest, then the rest; the app's guide card ends the row. */
+    /**
+     * Every league together, each game once: your teams' live games, the other live ones, your teams' in the
+     * next day, then by start time, then the rest; the app's guide card ends the row. Your teams' games are
+     * all kept, however far ahead: only the others give way to the limit.
+     */
     internal fun games(rows: List<AppChannel>, guides: Set<Long>, now: Long): SectionTab? {
         val all = rows.flatMapIndexed { i, row -> row.items.map { it to i } }
         val (guide, games) = all.partition { it.first.id in guides }
-        val kept = games.distinctBy { (item, _) -> item.intentUri ?: item.id }.sortedWith(
-            compareBy<Pair<WatchItem, Int>> { if (it.first.badge?.startsWith("\u2605") == true) 0 else 1 }
-                .thenBy { (item, _) -> if (item.live) 0 else if (item.startMs > now) 1 else 2 }
-                .thenBy { (item, _) -> if (!item.live && item.startMs > now) item.startMs else 0L }).take(GAMES_MAX)
+        fun mine(item: WatchItem) = item.badge?.startsWith("\u2605") == true
+        fun rank(item: WatchItem) = when {
+            GameCards.live(item, now) -> if (mine(item)) 0 else 1
+            item.startMs > now -> if (mine(item) && item.startMs - now <= SOON_MS) 2 else 3
+            else -> 4
+        }
+        val sorted = GameCards.once(games.distinctBy { (item, _) -> item.intentUri ?: item.id }) { it.first }
+            .sortedWith(compareBy<Pair<WatchItem, Int>> { rank(it.first) }.thenBy { (item, _) -> if (rank(item) in 2..3) item.startMs else if (mine(item)) 0L else 1L })
+        var room = GAMES_MAX - sorted.count { mine(it.first) }
+        val kept = sorted.filter { mine(it.first) || room-- > 0 }.take(GAMES_MAX)
         return tab(SectionTabKind.GAMES, rows, kept + guide)
     }
 
@@ -68,10 +80,11 @@ internal object AppSections {
         if (cards.isEmpty()) null else SectionTab(kind, rows.map { it.copy(items = emptyList()) }, cards.map { it.first }, cards.map { it.second })
 }
 
-/** A tab's name in a section's header: a pill, filled with the accent in focus and lightly when its cards are the ones shown. */
+/** A tab's name in a section's header: filled with the accent in focus, underlined in it while its cards are the ones shown. */
 @SuppressLint("ViewConstructor", "AppCompatCustomView")
 internal class SectionTabView(context: Context, val sectionId: Long, val tab: SectionTabKind) : TextView(context) {
     private val pill = GradientDrawable()
+    private val line = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     var open = false
         set(value) { field = value; isSelected = value; paintPill() }
 
@@ -95,8 +108,17 @@ internal class SectionTabView(context: Context, val sectionId: Long, val tab: Se
     }
 
     private fun paintPill() {
-        pill.setColor(if (isFocused) Accent.primary else if (open) 0x33FFFFFF else 0)
-        setTextColor(if (isFocused) inkOnAccent() else if (open) 0xFFFFFFFF.toInt() else 0xCCFFFFFF.toInt())
+        pill.setColor(if (isFocused) Accent.primary else 0)
+        setTextColor(if (isFocused) inkOnAccent() else if (open) 0xFFFFFFFF.toInt() else 0xB3FFFFFF.toInt())
+        invalidate()
+    }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        super.onDraw(canvas)
+        if (!open || isFocused) return
+        line.color = Accent.primary
+        val h = context.dp(2).toFloat()
+        canvas.drawRoundRect(paddingLeft.toFloat(), height - h, (width - paddingRight).toFloat(), height.toFloat(), h / 2, h / 2, line)
     }
 }
 

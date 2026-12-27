@@ -98,9 +98,13 @@ class StadiumFeedTest {
         assertEquals("https://img.example/nba/25.png", u.getQueryParameter("a"))
         assertEquals("#C8102E", u.getQueryParameter("ac"))
         assertNull(u.getQueryParameter("hc"))
-        // A poster the app sends still wins, and a game with no badges keeps the app's own art.
+        // A poster the app sends still wins, and a game with no badges is drawn from its teams' names.
         assertEquals("https://img.example/poster.jpg", c.getValue("Cup final replay").item.art)
-        assertNull(c.getValue("Thunder vs Pistons").item.art)
+        val named = c.getValue("Thunder vs Pistons").item.art!!
+        assertFalse(Matchup.hasBadge(named))
+        assertNotNull(Matchup.draw(named, 320) { _, _ -> null })
+        // Initials stay out of the backdrop, which is the two colours alone.
+        assertNotNull(Matchup.draw(named, 320) { _, _ -> null }!!.field)
     }
 
     @Test
@@ -148,7 +152,7 @@ class StadiumFeedTest {
         assertEquals(listOf("https://img.example/h.png", "https://img.example/a.png"), asked)
         // The away badge was not had: drawn, but worth trying again.
         assertFalse(drawn.complete)
-        assertTrue(Matchup.draw(uri, 320) { _, _ -> badge.copy(Bitmap.Config.ARGB_8888, false) }!!.complete)
+        assertTrue(Matchup.draw(uri, 320) { _, _ -> badge.copy(Bitmap.Config.ARGB_8888, false) }!!.let { it.complete && it.field == null })
         // Neither badge to be had: no art, so the card falls back to the app's.
         assertNull(Matchup.draw(uri, 320) { _, _ -> null })
     }

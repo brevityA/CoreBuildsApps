@@ -175,6 +175,7 @@ internal fun LauncherActivity.feedGamesPage(channel: AppChannel): PanelPage {
                 FeedFilters.setKind(this@feedGamesPage, base, k, v); changed()
             }.copy(section = getString(R.string.feed_show).takeIf { i == 0 }))
         }
+        add(hideScoresItem())
         add(cycle(getString(R.string.feed_window), FeedFilters.WINDOWS, o.windowDays, this@feedGamesPage::feedWindowLabel, getString(R.string.feed_window_meta), default = d.windowDays) { v ->
             FeedFilters.setWindow(this@feedGamesPage, base, v); changed()
         })

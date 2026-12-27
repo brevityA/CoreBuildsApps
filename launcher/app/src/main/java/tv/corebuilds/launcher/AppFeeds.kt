@@ -79,8 +79,10 @@ internal object AppFeeds {
         null
     }
 
-    private fun parseRows(context: Context, source: Source, c: Cursor, infoTitle: String?, now: Long, saved: MutableList<JSONObject>?): LinkedHashMap<String, MutableList<Card>> {
+    /** [old] marks a copy saved a while ago, whose live games no longer stand as it says. */
+    private fun parseRows(context: Context, source: Source, c: Cursor, infoTitle: String?, now: Long, saved: MutableList<JSONObject>?, old: Boolean = false): LinkedHashMap<String, MutableList<Card>> {
         val rows = LinkedHashMap<String, MutableList<Card>>()
+        val hideScores = Scores.hidden(context)
         var index = 0
         while (c.moveToNext()) {
             val title = c.text("title") ?: continue
@@ -103,11 +105,19 @@ internal object AppFeeds {
                     kind == Kind.RESULT -> context.getString(R.string.feed_ended)
                     else -> null
                 },
-                c.text("subtitle"),
+                // "NBA · Final" beside Core's own Final says it twice.
+                c.text("subtitle")?.let { s -> if (state == "final") s.split(" · ").filterNot { it.equals(context.getString(R.string.feed_final), ignoreCase = true) }.joinToString(" · ").ifEmpty { null } else s },
             ).joinToString(" · ")
             // A bar for replays and recordings only, as the feed spec says: Stadium Sync 3.121
             // sends 99 on upcoming games and 100 on results, which drew a nearly full bar.
             val progress = if (kind == Kind.REPLAY) c.long("progress").coerceIn(0, 100) else 0L
+            val league = category(c.text("category") ?: c.text("league"), c.text("subtitle"))
+            // Only a card with a start time is a game: a programme's title can have an "at" in it too.
+            val teams = if (start > 0) GameCards.teams(c.text("home_name"), c.text("away_name"), title) else null
+            val poster = c.text("poster_uri")
+            // The art keeps the home side on the left, where the feed's badges and colours go.
+            val sides = if (c.text("home_name") != null && c.text("away_name") != null) c.text("home_name") to c.text("away_name") else teams
+            val matchup = Matchup.uri(c.text("home_badge"), c.text("away_badge"), c.text("home_color"), c.text("away_color"), sides?.first.takeIf { teams != null }, sides?.second.takeIf { teams != null })
             val item = WatchItem(
                 id = c.long("_id").takeIf { it != 0L } ?: (rowId(source.authority, row) * 1000 - index),
                 title = title,
@@ -117,13 +127,15 @@ internal object AppFeeds {
                 positionMs = progress,
                 durationMs = if (progress > 0) 100 else 0,
                 packageName = source.packageName,
-                art = c.text("poster_uri") ?: Matchup.uri(c.text("home_badge"), c.text("away_badge"), c.text("home_color"), c.text("away_color")),
+                art = poster ?: matchup,
                 intentUri = launchUri(c.text("intent_uri"), source.packageName),
                 badge = when {
                     live -> context.getString(R.string.feed_live)
                     else -> null
                 },
                 live = live,
+                game = teams?.let { GameInfo(it.first, it.second, league, kind, GameCards.score(c.text("subtitle"))) },
+                standIn = matchup.takeIf { poster != null && teams != null },
             )
             // Live first, then what starts soonest; finished and on-demand keep the app's order after.
             val rank = when {
@@ -131,12 +143,15 @@ internal object AppFeeds {
                 start > now -> 1
                 else -> 2
             }
-            rows.getOrPut(row) { ArrayList() } += Card(rank, item.copy(startMs = start, endMs = end), category(c.text("category") ?: c.text("league"), c.text("subtitle")), kind,
+            rows.getOrPut(row) { ArrayList() } += Card(rank, scored(item.copy(startMs = start, endMs = end), old, hideScores), league, kind,
                 listOfNotNull(title, c.text("subtitle")).joinToString(" "))
             index++
         }
         return rows
     }
+
+    private fun scored(item: WatchItem, old: Boolean, hide: Boolean): WatchItem =
+        (if (old) GameCards.outdated(item) else item).let { if (hide) GameCards.withoutScore(it) else it }
 
     /** [full] leaves out the limits on rows and cards, for a section that chooses among them all; a row set to fewer cards keeps to that. */
     private fun read(context: Context, source: Source, now: Long, full: Boolean): List<AppChannel> {
@@ -165,7 +180,8 @@ internal object AppFeeds {
         if (rows.isEmpty()) {
             val kept = synchronized(lastGood) { lastGood[memory] }
             if (kept != null && now - kept.first < KEEP_MS) {
-                val still = kept.second.map { ch -> ch.copy(items = ch.items.filter { it.endMs == 0L || it.endMs > now || it.endMs <= kept.first }) }
+                val still = kept.second.map { ch -> ch.copy(items = ch.items.filter { it.endMs == 0L || it.endMs > now || (it.endMs <= kept.first) }.filter { it.game?.league == null || it.game.league !in FeedFilters.hiddenLeagues(context, source.packageName) }
+                    .map { scored(it, now - kept.first > FRESH_MS, Scores.hidden(context)) }) }
                     .filter { it.items.isNotEmpty() }
                 if (still.isNotEmpty()) {
                     Log.i(TAG, "feed ${source.authority} came back empty: keeping its last rows")
@@ -176,7 +192,7 @@ internal object AppFeeds {
             // answer empty until the app has run): the copy saved last time, read again at [now], so what has
             // started since is live and what has ended since drops out.
             if (kept == null) FeedStore.load(context, source.authority, now)?.let { (savedAt, cursor) ->
-                val back = cursor.use { parseRows(context, source, it, infoTitle, now, null) }
+                val back = cursor.use { parseRows(context, source, it, infoTitle, now, null, old = now - savedAt > FRESH_MS) }
                 back.values.forEach { cards -> cards.removeAll { it.item.endMs in (savedAt + 1)..now } }
                 back.values.removeAll { it.isEmpty() }
                 if (back.isNotEmpty()) {
@@ -186,6 +202,11 @@ internal object AppFeeds {
                 }
             }
         } else FeedStore.save(context, source.authority, now, saved)
+        val hiddenLeagues = FeedFilters.hiddenLeagues(context, source.packageName)
+        if (hiddenLeagues.isNotEmpty()) {
+            rows.values.forEach { cards -> cards.removeAll { it.category in hiddenLeagues } }
+            rows.values.removeAll { it.isEmpty() }
+        }
         val teams = FeedFilters.teams(context)
         val out = rows.entries.take(if (full) Int.MAX_VALUE else MAX_ROWS).flatMap { (name, all) ->
             val base = rowId(source.authority, name)
@@ -194,7 +215,7 @@ internal object AppFeeds {
             // one league, or to live games, still fills with what is left.
             val items = all.filter { card -> keep(card, opts, now) }.map { card ->
                 val fav = FeedFilters.isFavourite(card.text, teams)
-                if (fav) card.copy(item = card.item.copy(badge = card.item.badge?.let { "\u2605 $it" } ?: "\u2605"), favourite = true) else card
+                if (fav) card.copy(item = card.item.copy(badge = card.item.badge?.let { "\u2605 $it" } ?: "\u2605", game = card.item.game?.copy(favourite = true)), favourite = true) else card
             }.filter { !opts.favouritesOnly || it.favourite }
             val label = opts.name
             val most = if (full && opts.maxCards == FeedFilters.CARD_COUNTS.last()) Int.MAX_VALUE else opts.maxCards
@@ -260,6 +281,8 @@ internal object AppFeeds {
     /** The last rows each feed gave, and when: what an empty answer falls back to. */
     private val lastGood = HashMap<String, Pair<Long, List<AppChannel>>>()
     private const val KEEP_MS = 30 * 60_000L
+    /** How long a kept copy's live scores are still worth showing. */
+    private const val FRESH_MS = 5 * 60_000L
     /** How long a game still marked upcoming after its end time stays on Home, labelled Ended. */
     private const val ENDED_SHOWN_MS = 2 * 3_600_000L
 
@@ -437,11 +460,21 @@ internal object FeedFilters {
         add(Calendar.DAY_OF_YEAR, days)
     }.timeInMillis
 
+    /** Leagues hidden from a game's card, by app: they hold in every row it sends, those it has yet to send too. */
+    fun hiddenLeagues(context: Context, packageName: String): Set<String> = prefs(context).getStringSet("hidden_leagues:$packageName", emptySet())!!.toSet()
+
+    fun setHiddenLeague(context: Context, packageName: String, league: String, hide: Boolean) {
+        val next = hiddenLeagues(context, packageName).let { if (hide) it + league else it - league }
+        prefs(context).edit().apply { if (next.isEmpty()) remove("hidden_leagues:$packageName") else putStringSet("hidden_leagues:$packageName", next) }.apply()
+    }
+
+    const val TEAMS_MAX = 20
+
     /** Favourite teams, for every feed row: names typed in Customise, one per line. */
     fun teams(context: Context): List<String> = prefs(context).getString("teams", "").orEmpty().split('\n').map { it.trim() }.filter { it.length >= 2 }
 
     fun setTeams(context: Context, teams: List<String>) {
-        prefs(context).edit().putString("teams", teams.map { it.trim() }.filter { it.length >= 2 }.distinct().take(20).joinToString("\n")).apply()
+        prefs(context).edit().putString("teams", teams.map { it.trim() }.filter { it.length >= 2 }.distinct().take(TEAMS_MAX).joinToString("\n")).apply()
     }
 
     /** A card naming one of [teams] as a whole word ("Celtics" in "Celtics at Heat"), ignoring case and accents. */

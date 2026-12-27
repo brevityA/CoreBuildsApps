@@ -739,7 +739,7 @@ internal object Widgets {
         }
         val next = list.getOrNull((i + 1) % list.size)?.takeIf { list.size > 1 }
         val short = if (g.state != Scores.State.UPCOMING && g.away?.score != null && g.home?.score != null) "${g.away.score}–${g.home.score}"
-            else if (g.startMs > 0) DateFormat.getTimeFormat(context).format(Date(g.startMs)) else "—"
+            else state ?: if (g.startMs > 0) DateFormat.getTimeFormat(context).format(Date(g.startMs)) else "—"
         return WidgetContent(
             listOfNotNull(eyebrow, g.league, state).joinToString(" · "),
             g.line(),

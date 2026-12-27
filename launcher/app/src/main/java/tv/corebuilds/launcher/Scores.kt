@@ -118,6 +118,18 @@ internal object Scores {
         notifyChanged(rows = true)
     }
 
+    /** Hide scores: Home says LIVE or Final and never the score, here and in every app's own rows. */
+    fun hidden(context: Context) = prefs(context).getBoolean("hide", false)
+
+    fun setHidden(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean("hide", on).apply()
+        notifyChanged(rows = true)
+    }
+
+    /** [list] as Home may show it: without scores or winners while they are hidden. */
+    internal fun shown(context: Context, list: List<Game>): List<Game> = if (!hidden(context)) list
+        else list.map { g -> g.copy(away = g.away?.copy(score = null, winner = false), home = g.home?.copy(score = null, winner = false)) }
+
     /** Which sports app OK on a score card opens when the game has no Live TV channel to play. */
     enum class Opener(val packageName: String) { STADIUM("com.sportio.tv"), LINE("dev.corebuilds.line") }
 
@@ -181,7 +193,7 @@ internal object Scores {
 
     /** Every followed league's games, live first, then the soonest, then finished. */
     fun all(context: Context, now: Long = System.currentTimeMillis()): List<Game> =
-        ordered(current(leagues(context).flatMap { games[it].orEmpty() }, now))
+        shown(context, ordered(current(leagues(context).flatMap { games[it].orEmpty() }, now)))
 
     /** A day either side: ESPN's NFL and college boards hold the whole week (or the bowls weeks ahead). */
     const val WINDOW_MS = 24 * 60 * 60_000L
@@ -524,7 +536,7 @@ internal object Scores {
         if (!enabled(context) || !rowsOn(context)) return emptyList()
         refresh(context)
         return leagues(context).mapNotNull { id ->
-            val list = ordered(current(games[id].orEmpty(), System.currentTimeMillis())).take(ROW_CARDS)
+            val list = shown(context, ordered(current(games[id].orEmpty(), System.currentTimeMillis())).take(ROW_CARDS))
             if (list.isEmpty()) return@mapNotNull null
             val label = league(id)?.label ?: return@mapNotNull null
             AppChannel(rowId(id), context.packageName, context.getString(R.string.scores_row_name, label), list.map { card(context, it) })

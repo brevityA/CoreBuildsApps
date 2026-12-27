@@ -171,12 +171,19 @@ internal fun LauncherActivity.updateHomeWidgets(cards: List<WidgetCard>) {
         }
         WidgetKind.NOW_PLAYING -> Widgets.nowPlaying(this, NowPlayingReader.current(this), NowPlayingReader.allowed(this)) { pkg -> apps.firstOrNull { it.packageName == pkg }?.label }
         WidgetKind.STATS -> Widgets.stats(this, DeviceStats.latest(this), shows)
-        WidgetKind.UP_NEXT -> Widgets.upNext(this, Widgets.upcoming(channels, now, shows.next), now)
+        WidgetKind.UP_NEXT -> Widgets.upNext(this, nextUp(now, shows.next), now)
         WidgetKind.SCORES -> Widgets.scores(this, Scores.enabled(this), widgetScores(), now)
         WidgetKind.RADIO -> state.settings.radioApp.let { pkg ->
             Widgets.radio(this, pkg, apps.firstOrNull { it.packageName == pkg }?.label, NowPlayingReader.current(this), NowPlayingReader.allowed(this))
         }
     })
+}
+
+/** What the Up next widget lists: not the game a section on the same screen already leads with, unless there is nothing else. */
+internal fun LauncherActivity.nextUp(now: Long, max: Int = 3): List<WatchItem> {
+    val leads = channels.mapNotNull { it.tabs.firstOrNull()?.cards?.firstOrNull() }
+    val all = Widgets.upcoming(channels, now, 40).fold(ArrayList<WatchItem>()) { out, item -> out.apply { if (none { GameCards.twins(it, item) }) add(item) } }
+    return all.filterNot { item -> leads.any { GameCards.twins(it, item) } }.ifEmpty { all }.take(max)
 }
 
 /** The followed games the Scores widget keeps to. */
@@ -194,7 +201,7 @@ internal fun LauncherActivity.updateWidgetArt(card: WidgetCard) {
         WidgetKind.NOW_PLAYING -> card.showArt(appArt(NowPlayingReader.current(this)?.packageName))
         WidgetKind.RADIO -> card.showArt(appArt(state.settings.radioApp))
         WidgetKind.UP_NEXT -> if (!state.settings.widgetShows.has(WidgetPart.PICTURE)) card.showArt(null) else {
-            val item = Widgets.upcoming(channels, System.currentTimeMillis()).firstOrNull()
+            val item = nextUp(System.currentTimeMillis()).firstOrNull()
             val cached = item?.let { WatchNext.cachedArt(it) }
             card.showArt(cached ?: item?.packageName?.let { appArt(it) })
             val uri = item?.art
@@ -221,7 +228,7 @@ internal fun LauncherActivity.widgetClicked(widget: WidgetKind) {
     when (widget) {
         // Without access it can show nothing: OK goes where access is turned on.
         WidgetKind.NOW_PLAYING -> if (NowPlayingReader.allowed(this)) performAction(KeyAction.PlayPause) else openPanel { statusPage() }
-        WidgetKind.UP_NEXT -> Widgets.upcoming(channels, System.currentTimeMillis()).firstOrNull()?.let { resume(it) }
+        WidgetKind.UP_NEXT -> nextUp(System.currentTimeMillis()).firstOrNull()?.let { resume(it) }
         WidgetKind.STATS -> freeUpMemory()
         WidgetKind.CLOCK -> Unit
         // The game on screen: its channel in Live TV when the provider carries it.

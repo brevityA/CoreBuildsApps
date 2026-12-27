@@ -102,8 +102,9 @@ class Looks070Test {
     @Test
     fun coreSignalShowsTheRailWhereTheHeadlineWas() {
         ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
-            HomeHarness.settle()
             scenario.onActivity { activity ->
+                // The apps load on their own thread: until they are in, focus waits on a top bar button.
+                HomeHarness.waitForApps(activity)
                 val root = activity.window.decorView
                 val texts = HomeHarness.descendants(root).filterIsInstance<TextView>().filter { it.isShown }.toList()
                 val big = activity.resources.displayMetrics.scaledDensity * 28

@@ -245,6 +245,7 @@ internal fun LauncherActivity.rowStylePage(kind: RowKind, channel: AppChannel? =
             value = (state.settings.rowGaps[kind] ?: 0).takeIf { it > 0 }?.let { "+$it dp" }) { startGapPlacing(kind) })
         add(removeRowItem(kind, channel))
         if (channel != null && (channel.fromFeed || channel.liveOf != null || channel.tabs.isNotEmpty())) add(sectionsItem())
+        if (channel != null) hiddenLeaguesItem(channel.packageName)?.let { add(it) }
         // Held on a section's tab: its channels, lists and radio are picked where the separate rows' are.
         if (channel?.tabs?.isNotEmpty() == true) addAll(feedLiveItems(channel.packageName))
         if (channel != null && channel.fromFeed) {

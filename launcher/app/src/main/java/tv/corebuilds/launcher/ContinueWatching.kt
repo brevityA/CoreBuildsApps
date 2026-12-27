@@ -47,6 +47,10 @@ internal data class WatchItem(
     val logo: Boolean = false,
     /** [art] is a finished cover with the title on it: once it shows, a card draws no words over it. */
     val cover: Boolean = false,
+    /** A home feed's game: its card names the teams a line each, with how it stands on top. */
+    val game: GameInfo? = null,
+    /** Drawn in place of [art] while that cannot be had: a game's two teams. */
+    val standIn: String? = null,
 ) {
     val progress: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     /** 0 when unknown: a feed gives a percentage, kept as a [durationMs] of 100, which is no length of time. */
@@ -213,13 +217,21 @@ internal object WatchNext {
     fun art(context: Context, item: WatchItem, maxWidth: Int = Performance.posterWidth): Bitmap? {
         val uri = item.art ?: return null
         artCache.get(uri)?.let { if (!retryDue(uri)) return it }
+        val art = fetchArt(context, uri, maxWidth)
+        if (art != null || item.standIn == null) return art
+        // The game's poster cannot be had: its teams instead, and the poster is tried again later.
+        partial.put(uri, android.os.SystemClock.elapsedRealtime())
+        return artCache.get(uri) ?: fetchArt(context, item.standIn, maxWidth)?.also { artCache.put(uri, it) }
+    }
+
+    private fun fetchArt(context: Context, uri: String, maxWidth: Int): Bitmap? {
         if (Matchup.isMatchup(uri)) {
             val drawn = Matchup.draw(uri, maxWidth) { url, height -> badge(url, height) }
             // Neither badge this time: keep what was drawn before, if anything, and try again later.
             if (drawn == null) return artCache.get(uri)?.also { partial.put(uri, android.os.SystemClock.elapsedRealtime()) }
             if (drawn.complete) partial.remove(uri) else partial.put(uri, android.os.SystemClock.elapsedRealtime())
             val gpu = GpuBitmaps.of(drawn.bitmap) ?: drawn.bitmap
-            AppChannels.backdrop(gpu, pixels = drawn.bitmap)
+            AppChannels.backdrop(gpu, pixels = drawn.field ?: drawn.bitmap)
             artCache.put(uri, gpu)
             return gpu
         }
@@ -256,6 +268,7 @@ internal object WatchNext {
         // The backdrop needs this poster's pixels: take them now, then move the poster to graphics memory.
         val gpu = GpuBitmaps.of(bitmap) ?: bitmap
         AppChannels.backdrop(gpu, pixels = bitmap)
+        partial.remove(uri)
         artCache.put(uri, gpu)
         return gpu
     }
@@ -359,12 +372,15 @@ internal class WatchCard(
     /** A card's progress bar, over the fade its text sits on: under it, the bar could hardly be seen. */
     private val over = if (!pill && info.progress && item.progress > 0f) RoundArt(context, item.progress, round = false, barOnly = true) else null
     private val full = info.layout == WatchLayout.FULL
-    private val title: TextView = context.text(item.title, if (full) 24f else if (pill) 16f else 15f, context.getColor(R.color.cb_text), weight = 600)
+    private val game = item.game?.takeIf { !pill && !full }
+    private val title: TextView = context.text(game?.home ?: item.title, if (game != null) 13f else if (full) 24f else if (pill) 16f else 15f, context.getColor(R.color.cb_text), weight = 600)
     private val lineText = listOfNotNull(
         item.shortLine().takeIf { info.episode && it.isNotEmpty() },
         appLabel?.takeIf { info.appName },
     ).joinToString(" \u00B7 ")
     private val line: TextView = context.text(lineText, 12f, context.getColor(R.color.cb_text2))
+    /** A game's status chip, kept to the minute by [refreshGame]. */
+    private var status: TextView? = null
     /** The words on a card, over the art; null on a pill, whose words are beside it. */
     private var words: android.view.View? = null
 
@@ -388,9 +404,11 @@ internal class WatchCard(
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.BOTTOM
                 val pad = context.dp(if (full) 20 else 12)
-                setPadding(pad, context.dp(10), pad, context.dp(if (info.progress && item.progress > 0f) 16 else if (full) 16 else 10))
+                setPadding(pad, context.dp(if (full || item.logo) 10 else 22), pad, context.dp(if (info.progress && item.progress > 0f) 16 else if (full) 16 else 10))
                 background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-                    if (full) intArrayOf(0xF2050608.toInt(), 0x99050608.toInt(), 0x00050608) else intArrayOf(0xE6050608.toInt(), 0x00050608))
+                    if (full) intArrayOf(0xF2050608.toInt(), 0x99050608.toInt(), 0x00050608) else if (item.logo) intArrayOf(0xE6050608.toInt(), 0x00050608)
+                    // Dark behind the first line as well as the last: the fade itself happens above the words.
+                    else intArrayOf(0xF2050608.toInt(), 0xD9050608.toInt(), 0x99050608.toInt(), 0x00050608))
             }
             title.setTextColor(0xFFF4F7FA.toInt())
             if (full) {
@@ -402,21 +420,23 @@ internal class WatchCard(
                 line.textSize = 13f
             }
             column.addView(title)
-            if (lineText.isNotEmpty()) column.addView(line.apply { setTextColor(0xFFC9D1DA.toInt()) },
+            if (game != null) column.addView(context.text(game.away, 13f, 0xFFF4F7FA.toInt(), weight = 600))
+            else if (lineText.isNotEmpty()) column.addView(line.apply { setTextColor(0xFFC9D1DA.toInt()) },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(2) })
             addView(column, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
             words = column
             over?.let { addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
         }
-        item.badge?.let { word ->
-            val badge = context.text(word, 11f, 0xFFFFFFFF.toInt(), weight = 700).apply {
-                letterSpacing = 0.08f
+        (if (game != null) GameCards.status(context, item, System.currentTimeMillis()) else item.badge)?.let { word ->
+            val badge = context.text(word, if (game != null) 10f else 11f, 0xFFFFFFFF.toInt(), weight = 700).apply {
+                letterSpacing = if (game != null) 0.03f else 0.08f
                 setPadding(context.dp(7), context.dp(2), context.dp(7), context.dp(2))
                 background = GradientDrawable().apply {
                     cornerRadius = context.dp(4).toFloat()
-                    setColor(if (item.live) 0xFFE5322D.toInt() else 0xCC0A0D10.toInt())
+                    setColor(chipColour())
                 }
             }
+            if (game != null) status = badge
             val inset = if (pill) context.dp(12) else context.dp(8)
             addView(badge, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
                 leftMargin = inset; topMargin = inset
@@ -429,7 +449,19 @@ internal class WatchCard(
         // Two lines of text and a bar leave a logo less room above them than a name alone.
         if (item.logo && lineText.isNotEmpty()) thumb.room = 0.5f
         paint(false)
-        contentDescription = listOfNotNull(item.badge, item.title, lineText).filter { it.isNotEmpty() }.joinToString(". ")
+        contentDescription = listOfNotNull(status?.text ?: item.badge, item.title, lineText).filter { it.isNotEmpty() }.joinToString(". ")
+    }
+
+    private fun chipColour() = if (item.live || game != null && GameCards.live(item, System.currentTimeMillis())) 0xFFE5322D.toInt() else 0xCC0A0D10.toInt()
+
+    /** A game's chip as of [now]: it counts down to the start, then turns LIVE, without the row being read again. */
+    fun refreshGame(now: Long) {
+        val chip = status ?: return
+        val word = GameCards.status(context, item, now)
+        if (chip.text.toString() == word) return
+        chip.text = word
+        (chip.background as? GradientDrawable)?.setColor(chipColour())
+        contentDescription = listOf(word, item.title, lineText).filter { it.isNotEmpty() }.joinToString(". ")
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {

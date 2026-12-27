@@ -43,7 +43,7 @@ class AppSectionTest {
                     if (id in gone) continue
                     val live = id == 101 || id in started
                     val start = if (live) NOW - 60_000 else NOW + l * HOUR / 2 + g * 60_000 + 5 * HOUR * (g - 1)
-                    addRow(arrayOf(id, "League $l", "Home$id vs Away$id", "League $l", if (live) "live" else "upcoming", start, start + 3 * HOUR, "sportio://events?id=$id", null))
+                    addRow(arrayOf(id, "League $l", "Home$id vs Away$id", "League $l", if (live) "live" else "upcoming", start, start + 3 * HOUR, "sportio://events?id=$id", "League $l"))
                 }
             }
             "channels" -> MatrixCursor(arrayOf("_id", "name", "logo_uri", "group_title", "is_favorite")).apply {
@@ -128,7 +128,8 @@ class AppSectionTest {
     fun favouritesLeadAndAHiddenLeagueStaysHidden() {
         FeedFilters.setTeams(context, listOf("Home73"))
         val seven = load().single().tabs.single()
-        assertEquals("Home73 vs Away73", titles(seven).first())
+        // Behind the game that is on now, ahead of every other to come.
+        assertEquals(listOf("Home101 vs Away101", "Home73 vs Away73", "Home11 vs Away11"), titles(seven).take(3))
         val hidden = load(setOf(AppFeeds.rowId(AUTH, "League 7"))).single().tabs.single()
         assertFalse(titles(hidden).any { it.startsWith("Home7") })
         FeedFilters.setTeams(context, emptyList())
@@ -278,6 +279,47 @@ class AppSectionTest {
         HomeHarness.press(a, KeyEvent.KEYCODE_DPAD_UP); HomeHarness.settle()
         assertTrue(HomeHarness.focused(a) is SectionTabView)
         assertTrue("the tabs are cut off", shown(HomeHarness.focused(a)!!))
+    }
+
+    @Test
+    fun aHeldGameFollowsItsTeamsAndHidesItsLeague() {
+        val a = open()
+        fun row(title: String) = a.gamePage((section(a).cards.first { (it as WatchCard).item.id == 31L } as WatchCard).item, a.channels.single()).items.first { it.title == title }
+        section(a).cards[3].requestFocus(); HomeHarness.settle()
+        val held = (section(a).cards[3] as WatchCard).item
+        assertEquals("Home31", held.game!!.home)
+        section(a).cards[3].performLongClick(); HomeHarness.settle()
+        val before = a.channels
+        row(context.getString(R.string.game_follow, "Home31")).onSelect()
+        until { a.channels !== before }
+        assertEquals(listOf("Home31"), FeedFilters.teams(context))
+        assertEquals("Home31 vs Away31", (section(a).cards[1] as WatchCard).item.title)
+        assertTrue(row(context.getString(R.string.game_follow, "Home31")).on)
+        row(context.getString(R.string.game_follow, "Home31")).onSelect()
+        assertTrue(FeedFilters.teams(context).isEmpty())
+        row(context.getString(R.string.scores_hide)).onSelect()
+        assertTrue(Scores.hidden(context) && row(context.getString(R.string.scores_hide)).on)
+        row(context.getString(R.string.scores_hide)).onSelect()
+        assertFalse(Scores.hidden(context))
+        row(context.getString(R.string.game_hide_league, "League 3")).onSelect()
+        assertFalse(a.panel.isOpen)
+        until { section(a).cards.none { (it as WatchCard).item.title.startsWith("Home3") } }
+        assertNotNull(a.hiddenLeaguesItem(PKG))
+        FeedFilters.setHiddenLeague(context, PKG, "League 3", false)
+        assertNull(a.hiddenLeaguesItem(PKG))
+    }
+
+    @Test
+    fun upNextLeavesOutTheGameTheSectionLeadsWith() {
+        val a = open()
+        val lead = section(a).section!!.channel.tabs.first().cards.first()
+        val next = a.nextUp(System.currentTimeMillis())
+        assertEquals(3, next.size)
+        assertFalse(next.any { it.id == lead.id })
+        // With nothing else to show it is still there, rather than an empty widget.
+        gone += (1..10).flatMap { l -> (1..3).map { l * 10 + it } }.filter { it != 101 }
+        reload(a)
+        assertEquals(lead.id, a.nextUp(System.currentTimeMillis()).single().id)
     }
 
     @Test
