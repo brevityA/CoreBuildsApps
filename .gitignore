@@ -6,6 +6,8 @@
 # Unanchored on purpose: shift/ and motion-plugin/ are standalone Gradle roots,
 # so /build and /app/build alone left their outputs untracked-but-not-ignored.
 build/
+# Font cache a render sandbox writes; it holds that machine's own paths.
+.build/
 captures/
 .gradle/
 /captures
