@@ -44,7 +44,7 @@ import tv.corebuilds.eq.export.Profile
 import tv.corebuilds.eq.export.ProfileStore
 import tv.corebuilds.eq.mode.ContentModeStore
 import tv.corebuilds.eq.mode.ContentType
-import tv.corebuilds.eq.mode.ContentTypePrefs
+import tv.corebuilds.eq.mode.ListeningSettings
 import tv.corebuilds.eq.ui.EnhancedAudioPrefs
 import tv.corebuilds.eq.dsp.LoudnessCompensation
 import java.util.concurrent.Executors
@@ -127,6 +127,7 @@ class EqService : Service() {
 
     private lateinit var store: ProfileStore
     private lateinit var modeStore: ContentModeStore
+    private lateinit var listening: ListeningSettings
     private lateinit var deviceKeyStore: DeviceKeyStore
     private lateinit var routeStore: ProfileRouteStore
     
@@ -479,6 +480,7 @@ class EqService : Service() {
             return
         }
         modeStore = ContentModeStore(this)
+        listening = ListeningSettings(this, modeStore)
         deviceKeyStore = DeviceKeyStore.of(this)
         routeStore = ProfileRouteStore.of(this)
         
@@ -867,7 +869,7 @@ class EqService : Service() {
         else ->
             "No output-mix effect could be configured ($globalError). Per-session correction needs optional DUMP discovery; app-mode rules can also use Android media sessions if Notification access is granted. " +
                 "Android documents DUMP as unavailable to third-party apps, so a TV may refuse that grant. " +
-                "Try the Capability-screen command if supported, or export the profile for the TV's own sound settings."
+                "Try the command under Advanced, What this TV supports, or export the profile for the TV's own sound settings."
     }
 
     private fun closeSession(session: Int) {
@@ -1128,7 +1130,9 @@ class EqService : Service() {
         )
         val playerSnapshotChanged = decision.activePackages != previousDecision.activePackages ||
             decision.hasUnidentifiedPlayer != previousDecision.hasUnidentifiedPlayer
-        if (decision.mode != previousDecision.mode && (globalEffect != null || sessionEqs.isNotEmpty())) {
+        if (followContentType()) {
+            // Reapplied, and with it any new mode.
+        } else if (decision.mode != previousDecision.mode && (globalEffect != null || sessionEqs.isNotEmpty())) {
             applyAll()
         } else if (playerSnapshotChanged) {
             notifyModeSnapshotChanged()
@@ -1194,12 +1198,14 @@ class EqService : Service() {
         val playerSnapshotChanged = decision.activePackages != previousDecision.activePackages ||
             decision.hasUnidentifiedPlayer != previousDecision.hasUnidentifiedPlayer
 
+        val followed = followContentType()
         if (globalEffect != null) {
+            if (followed) return
             if (decision.mode != previousDecision.mode) applyAll()
             else if (playerSnapshotChanged) notifyModeSnapshotChanged()
             return
         }
-        if (decision.mode != previousDecision.mode && sessionEqs.isNotEmpty()) applyAll()
+        if (!followed && decision.mode != previousDecision.mode && sessionEqs.isNotEmpty()) applyAll()
         if (outputPaused || !OutputRoute.hasFreshProbe(this)) {
             // Discovery must not attach an estimate's curve while a probe is
             // pending or correction is paused on an unsafe/unmeasured route.
@@ -1461,14 +1467,22 @@ class EqService : Service() {
         return ExtraEffects.attach(session, plan)
     }
 
-    /** The Content type screen's choice: its manual pick, or the app detected playing. */
-    private fun extrasContentType(): ContentType {
-        val prefs = getSharedPreferences(ContentTypePrefs.PREFS_NAME, Context.MODE_PRIVATE)
-        return ContentTypePrefs.pick(
-            prefs.getBoolean(ContentTypePrefs.KEY_AUTO_SWITCH, true),
-            prefs.getString(ContentTypePrefs.KEY_MANUAL_TYPE, null),
-            activeAppPackages()
-        )
+    /** The Listening screen's choice: the one made there, or the app detected playing. */
+    private fun extrasContentType(): ContentType = listening.contentType(activeAppPackages())
+
+    /**
+     * Another kind of app is playing: the extras' strengths and the speech lift
+     * follow it, even when the mode stays the same. Returns true when it
+     * reapplied. With nothing attached yet, the next session just starts right.
+     */
+    private fun followContentType(): Boolean {
+        if (extrasContentType() == activeLayers.contentType) return false
+        if (globalEffect == null && sessionEqs.isEmpty()) {
+            activeLayers = toneLayers()
+            return false
+        }
+        reloadEnhancedPreferences()
+        return true
     }
 
     /**

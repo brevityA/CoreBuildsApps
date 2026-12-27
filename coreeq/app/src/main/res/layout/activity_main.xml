@@ -235,7 +235,7 @@
             <Button
                 android:id="@+id/btn_nav_modes"
                 style="@style/Widget.CoreEQ.Pill"
-                tools:text="Mode: Everyday" />
+                tools:text="Listening: Everyday" />
 
             <Button
                 android:id="@+id/btn_home_night"

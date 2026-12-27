@@ -2,7 +2,7 @@ package tv.corebuilds.eq.mode
 
 /** User-facing listening modes. Room correction remains the base; a mode is only a tone overlay. */
 enum class ContentMode(val key: String, val title: String) {
-    MOVIE_TV("movie_tv", "Movie / TV"),
+    MOVIE_TV("movie_tv", "Movies and TV"),
     EVERYDAY("everyday", "Everyday"),
     GAMING("gaming", "Gaming");
 

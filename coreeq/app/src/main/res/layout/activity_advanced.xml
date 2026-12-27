@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 
+  Advanced (1.15.0): the screens nobody needs from day to day, moved out of
+  the rail. The ids are the ones the rail items had.
+ -->
+<tv.corebuilds.eq.ui.RailStageLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:background="@color/cb_night">
+
+    <include layout="@layout/view_rail" />
+
+    <LinearLayout
+        android:id="@+id/stage"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/cb_stage_start"
+        android:paddingEnd="@dimen/cb_stage_end"
+        android:paddingTop="@dimen/cb_stage_top"
+        android:paddingBottom="@dimen/cb_stage_bottom"
+        android:clipToPadding="false"
+        android:clipChildren="false">
+
+        <TextView
+            style="@style/CoreEQ.Title"
+            android:text="@string/advanced_heading" />
+
+        <TextView
+            style="@style/CoreEQ.Lede"
+            android:layout_marginTop="4dp"
+            android:text="@string/advanced_subtitle" />
+
+        <Space
+            android:layout_width="1dp"
+            android:layout_height="@dimen/cb_space_sm" />
+
+        <LinearLayout
+            android:id="@+id/btn_nav_capability"
+            style="@style/CoreEQ.ChoiceRow"
+            android:layout_height="68dp"
+            android:background="@drawable/bg_card">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginEnd="@dimen/cb_space_md"
+                android:duplicateParentState="true"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_nav_capability"
+                app:tint="@color/rail_icon" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/CoreEQ.ChoiceRow.Name"
+                    android:text="@string/action_capability" />
+
+                <TextView
+                    style="@style/CoreEQ.ChoiceRow.Note"
+                    android:layout_marginStart="0dp"
+                    android:layout_marginTop="2dp"
+                    android:gravity="start"
+                    android:text="@string/advanced_capability_note" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btn_nav_setup"
+            style="@style/CoreEQ.ChoiceRow"
+            android:layout_height="68dp"
+            android:background="@drawable/bg_card">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginEnd="@dimen/cb_space_md"
+                android:duplicateParentState="true"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_nav_setup"
+                app:tint="@color/rail_icon" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/CoreEQ.ChoiceRow.Name"
+                    android:text="@string/action_setup" />
+
+                <TextView
+                    style="@style/CoreEQ.ChoiceRow.Note"
+                    android:layout_marginStart="0dp"
+                    android:layout_marginTop="2dp"
+                    android:gravity="start"
+                    android:text="@string/advanced_setup_note" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btn_nav_display_calibration"
+            style="@style/CoreEQ.ChoiceRow"
+            android:layout_height="68dp"
+            android:background="@drawable/bg_card">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginEnd="@dimen/cb_space_md"
+                android:duplicateParentState="true"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_nav_display"
+                app:tint="@color/rail_icon" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/CoreEQ.ChoiceRow.Name"
+                    android:text="@string/action_display_calibration" />
+
+                <TextView
+                    style="@style/CoreEQ.ChoiceRow.Note"
+                    android:layout_marginStart="0dp"
+                    android:layout_marginTop="2dp"
+                    android:gravity="start"
+                    android:text="@string/advanced_display_note" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</tv.corebuilds.eq.ui.RailStageLayout>

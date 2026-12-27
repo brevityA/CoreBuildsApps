@@ -109,9 +109,9 @@
             android:label="@string/manual_eq_heading" />
 
         <activity
-            android:name=".ModeActivity"
+            android:name=".ListeningActivity"
             android:exported="false"
-            android:label="@string/mode_title" />
+            android:label="@string/listening_heading" />
 
         <activity
             android:name=".SetupActivity"
@@ -141,9 +141,9 @@
             android:configChanges="orientation|screenSize" />
 
         <activity
-            android:name=".ContentTypeActivity"
+            android:name=".AdvancedActivity"
             android:exported="false"
-            android:label="Content type" />
+            android:label="@string/advanced_heading" />
 
         <activity
             android:name=".EnhancedAudioSettingsActivity"

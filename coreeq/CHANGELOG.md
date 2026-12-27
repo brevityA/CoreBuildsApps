@@ -12,6 +12,13 @@ Nothing here has been heard on a TV yet.
 
 ### Changed
 
+- **One Listening screen.** Listening mode and Content type are now one question,
+  "What are you watching?": Movies and TV, Everyday, Gaming, Music, or News and talk.
+  Pick for me follows the app that plays, and the screen says why it chose what it did.
+  Nothing you chose before changes until you change it here. The separate choices for
+  anime, sitcoms, documentaries and podcasts are now part of these five.
+- **A shorter menu.** Seven items. What this TV supports, the set-up check and picture
+  calibration are under Advanced.
 - **Home is simpler.** It says what correction is doing in plain words and
   shows one large curve: the measured sound, and the sound expected with
   correction on. The line you are hearing is solid. The switch and "Hear it
@@ -36,6 +43,8 @@ Nothing here has been heard on a TV yet.
 
 ### Fixed
 
+- **The sound follows the app.** With automatic detection on, starting a different kind
+  of app often left Bass boost, Loudness and the speech lift set for the last one.
 - **The 25-band engine starts.** Core EQ refused its own setup because Android
   marks an unused stage "not in use, enabled", and fell back to Equalizer. The
   protection limiter and Night mode need this engine, so they could not run

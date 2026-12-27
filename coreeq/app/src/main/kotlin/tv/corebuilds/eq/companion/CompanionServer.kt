@@ -31,6 +31,9 @@ import tv.corebuilds.eq.export.RepeatabilityCheck
 import tv.corebuilds.eq.measure.StimulusPlayer
 import tv.corebuilds.eq.mode.ContentMode
 import tv.corebuilds.eq.mode.ContentModeStore
+import tv.corebuilds.eq.mode.ContentType
+import tv.corebuilds.eq.mode.Listening
+import tv.corebuilds.eq.mode.ListeningSettings
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.net.InetAddress
@@ -580,8 +583,8 @@ internal class CompanionServer(
         check(measurement == null) { "TV controls are paused during a phone measurement." }
         val mode = ContentMode.entries.firstOrNull { it.key == key }
             ?: return JSONObject().put("ok", false).put("error", "Unknown listening mode")
-        modeStore.selectMode(mode)
-        EqService.send(appContext, EqService.ACTION_REAPPLY)
+        ListeningSettings(appContext, modeStore).choose(Listening.of(mode, ContentType.GENERAL))
+        EqService.send(appContext, EqService.ACTION_RELOAD_PREFS)
         updateStatus("Phone selected ${mode.title} mode.")
         return JSONObject().put("ok", true).put("mode", mode.key).put("title", mode.title)
     }

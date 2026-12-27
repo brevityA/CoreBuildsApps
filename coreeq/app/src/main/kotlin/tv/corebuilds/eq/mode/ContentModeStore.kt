@@ -41,11 +41,30 @@ class ContentModeStore(context: Context) {
         resolve(activePackages, hasUnidentifiedPlayer)
     }
 
+    /** True until a mode or automatic switching was chosen on this TV. */
+    fun neverChosen(): Boolean = !prefs.contains(KEY_SELECTED_MODE) && !prefs.contains(KEY_AUTOMATIC)
+
+    /** The choice in force over automatic switching, if there is one. */
+    fun currentOverride(): ModeOverride? = readOverride()
+
+    /** The content type chosen along with that mode; null when only a mode was chosen. */
+    fun overrideType(): ContentType? = prefs.getString(KEY_OVERRIDE_TYPE, null)
+        ?.takeIf { prefs.contains(KEY_OVERRIDE_MODE) }?.let(ContentType::fromKey)
+
+    /**
+     * Whether apps Core EQ knows choose their own mode when they have no rule.
+     * Off until Pick for me is switched on: before 1.15.0 such an app used Everyday.
+     */
+    fun usesKnownApps(): Boolean = prefs.getBoolean(KEY_KNOWN_APPS, false)
+
+    fun setUseKnownApps(use: Boolean) = prefs.edit().putBoolean(KEY_KNOWN_APPS, use).apply()
+
     /** Select a mode manually; in automatic mode this becomes a sticky or temporary override. */
     fun selectMode(
         mode: ContentMode,
         activePackages: Set<String> = lastActivePackages(),
-        hasUnidentifiedPlayer: Boolean = lastActivePlayerUnknown()
+        hasUnidentifiedPlayer: Boolean = lastActivePlayerUnknown(),
+        type: ContentType? = null
     ) {
         if (!automaticSwitching()) {
             prefs.edit().putString(KEY_SELECTED_MODE, mode.key).apply()
@@ -56,6 +75,7 @@ class ContentModeStore(context: Context) {
         val playbackStarted = activePackages.isNotEmpty() || hasUnidentifiedPlayer
         prefs.edit()
             .putString(KEY_OVERRIDE_MODE, mode.key)
+            .putString(KEY_OVERRIDE_TYPE, type?.key) // null removes it
             .putBoolean(KEY_OVERRIDE_STICKY, stickyManualOverride())
             .putString(KEY_OVERRIDE_PACKAGES, encodePackages(activePackages))
             .putBoolean(KEY_OVERRIDE_STARTED, playbackStarted)
@@ -64,18 +84,30 @@ class ContentModeStore(context: Context) {
         resolve(activePackages, hasUnidentifiedPlayer)
     }
 
-    fun setAppRule(packageName: String, mode: ContentMode?) {
+    fun setAppRule(packageName: String, mode: ContentMode?, type: ContentType? = null) {
         val pkg = packageName.trim()
         if (pkg.isEmpty()) return
         val rules = readRules().toMutableMap()
         if (mode == null) rules.remove(pkg) else rules[pkg] = mode
         val json = JSONObject()
         rules.toSortedMap().forEach { (name, value) -> json.put(name, value.key) }
-        prefs.edit().putString(KEY_APP_RULES, json.toString()).apply()
+        val types = JSONObject()
+        (appRuleTypes() - pkg).forEach { (name, value) -> types.put(name, value.key) }
+        if (mode != null && type != null) types.put(pkg, type.key)
+        prefs.edit().putString(KEY_APP_RULES, json.toString()).putString(KEY_APP_RULE_TYPES, types.toString()).apply()
         resolve(lastActivePackages(), lastActivePlayerUnknown())
     }
 
     fun appRules(): Map<String, ContentMode> = readRules()
+
+    /** The content type each app rule chose; rules made before 1.15.0 have none. */
+    fun appRuleTypes(): Map<String, ContentType> = try {
+        val json = JSONObject(prefs.getString(KEY_APP_RULE_TYPES, null) ?: "{}")
+        json.keys().asSequence().associateWith { ContentType.fromKey(json.optString(it)) }
+    } catch (e: JSONException) {
+        Log.w(TAG, "Ignoring unreadable app content types", e)
+        emptyMap()
+    }
 
     fun modeFilters(profileId: String, mode: ContentMode): List<PeakingFilter> {
         if (profileId.isBlank()) return emptyList()
@@ -91,6 +123,12 @@ class ContentModeStore(context: Context) {
             val array = byMode.optJSONArray(mode.key) ?: return@mapNotNull null
             mode to parseFilters(array)
         }.toMap()
+    }
+
+    /** True when any profile has a Movies and TV or Gaming sound of its own. */
+    fun hasSpecialSounds(): Boolean {
+        val root = readModeRoot()
+        return root.keys().asSequence().any { id -> allModeFilters(id).any { (mode, f) -> mode != ContentMode.EVERYDAY && f.isNotEmpty() } }
     }
 
     fun saveModeFilters(profileId: String, mode: ContentMode, filters: List<PeakingFilter>) {
@@ -152,7 +190,7 @@ class ContentModeStore(context: Context) {
         persistOverride(nextOverride)
         val decision = ContentModeResolver.resolve(
             activePackages = cleanPackages,
-            rules = readRules(),
+            rules = knownAppModes(cleanPackages) + readRules(),
             automatic = automaticSwitching(),
             selectedMode = selectedMode(),
             override = nextOverride,
@@ -169,6 +207,10 @@ class ContentModeStore(context: Context) {
         return decision
     }
 
+    private fun knownAppModes(packages: Set<String>): Map<String, ContentMode> =
+        if (!usesKnownApps()) emptyMap()
+        else packages.mapNotNull { pkg -> ContentTypeRegistry.lookup(pkg)?.let { pkg to Listening.of(it).mode } }.toMap()
+
     private fun readOverride(): ModeOverride? {
         val modeKey = prefs.getString(KEY_OVERRIDE_MODE, null) ?: return null
         return ModeOverride(
@@ -184,6 +226,7 @@ class ContentModeStore(context: Context) {
         val editor = prefs.edit()
         if (override == null) {
             editor.remove(KEY_OVERRIDE_MODE)
+                .remove(KEY_OVERRIDE_TYPE)
                 .remove(KEY_OVERRIDE_PACKAGES)
                 .remove(KEY_OVERRIDE_STARTED)
                 .remove(KEY_OVERRIDE_STICKY)
@@ -201,6 +244,7 @@ class ContentModeStore(context: Context) {
     private fun clearOverride() {
         prefs.edit()
             .remove(KEY_OVERRIDE_MODE)
+            .remove(KEY_OVERRIDE_TYPE)
             .remove(KEY_OVERRIDE_PACKAGES)
             .remove(KEY_OVERRIDE_STARTED)
             .remove(KEY_OVERRIDE_STICKY)
@@ -306,6 +350,9 @@ class ContentModeStore(context: Context) {
         private const val KEY_AUTOMATIC = "automatic_switching"
         private const val KEY_STICKY_OVERRIDE = "sticky_manual_override"
         private const val KEY_OVERRIDE_MODE = "manual_override_mode"
+        private const val KEY_OVERRIDE_TYPE = "manual_override_type"
+        private const val KEY_KNOWN_APPS = "use_known_apps"
+        private const val KEY_APP_RULE_TYPES = "app_type_rules"
         private const val KEY_OVERRIDE_STICKY = "manual_override_sticky"
         private const val KEY_OVERRIDE_PACKAGES = "manual_override_packages"
         private const val KEY_OVERRIDE_STARTED = "manual_override_started"

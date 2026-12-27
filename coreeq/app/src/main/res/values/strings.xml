@@ -10,36 +10,7 @@
     <string name="action_remeasure">Re-measure</string>
     <string name="action_tv_export">Export for TV settings</string>
     <string name="action_manual_eq">Manual EQ</string>
-    <string name="home_mode_button">Mode: %1$s</string>
-    <string name="mode_title">Core EQ · Content modes</string>
-    <string name="mode_heading">Choose how TV audio should sound</string>
-    <string name="mode_subtitle">Room correction stays the base for each output. Each selected mode adds its own tone layer; automatic app switching is best-effort while correction runs.</string>
-    <string name="mode_movie_tv">Movie / TV</string>
-    <string name="mode_everyday">Everyday</string>
-    <string name="mode_gaming">Gaming</string>
-    <string name="mode_auto_on">Automatic app switching: On</string>
-    <string name="mode_auto_off">Automatic app switching: Off</string>
-    <string name="mode_override_sticky">Manual override: Sticky</string>
-    <string name="mode_override_temporary">Manual override: Temporary</string>
-    <string name="mode_manage_apps">Set app-to-mode rules…</string>
-    <string name="mode_media_access_on">Media-session access: On</string>
-    <string name="mode_media_access_off">Enable media-session access…</string>
     <string name="media_session_access_label">Core EQ playback detection (media session state only)</string>
-    <string name="mode_media_access_hint">Optional Android Notification access can identify apps that publish active media sessions. Core EQ reads only app package and playing/buffering state—not notification text or track details. It does not prove audio route or effect coverage.</string>
-    <string name="mode_media_access_unavailable">This TV does not expose Notification access settings. Manual modes and optional ADB discovery remain available.</string>
-    <string name="mode_done">Done</string>
-    <string name="mode_active_status">Current: %1$s · %2$s</string>
-    <string name="mode_rule_title">Choose a mode for %1$s</string>
-    <string name="mode_rule_remove">Remove app rule</string>
-    <string name="mode_apps_empty">No launchable TV apps or recently detected players were found.</string>
-    <string name="mode_rules_heading">How automatic switching works</string>
-    <string name="mode_app_rules_hint">• Automatic app rules run only while Correction is on.\n• Core EQ can identify players through optional DUMP discovery, or Android media sessions when you grant Notification access below. Media sessions reveal an app and playback state, not the sound route or effect coverage.\n• Other apps\' playback notices only trigger a fresh check; they are not trusted as app identity. Players with no visible media session or DUMP identity use Everyday.\n• Conflicting app rules use Everyday. A temporary manual choice lasts until the detected playing-app set changes; a sticky one stays until you choose again.</string>
-    <string name="mode_rules_app_rules">App rules</string>
-    <string name="mode_rules_conflict">These rules disagree, so Everyday is used:</string>
-    <string name="mode_rules_playing">Playing now</string>
-    <string name="mode_rules_unknown_player">A player is active that Core EQ cannot identify</string>
-    <string name="mode_rules_everyday_fallback">, so Everyday is used</string>
-    <string name="mode_rules_no_identity">Neither DUMP nor Notification access is enabled. Automatic mode switching cannot identify apps; choose modes manually or enable an optional source.</string>
     <string name="manual_eq_heading">Manual equaliser</string>
     <string name="manual_eq_edit_mode">Editing mode: %1$s</string>
     <string name="manual_eq_mode_picker_title">Choose the mode overlay to edit</string>
@@ -328,9 +299,55 @@
         <item quantity="other">%d bass bands phase-gated</item>
     </plurals>
 
-    <!-- Content type / use-case selection -->
-    <string name="content_type_heading">Content type optimization</string>
-    <string name="content_type_subtitle">Choose what you watch most. This sets how strong the optional Extra effects are (bass boost, loudness); with both off it changes nothing. Room correction is the same for every type. Auto-detect recognizes 40+ streaming apps.</string>
+    <string name="home_listening_button">Listening: %1$s</string>
+
+    <!-- Listening: one choice for the mode and the content type. The names repeat
+         Listening.title and .examples; ListeningTest keeps them the same. -->
+    <string name="action_listening">Listening</string>
+    <string name="listening_heading">Listening</string>
+    <string name="listening_subtitle">What are you watching?</string>
+    <string name="listening_pick_on">Pick for me: On</string>
+    <string name="listening_pick_off">Pick for me: Off</string>
+    <string name="listening_movies">Movies and TV</string>
+    <string name="listening_movies_note">Films, series, anime</string>
+    <string name="listening_everyday">Everyday</string>
+    <string name="listening_everyday_note">A bit of everything</string>
+    <string name="listening_gaming">Gaming</string>
+    <string name="listening_gaming_note">Consoles, game streaming</string>
+    <string name="listening_music">Music</string>
+    <string name="listening_music_note">Songs and concerts</string>
+    <string name="listening_news">News and talk</string>
+    <string name="listening_news_note">News and podcasts</string>
+    <string name="listening_row_on">%1$s, chosen. %2$s</string>
+    <string name="listening_row_off">%1$s. %2$s</string>
+    <string name="listening_why_heading">Right now</string>
+    <string name="listening_why_fixed">You chose this, and it stays until you change it. Turn on Pick for me to let it follow the app you open.</string>
+    <string name="listening_why_part">Only part of the sound follows the app that\'s playing. Turn on Pick for me for all of it, or choose a row to stay on it.</string>
+    <string name="listening_why_chosen">You chose %1$s. Core EQ picks again when another app starts playing.</string>
+    <string name="listening_why_chosen_sticky">You chose %1$s, and it stays until you change it.</string>
+    <string name="listening_why_no_access">Core EQ can\'t see which app is playing yet, so it stays on Everyday.</string>
+    <string name="listening_why_off">Correction is off. Core EQ picks again when you turn it on.</string>
+    <string name="listening_why_idle">Nothing is playing, so it\'s on Everyday.</string>
+    <string name="listening_why_hidden_app">An app is playing but this TV won\'t say which one, so it\'s on Everyday.</string>
+    <string name="listening_why_several">More than one app is playing, so it chose %1$s.</string>
+    <string name="listening_why_app">%1$s is playing, so it chose %2$s.</string>
+    <string name="listening_why_unknown_app">Core EQ doesn\'t know %1$s, so it chose %2$s. You can choose for each app below.</string>
+    <string name="listening_access">Let it see which app plays…</string>
+    <string name="listening_access_unavailable">This TV has no screen for that. You can still choose a row yourself.</string>
+    <string name="listening_apps">Choose for each app…</string>
+    <string name="listening_apps_empty">No apps were found.</string>
+    <string name="listening_rule_title">What do you watch in %1$s?</string>
+    <string name="listening_rule_remove">Forget this app</string>
+    <string name="listening_changes_heading">What it changes</string>
+    <string name="listening_changes">How strong Bass boost and Loudness are, if you use them in Extra effects, and any sound you saved for it in Manual EQ. Your room correction stays the same.</string>
+
+    <!-- Advanced: the screens nobody needs from day to day -->
+    <string name="action_advanced">Advanced</string>
+    <string name="advanced_heading">Advanced</string>
+    <string name="advanced_subtitle">You don\'t need any of this for everyday use.</string>
+    <string name="advanced_capability_note">Sound features, app updates and a report to copy</string>
+    <string name="advanced_setup_note">Permissions and settings Core EQ needs</string>
+    <string name="advanced_display_note">Test patterns for the screen</string>
     <string name="action_extras">Extra effects</string>
     <string name="extras_detail_more">Right to read the rest · Left to go back</string>
     <string name="extras_heading">Extra effects</string>
@@ -345,7 +362,7 @@
     <string name="extras_subtitle">Optional layers on top of room correction. All off by default; each change applies at once. Your measured correction is never changed here.</string>
     <string name="extras_bass_on">Bass boost: On</string>
     <string name="extras_bass_off">Bass boost: Off</string>
-    <string name="extras_bass_note" formatted="false">Android\'s BassBoost effect. Strength follows the Content type screen: 60% for movies, 30% general, none for news and podcasts. Its boost is outside Core EQ\'s headroom; Android does not say whether the limiter runs after it.</string>
+    <string name="extras_bass_note" formatted="false">Android\'s BassBoost effect. Strength follows Listening: 60% for movies, 30% for everyday, none for news and talk. Its boost is outside Core EQ\'s headroom; Android does not say whether the limiter runs after it.</string>
     <string name="extras_loudness_on">Loudness enhancer: On</string>
     <string name="extras_loudness_off">Loudness enhancer: Off</string>
     <string name="extras_loudness_note">Android\'s LoudnessEnhancer. Raises quiet content by up to +4 dB (podcasts, news); none for music. Outside Core EQ\'s headroom, like Bass boost.</string>
@@ -393,10 +410,6 @@
     <string name="extras_low_bass_flat">nothing added at or above the reference</string>
     <string name="extras_low_bass_unknown">Android does not report this output\'s volume in dB (a fixed-volume output, such as a soundbar that keeps its own volume over HDMI-CEC), so there is nothing to follow and nothing is added.</string>
     <string name="extras_night_note">Brings loud passages down so they do not jump out at night. Light: from −6 dB at 3:1. Strong: from −12 dB at 4:1, the night mode that used to be a switch. It adds no gain, so quiet speech is not raised; turn the TV up a little. It is not loudness normalisation and does not isolate dialogue. It retunes the protection limiter rather than adding a second one, so it needs the DynamicsProcessing engine; Home says when it cannot run. Left and Right change it; OK steps through.</string>
-    <string name="content_type_auto_on">Auto-detect: On · %1$d known apps · switches when a recognized app starts playing</string>
-    <string name="content_type_auto_off">Auto-detect: Off · using your manual selection</string>
-    <string name="content_type_auto_on_btn">Auto-detect: On</string>
-    <string name="content_type_auto_off_btn">Auto-detect: Off</string>
 
     <!-- Profile-applied notice (1.3.0) -->
     <string name="notice_profile_applied">Core EQ · %1$s · %2$s</string>
@@ -439,16 +452,13 @@
 
     <!-- Screen labels moved out of layouts (1.3.0) -->
     <!-- Rail (1.12.0): the left navigation on every screen that has one. -->
-    <string name="rail_home">Core EQ</string>
-    <string name="rail_home_description">Core EQ home</string>
-    <string name="rail_setup">Setup and ADB</string>
+    <string name="rail_brand">Core EQ</string>
+    <string name="rail_home">Home</string>
     <string name="rail_navigation">Core EQ screens</string>
-    <string name="menu_sound">Sound</string>
-    <string name="menu_setup">Set up</string>
     <string name="action_profiles">Profiles</string>
-    <string name="action_capability">Capability</string>
-    <string name="action_setup">Setup check and ADB</string>
-    <string name="action_companion">Phone companion</string>
+    <string name="action_capability">What this TV supports</string>
+    <string name="action_setup">Set-up check</string>
+    <string name="action_companion">Phone</string>
     <string name="companion_tv_title">Phone companion</string>
     <string name="companion_tv_subtitle">Local-only link for controlling profiles and taking a phone-microphone measurement. The listener runs only while this screen is open.</string>
     <string name="companion_finding_address">TV address: finding a local IPv4 address…</string>
@@ -513,8 +523,7 @@
     <string name="setup_copy_report">Copy report</string>
     <string name="setup_report_copied">Report copied.</string>
     <string name="setup_no_clipboard">This TV has no clipboard. Select the text to copy it by hand.</string>
-    <string name="action_display_calibration">Display calibration</string>
-    <string name="action_content_type">Content type</string>
+    <string name="action_display_calibration">Picture calibration</string>
     <string name="cap_global_title">Global output mix (session 0)</string>
     <string name="cap_signals_title">Playback and session signals</string>
     <string name="cap_signals_note">They request a fresh DUMP scan; broadcast extras are not trusted as app or session identity.</string>
@@ -636,7 +645,7 @@
     <string name="phone_profile_manual">%1$s · manual</string>
     <string name="phone_no_profiles">No saved profiles on this TV yet.</string>
     <string name="phone_mode_heading">Listening mode</string>
-    <string name="phone_mode_movie">Movie / TV</string>
+    <string name="phone_mode_movie">Movies and TV</string>
     <string name="phone_mode_everyday">Everyday</string>
     <string name="phone_mode_gaming">Gaming</string>
     <string name="phone_sending_command">Sending command to the TV…</string>

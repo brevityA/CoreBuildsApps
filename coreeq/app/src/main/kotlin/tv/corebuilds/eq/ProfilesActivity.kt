@@ -29,6 +29,7 @@ import tv.corebuilds.eq.export.ProfileStore
 import tv.corebuilds.eq.export.ProfileExchange
 import tv.corebuilds.eq.mode.ContentMode
 import tv.corebuilds.eq.mode.ContentModeStore
+import tv.corebuilds.eq.mode.ListeningSettings
 import tv.corebuilds.eq.ui.ProfileRouteLine
 import tv.corebuilds.eq.ui.CurveGraphView
 import tv.corebuilds.eq.ui.OverlayPermission
@@ -185,7 +186,7 @@ class ProfilesActivity : TvActivity() {
                 .setMessage("${profile.name}\n${profile.filters.size} room filters · ${profile.manualFilters.size} manual filters · ${imported.overlays.size} mode overlays\n\nThis imports settings and measurement provenance. It does not validate that the profile matches this device or output.")
                 .setPositiveButton("Import") { _, _ ->
                     profileStore.saveProfile(profile, setAsActive = true)
-                    imported.overlays.forEach { (mode, filters) -> modeStore.saveModeFilters(profile.id, mode, filters) }
+                    imported.overlays.forEach { (mode, filters) -> ListeningSettings(this, modeStore).saveSound(profile.id, mode, filters) }
                     EqService.send(this, EqService.ACTION_REAPPLY)
                     Toast.makeText(this, "Imported ${profile.name}", Toast.LENGTH_LONG).show()
                     loadProfiles()

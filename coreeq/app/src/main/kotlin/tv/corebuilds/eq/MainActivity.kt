@@ -28,6 +28,7 @@ import tv.corebuilds.eq.export.PlatformBand
 import tv.corebuilds.eq.export.Profile
 import tv.corebuilds.eq.export.ProfileStore
 import tv.corebuilds.eq.mode.ContentModeStore
+import tv.corebuilds.eq.mode.ListeningSettings
 import tv.corebuilds.eq.ui.BandSlidersView
 import tv.corebuilds.eq.ui.EnhancedAudioPrefs
 import tv.corebuilds.eq.ui.OverlayPermission
@@ -123,7 +124,7 @@ class MainActivity : TvActivity() {
         btnAbBypass.setOnClickListener { toggleBypass() }
         // The screens Home used to list are in the rail now; RailNav (wired by
         // TvActivity.onContentChanged) opens them, the same screens as before.
-        btnModes.setOnClickListener { startActivity(Intent(this, ModeActivity::class.java)) }
+        btnModes.setOnClickListener { startActivity(Intent(this, ListeningActivity::class.java)) }
         updateBarInstall.setOnClickListener { startPendingUpdate() }
         findViewById<Button>(R.id.update_bar_later).setOnClickListener {
             pendingUpdate?.let { updatePrefs.dismiss(it.versionCode) }
@@ -333,8 +334,7 @@ class MainActivity : TvActivity() {
     }
 
     private fun refreshModeButton() {
-        val decision = modeStore.currentDecision()
-        btnModes.text = getString(R.string.home_mode_button, decision.mode.title)
+        btnModes.text = getString(R.string.home_listening_button, ListeningSettings(this, modeStore).current().title)
     }
 
     /** Off, Light, Strong, the same level Extra effects sets. */

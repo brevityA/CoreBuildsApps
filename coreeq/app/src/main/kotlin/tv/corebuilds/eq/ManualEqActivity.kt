@@ -41,7 +41,7 @@ import tv.corebuilds.eq.export.Profile
 import tv.corebuilds.eq.export.ProfileStore
 import tv.corebuilds.eq.mode.ContentMode
 import tv.corebuilds.eq.mode.ContentModeStore
-import tv.corebuilds.eq.mode.ContentTypePrefs
+import tv.corebuilds.eq.mode.ListeningSettings
 import tv.corebuilds.eq.ui.CurveGraphView
 import tv.corebuilds.eq.ui.EnhancedAudioPrefs
 import tv.corebuilds.eq.ui.ManualEqBandsView
@@ -160,7 +160,7 @@ class ManualEqActivity : TvActivity() {
         bands.setOnFocusChangeListener { _, focused -> if (focused) showReadout() }
         bands.onBandGainChanged = { index, gainDb ->
             if (profile != null) {
-                modeStore.saveModeFilters(profile!!.id, editingMode, ManualEq.withBandGain(currentManualFilters(), index, gainDb))
+                ListeningSettings(this, modeStore).saveSound(profile!!.id, editingMode, ManualEq.withBandGain(currentManualFilters(), index, gainDb))
                 // A hand-moved band is a new decision; the suggestion's undo no longer describes it.
                 suggestionUndo = null
                 saveAndApplySoon()
@@ -370,12 +370,7 @@ class ManualEqActivity : TvActivity() {
             // A custom curve is never offered a preset, so skip the volume and content
             // reads below: this runs on every band step.
             ?: return null
-        val typePrefs = getSharedPreferences(ContentTypePrefs.PREFS_NAME, MODE_PRIVATE)
-        val contentType = ContentTypePrefs.pick(
-            typePrefs.getBoolean(ContentTypePrefs.KEY_AUTO_SWITCH, true),
-            typePrefs.getString(ContentTypePrefs.KEY_MANUAL_TYPE, null),
-            modeStore.lastActivePackages()
-        )
+        val contentType = ListeningSettings(this, modeStore).contentType()
         val enhanced = EnhancedAudioPrefs(this)
         val layers = SmartSuggestion.Layers(
             // The old version applied nothing, so it is not already compensating.
@@ -431,7 +426,7 @@ class ManualEqActivity : TvActivity() {
         val active = profile ?: return
         val undo = currentUndo()
         if (undo != null) {
-            modeStore.saveModeFilters(active.id, editingMode, undo.previousFilters)
+            ListeningSettings(this, modeStore).saveSound(active.id, editingMode, undo.previousFilters)
             declinedSuggestions += undo.presetId
             suggestionUndo = null
             bands.setManualFilters(currentManualFilters())
@@ -519,7 +514,7 @@ class ManualEqActivity : TvActivity() {
             textStatus.text = getString(R.string.manual_eq_hint_advice)
             return
         }
-        modeStore.saveModeFilters(active.id, editingMode, ManualEq.withBandGain(currentManualFilters(), index, gain))
+        ListeningSettings(this, modeStore).saveSound(active.id, editingMode, ManualEq.withBandGain(currentManualFilters(), index, gain))
         suggestionUndo = null
         bands.setManualFilters(currentManualFilters())
         // Land on the band that moved, so the bars and the readout show what changed.
@@ -550,7 +545,7 @@ class ManualEqActivity : TvActivity() {
 
     private fun saveCurrentModeFilters() {
         val active = profile ?: return
-        modeStore.saveModeFilters(active.id, editingMode, currentManualFilters())
+        ListeningSettings(this, modeStore).saveSound(active.id, editingMode, currentManualFilters())
     }
 
     private fun updatePresetLabel() {
@@ -807,7 +802,7 @@ class ManualEqActivity : TvActivity() {
         val active = profile ?: return
         // Any other preset is a new choice; only the suggestion row's own apply keeps its undo.
         if (!fromSuggestion) suggestionUndo = null
-        modeStore.saveModeFilters(active.id, editingMode, ManualEq.sanitize(preset.filters))
+        ListeningSettings(this, modeStore).saveSound(active.id, editingMode, ManualEq.sanitize(preset.filters))
         bands.setManualFilters(currentManualFilters())
         saveAndApplySoon()
         renderProfile()

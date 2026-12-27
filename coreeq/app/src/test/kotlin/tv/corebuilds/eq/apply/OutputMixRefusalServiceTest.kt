@@ -24,6 +24,7 @@ import org.robolectric.annotation.RealObject
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.util.ReflectionHelpers.ClassParameter
 import tv.corebuilds.eq.export.ProfileStore
+import tv.corebuilds.eq.mode.ContentType
 import tv.corebuilds.eq.ui.screens.ScreenHarness
 import tv.corebuilds.eq.ui.screens.ScreenSeed
 import java.time.Duration
@@ -97,6 +98,31 @@ class OutputMixRefusalServiceTest {
         after(OutputMixRetry.DELAYS_MS.sum() + 1_000)
         assertEquals(asked, EffectGate.attempts)
     }
+
+    @Test fun `another kind of app changes the content type even when the mode stays the same`() {
+        EffectGate.refuse = false
+        service { service ->
+            assertEquals(ContentType.GENERAL, appliedType(service))
+            plays(service, "com.spotify.tv.android")
+            assertEquals(ContentType.MUSIC, appliedType(service))
+            plays(service, "com.cnn.mobile.android.tv")
+            assertEquals(ContentType.NEWS, appliedType(service))
+            val asked = EffectGate.attempts
+            plays(service, "com.foxnews.android")
+            assertEquals("the same kind of app needs nothing new", asked, EffectGate.attempts)
+            assertTrue(status(), status().startsWith("Output-mix effect configured"))
+        }
+    }
+
+    private fun plays(service: EqService, app: String) {
+        confirmSpeaker()
+        EqService::class.java.getDeclaredMethod("applyMediaSessionSnapshot", MediaSessionSnapshot::class.java)
+            .apply { isAccessible = true }.invoke(service, MediaSessionSnapshot(setOf(app), complete = true, available = true))
+        ScreenHarness.idle()
+    }
+
+    private fun appliedType(service: EqService): ContentType =
+        (EqService::class.java.getDeclaredField("activeLayers").apply { isAccessible = true }.get(service) as ToneLayers).contentType
 
     private fun service(block: (EqService) -> Unit) {
         val controller = Robolectric.buildService(EqService::class.java).create()
