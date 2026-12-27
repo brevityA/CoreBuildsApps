@@ -27,8 +27,8 @@ object ManualEqReadout {
         val fc = ManualEq.BAND_CENTRES_HZ.getOrNull(bandIndex) ?: return ""
         val band = "${RoomAwareGuidance.hz(fc)} · band ${signed(bandGainDb)}"
         if (correctionDb == null) return "$band · no room measurement"
-        val together = togetherDb?.let { " · together ${signed(it)}" }.orEmpty()
-        return "$band · room correction ${signed(correctionDb)}$together"
+        val together = togetherDb?.let { " · total ${signed(it)}" }.orEmpty()
+        return "$band · room ${signed(correctionDb)}$together"
     }
 
     /**

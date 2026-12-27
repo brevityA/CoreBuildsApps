@@ -54,7 +54,7 @@ class CompanionActivity : TvActivity() {
         override fun run() {
             val remaining = expiresAt - SystemClock.elapsedRealtime()
             if (activeCode != null && remaining > 0L) {
-                pairingExpiry.text = "Pairing code expires in ${((remaining + 999) / 1000)} seconds."
+                pairingExpiry.text = getString(R.string.companion_pairing_expiry, (remaining + 999) / 1000)
                 handler.postDelayed(this, 1_000L)
             } else if (activeCode != null) {
                 activeCode = null

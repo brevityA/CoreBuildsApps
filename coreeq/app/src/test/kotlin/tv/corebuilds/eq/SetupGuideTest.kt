@@ -43,7 +43,7 @@ class SetupGuideTest {
         assertTrue(SetupGuide.PLATFORM_TOOLS_URL.startsWith("https://developer.android.com/"))
         assertTrue(troubleshooting.detail.contains("unauthorized"))
         assertTrue(troubleshooting.detail.contains("different pair and connect ports"))
-        assertTrue(troubleshooting.detail.contains("manual mode selection"))
+        assertTrue(troubleshooting.detail.contains("choose the sound yourself"))
     }
 
     @Test
@@ -80,18 +80,18 @@ class SetupGuideTest {
         val bar = HardwarePresets.MODELS.single { it.id == "jbl-bar-2-0-all-in-one" }
         val steps = SetupGuide.steps(true, true, OutputRoute.HDMI_ARC, "JBL BAR 2.0", bar)
         assertEquals("Detected: JBL Bar 2.0", step(steps, "hardware").title)
-        assertEquals("Routed to HDMI ARC (soundbar or receiver): JBL BAR 2.0.", step(steps, "output").detail)
+        assertEquals("Playing through HDMI ARC (soundbar or receiver): JBL BAR 2.0.", step(steps, "output").detail)
 
         val generic = SetupGuide.steps(true, true, OutputRoute.HDMI_ARC, OutputRoute.label(OutputRoute.HDMI_ARC), null)
-        assertEquals("Routed to HDMI ARC (soundbar or receiver).", step(generic, "output").detail)
+        assertEquals("Playing through HDMI ARC (soundbar or receiver).", step(generic, "output").detail)
     }
 
     @Test
     fun theReportListsEveryRowAndEveryCommandToCopy() {
         val report = SetupGuide.report(SetupGuide.steps(false, true, null, null, null))
         assertTrue(report.startsWith("Core EQ setup check\n"))
-        assertTrue(report.contains("[info] Per-session effects and extra app discovery · DUMP (optional)"))
-        assertTrue(report.contains("[info] App detection · Android media sessions (optional)"))
+        assertTrue(report.contains("[info] See more playing apps (optional)"))
+        assertTrue(report.contains("[info] Knowing which app is playing (optional)"))
         assertTrue(report.contains("    adb shell pm grant tv.corebuilds.eq android.permission.DUMP"))
         assertTrue(report.contains("[done] Show the on-screen card"))
         assertTrue(report.contains("pairing code"))
@@ -159,7 +159,7 @@ class SetupGuideTest {
         val off = step(SetupGuide.steps(false, false, null, null, null), "media-sessions")
         assertEquals(State.INFO, off.state)
         assertNull(off.command)
-        assertTrue(off.detail.contains("Manual modes work without it"))
+        assertTrue(off.detail.contains("choose the sound yourself without it"))
 
         val on = step(
             SetupGuide.steps(false, false, null, null, null, mediaSessionAccessGranted = true),
@@ -167,7 +167,15 @@ class SetupGuideTest {
         )
         assertEquals(State.DONE, on.state)
         assertTrue(on.detail.contains("does not read notification text"))
-        assertTrue(on.detail.contains("audio effect session"))
+    }
+
+    @Test
+    fun everythingThatNeedsAComputerComesLast() {
+        val steps = SetupGuide.steps(false, false, OutputRoute.HDMI, "TV", null, measured = false, passthroughRisk = true, spatialDetail = "Off")
+        assertEquals("overlay", steps.first().id)
+        assertEquals(steps.sortedBy { it.computer }, steps)
+        assertEquals("adb-basics", steps.first { it.computer }.id)
+        assertEquals(steps.size, steps.map { it.id }.toSet().size)
     }
 
     @Test

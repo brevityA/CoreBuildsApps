@@ -683,23 +683,21 @@ class ProfilesActivity : TvActivity() {
             val item = items[position]
             holder.textName.text = item.name
             val targetTitle = "${tv.corebuilds.eq.dsp.Targets.label(item.target)} target"
-            val rt = item.rt60Seconds?.let { String.format(Locale.US, "RT60 %.2f s", it) } ?: "RT60 unknown"
-            val measurementLimit = if (item.measurementNotes.isNotEmpty()) " · magnitude-only; phase unverified" else ""
             val overlays = ContentMode.entries
                 .filter { modeStore.modeFilters(item.id, it).isNotEmpty() }
                 .joinToString { it.title }
                 .takeIf { it.isNotEmpty() }
-                ?.let { " · mode EQ: $it" }
+                ?.let { " · your sound for $it" }
                 .orEmpty()
             holder.textSub.text = if (item.manualOnly) {
-                "Manual EQ only · not measured$overlays"
+                "Your own sound · not measured$overlays"
             } else {
-                val manual = if (item.manualFilters.isNotEmpty()) " · ${QualityText.counted(item.manualFilters.size, "tone band")}" else ""
+                val manual = if (item.manualFilters.isNotEmpty()) " · your own changes" else ""
                 // Score first: the row is one line with an end ellipsis, and the
                 // details before it vary in length (review on #264).
                 QualityText.prependTo(
                     holder.itemView.context,
-                    "$targetTitle · ${QualityText.counted(item.filters.size, "filter")}$manual$overlays · $rt · ${item.micType}$measurementLimit",
+                    "$targetTitle$manual$overlays",
                     QualityText.scoreOf(item)
                 )
             }

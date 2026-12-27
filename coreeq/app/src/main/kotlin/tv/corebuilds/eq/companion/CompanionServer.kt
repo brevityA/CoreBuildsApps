@@ -125,7 +125,7 @@ internal class CompanionServer(
         port = server.localPort
         running = true
         Thread({ acceptLoop() }, "CoreEqCompanionServer").apply { isDaemon = true; start() }
-        updateStatus("Phone link ready on port $port. Pairing is off until you start it here.")
+        updateStatus("Ready. Start pairing when you have your phone.")
         return port
     }
 

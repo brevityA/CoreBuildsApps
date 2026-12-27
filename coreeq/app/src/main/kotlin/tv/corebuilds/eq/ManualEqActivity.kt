@@ -276,7 +276,7 @@ class ManualEqActivity : TvActivity() {
                 Series("MEASURED", ContextCompat.getColor(this, R.color.cb_slate), measured),
                 Series("ROOM + ${editingMode.title.uppercase(Locale.US)}", ContextCompat.getColor(this, R.color.cb_signal_cyan), corrected)
             )
-            title = "ROOM RESPONSE + ${editingMode.title.uppercase(Locale.US)} EQ"
+            title = "YOUR ROOM + ${editingMode.title.uppercase(Locale.US)} SOUND"
         } else {
             frequencies = DspConstants.ISO_CENTRES_HZ
                 .filter { it in DspConstants.F_MIN..DspConstants.F_MAX }

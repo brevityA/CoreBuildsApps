@@ -21,6 +21,10 @@ Nothing here has been heard on a TV yet.
   calibration are under Advanced.
 - **What this TV supports, in plain words.** It says whether correction works here and
   how many bands it really has, instead of always counting the older five-band engine.
+- **Plain words everywhere.** Manual EQ, Extra effects, Profiles and Phone say what each
+  setting does without the technical terms. The full figures for a profile are in Details.
+- **Set-up check starts with what matters.** The few settings on the TV come first.
+  Everything that needs a computer is at the bottom, under its own heading.
 - **Home is simpler.** It says what correction is doing in plain words and
   shows one large curve: the measured sound, and the sound expected with
   correction on. The line you are hearing is solid. The switch and "Hear it
