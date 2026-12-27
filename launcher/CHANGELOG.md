@@ -7,6 +7,8 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.14.1-test2] — 2026-12-28
+
 ### Fixed
 
 - **Updates install on Android 9.** Core, and the apps it updates for you, refused every download there as signed with a different key, because Android 9 leaves the key out unless it is asked the old way too. That includes Fire TV on Fire OS 7.
