@@ -7,6 +7,10 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### Fixed
+
+- **No score before a game starts.** Games still to come from Stadium Sync showed "0 - 0". The score now appears once the game is on.
+
 ## [0.14.1-test2] — 2026-12-28
 
 ### Fixed

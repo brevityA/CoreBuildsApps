@@ -96,6 +96,8 @@ internal object AppFeeds {
             // Still "upcoming" long after its end time: the app has not refreshed its feed since, and a
             // game that ended hours ago does not belong among what is on and what is next.
             if (state == "upcoming" && kind == Kind.RESULT && now - end > ENDED_SHOWN_MS) continue
+            // Not started by the feed's own word, so a score in it is a placeholder: Stadium Sync 3.132 says "NFL · 0 - 0" hours before.
+            val subtitle = c.text("subtitle")?.let { if (state == "upcoming" || kind == Kind.UPCOMING) GameCards.unplayed(it) else it }
             val line = listOfNotNull(
                 when {
                     live -> null
@@ -106,12 +108,12 @@ internal object AppFeeds {
                     else -> null
                 },
                 // "NBA · Final" beside Core's own Final says it twice.
-                c.text("subtitle")?.let { s -> if (state == "final") s.split(" · ").filterNot { it.equals(context.getString(R.string.feed_final), ignoreCase = true) }.joinToString(" · ").ifEmpty { null } else s },
+                subtitle?.let { s -> if (state == "final") s.split(" · ").filterNot { it.equals(context.getString(R.string.feed_final), ignoreCase = true) }.joinToString(" · ").ifEmpty { null } else s },
             ).joinToString(" · ")
             // A bar for replays and recordings only, as the feed spec says: Stadium Sync 3.121
             // sends 99 on upcoming games and 100 on results, which drew a nearly full bar.
             val progress = if (kind == Kind.REPLAY) c.long("progress").coerceIn(0, 100) else 0L
-            val league = category(c.text("category") ?: c.text("league"), c.text("subtitle"))
+            val league = category(c.text("category") ?: c.text("league"), subtitle)
             // Only a card with a start time is a game: a programme's title can have an "at" in it too.
             val teams = if (start > 0) GameCards.teams(c.text("home_name"), c.text("away_name"), title) else null
             val poster = c.text("poster_uri")
@@ -134,7 +136,7 @@ internal object AppFeeds {
                     else -> null
                 },
                 live = live,
-                game = teams?.let { GameInfo(it.first, it.second, league, kind, GameCards.score(c.text("subtitle"))) },
+                game = teams?.let { GameInfo(it.first, it.second, league, kind, GameCards.score(subtitle)) },
                 standIn = matchup.takeIf { poster != null && teams != null },
             )
             // Live first, then what starts soonest; finished and on-demand keep the app's order after.
@@ -144,7 +146,7 @@ internal object AppFeeds {
                 else -> 2
             }
             rows.getOrPut(row) { ArrayList() } += Card(rank, scored(item.copy(startMs = start, endMs = end), old, hideScores), league, kind,
-                listOfNotNull(title, c.text("subtitle")).joinToString(" "))
+                listOfNotNull(title, subtitle).joinToString(" "))
             index++
         }
         return rows

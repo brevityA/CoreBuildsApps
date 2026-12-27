@@ -39,7 +39,8 @@ class StadiumFeedTest {
             return when (uri.lastPathSegment) {
                 "info" -> MatrixCursor(arrayOf("_id", "title", "guide_title", "guide_uri", "schema_version")).apply { addRow(arrayOf(0, "Games", "TV Guide", "sportio://guide", 3)) }
                 "items" -> MatrixCursor(cols).apply {
-                    addRow(arrayOf(1, "NBA — Live & upcoming", "Hawks vs Pistons", "NBA", "upcoming", NOW + 5 * hour, NOW + 8 * hour, null, "sportio://events?id=1", 0,
+                    // 3.132 gives games that have not started a score of nought each.
+                    addRow(arrayOf(1, "NBA — Live & upcoming", "Hawks vs Pistons", "NBA · 0 - 0", "upcoming", NOW + 5 * hour, NOW + 8 * hour, null, "sportio://events?id=1", 0,
                         "https://img.example/nba/23.png", "https://img.example/nba/25.png", "Atlanta Hawks", "Detroit Pistons", null, "c8102e", "NBA"))
                     // The feed had not been refreshed: still "upcoming" an hour after it ended, at 99.
                     addRow(arrayOf(2, "NBA — Live & upcoming", "Wizards vs Raptors", "NBA", "upcoming", NOW - 4 * hour, NOW - hour, null, "sportio://events?id=2", 99,
@@ -126,6 +127,16 @@ class StadiumFeedTest {
         assertTrue(c.getValue("Stateless game").item.episodeTitle!!.startsWith(context.getString(R.string.feed_ended)))
         // Five hours past its end and still "upcoming": not on Home at all.
         assertTrue("Magic vs Hornets" !in c)
+    }
+
+    @Test
+    fun aGameThatHasNotStartedHasNoScore() {
+        val item = cards().getValue("Hawks vs Pistons").item
+        assertNull(item.game!!.score)
+        assertTrue(item.episodeTitle!!, item.episodeTitle!!.endsWith(" · NBA"))
+        assertEquals("NBA", GameCards.unplayed("NBA · 0 - 0"))
+        assertNull(GameCards.unplayed("0 – 0"))
+        assertEquals("NFL · Week 3-4 preview · 7:00-9:00", GameCards.unplayed("NFL · Week 3-4 preview · 7:00-9:00"))
     }
 
     @Test
