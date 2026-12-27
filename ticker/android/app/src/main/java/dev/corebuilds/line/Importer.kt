@@ -54,6 +54,8 @@ class Importer(
     private var count = 0
     private var finishedAt = 0L
     @Volatile private var cancelled = false
+    /** Bytes the running job has downloaded so far, so the page can tell a slow job from a stuck one. */
+    @Volatile private var progressBytes = 0L
 
     val playlistFile get() = File(dir, "playlist.json")
     val guideFile get() = File(dir, "guide.json")
@@ -79,7 +81,7 @@ class Importer(
         return launch(Kind.GUIDE) { importGuide(safe) }
     }
 
-    /** `{state, kind, message, count, at}` — state is idle, running, done or error. */
+    /** `{state, kind, message, count, at, bytes}` — state is idle, running, done or error. */
     fun status(): String = synchronized(lock) {
         JSONObject()
             .put("state", state)
@@ -87,6 +89,7 @@ class Importer(
             .put("message", message)
             .put("count", count)
             .put("at", finishedAt)
+            .put("bytes", progressBytes)
             .toString()
     }
 
@@ -115,6 +118,7 @@ class Importer(
             if (state == "running") return false
             state = "running"; kind = k; message = ""; count = 0
             cancelled = false
+            progressBytes = 0L
         }
         executor.execute {
             try {
@@ -126,7 +130,7 @@ class Importer(
                 if (cancelled) finish(k, "idle", "", 0)
                 else finish(k, "error", e.message ?: GENERIC, 0)
             } catch (_: SocketTimeoutException) {
-                finish(k, "error", "The server took too long to answer.", 0)
+                finish(k, "error", "The server stopped sending for a minute. Try again later.", 0)
             } catch (_: IOException) {
                 finish(k, "error", "Couldn't download it. Check the link and your connection.", 0)
             } catch (_: OutOfMemoryError) {
@@ -151,9 +155,14 @@ class Importer(
     /* ---- Playlist -------------------------------------------------------- */
 
     internal fun importPlaylist(url: String): Int {
-        val result = open.open(url, MAX_PLAYLIST_BYTES) { cancelled }.use { raw ->
-            val body = ContentGuard(maybeGunzip(raw), MAX_PLAYLIST_TEXT_BYTES, xml = false)
-            PlaylistParser.parse(BoundedLineReader(InputStreamReader(body, Charsets.UTF_8))) { cancelled }
+        // A provider login lists its live channels on their own; the full M3U is the fallback.
+        val result = Xtream.detect(url)?.let { liveFromLogin(it) } ?: run {
+            if (cancelled) return 0
+            progressBytes = 0L
+            fetch(url, MAX_PLAYLIST_BYTES).use { raw ->
+                val body = ContentGuard(maybeGunzip(raw), MAX_PLAYLIST_TEXT_BYTES, xml = false)
+                PlaylistParser.parse(BoundedLineReader(InputStreamReader(body, Charsets.UTF_8))) { cancelled }
+            }
         }
         if (cancelled) return 0
         if (result.channels.isEmpty()) {
@@ -182,6 +191,68 @@ class Importer(
         return result.channels.size
     }
 
+    /**
+     * The live channels of an Xtream login, in the provider's category order, or null to fall back
+     * to the M3U: API turned off, login refused (that answer is an object, not a list), nothing
+     * live, or anything unreadable. A cancel is passed on rather than swallowed.
+     */
+    internal fun liveFromLogin(login: Xtream.Login): PlaylistParser.Result? {
+        if (!SafeUrl.check(login.streamsUrl()).ok) return null
+        return try {
+            val cats = fetch(login.categoriesUrl(), MAX_XTREAM_BYTES).use { raw ->
+                Xtream.readCategories(InputStreamReader(maybeGunzip(raw), Charsets.UTF_8)) { cancelled }
+            }
+            if (cancelled || cats.isEmpty()) return null
+            val streams = fetch(login.streamsUrl(), MAX_XTREAM_BYTES).use { raw ->
+                Xtream.readStreams(InputStreamReader(maybeGunzip(raw), Charsets.UTF_8), PlaylistParser.MAX_CHANNELS) { cancelled }
+            }
+            if (cancelled || streams.isEmpty()) return null
+            val order = HashMap<String, Int>()
+            cats.keys.forEachIndexed { i, id -> order[id] = i }
+            val seen = HashSet<String>()
+            val channels = streams.sortedBy { order[it.categoryId] ?: Int.MAX_VALUE }.mapNotNull { st ->
+                val url = login.streamUrl(st.id)
+                if (!seen.add(url)) return@mapNotNull null
+                val name = PlaylistParser.cleanName(st.name).ifEmpty { "Channel ${seen.size}" }
+                PlaylistParser.Channel(
+                    name = name,
+                    url = url.take(PlaylistParser.MAX_URL),
+                    group = cats[st.categoryId].orEmpty().trim().take(40),
+                    tvgId = st.epgId.trim().take(PlaylistParser.MAX_ID),
+                    tvgName = name,
+                )
+            }
+            PlaylistParser.Result(channels, listOf(login.guideUrl()), vodSkipped = 0)
+        } catch (e: ImportError) {
+            if (cancelled) throw e
+            null
+        } catch (e: IOException) {
+            if (cancelled) throw ImportError("Cancelled.")
+            null
+        }
+    }
+
+    /**
+     * The opener's stream, counted into [progressBytes]. No mark/reset: a rewind would count bytes
+     * twice, so maybeGunzip buffers on top instead.
+     */
+    private fun fetch(url: String, maxBytes: Long): InputStream =
+        object : FilterInputStream(open.open(url, maxBytes) { cancelled }) {
+            override fun markSupported() = false
+
+            override fun read(): Int {
+                val b = super.read()
+                if (b >= 0) progressBytes += 1
+                return b
+            }
+
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                val n = super.read(b, off, len)
+                if (n > 0) progressBytes += n
+                return n
+            }
+        }
+
     /* ---- Guide ------------------------------------------------------------ */
 
     internal fun importGuide(urls: List<String>): Int {
@@ -200,7 +271,7 @@ class Importer(
             try {
                 val room = GuideParser.MAX_PROGRAMMES - programmes.size
                 if (room <= 0) { truncated = true; break }
-                val r = open.open(url, MAX_GUIDE_BYTES) { cancelled }.use { raw ->
+                val r = fetch(url, MAX_GUIDE_BYTES).use { raw ->
                     GuideParser.parse(ContentGuard(maybeGunzip(raw), MAX_GUIDE_XML_BYTES, xml = true), wStart, wEnd, room) { cancelled }
                 }
                 parsedAny = true
@@ -260,9 +331,11 @@ class Importer(
          * past 64 MB (1.5.0 refused one with "too large"). The parser streams
          * line by line, keeps at most MAX_CHANNELS live channels and stops once
          * it has them, so the size costs download time, not memory: the cap
-         * is the guide's, bounded by the 5-minute download deadline.
+         * is the guide's. A provider login skips that download altogether (Xtream.kt).
          */
         const val MAX_PLAYLIST_BYTES = 512L * 1024 * 1024
+        /** A live list or category list from a provider's API: a few MB even for big providers. */
+        const val MAX_XTREAM_BYTES = 64L * 1024 * 1024
         const val MAX_GUIDE_BYTES = 400L * 1024 * 1024
         /** Decompressed ceilings: a gzip bomb passes the download cap. */
         const val MAX_PLAYLIST_TEXT_BYTES = 1536L * 1024 * 1024
@@ -295,12 +368,12 @@ class Importer(
 }
 
 /**
- * HTTP(S) with every redirect hop re-checked by SafeUrl, timeouts, a byte cap and an overall deadline.
+ * HTTP(S) with every redirect hop re-checked by SafeUrl, timeouts, a byte cap and an overall ceiling.
  *
- * A server that stops sending fails after [readTimeout] (30 s with no bytes). The overall deadline
- * is only a ceiling: the playlist is read as it arrives, so a big provider playlist (tens of
- * thousands of movie and series lines Core Line skips) on a slow box can take minutes while
- * still moving. 150 s cut those off with "The download took too long."
+ * What ends a slow download is the server going quiet: [READ_TIMEOUT_MS] with no bytes. A fixed
+ * clock cut off downloads that were still moving — 150 s in 1.4.4, 5 minutes in 1.4.5 and 1.5.1,
+ * both "The download took too long." on a big provider M3U — so [DEADLINE_MS] is only a ceiling
+ * for a server that trickles a byte at a time, far past any real download.
  */
 class HttpOpener(
     private val deadlineMs: Long = DEADLINE_MS,
@@ -312,7 +385,7 @@ class HttpOpener(
             val conn = (URL(current).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false
                 connectTimeout = 15_000
-                readTimeout = 30_000
+                readTimeout = READ_TIMEOUT_MS
                 setRequestProperty("User-Agent", USER_AGENT)
                 setRequestProperty("Accept-Encoding", "gzip")
             }
@@ -356,7 +429,7 @@ class HttpOpener(
         private fun check(n: Int): Int {
             if (n > 0) total += n
             if (total > maxBytes) throw Importer.ImportError("That file is too large (over ${maxBytes / (1024 * 1024)} MB).")
-            if (System.currentTimeMillis() > deadline) throw Importer.ImportError("The download took too long.")
+            if (System.currentTimeMillis() > deadline) throw Importer.ImportError("The download ran past 30 minutes.")
             if (cancelled()) throw Importer.ImportError("Cancelled.")
             return n
         }
@@ -377,7 +450,9 @@ class HttpOpener(
     companion object {
         private const val MAX_HOPS = 5
         /** Keep under the page's wait (native-import.js MAX_WAIT_MS, with the guide's 3 min budget). */
-        const val DEADLINE_MS = 5 * 60_000L
+        const val DEADLINE_MS = 30 * 60_000L
+        /** Keep under the page's patience with a job that shows no progress (native-import.js IDLE_MS). */
+        const val READ_TIMEOUT_MS = 60_000
         private const val USER_AGENT = "CoreLine/1.0 (+https://github.com/brevityA/CoreBuildsApps)"
     }
 }

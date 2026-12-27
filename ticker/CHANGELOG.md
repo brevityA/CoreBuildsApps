@@ -8,6 +8,35 @@ The repo-root `CHANGELOG.md` is the icon pack's. Core Line keeps its own here.
 
 ## [Unreleased]
 
+## [1.5.2] — 2026-12-23
+
+A fix for a tester's report: on 1.5.1, importing a big IPTV playlist still
+ended with "The download took too long."
+
+### Changed
+
+- **A provider login imports only the live channels.** When the playlist
+  link is a provider login (`get.php?username=…&password=…`), Core Line now
+  asks the provider for its live channel list and category names directly,
+  instead of downloading the full M3U with every movie and series episode
+  only to skip them. That list is usually a few MB, where the full M3U can be
+  hundreds. Channel links, groups (in the provider's order) and guide IDs come
+  out as the M3U would give them, and the provider's own guide link
+  (`xmltv.php`) is filled in. A provider that turned this off, or answers it
+  with an error, gets the full-M3U import as before.
+- **The import shows how much it has downloaded.** "Importing… 84.2 MB
+  downloaded" counts up while it runs, so a long import doesn't look stuck.
+
+### Fixed
+
+- **"The download took too long" on big playlists, again.** 1.4.5 and 1.5.1
+  stopped every download at 5 minutes even while it was still arriving. A
+  download now ends only when the server sends nothing for 60 seconds ("The
+  server stopped sending for a minute"), with a 30-minute ceiling for a server
+  that trickles. The page waits as long as bytes keep arriving.
+- **Less work per skipped line.** Reading a big M3U no longer parses the
+  name attributes of movie and series lines just to drop them.
+
 ## [1.5.1] — 2026-12-22
 
 Settings, setup, the crawl and the score bug get the 1.5.0 treatment, and two

@@ -53,6 +53,12 @@ test('the page waits longer than the slowest import', () => {
   const download = min(/DEADLINE_MS = (\d+) \* 60_000L/, kt);
   const budget = min(/GUIDE_BUDGET_MS = (\d+) \* 60_000L/, kt);
   const wait = min(/MAX_WAIT_MS = (\d+) \* 60_000/, js);
-  assert.ok(download >= 5, `a download gets ${download} min`);
+  assert.ok(download >= 30, `a download gets ${download} min`);
   assert.ok(wait > budget + download, `page waits ${wait} min for ${budget} + ${download}`);
+  // A download that is still moving is never cut off by the page: it gives up only on a stall
+  // longer than the native read timeout, which ends a quiet server first and says why.
+  const readTimeout = Number(kt.match(/READ_TIMEOUT_MS = ([\d_]+)/)[1].replace(/_/g, ''));
+  const idle = Number(js.match(/IDLE_MS = ([\d_]+)/)[1].replace(/_/g, ''));
+  assert.ok(idle > readTimeout, `page idles out at ${idle} ms, native at ${readTimeout} ms`);
+  assert.ok(/s\.bytes !== bytes/.test(js), 'the idle clock restarts whenever the byte count moves');
 });
