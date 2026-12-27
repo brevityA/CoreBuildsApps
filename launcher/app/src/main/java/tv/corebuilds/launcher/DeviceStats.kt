@@ -141,7 +141,8 @@ internal object DeviceStats {
     ).joinToString(" · ")
 
     private fun thermal(context: Context): Int? = try {
-        context.getSystemService(android.os.PowerManager::class.java)?.currentThermalStatus
+        if (android.os.Build.VERSION.SDK_INT < 29) null
+        else context.getSystemService(android.os.PowerManager::class.java)?.currentThermalStatus
     } catch (_: RuntimeException) { null }
 
     /** kbit/s since the last call; null on the first call or where TrafficStats is unsupported. */

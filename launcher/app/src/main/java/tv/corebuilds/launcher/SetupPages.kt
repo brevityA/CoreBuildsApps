@@ -365,7 +365,11 @@ internal fun LauncherActivity.setupConnect(): SetupStep {
     // adb commands with no computer: pair once, Core runs them itself. It switches on
     // the others, so it leads the list until it is done, then drops below them.
     val adbDone = AdbCommands.list(this).all { it.done }
-    val adb = SetupChoice(getString(R.string.setup_adb), getString(R.string.setup_adb_meta), status(adbDone), adbDone) { pairNext() }
+    // Pairing came with Android 11; before it the TV asks "Allow debugging?" once ADB debugging is on.
+    val pairs = android.os.Build.VERSION.SDK_INT >= 30
+    val adb = SetupChoice(getString(R.string.setup_adb), getString(if (pairs) R.string.setup_adb_meta else R.string.adb_turn_on), status(adbDone), adbDone) {
+        if (pairs) pairNext() else runMissingCommands()
+    }
     if (adbDone) choices += adb else choices.add(0, adb)
     if (Updates.available(this)) {
         val can = Updates.canInstall(this)

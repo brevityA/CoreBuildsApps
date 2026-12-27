@@ -1195,6 +1195,7 @@
     <string name="pair_failed">O pareamento não funcionou: %1$s</string>
     <string name="setup_adb">Configurar tudo para mim</string>
     <string name="setup_adb_meta">Pareie o Core com esta TV uma vez, sem computador: o Core liga sozinho o Core Keys, o Tocando agora e a Tela inicial</string>
+    <string name="adb_turn_on">Ative a depuração ADB nas Opções do desenvolvedor da TV e escolha Permitir quando a TV perguntar</string>
     <string name="watch_age">Manter séries por</string>
     <string name="watch_age_meta">Uma série não assistida há mais tempo sai da fileira. Os jogos de um feed ficam</string>
     <string name="watch_age_any">Sempre</string>

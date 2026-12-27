@@ -299,6 +299,8 @@ internal object SelfAdb {
 internal object OnlyHome {
     /** Google TV, Android TV and the setup-time Home: the launchers Launcher Manager switches off. */
     val STOCK = listOf("com.google.android.apps.tv.launcherx", "com.google.android.tvlauncher", "com.android.tv.launcher")
+    /** Fire TV's own launcher. It comes with the TV like [STOCK], but Core never offers to switch it off. */
+    const val FIRE_TV = "com.amazon.tv.launcher"
     private const val PREFS = "only_home"
 
     /**
@@ -310,7 +312,7 @@ internal object OnlyHome {
         context.packageManager.resolveActivity(
             android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME),
             android.content.pm.PackageManager.MATCH_DEFAULT_ONLY,
-        )?.activityInfo?.packageName?.takeIf { it != core && it != "android" && it !in STOCK }
+        )?.activityInfo?.packageName?.takeIf { it != core && it != "android" && it !in STOCK && it != FIRE_TV }
     } catch (_: RuntimeException) {
         null
     }

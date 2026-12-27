@@ -12,12 +12,12 @@ android {
         // Distinct from any eventual public package so this can sit beside
         // another launcher build during private testing.
         applicationId = "tv.corebuilds.launcher.prototype"
-        // Android 11 (API 30) to the latest: the supported range the owner set
-        // for 0.2.0. Every screen is opened on API 30-35 in ScreensOpenTest.
-        minSdk = 30
+        // Android 9 (API 28, Fire OS 7) to the latest. It was API 30 from 0.2.0;
+        // lowered for the Fire TV beta.
+        minSdk = 28
         targetSdk = 37
-        versionCode = 29
-        versionName = "0.14.0"
+        versionCode = 30
+        versionName = "0.14.1-test1"
     }
 
     testOptions {

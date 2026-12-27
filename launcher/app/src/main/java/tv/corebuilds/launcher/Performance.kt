@@ -1,5 +1,6 @@
 package tv.corebuilds.launcher
 
+import android.os.Build
 import android.app.Activity
 import android.app.ActivityManager
 import android.content.Context
@@ -142,7 +143,7 @@ internal object Performance {
      * reads as 60 Hz.
      */
     internal fun slowFrameNs(activity: Activity): Long {
-        val hz = try { activity.display?.refreshRate } catch (_: Exception) { null }
+        val hz = try { (if (Build.VERSION.SDK_INT >= 30) activity.display else @Suppress("DEPRECATION") activity.windowManager.defaultDisplay)?.refreshRate } catch (_: Exception) { null }
         return slowFrameNs(hz)
     }
 

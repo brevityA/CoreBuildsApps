@@ -950,6 +950,7 @@ adb_running=Ejecutando en esta TV…
 adb_done=Hecho
 adb_failed=No funcionó: %1$s
 adb_no_port=El puerto de depuración de esta TV está cerrado. Activa la depuración por red, o ejecuta adb tcpip 5555 una vez desde un ordenador.
+adb_turn_on=Activa la depuración ADB en las Opciones para desarrolladores de la TV y elige Permitir cuando la TV lo pida
 adb_not_allowed=La TV no permitió la clave de depuración de Core. Vuelve a intentarlo y elige Permitir en la TV.
 adb_needs_tls=Este puerto usa la depuración inalámbrica, que Core no puede usar. Ejecuta adb tcpip 5555 una vez desde un ordenador.
 only_home_section=Solo un Inicio

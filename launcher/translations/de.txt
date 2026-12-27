@@ -939,6 +939,7 @@ adb_running=Wird auf diesem TV ausgeführt…
 adb_done=Erledigt
 adb_failed=Hat nicht funktioniert: %1$s
 adb_no_port=Der Debug-Port dieses TV ist geschlossen. Schalte Netzwerk-Debugging ein, oder führe einmal adb tcpip 5555 von einem Computer aus.
+adb_turn_on=Schalte ADB-Debugging in den Entwickleroptionen des TVs ein und wähle Zulassen, wenn der TV fragt
 adb_not_allowed=Der TV hat Cores Debug-Schlüssel nicht zugelassen. Versuche es erneut und wähle Zulassen auf dem TV.
 adb_needs_tls=Dieser Port nutzt kabelloses Debugging, das Core nicht verwenden kann. Führe einmal adb tcpip 5555 von einem Computer aus.
 only_home_section=Einziger Start

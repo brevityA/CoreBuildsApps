@@ -1195,6 +1195,7 @@
     <string name="pair_failed">L\'association n\'a pas fonctionné : %1$s</string>
     <string name="setup_adb">Tout configurer pour moi</string>
     <string name="setup_adb_meta">Associez Core à ce téléviseur une fois, sans ordinateur : Core active ensuite lui-même Core Keys, En cours de lecture et l\'écran d\'accueil</string>
+    <string name="adb_turn_on">Activez le débogage ADB dans les Options pour les développeurs du téléviseur, puis choisissez Autoriser quand il le demande</string>
     <string name="watch_age">Garder les séries</string>
     <string name="watch_age_meta">Une série non regardée depuis plus longtemps quitte la rangée. Les matchs d\'un flux restent</string>
     <string name="watch_age_any">Toujours</string>

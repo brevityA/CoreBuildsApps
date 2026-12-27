@@ -7,6 +7,17 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.14.1-test1] — 2026-12-27
+
+### New
+
+- **Core installs on Android 9 and 10.** That includes Fire TV on Fire OS 7. Run on an Android 9 emulator only, not on a Fire TV yet. Amazon can keep the Home button for its own screen.
+- **Home on older Android.** With Core Keys on, Core opens when the TV's own Home screen comes up. Android 9 makes an app wait 5 seconds for that; where you have let Core use ADB on this TV, it asks through ADB instead.
+
+### Fixed
+
+- **Core Keys knows more Home screens.** It missed a TV's Home when that was a second name for another screen, as on Android TV's own launcher.
+
 ## [0.14.0] — 2026-12-27
 
 ### New

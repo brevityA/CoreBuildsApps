@@ -950,6 +950,7 @@ adb_running=Exécution sur ce téléviseur…
 adb_done=Terminé
 adb_failed=N'a pas fonctionné : %1$s
 adb_no_port=Le port de débogage de ce téléviseur est fermé. Activez le débogage réseau, ou lancez une fois adb tcpip 5555 depuis un ordinateur.
+adb_turn_on=Activez le débogage ADB dans les Options pour les développeurs du téléviseur, puis choisissez Autoriser quand il le demande
 adb_not_allowed=Le téléviseur n'a pas autorisé la clé de débogage de Core. Réessayez et choisissez Autoriser sur le téléviseur.
 adb_needs_tls=Ce port utilise le débogage sans fil, que Core ne peut pas utiliser. Lancez une fois adb tcpip 5555 depuis un ordinateur.
 only_home_section=Accueil unique

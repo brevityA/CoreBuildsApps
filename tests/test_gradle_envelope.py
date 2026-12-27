@@ -205,8 +205,8 @@ class GradleParsing(unittest.TestCase):
                 self.assertEqual(module.target_sdk, 37, module.path)
         self.assertEqual(self.roots[""].modules[0].min_sdk, 21)
         self.assertEqual(self.roots["coreeq"].modules[0].min_sdk, 30)
-        # Android 11 (API 30) to the latest, as the owner set for launcher 0.2.
-        self.assertEqual(self.roots["launcher"].modules[0].min_sdk, 30)
+        # Android 9 (API 28, Fire OS 7) to the latest, as the owner asked for the Fire TV beta.
+        self.assertEqual(self.roots["launcher"].modules[0].min_sdk, 28)
 
     def test_reads_the_toolchain_versions(self):
         for rel, root in self.roots.items():
@@ -752,6 +752,14 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
             self.assertEqual(image[:8], b"\x89PNG\r\n\x1a\n")
             self.assertEqual(struct.unpack(">II", image[16:24]), (1920, 1080))
 
+    def test_a_test_tag_only_builds_in_a_workflow_that_keeps_it_apart(self):
+        import os
+        if "-test" in os.environ.get("TAG", ""):
+            self.assertEqual(
+                os.environ.get("TEST_CHANNEL"), "launcher-test",
+                "this copy of the release workflow would offer a test build to everyone: run it from the tag's own branch",
+            )
+
     def test_release_lane_is_dispatch_only_beta_build_and_prerelease(self):
         workflow = (ROOT / ".github/workflows/core-launcher-release.yml").read_text(encoding="utf-8")
         readme = (ROOT / "launcher/README.md").read_text(encoding="utf-8")
@@ -772,6 +780,10 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         self.assertIn("--prerelease", workflow)
         self.assertIn("--verify-tag", workflow)
         self.assertIn("launcher-v[0-9]*", workflow)
+        # A `-test` tag has its own release and feed: nobody on the normal beta is offered it.
+        self.assertIn('[[ "$TAG" == *-test* ]] && channel=launcher-test', workflow)
+        self.assertNotRegex(workflow, r"gh release (?:view|upload|create) launcher ")
+        self.assertIn('feeds=("Latestrelease/$CHANNEL-version.json")', workflow)
         # The beta build type (not debuggable, its own package), signed with the
         # suite release key so betas install over each other and the in-app
         # updater's signature check passes; a run without the key refuses, and a
@@ -787,10 +799,10 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         self.assertLess(workflow.index("decode the release keystore"), workflow.index("Assemble beta APK"))
         # Installed betas poll Latestrelease/launcher-version.json, which may only
         # name an APK already on the floating `launcher` release.
-        self.assertIn("releases/download/launcher/core-builds-launcher.apk", workflow)
+        self.assertIn("releases/download/$CHANNEL/core-builds-launcher.apk", workflow)
         self.assertIn("--prerelease --latest=false", workflow)
         self.assertLess(workflow.index("Publish the floating launcher release"), workflow.index("Publish the updater manifest"))
-        self.assertIn("generate_release_metadata.py launcher", workflow)
+        self.assertIn('generate_release_metadata.py "$CHANNEL"', workflow)
         updates = (self.SRC / "Updates.kt").read_text(encoding="utf-8")
         self.assertIn("Latestrelease/launcher-version.json", updates)
         self.assertIn("PackageManager.GET_SIGNING_CERTIFICATES", updates)
@@ -1135,9 +1147,9 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         )
         self.assertIn("knob.key", tune)
 
-    def test_android_11_is_the_floor_and_the_old_crash_stays_fixed(self):
+    def test_android_9_is_the_floor_and_the_old_crash_stays_fixed(self):
         build = (ROOT / "launcher/app/build.gradle.kts").read_text(encoding="utf-8")
-        self.assertIn("minSdk = 30", build)
+        self.assertIn("minSdk = 28", build)
         ui = self.UI.read_text(encoding="utf-8")
         # 0.1.0 called window.insetsController before setContentView() and closed on open on API 30+.
         self.assertIn("window.decorView.windowInsetsController", ui)

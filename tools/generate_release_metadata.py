@@ -16,7 +16,9 @@ APPS = {
   'coreeq': {'gradle':'coreeq/app/build.gradle.kts','metadata':'Latestrelease/coreeq-version.json','apk':'coreeq-release.apk','tag':'coreeq','notesTag':'coreeq-v','minSdk':30,'changelog':'coreeq/CHANGELOG.md'},
   # The launcher beta is not a suite app (no suite.json row), but its installs
   # update the same way: a floating `launcher` release and this feed.
-  'launcher': {'gradle':'launcher/app/build.gradle.kts','metadata':'Latestrelease/launcher-version.json','apk':'core-builds-launcher.apk','tag':'launcher','notesTag':'launcher-v','minSdk':30,'changelog':'launcher/CHANGELOG.md','addonApk':'core-keys.apk'},
+  'launcher': {'gradle':'launcher/app/build.gradle.kts','metadata':'Latestrelease/launcher-version.json','apk':'core-builds-launcher.apk','tag':'launcher','notesTag':'launcher-v','minSdk':28,'changelog':'launcher/CHANGELOG.md','addonApk':'core-keys.apk'},
+  # Test builds (`launcher-v*-test*`): the same APKs on their own release and feed.
+  'launcher-test': {'gradle':'launcher/app/build.gradle.kts','metadata':'Latestrelease/launcher-test-version.json','apk':'core-builds-launcher.apk','tag':'launcher-test','notesTag':'launcher-v','minSdk':28,'changelog':'launcher/CHANGELOG.md','addonApk':'core-keys.apk'},
 }
 
 MAX_HIGHLIGHTS = 8
@@ -154,7 +156,7 @@ def main():
       # Stale highlights would show the previous release's notes, so this key
       # is always rewritten - to the new section's leads, or to nothing.
       data['highlights'] = changelog_highlights(cfg['changelog'], version_name)
-      if args.app == 'launcher':
+      if args.app in ('launcher', 'launcher-test'):
         # 0.3.3 and later show these in the update prompt; older betas read highlights.
         data['new'], data['fixed'] = changelog_notes(cfg['changelog'], version_name)
     out=Path(args.out or cfg['metadata'])

@@ -179,7 +179,7 @@ internal object LauncherBackup {
 
     /** Writes the backup to Downloads (replacing this app's earlier one). Returns where, or null. */
     fun saveToDownloads(context: Context): String? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return OwnFiles.save(context, FILE_NAME, toJson(context))
         return try {
             val resolver = context.contentResolver
             ownBackup(context)?.let { resolver.delete(it, null, null) }
@@ -197,7 +197,7 @@ internal object LauncherBackup {
 
     /** The backup this install wrote to Downloads, if it is still there. */
     fun ownBackup(context: Context): Uri? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return OwnFiles.saved(context, FILE_NAME)
         return try {
             context.contentResolver.query(
                 MediaStore.Downloads.EXTERNAL_CONTENT_URI,
@@ -216,4 +216,22 @@ internal object LauncherBackup {
     } catch (_: Exception) {
         null
     }
+}
+
+/**
+ * Before Android 10 the shared Downloads folder needs a storage permission Core does not ask for,
+ * so the backup and the shared look go to Core's own folder there. Uninstalling Core removes them.
+ */
+internal object OwnFiles {
+    fun save(context: Context, name: String, text: String): String? = try {
+        context.getExternalFilesDir(null)?.let { dir ->
+            java.io.File(dir, name).writeText(text)
+            "Android/data/${context.packageName}/files/$name"
+        }
+    } catch (_: java.io.IOException) {
+        null
+    }
+
+    fun saved(context: Context, name: String): Uri? =
+        context.getExternalFilesDir(null)?.let { java.io.File(it, name) }?.takeIf { it.isFile }?.let(Uri::fromFile)
 }

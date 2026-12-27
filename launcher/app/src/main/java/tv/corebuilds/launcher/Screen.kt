@@ -2,6 +2,8 @@ package tv.corebuilds.launcher
 
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Point
+import android.os.Build
 import android.view.WindowManager
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -20,9 +22,11 @@ internal object Screen {
 
     /** The screen's real size in pixels, landscape. */
     private fun pixels(context: Context): Pair<Int, Int> {
-        val bounds = context.getSystemService(WindowManager::class.java)?.maximumWindowMetrics?.bounds
-        val w = bounds?.width()?.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels
-        val h = bounds?.height()?.takeIf { it > 0 } ?: context.resources.displayMetrics.heightPixels
+        val windows = context.getSystemService(WindowManager::class.java)
+        val size = if (Build.VERSION.SDK_INT >= 30) windows?.maximumWindowMetrics?.bounds?.let { Point(it.width(), it.height()) }
+        else @Suppress("DEPRECATION") windows?.defaultDisplay?.let { d -> Point().also(d::getRealSize) }
+        val w = size?.x?.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels
+        val h = size?.y?.takeIf { it > 0 } ?: context.resources.displayMetrics.heightPixels
         return maxOf(w, h) to min(w, h)
     }
 

@@ -155,7 +155,8 @@ internal object AppUpdates {
 
     /** Which app installed [pkg]: the Play Store keeps its own apps current, so Core leaves those alone. */
     fun installer(context: Context, pkg: String): String? = try {
-        context.packageManager.getInstallSourceInfo(pkg).installingPackageName
+        if (android.os.Build.VERSION.SDK_INT >= 30) context.packageManager.getInstallSourceInfo(pkg).installingPackageName
+        else @Suppress("DEPRECATION") context.packageManager.getInstallerPackageName(pkg)
     } catch (_: Exception) { null }
 
     /** Catalog apps on this TV. */

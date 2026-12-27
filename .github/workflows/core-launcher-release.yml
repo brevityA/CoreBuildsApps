@@ -24,6 +24,11 @@ name: Core Launcher private pre-release
 # trigger. Its beta is signed with the suite release key so it can update in
 # place, and publishes a floating `launcher` release plus
 # Latestrelease/launcher-version.json, which installed betas poll.
+#
+# A `launcher-v*-test*` tag is a test build: it publishes to the floating
+# `launcher-test` release and Latestrelease/launcher-test-version.json instead,
+# so nobody on the normal beta is offered it. A full release updates both feeds,
+# which brings testers back.
 
 on:
   workflow_dispatch:
@@ -51,6 +56,9 @@ jobs:
       # repository_dispatch payload.
       TAG: ${{ inputs.tag || github.event.client_payload.tag }}
       PUBLISH: ${{ inputs.publish || github.event.client_payload.publish }}
+      # Read by tests/test_gradle_envelope.py: a `-test` tag run by an older copy
+      # of this workflow (another branch) would reach every install, so it fails there.
+      TEST_CHANNEL: launcher-test
     steps:
       - name: Validate the requested tag
         shell: bash
@@ -97,6 +105,11 @@ jobs:
             echo "min_sdk=$min_sdk"
             echo "target_sdk=$target_sdk"
           } >> "$GITHUB_OUTPUT"
+          # Test builds never touch the release or the feed that installed betas use.
+          channel=launcher
+          [[ "$TAG" == *-test* ]] && channel=launcher-test
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          echo "Channel $channel"
           echo "Building $version_name$suffix, minSdk $min_sdk, targetSdk $target_sdk"
 
       - name: Check suite truth
@@ -259,6 +272,7 @@ jobs:
           VERSION_NAME: ${{ steps.build.outputs.version_name }}
           MIN_SDK: ${{ steps.build.outputs.min_sdk }}
           TARGET_SDK: ${{ steps.build.outputs.target_sdk }}
+          CHANNEL: ${{ steps.build.outputs.channel }}
         run: |
           version="${TAG#launcher-v}"
           # gh sets an asset's *label* from `path#label`, never its filename, so the
@@ -279,7 +293,7 @@ jobs:
           - Not debuggable; signed with the Core Builds release key, like the icon pack and
             Core EQ, so each beta installs over the last. Core updates itself:
             Customise › System › Updates. minSdk $MIN_SDK, targetSdk $TARGET_SDK.
-          - Always the newest beta: https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk
+          - Always the newest on this channel: https://github.com/brevityA/CoreBuildsApps/releases/download/$CHANNEL/core-builds-launcher.apk
           - The APKs are built by this workflow from the tagged commit; \`BUILD_COMMIT.txt\`
             records that commit next to them. Launcher SHA-256 \`$apk_sha\`; Core Keys
             add-on SHA-256 \`$keys_sha\`.
@@ -324,20 +338,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ steps.revision.outputs.sha }}
+          CHANNEL: ${{ steps.build.outputs.channel }}
         run: |
           set -euo pipefail
           mkdir -p dist
           cp launcher/app/build/outputs/apk/beta/app-beta.apk dist/core-builds-launcher.apk
           cp launcher/keys/build/outputs/apk/beta/keys-beta.apk dist/core-keys.apk
-          git tag -f launcher "$SHA"
-          git push -f origin refs/tags/launcher
-          if gh release view launcher >/dev/null 2>&1; then
-            gh release upload launcher dist/core-builds-launcher.apk dist/core-keys.apk --clobber
+          git tag -f "$CHANNEL" "$SHA"
+          git push -f origin "refs/tags/$CHANNEL"
+          if gh release view "$CHANNEL" >/dev/null 2>&1; then
+            gh release upload "$CHANNEL" dist/core-builds-launcher.apk dist/core-keys.apk --clobber
           else
-            gh release create launcher dist/core-builds-launcher.apk dist/core-keys.apk \
+            gh release create "$CHANNEL" dist/core-builds-launcher.apk dist/core-keys.apk \
               --prerelease --latest=false \
-              --title "Core Builds Launcher (latest beta)" \
-              --notes "Always the newest Core Builds Launcher beta. Versioned notes live on the launcher-v* releases. Stable URL: https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk"
+              --title "Core Builds Launcher (latest $([[ "$CHANNEL" == launcher-test ]] && echo test || echo beta))" \
+              --notes "Always the newest build on this channel. Versioned notes live on the launcher-v* releases. Stable URL: https://github.com/brevityA/CoreBuildsApps/releases/download/$CHANNEL/core-builds-launcher.apk"
           fi
 
       # Last on purpose: every installed beta polls this file, so it may only
@@ -345,18 +360,23 @@ jobs:
       - name: Publish the updater manifest
         if: env.PUBLISH == 'true'
         shell: bash
+        env:
+          CHANNEL: ${{ steps.build.outputs.channel }}
         run: |
           set -euo pipefail
-          python3 tools/generate_release_metadata.py launcher \
+          python3 tools/generate_release_metadata.py "$CHANNEL" \
             --apk dist/core-builds-launcher.apk --addon-apk dist/core-keys.apk --out "$RUNNER_TEMP/launcher-version.json"
           cat "$RUNNER_TEMP/launcher-version.json"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git fetch origin main --depth=50
           git checkout -B _launcher-update-manifest origin/main
-          cp "$RUNNER_TEMP/launcher-version.json" Latestrelease/launcher-version.json
-          if ! git diff --quiet -- Latestrelease/launcher-version.json || ! git ls-files --error-unmatch Latestrelease/launcher-version.json >/dev/null 2>&1; then
-            git add Latestrelease/launcher-version.json
+          feeds=("Latestrelease/$CHANNEL-version.json")
+          # A full release is newer than any test before it: testers move on to it.
+          [[ "$CHANNEL" == launcher ]] && feeds+=("Latestrelease/launcher-test-version.json")
+          for feed in "${feeds[@]}"; do cp "$RUNNER_TEMP/launcher-version.json" "$feed"; done
+          git add "${feeds[@]}"
+          if ! git diff --cached --quiet; then
             git commit -m "chore: publish Core Builds Launcher ${TAG#launcher-v} updater manifest"
             git push origin _launcher-update-manifest:main
           fi

@@ -1195,6 +1195,7 @@
     <string name="pair_failed">No se pudo emparejar: %1$s</string>
     <string name="setup_adb">Configurarlo por mí</string>
     <string name="setup_adb_meta">Empareja Core con esta TV una vez, sin ordenador: Core activa él mismo Core Keys, Reproduciendo e Inicio</string>
+    <string name="adb_turn_on">Activa la depuración ADB en las Opciones para desarrolladores de la TV y elige Permitir cuando la TV lo pida</string>
     <string name="watch_age">Mantener series durante</string>
     <string name="watch_age_meta">Una serie sin ver durante más tiempo sale de la fila. Los partidos de un feed se quedan</string>
     <string name="watch_age_any">Siempre</string>

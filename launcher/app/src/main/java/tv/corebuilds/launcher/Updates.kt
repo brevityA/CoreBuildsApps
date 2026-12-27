@@ -31,6 +31,10 @@ import java.util.zip.ZipFile
  */
 internal object UpdateRules {
     const val FEED_URL = "https://raw.githubusercontent.com/brevityA/CoreBuildsApps/main/Latestrelease/launcher-version.json"
+
+    /** Test builds (`0.14.1-test1`) follow their own feed: their Core Keys, and the next test. A full release goes into both. */
+    const val TEST_FEED_URL = "https://raw.githubusercontent.com/brevityA/CoreBuildsApps/main/Latestrelease/launcher-test-version.json"
+    fun feedFor(versionName: String) = if ("-test" in versionName) TEST_FEED_URL else FEED_URL
     const val MANIFEST_PREFIX = "https://raw.githubusercontent.com/brevityA/CoreBuildsApps/"
     const val APK_PREFIX = "https://github.com/brevityA/CoreBuildsApps/releases/download/"
 
@@ -199,7 +203,7 @@ internal object Updates {
     }
 
     private fun fetchOffer(context: Context, installed: Long): Offer? {
-        val feed = UpdateRules.FEED_URL
+        val feed = UpdateRules.feedFor(installedName(context))
         require(UpdateRules.isApprovedManifestUrl(feed)) { "update feed is not the suite's" }
         val conn = URL(feed).openConnection() as HttpURLConnection
         val json = try {

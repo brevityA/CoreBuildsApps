@@ -1,5 +1,7 @@
 package tv.corebuilds.launcher
 
+import android.annotation.SuppressLint
+import android.os.Build
 import android.content.Context
 import android.graphics.Canvas
 import android.util.Log
@@ -92,7 +94,9 @@ internal class HomeRoot(context: Context) : FrameLayout(context) {
         if (first.finished) { stop(); return }
         if (more && !waiting) {
             waiting = true
-            viewTreeObserver.registerFrameCommitCallback(next)
+            if (Build.VERSION.SDK_INT >= 29) viewTreeObserver.registerFrameCommitCallback(next)
+            // Android 9 does not say when a frame is on screen: the frame after this one is close enough.
+            else postOnAnimation(next)
             // Android may drop a frame and never say so.
             postDelayed(next, LATEST_MS)
         }
@@ -114,9 +118,19 @@ internal class HomeRoot(context: Context) : FrameLayout(context) {
         if (now == held) return
         val was = held
         held = now
-        (was - now).forEach { if (it.parent !== this) it.transitionAlpha = 1f }
-        (now - was).forEach { if (it.parent !== this) it.transitionAlpha = 0f }
+        (was - now).forEach { if (it.parent !== this) it.seeThrough(false) }
+        (now - was).forEach { if (it.parent !== this) it.seeThrough(true) }
         invalidate()
+    }
+
+    /**
+     * transitionAlpha is public from Android 10. Android 9 has the same method, hidden but callable
+     * (androidx.transition relies on it too). A TV without it draws that part a little earlier.
+     */
+    @SuppressLint("NewApi")
+    private fun View.seeThrough(on: Boolean) = try {
+        transitionAlpha = if (on) 0f else 1f
+    } catch (_: NoSuchMethodError) {
     }
 
     private fun stop() {
