@@ -86,6 +86,18 @@ class WuMasters(unittest.TestCase):
         self.assertEqual(want - have, set(), "icons with no Wu master")
         self.assertEqual(have - want, set(), "Wu masters with no catalog icon")
 
+    def test_disc_only_drawings_are_real_and_differ_from_the_square(self) -> None:
+        """`wu_glyph` swaps in a simpler mark where small lettering would fill
+        in at the disc's weight; it must exist and must change something."""
+        metrics = json.loads((ROOT / "tools/glyph_metrics.json").read_text(encoding="utf-8"))["metrics"]
+        catalog = json.loads((ROOT / "tools/catalog.json").read_text(encoding="utf-8"))["icons"]
+        swapped = [i for i in catalog if "wu_glyph" in i]
+        self.assertTrue(swapped)
+        for icon in swapped:
+            with self.subTest(icon=icon["name"]):
+                self.assertIn(icon["wu_glyph"], metrics)
+                self.assertNotEqual(icon["wu_glyph"], icon["glyph"])
+
     def test_masters_are_monochrome_masked_discs(self) -> None:
         for path in sorted(SVG_DIR.glob("*.svg")):
             src = read(path)

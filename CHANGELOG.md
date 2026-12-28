@@ -24,7 +24,15 @@ All notable changes to the Core Builds Icon Pack. Format follows
   Nextup, Ottplayer, Player, S0undTV, Steam Link, Tasker, Tdtchannels Player,
   Tg4 Player, TV Bro, TV Quick Actions and Vimu Player. BritBox, Dream Player
   TV, Moonlight and Tdtchannels Player also take their real colours.
-- **No more doubled names.** 85 banners whose logo already is the app's name
+- **And 26 more.** ADB App Control, All Red Video, Arc Browser, ChillHub,
+  Comedy Box, Discovery, Discovery+, DS audio, Just Player, M64plus Fz,
+  Material Files, Monplayer, MUTV, Ok Video, PhotoGuru, Projectivy Settings,
+  Puffin TV, Stand-Up Comedy TV, Strmr, tapmad, Tvi Player, U, Vstro Player,
+  WeatherBug, Works with Alexa and Yandex Browser.
+- **Clearer small lettering on round icons.** Player, Nextup, Vimu, Comedy Box
+  and Works with Alexa have a simpler drawing for the round style, where long
+  names filled in.
+- **No more doubled names.** 87 banners whose logo already is the app's name
   (Hulu, CNN, HBO Max, Fox News, TNT, Kayo) now show it once, larger, under its
   category. Single words the square icon breaks in two sit on one line.
   Joyn, Nettv and ORF ON are brighter, so they read on a dark card.

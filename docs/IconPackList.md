@@ -203,8 +203,8 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Dimplay | `iptv3u` | `#08B878` | `#08B878` | `com.iptv3u/app.dimplay.activities.SplashActivity` |
 | Direct One | `direct_one` | `#FF0000` | `#FF0000` | `nl.streamgroup.upcdirect/tv.solocoo.htmlapp.FullscreenActivity` |
 | DIRECTV | `att` | `#50A8E3` | `#50A8E3` | `com.att.tv/com.clientapp.MainActivity` |
-| Discovery | `discovery` | `#003B73` | `#005FB8` | `com.discovery.dplay/com.discovery.plus.presentation.activities.TVSplashActivity`<br>`com.discovery.dplay/com.wbd.beam.BeamActivity` |
-| Discovery+ | `discoveryplus` | `#003B73` | `#005FB8` | `com.discovery.discoveryplus.mobile/com.wbd.beam.BeamActivity` |
+| Discovery | `discovery` | `#2F7FE0` | `#2F7FE0` | `com.discovery.dplay/com.discovery.plus.presentation.activities.TVSplashActivity`<br>`com.discovery.dplay/com.wbd.beam.BeamActivity` |
+| Discovery+ | `discoveryplus` | `#2F7FE0` | `#2F7FE0` | `com.discovery.discoveryplus.mobile/com.wbd.beam.BeamActivity` |
 | Dish Anywhere | `dish_anywhere` | `#EE1944` | `#EE1944` | `com.sm.SlingGuide.Dish/com.sm.SlingGuide.Dish.MainActivity` |
 | Dish Home | `dishnepal` | `#E34BAC` | `#E34BAC` | `com.conax.golive.dishnepal/com.conax.golive.LoginActivity` |
 | Disney+ | `disneyplus` | `#113CCF` | `#1E4DED` | `com.disney.disneyplus/com.bamtechmedia.dominguez.main.MainActivity`<br>`com.disney.disneyplus/.MainActivity`<br>`com.disney.disneyplus.tv/.MainActivity` |
@@ -226,7 +226,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Dropsync | `dropsync` | `#1370D5` | `#1370D5` | `com.ttxapps.dropsync/com.ttxapps.sync.app.MainActivity` |
 | DRTV | `drtv` | `#FF001E` | `#FF001E` | `dk.dr.tvplayer/axis.androidtv.sdk.app.MainActivity` |
 | Dry Bar Comedy Plus | `dry_bar_comedy_plus` | `#4FACFE` | `#4FACFE` | `com.vidangel.drybarcomedy/tv.vhx.LauncherActivity`<br>`com.vidangel.drybarcomedy/tv.vhx.tv.home.TvHomeActivity` |
-| DS audio | `dsaudio` | `#F472B6` | `#F472B6` | `com.synology.dsaudio/com.synology.dsaudio.ui.SplashActivity`<br>`com.synology.dsaudio/com.synology.dsaudio.MainActivity` |
+| DS audio | `dsaudio` | `#1FC0A8` | `#1FC0A8` | `com.synology.dsaudio/com.synology.dsaudio.ui.SplashActivity`<br>`com.synology.dsaudio/com.synology.dsaudio.MainActivity` |
 | DS file | `dsfile` | `#4FACFE` | `#4FACFE` | `com.synology.DSfile/com.synology.DSfile.ui.activity.SplashActivity`<br>`com.synology.DSfile/com.synology.DSfile.MainActivity`<br>`com.hisona.dsfile/com.hisona.dsfile.MainActivity` |
 | DS finder | `dsfinder` | `#00E5FF` | `#00E5FF` | `com.synology.DSfinder/com.synology.DSfinder.ui.SplashActivity`<br>`com.synology.DSfinder/com.synology.DSfinder.MainActivity` |
 | DS get | `dsget` | `#FBBF24` | `#FBBF24` | `com.synology.DSget/com.synology.DSget.ui.SplashActivity`<br>`com.synology.DSget/com.synology.DSget.MainActivity` |
@@ -469,7 +469,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Lumera | `lumera` | `#FFC53D` | `#FFC53D` | `com.lumera.app/com.lumera.app.MainActivity` |
 | M3U IPTV | `m3u_iptv` | `#F86020` | `#F86020` | `de.herber_edevelopment.m3uiptv/de.herber_edevelopment.m3uiptv.MainActivity`<br>`de.herber_edevelopment.m3uiptv/de.herber_edevelopment.m3uiptv.TvActivity` |
 | M6+ | `m6_plus` | `#F8E800` | `#F8E800` | `fr.m6.m6replay/com.bedrockstreaming.shared.tv.activity.SplashActivity` |
-| M64plus Fz | `m64plus_fz` | `#00D4FF` | `#00D4FF` | `org.mupen64plusae.v3.fzurita/paulscode.android.mupen64plusae.SplashActivity` |
+| M64plus Fz | `m64plus_fz` | `#3FBFA8` | `#3FBFA8` | `org.mupen64plusae.v3.fzurita/paulscode.android.mupen64plusae.SplashActivity` |
 | MagellanTV | `magellantv` | `#0098F8` | `#0098F8` | `com.abide.magellantv/com.magellan.tv.splash.SplashActivity` |
 | Magenta Sport | `magenta_sport` | `#E20074` | `#E20074` | `com.telekom.androidtv.sport/com.telekom.firetv.sport.ui.launcher.LauncherActivity` |
 | Magenta TV | `magenta_tv` | `#E50578` | `#E50578` | `cz.tmobile.tvgo/com.telekom.tv.player.StbPlayerActivity`<br>`de.telekom.magentatv.androidtv/de.telekom.magentatv.androidtv.ApplicationMainActivity` |
@@ -478,7 +478,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Magis TV | `mgstv` | `#F06028` | `#F06028` | `com.android.mgstv/com.interactive.brasiliptv.ui.activity.WelcomeActivity` |
 | Mame4droid | `mame4droid` | `#388BBC` | `#388BBC` | `com.seleuco.mame4droid/com.seleuco.mame4droid.MAME4droid` |
 | Mango TV | `intl` | `#FD6001` | `#FD6001` | `com.mgtv.tv.intl/com.mgtv.tv.launcher.LauncherActivity` |
-| Material Files | `materialfiles` | `#00E5FF` | `#00E5FF` | `me.zhanghai.android.files/me.zhanghai.android.files.filelist.FileListActivity` |
+| Material Files | `materialfiles` | `#2F7DE8` | `#2F7DE8` | `me.zhanghai.android.files/me.zhanghai.android.files.filelist.FileListActivity` |
 | Matvt Mouse For Android TV Toggle | `matvt_mouse_for_android_tv_toggle` | `#24EDA3` | `#24EDA3` | `io.github.virresh.matvt/io.github.virresh.matvt.gui.GuiActivity` |
 | MaxPlayer | `maxplayer` | `#F8A000` | `#F8A000` | `tv.maxplayer.android/tv.maxplayer.android.MainActivity` |
 | Maze | `powerpoint45` | `#000000` | `#E6EDF3` | `com.powerpoint45.maze/com.powerpoint45.maze.MainMenuActivity` |
@@ -503,7 +503,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Molotov TV | `molotov_tv` | `#FFE14D` | `#FFE14D` | `tv.molotov.app/tv.molotov.android.splash.SplashActivity` |
 | Monet | `monet` | `#B388FF` | `#B388FF` | `com.klevico.monet/com.klevico.monet.HomeActivity` |
 | Monitor Dot | `omnisoft` | `#F84060` | `#F84060` | `com.omnisoft.vpndot/com.omnisoft.vpndot.main` |
-| Monplayer | `monplayer` | `#4FACFE` | `#4FACFE` | `org.monplayer.mpapp/org.monplayer.mpapp.MainActivity` |
+| Monplayer | `monplayer` | `#3DBFA0` | `#3DBFA0` | `org.monplayer.mpapp/org.monplayer.mpapp.MainActivity` |
 | Moonfin | `moonfin` | `#B453E6` | `#B453E6` | `org.moonfin.androidtv/org.jellyfin.androidtv.ui.startup.StartupActivity`<br>`org.moonfin.androidtv/org.moonfin.androidtv.MainActivity` |
 | Moonlight | `moonlight` | `#B8C0C8` | `#B8C0C8` | `com.limelight/.PcView` |
 | Morphe | `morphe` | `#7355F8` | `#7355F8` | `app.morphe.manager/app.morphe.manager.MainActivity_Dark_2` |
@@ -672,7 +672,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Projectivy Settings | `projectivy_settings` | `#FFB020` | `#FFB020` | `com.spocky.projengmenu/.ui.settings.SettingsActivity`<br>`com.spocky.projengmenu/.ui.guidedActions.activities.settings.AppSettingsActivity` |
 | Proton VPN | `protonvpn` | `#66DEB1` | `#66DEB1` | `ch.protonvpn.android/com.protonvpn.android.tv.main.TvMainActivity` |
 | Psiphon | `subscription` | `#FBAC5F` | `#FBAC5F` | `com.psiphon3.subscription/com.psiphon3.MainActivity` |
-| Puffin TV | `cloudmosa` | `#FF5CA8` | `#FF5CA8` | `com.cloudmosa.puffinTV/com.cloudmosa.appTV.classic.ClassicTVActivity` |
+| Puffin TV | `cloudmosa` | `#E6EDF3` | `#E6EDF3` | `com.cloudmosa.puffinTV/com.cloudmosa.appTV.classic.ClassicTVActivity` |
 | puhutv | `dogusdigital` | `#F8D030` | `#F8D030` | `com.dogusdigital.puhutv/com.dogusdigital.puhutv.TVActivity` |
 | Pure Flix | `pureflix` | `#36A0F4` | `#36A0F4` | `com.pureflix/com.applicaster.ui.activities.MainActivity` |
 | PureVPN | `purevpnics` | `#7B2BFC` | `#7B2BFC` | `com.gaditek.purevpnics/com.purevpn.SplashActivity` |
@@ -1012,7 +1012,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Watcho | `watcho` | `#EA3453` | `#EA3453` | `com.watcho_multi/com.yupptv.ott.ui.activity.SplashActivity` |
 | Wave IPTV | `wave_iptv` | `#7C74FF` | `#7C74FF` | `com.smartwave.wave_iptv/com.smartwave.wave_iptv.SplashActivity`<br>`com.smartwave.waveo/com.smartwave.wave_iptv.SplashActivity` |
 | Wave TV Player | `wavetv` | `#2196F3` | `#2196F3` | `com.smartwave.wavetvplayer/com.smartwave.wave_iptv.SplashActivity` |
-| WeatherBug | `weatherbug` | `#2F6F8C` | `#2F6F8C` | `com.weatherbug.firetv/com.weatherbug.firetv.MainActivity` |
+| WeatherBug | `weatherbug` | `#3D8BE8` | `#3D8BE8` | `com.weatherbug.firetv/com.weatherbug.firetv.MainActivity` |
 | WeatherYou | `rodrigmatrix` | `#FF7A2E` | `#FF7A2E` | `com.rodrigmatrix.weatheryou/com.rodrigmatrix.weatheryou.tv.presentation.navigation.MainActivity` |
 | Web Video Caster Receiver | `instantbits` | `#F89616` | `#F89616` | `com.instantbits.cast.receiver/com.instantbits.android.receiver.MainActivity` |
 | Wetv | `wetv` | `#19D3C5` | `#19D3C5` | `com.tencent.qqlivei18n/com.ktcp.video.activity.MainActivity`<br>`com.tencent.qqlivei18n/com.ktcp.video.activity.HomeActivity` |
@@ -1026,7 +1026,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Wink | `wink` | `#F85820` | `#F85820` | `ru.rt.video.app.tv/ru.rt.video.app.splash.view.SplashActivity` |
 | Wireguard | `wireguard` | `#88171A` | `#BB2024` | `com.wireguard.android/com.wireguard.android.activity.TvMainActivity` |
 | Wondery | `wondery` | `#109CB3` | `#109CB3` | `com.wondery/com.ensemble.streams.android.app.wonderytv.app.MainActivity` |
-| Works with Alexa | `works_with_alexa` | `#1FD19A` | `#1FD19A` | `com.tcl.smartalexa/com.tcl.smartalexa.view.activity.MainActivity`<br>`com.tcl.smartalexa/com.tcl.smartalexa.IconShow` |
+| Works with Alexa | `works_with_alexa` | `#00A8E1` | `#00A8E1` | `com.tcl.smartalexa/com.tcl.smartalexa.view.activity.MainActivity`<br>`com.tcl.smartalexa/com.tcl.smartalexa.IconShow` |
 | World Radios | `worldradios` | `#2196F3` | `#2196F3` | `com.digitalapps.worldradios/com.digitalapps.worldradios.activities.ActivitySplash` |
 | Wow | `wow` | `#F47F20` | `#F47F20` | `tv.vhx.worldofwonder/tv.vhx.LauncherActivity`<br>`tv.vhx.worldofwonder/tv.vhx.tv.home.TvHomeActivity` |
 | Wow2 | `wow2` | `#28B0B8` | `#28B0B8` | `de.sky.online/com.peacock.peacocktv.GoogleMainActivity` |

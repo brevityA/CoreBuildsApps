@@ -197,14 +197,20 @@
       "name": "ADB App Control",
       "drawable": "adbappcontrol",
       "color": "#3DDC84",
-      "glyph": "tools_wrench",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [2, 3],
+        "source": "the pale gear; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "adbcontrol_robot",
       "components": [
         "com.cybercat.adbappcontrol.tv/.ui.presentation.StartScreenActivity"
       ],
       "category": "TOOL",
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"adb_tv\"",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Remote ADB",
@@ -858,14 +864,20 @@
       "name": "Arc Browser",
       "drawable": "arc_browser",
       "color": "#C95CFF",
-      "glyph": "browser_globe2",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1, 2, 3],
+        "source": "the pale screen and controls; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "arcbrowser_cabinet",
       "components": [
         "net.floatingpoint.android.arcturus/net.floatingpoint.android.arcturus.MainActivity"
       ],
       "category": "BROWSER",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
       "color_source": "core-builds palette (no published brand colour found)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "ARD Mediathek",
@@ -1754,14 +1766,20 @@
       "name": "ChillHub",
       "drawable": "chillhub",
       "color": "#4DD0E1",
-      "glyph": "launcher_grid",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1],
+        "source": "the white stroke; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "chillhub_hub",
       "components": [
         "app.lumoslabs.chillhub/app.lumoslabs.chillhub.LauncherActivity"
       ],
       "category": "LAUNCHER",
       "mapping_source": "pre-provenance; first committed in ecaa0d231 (2026-08-18, v1.3.0)",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Chillio",
@@ -1943,14 +1961,16 @@
       "name": "Comedy Box",
       "drawable": "comedybox",
       "color": "#B6F23A",
-      "glyph": "comedy_mark",
+      "glyph": "comedybox_grid",
+      "wu_glyph": "comedybox_disc",
       "components": [
         "com.comedybox.app/com.android.comedybox.ui.TvSplashActivity"
       ],
       "category": "APP",
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"comedy_box\"",
       "color_source": "core-builds palette (no published brand colour found)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Core Builds",
@@ -2573,8 +2593,13 @@
     {
       "name": "Discovery",
       "drawable": "discovery",
-      "color": "#003B73",
-      "glyph": "discovery_sunburst",
+      "color": "#2F7FE0",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1],
+        "source": "the globe, set light for the dark card (2026-12-28)"
+      },
+      "glyph": "discovery_d",
       "components": [
         "com.discovery.dplay/com.discovery.plus.presentation.activities.TVSplashActivity",
         "com.discovery.dplay/com.wbd.beam.BeamActivity"
@@ -2582,22 +2607,29 @@
       "category": "VOD",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
       "brand": "discovery",
-      "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_source": "the blue of the D, lifted for the dark card, from the app's Google Play icon (2026-12-28)",
+      "color_reviewed": "2026-12-28",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Discovery+",
       "drawable": "discoveryplus",
-      "color": "#003B73",
-      "glyph": "discovery_sunburst",
+      "color": "#2F7FE0",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1],
+        "source": "the globe, set light for the dark card (2026-12-28)"
+      },
+      "glyph": "discovery_d",
       "components": [
         "com.discovery.discoveryplus.mobile/com.wbd.beam.BeamActivity"
       ],
       "category": "VOD",
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"discovery\"",
       "brand": "discovery",
-      "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_source": "the blue of the D, lifted for the dark card, from the app's Google Play icon (2026-12-28)",
+      "color_reviewed": "2026-12-28",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Dish Anywhere",
@@ -2894,8 +2926,13 @@
     {
       "name": "DS audio",
       "drawable": "dsaudio",
-      "color": "#F472B6",
-      "glyph": "music_note",
+      "color": "#1FC0A8",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1, 2, 3],
+        "source": "the white cups; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "dsaudio_headphones",
       "category": "MUSIC",
       "mapping_source": "pre-provenance; first committed in 983370549 (2026-08-19, v1.5.0)",
       "components": [
@@ -2906,8 +2943,9 @@
         "com.synology.dsaudio/com.synology.dsaudio.ui.SplashActivity",
         "com.synology.dsaudio/com.synology.dsaudio.MainActivity"
       ],
-      "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_source": "the green tile, from the app's Google Play icon (2026-12-28)",
+      "color_reviewed": "2026-12-28",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "DS file",
@@ -5495,7 +5533,12 @@
       "name": "Just Player",
       "drawable": "justplayer",
       "color": "#42DE87",
-      "glyph": "play_round",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1],
+        "source": "the white play arrow; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "justplayer_tile",
       "components": [
         "com.brouken.player/.PlayerActivity",
         "com.brouken.player/.MainActivity"
@@ -5503,7 +5546,8 @@
       "category": "PLAYER",
       "mapping_source": "Projectivy Icon Pack 1.1.9 (com.brouken.player/.PlayerActivity), as drawable \"just_player\"; com.brouken.player/.MainActivity pre-provenance, first committed in 9f588fdae (2026-08-17, v1.0.0)",
       "color_source": "colour sweep: sampled from the Projectivy Icon Pack 1.1.9 artwork for com.brouken.player (github.com/SicMundus86/ProjectivyIconPack, used as reference only), the logo's dominant hue #42DE87, replacing an accent that did not match it (2026-09-28)",
-      "color_reviewed": "2026-09-28"
+      "color_reviewed": "2026-09-28",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "JustWatch",
@@ -6178,8 +6222,12 @@
       "name": "All Red Video",
       "drawable": "liverpoolfc",
       "color": "#E31319",
-      "glyph": "broadcast_L",
-      "mark": "LFC",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1],
+        "source": "the white rule; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "allred_lfc",
       "components": [
         "com.liverpoolfc.goapp/com.applicaster.ui.activities.MainActivity"
       ],
@@ -6188,7 +6236,8 @@
       "color_source": "sampled from the official launcher icon (Google Play listing for com.liverpoolfc.goapp): dominant brand accent #E31319 (2026-09-26)",
       "color_reviewed": "2026-09-26",
       "mark_source": "logotype letters from the official launcher icon (Google Play listing for com.liverpoolfc.goapp), which reads 'L.F.C.'; set in the pack's face, not traced (2026-09-26)",
-      "name_source": "app name from the Projectivy Icon Pack 1.1.9 artwork for com.liverpoolfc.goapp (github.com/SicMundus86/ProjectivyIconPack, used as reference only), which shows the All Red Video logo for this package (2026-09-27)"
+      "name_source": "app name from the Projectivy Icon Pack 1.1.9 artwork for com.liverpoolfc.goapp (github.com/SicMundus86/ProjectivyIconPack, used as reference only), which shows the All Red Video logo for this package (2026-09-27)",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Local Now",
@@ -6310,16 +6359,21 @@
     {
       "name": "M64plus Fz",
       "drawable": "m64plus_fz",
-      "color": "#00D4FF",
-      "glyph": "gaming_M",
-      "mark": "MF",
+      "color": "#3FBFA8",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1],
+        "source": "the pale numeral; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "m64plus_cube",
       "components": [
         "org.mupen64plusae.v3.fzurita/paulscode.android.mupen64plusae.SplashActivity"
       ],
       "category": "APP",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
-      "color_source": "core-builds palette (no published brand colour found)",
-      "color_reviewed": null
+      "color_source": "the teal cube, from the app's Google Play icon (2026-12-28)",
+      "color_reviewed": "2026-12-28",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "MagellanTV",
@@ -6409,8 +6463,13 @@
     {
       "name": "Material Files",
       "drawable": "materialfiles",
-      "color": "#00E5FF",
-      "glyph": "folder",
+      "color": "#2F7DE8",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1],
+        "source": "the white sheet; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "materialfiles_front",
       "category": "FILES",
       "mapping_source": "pre-provenance; first committed in 983370549 (2026-08-19, v1.5.0)",
       "components": [
@@ -6419,8 +6478,9 @@
       "unverified": [
         "me.zhanghai.android.files/me.zhanghai.android.files.filelist.FileListActivity"
       ],
-      "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_source": "the blue tile, from the app's Google Play icon (2026-12-28)",
+      "color_reviewed": "2026-12-28",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Matvt Mouse For Android TV Toggle",
@@ -6551,7 +6611,12 @@
       "name": "PhotoGuru",
       "drawable": "mediabrowser",
       "color": "#F8A848",
-      "glyph": "browser_globe2",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [2],
+        "source": "the play arrow, set light for the dark card (2026-12-28)"
+      },
+      "glyph": "photoguru_film",
       "components": [
         "com.cmpsoft.MediaBrowser/com.cmpsoft.MediaBrowser.SplashScreenActivity"
       ],
@@ -6559,7 +6624,8 @@
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"photoguru\"",
       "color_source": "sampled from the Projectivy Icon Pack 1.1.9 artwork for com.cmpsoft.MediaBrowser (github.com/SicMundus86/ProjectivyIconPack, used as reference only): #F8A848 (2026-09-27)",
       "color_reviewed": "2026-09-27",
-      "name_source": "app name from the Projectivy Icon Pack 1.1.9 artwork for com.cmpsoft.MediaBrowser (github.com/SicMundus86/ProjectivyIconPack, used as reference only), which shows the PhotoGuru logo for this package (2026-09-27)"
+      "name_source": "app name from the Projectivy Icon Pack 1.1.9 artwork for com.cmpsoft.MediaBrowser (github.com/SicMundus86/ProjectivyIconPack, used as reference only), which shows the PhotoGuru logo for this package (2026-09-27)",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "VidHub",
@@ -6837,15 +6903,21 @@
     {
       "name": "Monplayer",
       "drawable": "monplayer",
-      "color": "#4FACFE",
-      "glyph": "iptv_player",
+      "color": "#3DBFA0",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [0],
+        "source": "the play arrow, set light for the dark card (2026-12-28)"
+      },
+      "glyph": "monplayer_m",
       "components": [
         "org.monplayer.mpapp/org.monplayer.mpapp.MainActivity"
       ],
       "category": "PLAYER",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
-      "color_source": "core-builds palette (no published brand colour found)",
-      "color_reviewed": null
+      "color_source": "the green M, from the app's Google Play icon (2026-12-28)",
+      "color_reviewed": "2026-12-28",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Moonfin",
@@ -7124,15 +7196,21 @@
       "name": "MUTV",
       "drawable": "manutd",
       "color": "#FCDB02",
-      "glyph": "sport_M",
-      "mark": "MU",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1],
+        "source": "the white TV; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "mutv_stack",
+      "banner_style": "wordmark",
       "components": [
         "com.mutv.manutd/com.oneproduct.TvActivity"
       ],
       "category": "APP",
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"manchester_united_tv_mutv\"",
       "color_source": "colour sweep: sampled from the Projectivy Icon Pack 1.1.9 artwork for com.mutv.manutd (github.com/SicMundus86/ProjectivyIconPack, used as reference only), the logo's dominant hue #FCDB02, replacing an accent that did not match it (2026-09-28)",
-      "color_reviewed": "2026-09-28"
+      "color_reviewed": "2026-09-28",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "MX Player",
@@ -7487,6 +7565,7 @@
         "source": "the trailing dots, set light for the dark card (2026-12-28)"
       },
       "glyph": "nextup_stack",
+      "wu_glyph": "nextup_disc",
       "components": [
         "tv.vhx.nextup/com.example.videoapp.MainActivity"
       ],
@@ -8048,14 +8127,15 @@
       "name": "Ok Video",
       "drawable": "ok_video",
       "color": "#F56B13",
-      "glyph": "iptv_player",
+      "glyph": "okvideo_figure",
       "components": [
         "ru.ok.androidtv/ru.ok.androidtv.activities.MainActivity"
       ],
       "category": "VIDEO",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
       "color_source": "colour sweep: sampled from the Projectivy Icon Pack 1.1.9 artwork for ru.ok.androidtv (github.com/SicMundus86/ProjectivyIconPack, used as reference only), the logo's dominant hue #F56B13, replacing an accent that did not match it (2026-09-28)",
-      "color_reviewed": "2026-09-28"
+      "color_reviewed": "2026-09-28",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Old Movies",
@@ -8713,6 +8793,7 @@
       "drawable": "player",
       "color": "#00C0E4",
       "glyph": "player_word",
+      "wu_glyph": "player_disc",
       "banner_style": "wordmark",
       "components": [
         "pl.tvn.player.tv/pl.redlabs.redcdn.portal.ui.main.MainActivity"
@@ -9103,15 +9184,21 @@
     {
       "name": "Puffin TV",
       "drawable": "cloudmosa",
-      "color": "#FF5CA8",
-      "glyph": "browser_globe2",
+      "color": "#E6EDF3",
+      "secondary": {
+        "color": "#FF8A3D",
+        "parts": [2],
+        "source": "the puffin's orange beak (2026-12-28)"
+      },
+      "glyph": "puffin_head",
       "components": [
         "com.cloudmosa.puffinTV/com.cloudmosa.appTV.classic.ClassicTVActivity"
       ],
       "category": "BROWSER",
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"puffin_tv\"",
-      "color_source": "core-builds palette (no published brand colour found)",
-      "color_reviewed": null
+      "color_source": "the puffin's white face, drawn as the Brand Guide off-white ink, from the app's Google Play icon (2026-12-28)",
+      "color_reviewed": "2026-12-28",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Pure Flix",
@@ -10739,14 +10826,20 @@
       "name": "Stand-Up Comedy TV",
       "drawable": "standupcomedytv",
       "color": "#3D8BFF",
-      "glyph": "comedy_mark",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [2],
+        "source": "the pale stand; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "standup_mic",
       "components": [
         "com.pnm.standupcomedytv/com.tv.playnowmedia.ui.launcher.LauncherActivity"
       ],
       "category": "APP",
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"stand_up_comedy_tv\"",
       "color_source": "core-builds palette (no published brand colour found)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "STARZ",
@@ -10961,14 +11054,20 @@
       "name": "Strmr",
       "drawable": "strmr",
       "color": "#7453B7",
-      "glyph": "tv_stack",
+      "secondary": {
+        "color": "#4F9BFF",
+        "parts": [1],
+        "source": "the blue half of the ribbon (2026-12-28)"
+      },
+      "glyph": "strmr_ribbon",
       "components": [
         "com.strmr.ps/com.strmr.ps.ui.auth.SignInActivity"
       ],
       "category": "STREAM",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
       "color_source": "colour sweep: sampled from the Projectivy Icon Pack 1.1.9 artwork for com.strmr.ps (github.com/SicMundus86/ProjectivyIconPack, used as reference only), the logo's dominant hue #7453B7, replacing an accent that did not match it (2026-09-28)",
-      "color_reviewed": "2026-09-28"
+      "color_reviewed": "2026-09-28",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "StrongVPN",
@@ -11327,14 +11426,15 @@
       "name": "tapmad",
       "drawable": "tapmad",
       "color": "#00E676",
-      "glyph": "tv_stack",
+      "glyph": "tapmad_t",
       "components": [
         "com.pitelevision.tapmadtv/.MainActivity"
       ],
       "category": "LIVE",
       "mapping_source": "pre-provenance; first committed in 8c49f706a (2026-08-21, v1.7.0)",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Tasker",
@@ -12492,14 +12592,20 @@
       "name": "Tvi Player",
       "drawable": "tvi_player",
       "color": "#00D4FF",
-      "glyph": "iptv_player",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [0, 1],
+        "source": "the white tvi; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "tviplayer_play",
       "components": [
         "pt.iol.tviplayer.androidtv/pt.iol.tviplayer.androidtv.MainActivity"
       ],
       "category": "PLAYER",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
       "color_source": "core-builds palette (no published brand colour found)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "TVING",
@@ -12659,14 +12765,16 @@
       "name": "U",
       "drawable": "u",
       "color": "#FF6A60",
-      "glyph": "broadcast_U",
+      "glyph": "u_block",
+      "banner_style": "wordmark",
       "components": [
         "uk.co.uktv.dave/uk.co.uktv.dave.UKTVPlayActivity"
       ],
       "category": "APP",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
       "color_source": "sampled from the official launcher icon (Google Play listing for uk.co.uktv.dave): dominant brand accent #FF6A60 (2026-09-26)",
-      "color_reviewed": "2026-09-26"
+      "color_reviewed": "2026-09-26",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "U-NEXT",
@@ -13067,6 +13175,7 @@
         "source": "the red-orange end of the name (2026-12-28)"
       },
       "glyph": "vimu_word",
+      "wu_glyph": "vimu_disc",
       "components": [
         "net.gtvbox.videoplayer/net.gtvbox.vimuhd.VimuHDActivity"
       ],
@@ -13274,14 +13383,20 @@
       "name": "Vstro Player",
       "drawable": "vstro_player",
       "color": "#30ABF6",
-      "glyph": "iptv_player",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1],
+        "source": "the white chevron; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "vstro_play",
       "components": [
         "com.vs.vsplayer/com.vs.vsplayer.common.view.SplashActivity"
       ],
       "category": "PLAYER",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
       "color_source": "colour sweep: sampled from the Projectivy Icon Pack 1.1.9 artwork for com.vs.vsplayer (github.com/SicMundus86/ProjectivyIconPack, used as reference only), the logo's dominant hue #30ABF6, replacing an accent that did not match it (2026-09-28)",
-      "color_reviewed": "2026-09-28"
+      "color_reviewed": "2026-09-28",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "VTM GO",
@@ -13452,16 +13567,21 @@
     {
       "name": "WeatherBug",
       "drawable": "weatherbug",
-      "color": "#2F6F8C",
-      "glyph": "tool_W",
-      "mark": "WE",
+      "color": "#3D8BE8",
+      "secondary": {
+        "color": "#F5A623",
+        "parts": [0],
+        "source": "the yellow-orange sun (2026-12-28)"
+      },
+      "glyph": "weatherbug_sun",
       "components": [
         "com.weatherbug.firetv/com.weatherbug.firetv.MainActivity"
       ],
       "category": "APP",
       "mapping_source": "Projectivy Icon Pack 1.1.9 (was mis-assigned to streamflix_2)",
-      "color_source": "BrandColorCode WeatherBug primary blue #2F6F8C",
-      "color_reviewed": "2026-09-10"
+      "color_source": "the blue tile, lifted for the dark card, from the app's Google Play icon (2026-12-28)",
+      "color_reviewed": "2026-12-28",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Wetv",
@@ -13815,14 +13935,20 @@
       "name": "Yandex Browser",
       "drawable": "yandex_browser",
       "color": "#FC3A2C",
-      "glyph": "browser_globe2",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1],
+        "source": "the Y, set light for the dark card (2026-12-28)"
+      },
+      "glyph": "yandexbrowser_y",
       "components": [
         "com.yandex.browser.tv/com.yandex.browser.tv.tvactivity.TvActivity"
       ],
       "category": "BROWSER",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
       "color_source": "colour sweep: sampled from the Projectivy Icon Pack 1.1.9 artwork for com.yandex.browser.tv (github.com/SicMundus86/ProjectivyIconPack, used as reference only), the logo's dominant hue #FC3A2C, replacing an accent that did not match it (2026-09-28)",
-      "color_reviewed": "2026-09-28"
+      "color_reviewed": "2026-09-28",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Yettel Selfcare",
@@ -14195,7 +14321,12 @@
       "name": "Projectivy Settings",
       "drawable": "projectivy_settings",
       "color": "#FFB020",
-      "glyph": "gear",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1, 2],
+        "source": "the white gear; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "projectivy_projector",
       "components": [
         "com.spocky.projengmenu/.ui.settings.SettingsActivity",
         "com.spocky.projengmenu/.ui.guidedActions.activities.settings.AppSettingsActivity"
@@ -14209,7 +14340,8 @@
       "brand": "projectivy_settings",
       "style": "core_monoline",
       "color_source": "core-builds palette (no published brand colour found)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Projectivy Categories",
@@ -14569,17 +14701,23 @@
     {
       "name": "Works with Alexa",
       "drawable": "works_with_alexa",
-      "color": "#1FD19A",
-      "glyph": "tool_W",
+      "color": "#00A8E1",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [0],
+        "source": "the white word; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "alexa_smile",
+      "wu_glyph": "alexa_disc",
       "components": [
         "com.tcl.smartalexa/com.tcl.smartalexa.view.activity.MainActivity",
         "com.tcl.smartalexa/com.tcl.smartalexa.IconShow"
       ],
       "category": "SYSTEM",
       "mapping_source": "owner TV audit 2026-09-21 (Auditor screenshots, TCL Google TV); issue #510 (device-reported via the pack's Missing icons scanner on Smart TV, Android 12, pack 2.7.0, Monet Launcher, 2026-11-24): com.tcl.smartalexa/com.tcl.smartalexa.IconShow",
-      "color_source": "core-builds palette (no published brand colour found)",
-      "color_reviewed": null,
-      "mark": "WA"
+      "color_source": "the Alexa app's blue tile, from the app's Google Play icon (2026-12-28)",
+      "color_reviewed": "2026-12-28",
+      "glyph_source": "redraw batch 3 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "GridStreamr",

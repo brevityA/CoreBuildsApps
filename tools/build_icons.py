@@ -94,6 +94,8 @@ def validate(icons, artwork=None):
                           f"name - it exists only to keep a long name readable on the card")
         if i.get("banner_glyph") and i["banner_glyph"] not in GLYPHS:
             errors.append(f"{n}: unknown banner glyph '{i.get('banner_glyph')}'")
+        if i.get("wu_glyph") and i["wu_glyph"] not in GLYPHS:
+            errors.append(f"{n}: unknown wu glyph '{i.get('wu_glyph')}'")
         if not re.match(r"^#[0-9A-Fa-f]{6}$", i.get("color", "")):
             errors.append(f"{n}: color '{i.get('color')}' must be #RRGGBB")
         grad = i.get("gradient")

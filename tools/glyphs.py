@@ -10488,3 +10488,217 @@ GLYPHS.update({f.__name__: f for f in (
     mixplorer_mix, moonlight_disc, nextup_stack, ottplayer_cards, player_word, s0und_word,
     steamlink_pad, tasker_bolt, tdtchannels_aerial, tg4_card, tvbro_globe, tvquickactions_pad,
     vimu_word)})
+
+
+# --------------------------------------------------------------------------
+# Redraw batch 3 (2026-12-28): the rest of the shared drawings and letter
+# badges with a published icon to check against. Same terms as batch 1. The
+# `*_disc` drawings are simpler marks for the Wu disc only (`wu_glyph`).
+# --------------------------------------------------------------------------
+def _cog(cx, cy, outer, inner, c, w):
+    """A small eight-tooth gear outline."""
+    import math
+    pts = []
+    for k in range(8):
+        for r, t in ((inner, -.62), (outer, -.42), (outer, .42), (inner, .62)):
+            a = math.pi * (2 * k + t) / 8
+            pts.append(f"{cx + r * math.sin(a):.0f} {cy - r * math.cos(a):.0f}")
+    return _line("M " + " L ".join(pts) + " Z", c, w)
+
+
+def _pane(x, y, w, h, r, c, sw=32):
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" {_s(c, sw)}/>'
+
+
+def adbcontrol_robot(c):
+    """ADB App Control: a television with feet, aerials and a gear."""
+    return (_pane(64, 144, 384, 232, 28, c)
+            + _line("M 176 144 L 148 88 M 336 144 L 364 88 M 192 376 L 192 440 M 320 376 L 320 440", c, 30)
+            + _cog(256, 260, 78, 56, c, 22) + _dot(256, 260, 16, c))
+
+
+def allred_lfc(c):
+    """All Red Video: LFC, underlined."""
+    return _type_at("LFC", c, 256, 236, 190, 400, 30, 62) + _line("M 96 384 L 416 384", c, 28)
+
+
+def arcbrowser_cabinet(c):
+    """ARC Browser: an arcade cabinet."""
+    return (_line("M 112 448 L 112 300 L 72 256 L 104 72 L 408 72 L 440 256 L 400 300 L 400 448 Z", c)
+            + _line("M 152 120 L 360 120 L 376 224 L 136 224 Z M 184 268 L 184 330", c, 26.2)
+            + _dot(280, 316, 16, c) + _dot(332, 316, 16, c))
+
+
+def chillhub_hub(c):
+    """ChillHub: a slanted Hub with a stroke beneath."""
+    return (f'<g transform="translate(256 256) skewX(-12) translate(-256 -256)">'
+            f'{_type_at("Hub", c, 256, 236, 200, 350, 32, 46)}</g>'
+            + _line("M 112 392 L 384 372", c, 28))
+
+
+def comedybox_grid(c):
+    """Comedy Box: its nine letters, three by three."""
+    return _type_at("COM/EDY/BOX", c, 256, 256, 104, 340, 21, 44)
+
+
+def comedybox_disc(c):
+    """Comedy Box on the Wu disc: C and B."""
+    return _type_at("CB", c, 256, 256, 200, 320, 32, 56)
+
+
+def discovery_d(c):
+    """discovery+: a globe set into the D."""
+    return (_line("M 208 72 L 272 72 C 384 72 456 152 456 256 C 456 360 384 440 272 440 M 208 72 L 208 150", c)
+            + _ring(192, 304, 136, c, 30))
+
+
+def dsaudio_headphones(c):
+    """DS audio: headphones whose cups read d and b."""
+    return (_line("M 88 344 L 88 256 C 88 144 160 76 256 76 C 352 76 424 144 424 256 L 424 344", c, 34)
+            + _ring(144, 372, 56, c) + _ring(368, 372, 56, c)
+            + _line("M 200 372 L 200 268 M 312 372 L 312 268", c))
+
+
+def justplayer_tile(c):
+    """Just Player: a play arrow in a rounded tile."""
+    return _pane(68, 68, 376, 376, 84, c) + _line("M 204 164 L 204 348 L 356 256 Z", c)
+
+
+def m64plus_cube(c):
+    """M64Plus FZ: a cube, one face numbered."""
+    return (_line("M 256 64 L 424 160 L 424 352 L 256 448 L 88 352 L 88 160 Z M 88 160 L 256 256 "
+                  "L 424 160 M 256 256 L 256 448", c)
+            + _line("M 316 298 L 364 270 L 324 364", c, 24))
+
+
+def materialfiles_front(c):
+    """Material Files: a sheet in front of the folder tab."""
+    return (_line("M 96 200 L 96 112 Q 96 88 120 88 L 208 88 L 248 128 L 392 128 Q 416 128 416 152 L 416 200", c)
+            + _pane(64, 200, 384, 224, 28, c))
+
+
+def monplayer_m(c):
+    """MonPlayer: an M whose short side carries a play arrow."""
+    return (_line("M 76 80 L 76 196 L 176 138 Z", c, 28)
+            + _line("M 84 432 L 84 276 L 232 380 L 428 116 L 428 432", c, 38))
+
+
+def mutv_stack(c):
+    """MUTV: MU over TV."""
+    return _type_at("MU", c, 256, 160, 150, 340, 32, 46) + _type_at("TV", c, 256, 356, 150, 340, 32, 46)
+
+
+def okvideo_figure(c):
+    """OK Video: the round-headed figure."""
+    return (_ring(256, 144, 76, c, 38)
+            + _line("M 144 276 Q 256 344 368 276 M 256 312 L 160 432 M 256 312 L 352 432", c, 40))
+
+
+def photoguru_film(c):
+    """PhotoGuru: a waving strip of film."""
+    return (_line("M 72 120 C 136 72 184 168 256 120 C 328 72 376 168 440 120 L 440 376 "
+                  "C 376 424 328 328 256 376 C 184 424 136 328 72 376 Z", c)
+            + _line("M 128 176 L 128 184 M 128 248 L 128 256 M 128 312 L 128 320 "
+                    "M 384 184 L 384 192 M 384 248 L 384 256 M 384 312 L 384 320", c, 26.2)
+            + _line("M 220 200 L 220 300 L 304 250 Z", c, 26.2))
+
+
+def projectivy_projector(c):
+    """Projectivy Settings: a projector with a gear."""
+    return (_line("M 300 152 L 120 152 Q 72 152 72 200 L 72 328 Q 72 376 120 376 L 392 376 "
+                  "Q 440 376 440 328 L 440 300 M 144 376 L 144 412 M 368 376 L 368 412 "
+                  "M 72 232 L 152 232 M 72 296 L 152 296", c)
+            + _cog(364, 186, 88, 64, c, 24) + _line("M 364 186 L 364 187", c))
+
+
+def puffin_head(c):
+    """Puffin TV: a puffin's head and banded beak."""
+    return (_line("M 288 432 L 88 432 C 72 320 72 72 240 72 C 312 72 344 112 352 160", c)
+            + _dot(196, 184, 20, c)
+            + _line("M 236 192 C 280 136 352 144 392 176 C 440 216 448 264 440 300 C 392 272 328 312 260 300 "
+                    "C 224 280 216 224 236 192 Z M 340 158 C 316 200 316 260 332 300", c, 28))
+
+
+def standup_mic(c):
+    """Stand-Up Comedy TV: a microphone on its stand."""
+    return (_pane(184, 56, 144, 208, 72, c) + _line("M 184 136 L 328 136 M 184 192 L 328 192", c, 24)
+            + _line("M 120 200 C 120 376 392 376 392 200 M 256 332 L 256 448 M 168 448 L 344 448", c, 30))
+
+
+def strmr_ribbon(c):
+    """STRMR: an S folded from two ribbons."""
+    return (_line("M 400 144 L 256 64 L 112 144 L 112 232 L 304 336 L 256 364 L 176 320", c, 34)
+            + _line("M 112 368 L 256 448 L 400 368 L 400 280 L 208 176 L 256 148 L 336 192", c, 34))
+
+
+def tapmad_t(c):
+    """tapmad: the outlined t."""
+    return _line("M 192 72 L 296 72 L 296 160 L 376 160 L 376 240 L 296 240 L 296 336 Q 296 360 320 360 "
+                 "L 376 360 L 376 440 L 288 440 Q 192 440 192 344 L 192 240 L 136 240 L 136 160 L 192 160 Z", c)
+
+
+def tviplayer_play(c):
+    """TVI Player: tvi over a play arrow."""
+    return _type_at("tvi", c, 256, 176, 190, 340, 32, 46) + _line("M 200 316 L 200 444 L 312 380 Z", c)
+
+
+def u_block(c):
+    """U: the outlined U."""
+    return _line("M 88 80 L 200 80 L 200 288 Q 200 336 256 336 Q 312 336 312 288 L 312 80 L 424 80 "
+                 "L 424 288 Q 424 432 256 432 Q 88 432 88 288 Z", c)
+
+
+def vstro_play(c):
+    """Vstro Player: a rounded play shape around a chevron."""
+    return (_line("M 120 128 Q 120 72 172 96 L 408 220 Q 448 256 408 292 L 172 416 Q 120 440 120 384 Z", c)
+            + _line("M 216 188 L 296 256 L 216 324", c, 34))
+
+
+def weatherbug_sun(c):
+    """WeatherBug: the smiling bug with the sun behind."""
+    return (_line("M 288 112 A 70 70 0 0 1 400 206 M 334 58 L 334 62 M 424 100 L 420 104 M 452 188 L 448 188", c, 26.2)
+            + _line("M 76 292 C 76 188 148 148 228 148 C 308 148 380 188 380 292 C 380 388 316 444 228 444 "
+                    "C 140 444 76 388 76 292 Z M 76 292 Q 228 356 380 292", c)
+            + _line("M 164 154 L 132 100 M 180 232 L 180 248 M 276 232 L 276 248", c, 28))
+
+
+def alexa_smile(c):
+    """Works with Alexa: alexa over the smile arrow."""
+    return (_type_at("alexa", c, 256, 196, 170, 408, 21, 40)
+            + _line("M 128 324 Q 256 420 372 332 M 332 318 L 380 324 L 372 372", c, 28))
+
+
+def alexa_disc(c):
+    """Works with Alexa on the Wu disc: the a over the smile arrow."""
+    return (_type_at("a", c, 256, 170, 280, 240, 32)
+            + _line("M 128 340 Q 256 436 372 348 M 324 332 L 380 340 L 370 396", c, 30))
+
+
+def yandexbrowser_y(c):
+    """Yandex Browser: the Y in its disc."""
+    return (_ring(256, 256, 192, c)
+            + _line("M 160 144 L 256 256 L 352 144 M 256 256 L 256 376", c, 44))
+
+
+def player_disc(c):
+    """Player on the Wu disc: its first letter."""
+    return _line("M 176 432 L 176 152", c, 40) + _ring(260, 236, 84, c, 40)
+
+
+def nextup_disc(c):
+    """NextUp on the Wu disc: up, trailing off in dots."""
+    return (_type_at("up", c, 222, 240, 260, 330, 32, 84)
+            + _line("M 392 336 L 392 337 M 452 336 L 452 337", c))
+
+
+def vimu_disc(c):
+    """Vimu on the Wu disc: the name's leaning V and i."""
+    return _line("M 104 120 L 196 256 L 304 104 M 196 256 L 144 400 M 368 256 L 368 400 M 368 168 L 368 172", c, 40)
+
+
+GLYPHS.update({f.__name__: f for f in (
+    adbcontrol_robot, allred_lfc, arcbrowser_cabinet, chillhub_hub, comedybox_grid, comedybox_disc,
+    discovery_d, dsaudio_headphones, justplayer_tile, m64plus_cube, materialfiles_front, monplayer_m,
+    mutv_stack, okvideo_figure, photoguru_film, projectivy_projector, puffin_head, standup_mic,
+    strmr_ribbon, tapmad_t, tviplayer_play, u_block, vstro_play, weatherbug_sun, alexa_smile,
+    alexa_disc, yandexbrowser_y, player_disc, nextup_disc, vimu_disc)})
