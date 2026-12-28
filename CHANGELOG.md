@@ -6,6 +6,31 @@ All notable changes to the Core Builds Icon Pack. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Home opens on your own apps.** On this TV comes first and shows the icons
+  for the apps you have, with a tick on each one that matches.
+- **More on each icon's page.** Both shapes side by side, whether it matches the
+  app on this TV, Report a problem, and more icons like it.
+- **Jump by letter.** All has an A to Z strip down its side.
+
+### Changed
+
+- **Eight filters that all fit on screen.** On this TV, All, New, Streaming,
+  Live TV and sport, Music, Games and Tools.
+- **Settings in groups.** Icons, Look, Storage, Updates, More Core Builds apps
+  and Help, in plainer words. Missing icons shows how many there are.
+- **Tidier wallpapers.** Names without file numbers, a count that follows the
+  collection you pick, and Save to Pictures instead of Export.
+- **Four icons across Home.** One more than before, so there is more to see.
+
+### Fixed
+
+- **Hard line across the wallpaper preview.** The fade behind the buttons was
+  upside down.
+- **Open works for every version of an app.** The icon page only looked for the
+  first version it knew, so it could say an installed app was missing.
+
 ## [2.7.5] — 2026-12-28
 
 ### Added

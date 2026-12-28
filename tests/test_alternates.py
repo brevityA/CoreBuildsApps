@@ -106,8 +106,8 @@ class Listed(unittest.TestCase):
 
     def test_in_app_grid_row(self):
         pack, names = array("icon_pack"), array("icon_names")
-        cats, bespoke = array("icon_categories"), array("icon_bespoke")
-        self.assertEqual(len({len(pack), len(names), len(cats), len(bespoke)}), 1,
+        cats, groups = array("icon_categories"), array("icon_groups")
+        self.assertEqual(len({len(pack), len(names), len(cats), len(groups)}), 1,
                          "the four grid arrays must stay the same length")
         icons = {i["drawable"]: i for i in CATALOG["icons"]}
         for d, spec in ALTS:
@@ -115,7 +115,7 @@ class Listed(unittest.TestCase):
             row = pack.index(d)
             self.assertEqual(names[row], spec["name"])
             self.assertEqual(cats[row], icons[spec["of"]].get("category") or "APP")
-            self.assertEqual(bespoke[row], "1")
+            self.assertEqual(groups[row], groups[pack.index(spec["of"])])
 
     def test_pinned_against_release_shrinking(self):
         keep = read(APP / "res/raw/keep.xml")

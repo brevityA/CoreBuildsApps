@@ -49,7 +49,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:fontFamily="monospace"
+                android:fontFamily="@font/outfit"
                 android:textColor="@color/cb_glow_cyan"
                 android:textSize="@dimen/cb_text_label" />
 
@@ -69,9 +69,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="@dimen/cb_space_sm"
-                    android:fontFamily="monospace"
+                    android:fontFamily="@font/outfit"
                     android:text="@string/wp_seed_label"
-                    android:textAllCaps="true"
                     android:textColor="@color/cb_slate"
                     android:textSize="@dimen/cb_text_kicker" />
 
@@ -133,8 +132,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/cb_space_xs"
-                android:fontFamily="monospace"
-                android:textAllCaps="true"
+                android:fontFamily="@font/outfit"
                 android:textColor="@color/cb_slate"
                 android:textSize="@dimen/cb_text_kicker"
                 android:visibility="gone" />

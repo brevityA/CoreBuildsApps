@@ -92,11 +92,11 @@ def filter_items(text: str, gone: set[str], names: set[str]) -> str:
 
 
 def filter_arrays(text: str, gone: set[str], dropped: int) -> str:
-    """The four parallel arrays lose the same rows; the count loses the apps."""
+    """The five parallel arrays lose the same rows; the count loses the apps."""
     block = r'(<(string|integer)-array name="{}">\n)(.*?)(\s*</\2-array>)'
     grid = re.search(block.format("icon_pack"), text, re.S).group(3).split("\n")
     keep = [re.sub(r"\s*</?item>", "", row) not in gone for row in grid]
-    for name in ("icon_pack", "icon_names", "icon_categories", "icon_bespoke"):
+    for name in ("icon_pack", "icon_names", "icon_categories", "icon_groups", "icon_new"):
         m = re.search(block.format(name), text, re.S)
         rows = m.group(3).split("\n")
         if len(rows) != len(keep):

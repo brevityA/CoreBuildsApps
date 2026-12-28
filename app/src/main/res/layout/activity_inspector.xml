@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The icon inspector. One card: the bundled mark at full size beside what the
-  pack knows about it (category, drawable, every mapped component), and the
-  two actions - export, launch - as the only focus stops after the header
-  back. Nothing else on the screen is focusable; the data is output.
+  One icon (2.8.0): both shapes side by side, what can be done with it, whether
+  it matches the app on this TV, and others like it. The app addresses and the
+  file name, which only matter in a report, wait under Technical details.
 -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -38,18 +37,20 @@
             android:orientation="vertical">
 
             <TextView
-                style="@style/CoreBuilds.Eyebrow"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/inspector_kicker" />
-
-            <TextView
                 android:id="@+id/inspector_title"
                 style="@style/CoreBuilds.Title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/inspector_group"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/cb_slate"
+                android:textSize="@dimen/cb_text_data" />
         </LinearLayout>
 
         <TextView
@@ -67,6 +68,7 @@
     </LinearLayout>
 
     <ScrollView
+        android:id="@+id/inspector_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -78,74 +80,178 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingTop="@dimen/cb_space_md"
+            android:clipChildren="false"
+            android:paddingTop="@dimen/cb_space_sm"
             android:paddingBottom="@dimen/cb_space_xs">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="@dimen/cb_card_padding"
-                android:background="@drawable/bg_row">
-
-                <ImageView
-                    android:id="@+id/inspector_icon"
-                    android:layout_width="160dp"
-                    android:layout_height="160dp"
-                    android:focusable="false" />
+                android:layout_height="@dimen/cb_icon_page_art"
+                android:baselineAligned="false"
+                android:clipChildren="false"
+                android:orientation="horizontal">
 
                 <LinearLayout
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1.65"
+                    android:layout_marginStart="0dp"
+                    android:background="@drawable/bg_row"
+                    android:orientation="vertical"
+                    android:padding="@dimen/cb_card_padding">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/inspector_banner"
+                        android:textColor="@color/cb_slate"
+                        android:textSize="@dimen/cb_text_kicker" />
+
+                    <ImageView
+                        android:id="@+id/inspector_banner"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:focusable="false"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
+                    android:layout_marginStart="@dimen/cb_space_sm"
+                    android:background="@drawable/bg_row"
+                    android:orientation="vertical"
+                    android:padding="@dimen/cb_card_padding">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/inspector_square"
+                        android:textColor="@color/cb_slate"
+                        android:textSize="@dimen/cb_text_kicker" />
+
+                    <ImageView
+                        android:id="@+id/inspector_icon"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:focusable="false"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="@dimen/cb_icon_page_actions"
+                    android:layout_height="match_parent"
                     android:layout_marginStart="@dimen/cb_space_md"
+                    android:clipChildren="false"
+                    android:gravity="center_vertical"
                     android:orientation="vertical">
 
                     <TextView
-                        android:id="@+id/inspector_meta"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/cb_slate"
-                        android:textSize="@dimen/cb_text_data" />
+                        android:id="@+id/inspector_launch"
+                        style="@style/Widget.CoreBuilds.Pill.Cta.Wide"
+                        android:layout_height="@dimen/cb_pill_compact"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:layout_marginBottom="@dimen/cb_space_xs"
+                        android:visibility="gone" />
 
                     <TextView
-                        android:id="@+id/inspector_components"
+                        android:id="@+id/inspector_export"
+                        style="@style/Widget.CoreBuilds.Pill.Ghost.Wide"
+                        android:layout_height="@dimen/cb_pill_compact"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:text="@string/inspector_export" />
+
+                    <TextView
+                        android:id="@+id/inspector_report"
+                        style="@style/Widget.CoreBuilds.Pill.Ghost.Wide"
+                        android:layout_height="@dimen/cb_pill_compact"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:layout_marginTop="@dimen/cb_space_xs"
+                        android:text="@string/inspector_report" />
+
+                    <TextView
+                        android:id="@+id/inspector_status"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/cb_space_sm"
-                        android:fontFamily="monospace"
-                        android:lineSpacingExtra="3dp"
-                        android:textColor="@color/cb_ink"
-                        android:textSize="@dimen/cb_text_data" />
+                        android:layout_marginTop="@dimen/cb_space_xs"
+                        android:gravity="center"
+                        android:minLines="1"
+                        android:textColor="@color/cb_slate"
+                        android:textSize="@dimen/cb_text_kicker" />
                 </LinearLayout>
             </LinearLayout>
 
+            <TextView
+                android:id="@+id/inspector_more_title"
+                style="@style/CoreBuilds.Section"
+                android:layout_marginTop="@dimen/cb_space_md"
+                android:textSize="@dimen/cb_text_label" />
+
             <LinearLayout
+                android:id="@+id/inspector_more"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/cb_space_md"
-                android:orientation="horizontal"
-                android:gravity="end">
+                android:layout_marginTop="@dimen/cb_space_xs"
+                android:baselineAligned="false"
+                android:clipChildren="false"
+                android:orientation="horizontal" />
+
+            <LinearLayout
+                android:id="@+id/inspector_details"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/cb_space_sm"
+                android:background="@drawable/bg_row"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/cb_card_padding"
+                android:paddingEnd="@dimen/cb_card_padding"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp"
+                android:stateListAnimator="@animator/focus_raise">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/outfit_medium"
+                        android:text="@string/inspector_details"
+                        android:textColor="@color/cb_ink"
+                        android:textSize="@dimen/cb_text_button" />
+
+                    <TextView
+                        android:id="@+id/inspector_details_sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/cb_slate"
+                        android:textSize="@dimen/cb_text_kicker" />
+                </LinearLayout>
 
                 <TextView
-                    android:id="@+id/inspector_export"
-                    style="@style/Widget.CoreBuilds.Pill.Ghost"
-                    android:layout_width="wrap_content"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:text="@string/inspector_export"
-                    android:layout_height="@dimen/cb_pill" />
-
-                <TextView
-                    android:id="@+id/inspector_launch"
-                    style="@style/Widget.CoreBuilds.Pill.Cta"
-                    android:layout_width="wrap_content"
-                    android:layout_marginStart="@dimen/cb_space_md"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:text="@string/inspector_launch"
-                    android:layout_height="@dimen/cb_pill" />
+                    android:id="@+id/inspector_components"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/cb_space_xs"
+                    android:fontFamily="monospace"
+                    android:lineSpacingExtra="3dp"
+                    android:textColor="@color/cb_ink"
+                    android:textSize="@dimen/cb_text_kicker"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

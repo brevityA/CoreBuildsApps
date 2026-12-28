@@ -135,10 +135,6 @@
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/CoreBuilds.Eyebrow"
-                        android:text="@string/wp_kicker" />
-
-                    <TextView
                         style="@style/CoreBuilds.Title"
                         android:text="@string/wp_entry" />
 
@@ -147,9 +143,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:fontFamily="monospace"
+                        android:fontFamily="@font/outfit_medium"
                         android:textColor="@color/cb_slate"
-                        android:textSize="@dimen/cb_text_kicker" />
+                        android:textSize="@dimen/cb_text_data" />
                 </LinearLayout>
 
                 <TextView
@@ -192,7 +188,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:fontFamily="monospace"
+                    android:fontFamily="@font/outfit_medium"
                     android:textColor="@color/cb_signal_cyan"
                     android:textSize="@dimen/cb_text_data" />
 

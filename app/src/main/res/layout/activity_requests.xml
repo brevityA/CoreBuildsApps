@@ -37,10 +37,6 @@
             android:orientation="vertical">
 
             <TextView
-                style="@style/CoreBuilds.Eyebrow"
-                android:text="@string/requests_kicker" />
-
-            <TextView
                 style="@style/CoreBuilds.Title"
                 android:text="@string/settings_requests_title" />
         </LinearLayout>

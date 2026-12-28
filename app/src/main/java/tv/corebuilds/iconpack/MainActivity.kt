@@ -26,6 +26,7 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
+import java.text.Normalizer
 import java.text.NumberFormat
 
 /**
@@ -72,6 +73,15 @@ class MainActivity : TvActivity() {
         if (Distribution.PLAY) R.id.settings_entry else R.id.support_entry
 
     private var category = ALL
+    /**
+     * The icons that apply to apps on this TV, from the [AppAudit] scan; null
+     * until the first scan answers. Home opens on them, so until then the grid
+     * waits under "Checking" instead of claiming there are none.
+     */
+    private var onTv: Set<String>? = null
+    private var onTvChecked = 0
+    /** A filter was pressed or a search typed: the scan may no longer move the filter. */
+    private var filterTouched = false
     private var query = ""
     private var pickBanners = false
     private var pendingUpdate: UpdateChecker.Result.Available? = null
@@ -103,25 +113,24 @@ class MainActivity : TvActivity() {
         val drawables = resources.getStringArray(R.array.icon_pack)
         val names = resources.getStringArray(R.array.icon_names)
         val cats = resources.getStringArray(R.array.icon_categories)
-        val bespoke = resources.getIntArray(R.array.icon_bespoke)
+        val groups = resources.getStringArray(R.array.icon_groups)
+        val fresh = resources.getIntArray(R.array.icon_new)
         all = drawables.indices.map { i ->
             IconAdapter.IconItem(
                 drawable = drawables[i],
                 name = names.getOrElse(i) { drawables[i] },
                 category = cats.getOrElse(i) { "APP" },
-                // getOrElse rather than indexing: the four arrays are written
-                // by the same generator pass and cannot drift, but a truncated
-                // resource should dim a badge, not crash the grid.
-                bespoke = bespoke.getOrElse(i) { 0 } == 1
+                // getOrElse rather than indexing: the arrays are written by the
+                // same generator pass and cannot drift, but a truncated
+                // resource should misfile a tile, not crash the grid.
+                group = groups.getOrElse(i) { "STREAM" },
+                fresh = fresh.getOrElse(i) { 0 } == 1
             )
         }
         catalogOrder = all.withIndex().associate { (index, item) -> item.drawable to index }
         // Alternates are extra tiles for apps already in the grid, so every
         // number on this screen counts apps and leaves them out.
         iconCount = all.count { !it.alternate }
-
-        findViewById<TextView>(R.id.count).text =
-            getString(R.string.pack_stats_fmt, iconCount, mappedComponents())
 
         pickBanners = if (pickFixedByPack() &&
             intent.getBooleanExtra(GlyphsCompanion.EXTRA_PICK_GLYPHS, false)) {
@@ -226,7 +235,7 @@ class MainActivity : TvActivity() {
                     val firstChip = chips.layoutManager?.findViewByPosition(0)
                     (firstChip ?: chips).requestFocus()
                 }
-            } else if (currentFocus == null || currentFocus === window.decorView) {
+            } else if (window.currentFocus == null || window.currentFocus === window.decorView) {
                 // Guarded the way WallpapersActivity guards its own: this runs
                 // on a post, so it lands after the first traversal, and it must
                 // not take the cursor away from a control already reached.
@@ -290,7 +299,8 @@ class MainActivity : TvActivity() {
      */
     private fun bindWallpapersSub() {
         val wpSub = findViewById<TextView>(R.id.wallpapers_entry_sub)
-        val walls = WallpaperCatalog.load(this)
+        // The live loops too: Wallpapers opens on this many.
+        val walls = WallpaperCatalog.load(this) + LiveLoop.asWallpapers()
         if (walls.isEmpty()) {
             // No subtitle rather than repeating the row's own label.
             wpSub.text = ""
@@ -469,27 +479,6 @@ class MainActivity : TvActivity() {
         return true
     }
 
-    /**
-     * Component items in the bundled appfilter: the right-hand number of the
-     * sheet's header ("943 icons - 1765 components"). The asset ships with the
-     * APK and never changes at runtime, so it is read once and remembered -
-     * this runs again on every filter update, where the header line switches to
-     * the matched/total form and back.
-     */
-    private var componentCount = -1
-
-    private fun mappedComponents(): Int {
-        if (componentCount < 0) {
-            componentCount = try {
-                assets.open("appfilter.xml").bufferedReader().use { it.readText() }
-                    .split("component=").size - 1
-            } catch (e: Exception) {
-                0
-            }
-        }
-        return componentCount
-    }
-
     private fun initialOf(name: String): Char =
         name.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar() ?: '#'
 
@@ -504,7 +493,7 @@ class MainActivity : TvActivity() {
                 Intent(this, InspectorActivity::class.java)
                     .putExtra(InspectorActivity.EXTRA_DRAWABLE, deliver)
                     .putExtra(InspectorActivity.EXTRA_NAME, item.name)
-                    .putExtra(InspectorActivity.EXTRA_CATEGORY, item.category)
+                    .putExtra(InspectorActivity.EXTRA_CATEGORY, categoryLabel(item.group))
             )
             return
         }
@@ -592,38 +581,20 @@ class MainActivity : TvActivity() {
     }
 
     private fun bindChips() {
-        val present = all.map { it.category }.toSet()
-        // Counts are tallied from the same generated arrays that feed the
-        // grid, so a chip can never advertise a number the grid cannot back
-        // up. A hand-typed "(184)" goes stale on the next tranche; this does
-        // not. They count apps: an alternate is a second tile for one.
-        val apps = all.filterNot { it.alternate }
-        val counts = apps.groupingBy { it.category }.eachCount()
-        val keys = mutableListOf(ALL)
-        val labels = mutableListOf(
-            getString(R.string.chip_count_fmt, getString(R.string.chip_all), iconCount)
-        )
-        // Brandmarks is not a category — it cuts across all of them — so it is
-        // added by hand next to All rather than through CHIP_ORDER, and
-        // applyFilter branches on it. Second position because it is the one
-        // filter that answers "show me the drawn art", which is what a browsing
-        // user is usually here for.
-        if (all.any { it.bespoke }) {
-            keys += BESPOKE
-            labels += getString(
-                R.string.chip_count_fmt,
-                getString(R.string.chip_brandmarks),
-                apps.count { it.bespoke }
-            )
-        }
-        for ((key, label) in CHIP_ORDER) {
-            if (key in present) {
-                keys += key
-                labels += getString(R.string.chip_count_fmt, label, counts[key] ?: 0)
-            }
-        }
-        chipAdapter = ChipAdapter(labels, keys, ALL) { picked ->
+        val keys = mutableListOf<String>()
+        // The picker is choosing art for one app, so it opens on the whole pack
+        // and has no use for what else is installed.
+        if (!pickMode) keys += ON_TV
+        keys += ALL
+        if (all.any { it.fresh }) keys += NEW
+        val present = all.mapTo(HashSet()) { it.group }
+        for ((key, _) in CHIP_ORDER) if (key in present) keys += key
+        category = keys.first()
+        // No counts on the chips: the line under them states the one that is
+        // selected, and without numbers all eight fit the stage unscrolled.
+        chipAdapter = ChipAdapter(keys.map(::categoryLabel), keys, category) { picked ->
             category = picked
+            filterTouched = true
             // A chip press is a decision, not a keystroke: it filters at once
             // rather than waiting out the typing debounce, and cancels anything
             // the search field had queued.
@@ -641,6 +612,95 @@ class MainActivity : TvActivity() {
             // highlight on the press that was supposed to move it.
             itemAnimator = null
             adapter = chipAdapter
+        }
+        bindLetters()
+        // The first list, without applyFilter's focus handling: nothing has
+        // the cursor yet, and onCreate is about to place it.
+        val first = all.filter(::inCategory)
+        adapter.submit(first)
+        bindHeading(first, "")
+        bindEmptyState(first.size, "")
+        syncLetters(first)
+    }
+
+    /**
+     * The A to Z strip beside the grid. RIGHT from the grid's last column lands
+     * on it, UP and DOWN walk the letters that have icons and move the grid as
+     * they go, and LEFT or OK puts the cursor on that letter's first icon.
+     */
+    private fun bindLetters() {
+        val strip = findViewById<LetterStrip>(R.id.letters)
+        val grid = findViewById<RecyclerView>(R.id.grid)
+        strip.onLetter = { letter ->
+            val at = adapter.current().indexOfFirst { stripLetter(it.name) == letter }
+            if (at >= 0) (grid.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(at, 0)
+        }
+        strip.onEnter = { letter ->
+            val at = adapter.current().indexOfFirst { stripLetter(it.name) == letter }
+            if (at < 0) false else {
+                (grid.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(at, 0)
+                grid.post { grid.findViewHolderForAdapterPosition(at)?.itemView?.requestFocus() }
+                true
+            }
+        }
+        grid.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(view: RecyclerView, dx: Int, dy: Int) = markLetter()
+        })
+    }
+
+    /** Lights the letter at the top of the grid, unless the strip itself is choosing one. */
+    private fun markLetter() {
+        val strip = findViewById<LetterStrip>(R.id.letters)
+        if (strip.visibility != View.VISIBLE || strip.hasFocus()) return
+        val grid = findViewById<RecyclerView>(R.id.grid)
+        val at = (grid.layoutManager as LinearLayoutManager).findFirstVisibleItemPosition()
+        adapter.itemAt(at)?.let { strip.current = stripLetter(it.name) }
+    }
+
+    /** A to Z for the strip, accents folded; everything else shares #. */
+    private fun stripLetter(name: String): Char {
+        val first = Normalizer.normalize(name, Normalizer.Form.NFD)
+            .firstOrNull { it.isLetterOrDigit() }?.uppercaseChar() ?: '#'
+        return if (first in 'A'..'Z') first else '#'
+    }
+
+    /** Shows the strip only for lists long enough to need one. */
+    private fun syncLetters(items: List<IconAdapter.IconItem>) {
+        val strip = findViewById<LetterStrip>(R.id.letters)
+        val shown = items.size >= LETTERS_FROM
+        if (shown) strip.letters = items.mapTo(sortedSetOf()) { stripLetter(it.name) }.toList()
+        // INVISIBLE, not GONE: the grid keeps its width, so a filter never
+        // resizes every tile. Focusable only while shown (see syncFocusChain).
+        strip.isFocusable = shown
+        strip.visibility = if (shown) View.VISIBLE else View.INVISIBLE
+        strip.post { markLetter() }
+    }
+
+    /** The line over the grid: what is listed, and how much of it. */
+    private fun bindHeading(filtered: List<IconAdapter.IconItem>, q: String) {
+        // Apps matched, not tiles: a search that hits only an alternate's name
+        // still matched its app, once.
+        val apps = filtered.mapTo(HashSet()) { it.app }.size
+        val number = NumberFormat.getIntegerInstance()
+        findViewById<TextView>(R.id.grid_title).text = when {
+            q.isNotEmpty() -> resources.getQuantityString(
+                R.plurals.heading_search_fmt, apps, number.format(apps), query.trim())
+            category == ON_TV && onTv == null -> getString(R.string.heading_on_tv_checking)
+            category == ON_TV -> getString(R.string.heading_on_tv_fmt, onTvApps, onTvChecked)
+            category == NEW ->
+                getString(R.string.heading_new_fmt, getString(R.string.icon_new_since))
+            category == ALL -> getString(R.string.heading_all)
+            else -> categoryLabel(category)
+        }
+        findViewById<TextView>(R.id.grid_note).text = when {
+            q.isNotEmpty() -> if (category == ALL) "" else
+                getString(R.string.heading_search_in_fmt, categoryLabel(category))
+            category == ON_TV -> {
+                val missing = onTvChecked - onTvApps
+                if (onTv == null) "" else if (missing == 0) getString(R.string.heading_none_missing)
+                else getString(R.string.heading_missing_fmt, missing)
+            }
+            else -> resources.getQuantityString(R.plurals.heading_icons_fmt, apps, number.format(apps))
         }
     }
 
@@ -669,7 +729,16 @@ class MainActivity : TvActivity() {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: Editable?) {
+                val started = query.isBlank()
                 query = s?.toString().orEmpty()
+                // A search starts over the whole pack, whatever filter was on:
+                // the app being looked for is most often one not listed yet. A
+                // chip pressed afterwards still narrows it.
+                if (started && query.isNotBlank()) {
+                    filterTouched = true
+                    category = ALL
+                    chipAdapter.mark(ALL)
+                }
                 scheduleFilter()
             }
         })
@@ -829,15 +898,8 @@ class MainActivity : TvActivity() {
         }
 
         adapter.submit(filtered)
-        findViewById<TextView>(R.id.count).text =
-            if (filtered.size == all.size) {
-                getString(R.string.pack_stats_fmt, iconCount, mappedComponents())
-            } else {
-                // Apps matched, not tiles: a search that hits only an
-                // alternate's name still matched its app, once.
-                getString(R.string.icon_filter_fmt,
-                    filtered.mapTo(HashSet()) { it.app }.size, iconCount)
-            }
+        bindHeading(filtered, q)
+        syncLetters(filtered)
         bindEmptyState(filtered.size, q)
         // The grid and the empty state just swapped places; down from the
         // filter row has to name whichever of them is actually on screen.
@@ -947,7 +1009,7 @@ class MainActivity : TvActivity() {
      * that no longer exists.
      */
     private fun adoptDroppedFocus(grid: RecyclerView) {
-        val current = currentFocus
+        val current = window.currentFocus
         val lost = current == null || current === window.decorView || isStranded(current)
         if (!lost) return
         val target: View? = when {
@@ -997,7 +1059,11 @@ class MainActivity : TvActivity() {
     private fun bindEmptyState(shown: Int, q: String) {
         val empty = findViewById<View>(R.id.empty_state)
         val grid = findViewById<View>(R.id.grid)
-        if (shown > 0) {
+        // Still scanning this TV is not "nothing found".
+        val scanning = category == ON_TV && onTv == null && q.isEmpty()
+        val row = findViewById<View>(R.id.grid_row)
+        row.visibility = if (shown > 0 || scanning) View.VISIBLE else View.GONE
+        if (shown > 0 || scanning) {
             empty.visibility = View.GONE
             grid.visibility = View.VISIBLE
             return
@@ -1029,23 +1095,21 @@ class MainActivity : TvActivity() {
         clearSearch.visibility = if (q.isEmpty()) View.GONE else View.VISIBLE
         clearFilter.visibility = if (category == ALL) View.GONE else View.VISIBLE
         clearFilter.text =
-            getString(R.string.empty_clear_filter, appsInCategory())
+            getString(R.string.empty_clear_filter, iconCount)
     }
 
     /**
      * Whether an item belongs to the selected chip.
      *
-     * BESPOKE is not a category — it cuts across all of them — so every place
-     * that asks "is this item in the current filter" has to go through here.
-     * The empty state previously compared the synthetic key against
-     * `item.category` directly, which is never equal, so a fruitless search
-     * under Brandmarks offered to clear a filter holding 0 icons and labelled
-     * it "All".
+     * On this TV, All and New are not groups - they cut across them - so every
+     * place that asks "is this item in the current filter" goes through here
+     * rather than comparing `item.group` itself.
      */
     private fun inCategory(item: IconAdapter.IconItem): Boolean = when (category) {
         ALL -> true
-        BESPOKE -> item.bespoke
-        else -> item.category == category
+        ON_TV -> onTv?.contains(item.app) == true
+        NEW -> item.fresh
+        else -> item.group == category
     }
 
     /** Apps in the current category: an alternate's tile is not another app. */
@@ -1053,7 +1117,8 @@ class MainActivity : TvActivity() {
         all.filter(::inCategory).mapTo(HashSet()) { it.app }.size
 
     private fun categoryLabel(key: String): String = when (key) {
-        BESPOKE -> getString(R.string.chip_brandmarks)
+        ON_TV -> getString(R.string.chip_on_tv)
+        NEW -> getString(R.string.chip_new)
         else -> CHIP_ORDER.firstOrNull { it.first == key }?.second
             ?: getString(R.string.chip_all)
     }
@@ -1106,12 +1171,8 @@ class MainActivity : TvActivity() {
         }
         // Give the bar the rows it outranks, so the grid keeps a full row of
         // tiles: the header's launcher list and the ALSO APPLIES TO band are
-        // both secondary chrome, and Later puts them back. The icon count goes
-        // too: the bar states the new release's count, and without that line
-        // the rail's last row (Support | Settings | About) fits under the bar
-        // at the default text size instead of being cut in half.
+        // both secondary chrome, and Later puts them back.
         findViewById<View>(R.id.apply_sub).visibility = View.GONE
-        findViewById<View>(R.id.count).visibility = View.GONE
         setTargetsBand(shown = false)
         syncFocusChain()
         findViewById<TextView>(R.id.update_later).setOnClickListener { dismissUpdate() }
@@ -1128,7 +1189,7 @@ class MainActivity : TvActivity() {
         // looks like from the sofa (issue from a Shield, 2026-10). So the bar
         // now takes focus whenever it appears, with the one carve-out the
         // regression was about - never while the user is typing.
-        val current = currentFocus
+        val current = window.currentFocus
         val typingInSearch = current is EditText && current.id == R.id.search
             && current.text.isNotEmpty()
         if (!typingInSearch) {
@@ -1145,7 +1206,6 @@ class MainActivity : TvActivity() {
     private fun dismissUpdate() {
         updateDismissed = true
         findViewById<LinearLayout>(R.id.update_bar).visibility = View.GONE
-        findViewById<View>(R.id.count).visibility = View.VISIBLE
         if (!pickMode) {
             // Recomputes the launcher list under the CTA and the ALSO APPLIES TO
             // band from what is installed, then resyncs the chain.
@@ -1335,6 +1395,37 @@ class MainActivity : TvActivity() {
      */
     private var missingScanGeneration = 0
 
+    /** Apps with an icon that applies, of [onTvChecked]; two can share one icon. */
+    private var onTvApps = 0
+
+    /** The scan's answer, for the On this TV filter and the ticks. */
+    private fun showOnTv(result: AppAudit.Result?) {
+        if (pickMode) return
+        // A failed rescan keeps the last good answer.
+        val icons = result?.icons ?: onTv ?: emptySet()
+        val before = onTv
+        val counts = result?.let { it.checked - it.items.size to it.checked }
+            ?: (onTvApps to onTvChecked)
+        val same = before == icons && counts == (onTvApps to onTvChecked)
+        onTv = icons
+        onTvApps = counts.first
+        onTvChecked = counts.second
+        adapter.setOnTv(icons)
+        if (category != ON_TV || same) return
+        // The scan can answer before Home has placed its cursor. Filtering then
+        // would read that as a cursor lost and drop it into the grid.
+        if (window.currentFocus == null || window.currentFocus === window.decorView) {
+            findViewById<View>(R.id.apply_button).requestFocus()
+        }
+        if (icons.isEmpty() && !filterTouched) {
+            // Nothing to open on: show the pack instead of an empty screen.
+            chipAdapter.select(ALL)
+            filterTouched = false
+        } else {
+            applyFilterNow()
+        }
+    }
+
     private fun refreshMissingCount() {
         val sub = findViewById<TextView>(R.id.missing_entry_sub)
         val badge = findViewById<TextView>(R.id.missing_entry_count)
@@ -1343,6 +1434,7 @@ class MainActivity : TvActivity() {
             val result = runCatching { AppAudit.scan(applicationContext) }.getOrNull()
             runOnUiThread {
                 if (isFinishing || isDestroyed || generation != missingScanGeneration) return@runOnUiThread
+                showOnTv(result)
                 val missing = result?.items?.size
                 when {
                     missing == null -> {
@@ -1547,27 +1639,21 @@ class MainActivity : TvActivity() {
     }
 
     /**
-     * Columns for the glyph grid: the stage's width over one tile's pitch.
+     * Columns for the glyph grid: the width the grid has over the narrowest tile.
      *
-     * The stage is what the panel leaves after the rail, its 1dp edge and the
-     * stage's own padding; the pitch is cb_tile_icon plus the tile's padding
-     * twice - the tile's real height, and the width its near-square card wants -
-     * but never narrower than cb_tile_min_width, so the wider 2.6.0 stage keeps
-     * three columns and a banner keeps its 16:9 card large. All dimens, and
-     * TvActivity normalises every panel to the 960x540dp box before this runs,
-     * so the column count is the same on a 1080p set and a 4K one.
+     * The grid gets what the panel leaves after the rail, its 1dp edge, the
+     * stage's own padding and the A to Z strip. All dimens, and TvActivity
+     * normalises every panel to the 960x540dp box before this runs, so the
+     * column count is the same on a 1080p set and a 4K one.
      */
     private fun spanForScreen(): Int {
         val density = resources.displayMetrics.density
         fun dpOf(id: Int) = resources.getDimensionPixelSize(id) / density
-        val stage = resources.configuration.screenWidthDp -
-            dpOf(R.dimen.cb_nav_rail_width) - 1 -
-            dpOf(R.dimen.cb_stage_start) - dpOf(R.dimen.cb_stage_end)
-        val pitch = max(
-            dpOf(R.dimen.cb_tile_icon) + 2 * dpOf(R.dimen.cb_card_padding),
-            dpOf(R.dimen.cb_tile_min_width)
-        )
-        return max(2, floor(stage / pitch).toInt())
+        val width = resources.configuration.screenWidthDp -
+            dpOf(R.dimen.cb_home_rail_width) - 1 -
+            dpOf(R.dimen.cb_home_stage_start) - dpOf(R.dimen.cb_home_stage_end) -
+            dpOf(R.dimen.cb_letters_width)
+        return max(2, floor(width / dpOf(R.dimen.cb_home_tile_min_width)).toInt())
     }
 
     private fun toast(msg: String) =
@@ -1575,7 +1661,10 @@ class MainActivity : TvActivity() {
 
     companion object {
         private const val ALL = "ALL"
-        private const val BESPOKE = "BESPOKE"
+        private const val ON_TV = "ON_TV"
+        private const val NEW = "NEW"
+        /** Fewer tiles than this are a few rows, and need no letters. */
+        private const val LETTERS_FROM = 60
         private const val PICK_BANNER = "PICK_BANNER"
         private const val PICK_SQUARE = "PICK_SQUARE"
 
@@ -1587,28 +1676,13 @@ class MainActivity : TvActivity() {
          * the results never look like they are behind the caret.
          */
         private const val FILTER_DEBOUNCE_MS = 120L
+        /** The groups of tools/icon_groups.json, as the filters show them. */
         private val CHIP_ORDER = listOf(
-            "FILES" to "Files",
-            "LIVE" to "Live TV",
             "STREAM" to "Streaming",
-            "MEDIA" to "Media",
-            "VOD" to "On demand",
-            "PLAYER" to "Players",
+            "LIVE" to "Live TV and sport",
             "MUSIC" to "Music",
-            "SPORT" to "Sport",
-            "TOOL" to "Tools",
-            "STORE" to "Stores",
-            "LAUNCHER" to "Launchers",
-            "VPN" to "VPN",
-            "GAMING" to "Gaming",
-            "DEBRID" to "Debrid",
-            "BROWSER" to "Browsers",
-            "REMOTE" to "Remotes",
-            "VIDEO" to "Video",
-            "SYSTEM" to "System",
-            "TRACK" to "Tracking",
-            "CORE" to "Core Builds",
-            "APP" to "Apps"
+            "GAMES" to "Games",
+            "TOOLS" to "Tools"
         )
     }
 }

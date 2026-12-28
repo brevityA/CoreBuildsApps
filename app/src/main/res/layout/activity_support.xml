@@ -45,10 +45,6 @@
             android:orientation="vertical">
 
             <TextView
-                style="@style/CoreBuilds.Eyebrow"
-                android:text="@string/support_kicker" />
-
-            <TextView
                 style="@style/CoreBuilds.Title"
                 android:text="@string/support_title" />
         </LinearLayout>

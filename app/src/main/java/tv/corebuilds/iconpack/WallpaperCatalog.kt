@@ -80,10 +80,13 @@ data class Wallpaper(
     companion object CREATOR : Parcelable.Creator<Wallpaper> {
         override fun createFromParcel(parcel: Parcel): Wallpaper = Wallpaper(parcel)
         override fun newArray(size: Int): Array<Wallpaper?> = arrayOfNulls(size)
+
+        /** "25 Orbitals": the number orders the files and says nothing on screen. */
+        private val LEADING_NUMBER = Regex("^\\d+\\s+(?=\\S)")
     }
     /** Short title without the leading number/series prefix. */
     val title: String
-        get() = name.substringAfter("· ", name).trim()
+        get() = name.substringAfter("· ", name).trim().replace(LEADING_NUMBER, "")
 
     /** The wall's file name from its URL: the name it is exported to Pictures under. */
     val cacheName: String
@@ -168,10 +171,15 @@ object WallpaperCatalog {
     fun newestSince(walls: List<Wallpaper>): String? =
         walls.map { it.since }.filter { it.isNotBlank() }.maxWithOrNull(::compareVersions)
 
-    /** Walls added or re-rendered in the newest release the manifest knows. */
+    /**
+     * Walls added or re-rendered in the newest release the manifest knows, or
+     * none when that is most of the collection: "122 new" out of 132 points at
+     * nothing.
+     */
     fun newWalls(walls: List<Wallpaper>): List<Wallpaper> {
         val newest = newestSince(walls) ?: return emptyList()
-        return walls.filter { it.since == newest }
+        val fresh = walls.filter { it.since == newest }
+        return if (fresh.size * 2 > walls.size) emptyList() else fresh
     }
 
     private fun compareVersions(a: String, b: String): Int {

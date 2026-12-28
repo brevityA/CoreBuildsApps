@@ -1,59 +1,21 @@
 {
   "frames": {
-    "app-ui-auditor-qr.png": {
-      "bytes": 106008,
-      "structure": "e6e163d7131670c95473f3b4f263a411c6c50512dd6d0d84089b3a27ea88041e"
-    },
-    "app-ui-auditor.png": {
-      "bytes": 123516,
-      "structure": "15101d8e9b7b79fc9a9efc4c2f5dff577173d97d7c25ed8e32ca76484c5f1425"
-    },
-    "app-ui-catalogue-play.png": {
-      "bytes": 137295,
-      "structure": "bd5ca9248c4075f71417ce3396800149cead001f693d44f1f419b0a52c64ac09"
-    },
-    "app-ui-catalogue-update.png": {
-      "bytes": 137670,
-      "structure": "6652c3fe2b486c9fc5b1648a6719202ccd041f24358fa2af945b22bf905341a0"
-    },
-    "app-ui-catalogue.png": {
-      "bytes": 126765,
-      "structure": "635e7854a30bbf55027a008224716e68579c982be449ddb351c231213e795729"
-    },
-    "app-ui-faq.png": {
-      "bytes": 135751,
-      "structure": "6e0a9b0f1d2d52446ce62406570fdd5c0b76c904f966981834a6372aff305c09"
-    },
-    "app-ui-glyphs-home.png": {
-      "bytes": 99013,
-      "structure": "1e4d5c3f4fcc6d02ad7066bfdec13d7900b8202c1429f170b9aa49cd6409211a"
-    },
-    "app-ui-inspector.png": {
-      "bytes": 77101,
-      "structure": "53b39b016cded376ad22e081795005ee7d7e0df4322bb465b605e452050daf80"
-    },
-    "app-ui-launcher-compat.png": {
-      "bytes": 133747,
-      "structure": "76672f683791d6d058d1c7335c3f1a2fcdf4687ec62f69d658a9ef7f0d6f8f92"
-    },
-    "app-ui-settings-display.png": {
-      "bytes": 112093,
-      "structure": "a865a460990e1e861001b983d6c6f0af16460efa1895f7737a0c872eed92cb89"
-    },
-    "app-ui-settings.png": {
-      "bytes": 95655,
-      "structure": "6293944ce84df1657c9abe972bc7079b84a8d0623a92656501321d9c90822735"
-    },
-    "app-ui-suite.png": {
-      "bytes": 86906,
-      "structure": "589722f22bb6d98f2e7c9fbc5cc0f313d6c022f77e37b019a28eae7742bf4e90"
-    },
-    "app-ui-wallpapers.png": {
-      "bytes": 514430,
-      "structure": "14ed89c11ce494d98c312cf3bce4c925fad30a33843b5a574bcbe584aa540d09"
-    }
+    "app-ui-auditor-qr.png": "3a76cd072b1534e43dd158ce26657df19e1e15323a48e6e58bfccaee2ca099e3",
+    "app-ui-auditor.png": "1bf910aa171288942eb50d0ead2a52e2ce4916df50bfdc76b0275334696849ba",
+    "app-ui-catalogue-play.png": "9f313e91c3e02356e818d009765038011b49c49410ad95b0803e7f78a2b04b39",
+    "app-ui-catalogue-update.png": "549427dd9f4310e8c9c25515170cffc3a24f6a756974c902b8da3d6aa319f16f",
+    "app-ui-catalogue.png": "7a3f4bd07ecfcf8e6e45525b908846eaa026a30ee43bf63ecc8ad383fe5dced1",
+    "app-ui-faq.png": "7c4c22d8ecd4824efdbc464846ebbb6398830912e2cecef184b23263e6c02c3b",
+    "app-ui-glyphs-home.png": "7b12c3f1cc2f23925c58b2e8b7c8ff1f41ebf34bd8efce60417245855a9d08f3",
+    "app-ui-inspector.png": "555960776f669d118c5496ebc5d2ec66889ec023f90906428d7a27c3200cd528",
+    "app-ui-launcher-compat.png": "66f222843caa0c00915fc9ddedaf103b53a90262072c8fb8fdba39be4c6bf4f2",
+    "app-ui-settings-display.png": "83c789a107051747ceb4c18c02865a9a94557613992ec60b8d97d6c8527436d3",
+    "app-ui-settings.png": "c8046884b8f2c705cd912e62b2d08d8a1c014d488240e4c3d3043a81baf5923e",
+    "app-ui-suite.png": "ffc8817a5db8b5ad731cc10146c37c8e8fd7fe15be6215b9bd77233d07702026",
+    "app-ui-wallpapers.png": "a8ead49c03651d5cfbf10bda9a55c563b756cf3d073d898613db5f112f367f78"
   },
   "generator": "tools/build_app_ui_mockups.py",
+  "glyphs_structure": "1e4d5c3f4fcc6d02ad7066bfdec13d7900b8202c1429f170b9aa49cd6409211a",
   "inputs": {
     "app/src/main/assets/appfilter.xml": "93e33bca2c76ea0de0eabb3379811e3dce023deebc9ad865a03a642fd5a7dd90",
     "app/src/main/assets/manifest/wallpapers.json": "0bc4f85d2ff7d2e2c646088cd450957c5e7a58c0519be85923207356dafb3490",
@@ -80,7 +42,7 @@
     "app/src/main/res/drawable/bg_rail_choice.xml": "ce50fa0d062a702bada44a3deffe942c68468b1973a5ad1d84114ca894b2eba2",
     "app/src/main/res/drawable/bg_rail_item.xml": "471833dcb7b0b5671ba4019a7fec92e59967273a097b18b24c85519a77c32d34",
     "app/src/main/res/drawable/bg_row.xml": "59299193c784ec92b2b4825edaf797cc8813cce8fa1213feeb8b067b56ea5fbd",
-    "app/src/main/res/drawable/bg_scrim.xml": "238051cfc66edbacd425be2a52d0ea6a979f4ae378c0b98be036d0d31726587b",
+    "app/src/main/res/drawable/bg_scrim.xml": "46008e75d03fad479f927e28f5181d216870431455e96d5f07a1ef3d3d1e790f",
     "app/src/main/res/drawable/bg_search.xml": "76e0ed016175806b6d91af9b829801da31f05c437c5755205a98fedd37a69d5f",
     "app/src/main/res/drawable/bg_section.xml": "7513a241b2dc0bc2158faff7de1a2ceded672336fbd3596b587be691b3341737",
     "app/src/main/res/drawable/bg_wp_selected.xml": "9ebfb84f22daa28025b7f1051c2ef5de4d1e50a1e99d3a9e02f864fec1caf2fd",
@@ -92,6 +54,7 @@
     "app/src/main/res/drawable/ic_nav_style.xml": "6573695b0ace6fb5152bde82557bdca6188cf805280e7260246cd449a9e845c1",
     "app/src/main/res/drawable/ic_nav_support.xml": "b6b21cca4a28fece6eb4b34f37bc06c07f3168658aa16d561a56f40b2e71893c",
     "app/src/main/res/drawable/ic_nav_wallpapers.xml": "3a0fb9b9bb9ed52a5fcc0c4745614edd2f86017531f6055dbee6a577624fb13a",
+    "app/src/main/res/drawable/ic_on_tv.xml": "3c0e8e9b83f69236db33ee173e9fee8bc8cbe34babcf56fbb38d248b0a713f2b",
     "app/src/main/res/drawable/ic_plus_night.xml": "688329b2804817dd919d8da1dfb6051e76747b18701c088ea2aa496b2225c01d",
     "app/src/main/res/drawable/ic_plus_priority.xml": "76d7beea2e2beb3e6ebfb2a80e8941f53a8c985a348cd0810b0ffbacb25f958d",
     "app/src/main/res/drawable/ic_plus_projectivy.xml": "c3cf798712b03dbbc257a7659c00fd4bc30561d2944e9985f62722d6b1d17750",
@@ -109,26 +72,26 @@
     "app/src/main/res/font/outfit_medium.ttf": "9068e78c85bb456d528406f13f07e35e0e84b4997677379f4c585cc0c41afac4",
     "app/src/main/res/font/outfit_regular.ttf": "4d17202023801dd6d8345bbf6551ad524700021ffb3c61d5305c81a4613edd1e",
     "app/src/main/res/font/outfit_semibold.ttf": "937d75a21c15ca5ab0b95797bc59c20dc29926a19a8aa9fbae91734605e68391",
-    "app/src/main/res/layout/activity_about.xml": "9116506cfa7d3d26d8c0667110037686bcfa1f0ed8437943bdd382df77da06c2",
-    "app/src/main/res/layout/activity_auditor.xml": "2ea08a7c4b0531c6f079ab98ef925c45e912094983fc78d05d4cbf21281f89e0",
+    "app/src/main/res/layout/activity_about.xml": "07000f8ecb113b66ab5fd1999dbddc211335b695f08062a56af1e24722c98022",
+    "app/src/main/res/layout/activity_auditor.xml": "5e76845036a52eacb3c75c395d99db6db396bf490695dd2e85f786cbcadb64f7",
     "app/src/main/res/layout/activity_export_progress.xml": "d9ab14afbae9bd55bb305b52dc7a01977ff6a774ff45344f31cdaad2a85bd352",
-    "app/src/main/res/layout/activity_faq.xml": "428030af211db458241270495f9366b00c4e8a6999fa5aa64a11c9acac550bb5",
-    "app/src/main/res/layout/activity_feedback.xml": "6462c81d3c4470bb5070cf216467bb81154e85deadd3c4eb12fe635c866fa3a3",
-    "app/src/main/res/layout/activity_inspector.xml": "616aa360af459602b764dc7eb4514f4f9e7f2177a0f274f174abeb9a88ea0995",
-    "app/src/main/res/layout/activity_launcher_compat.xml": "c98b01e4da36988367553e070f498b50b7be7cf0c8543d45418702541fa955a3",
-    "app/src/main/res/layout/activity_launcher_setup.xml": "da151f70b045183982be0032702f1357f20373afd591848ce790de8519d3e113",
-    "app/src/main/res/layout/activity_main.xml": "ed4933a0acc4a85589714c510e4a27f040133f5a6b6c802bb401687bf85bb32b",
-    "app/src/main/res/layout/activity_requests.xml": "7303ef727a301c1fe88480f3d6a9328fd0dec7a712272534e1565059fe4d662b",
-    "app/src/main/res/layout/activity_settings.xml": "b6f6535924b2e7955afb30e90c89ad431292f78ed3ec5bc15ec3dbc0764389e5",
-    "app/src/main/res/layout/activity_suite.xml": "26f2819e3634dd2d8fbdced6c4df58fa43bf919d63c65a4286ced6eddb28df5e",
-    "app/src/main/res/layout/activity_support.xml": "30bd56c76e90d17297bf8a9a4b0c31d642faac6aaa55e57b6bddae77712262ec",
-    "app/src/main/res/layout/activity_wallpaper_preview.xml": "818803aafe907b4e86dc5b23384e2c7dbb1e9c2952914e7e16b29df3455a5364",
-    "app/src/main/res/layout/activity_wallpapers.xml": "0bb3e4a6f587635d79c8e7d04d529c0cc5c9633ed3b0a97810ae4c1b3c86f1de",
-    "app/src/main/res/layout/activity_whats_new.xml": "17e9d727c001086fdf06c824fb955fe864cf366b24d918d52c105e8d06b4c3ae",
+    "app/src/main/res/layout/activity_faq.xml": "065eaa30ec6795b667949f71e7b0fbac8f7d3d84223d7f69aa76c017e17cca98",
+    "app/src/main/res/layout/activity_feedback.xml": "40c68b76c9b186e04c561d1d8a693016b7eea1d586dcca331404c474d36a587b",
+    "app/src/main/res/layout/activity_inspector.xml": "14742b515c5bfb17e5ee4cd479c605ccf871b63fc6cb29529c668cc700517042",
+    "app/src/main/res/layout/activity_launcher_compat.xml": "4dedb4ee2f5fc5a01b7cdfd7d4695c6e94830f3002920d3de1cccd3eb2f42e70",
+    "app/src/main/res/layout/activity_launcher_setup.xml": "d072847c69ac128af5f418abd76ff0bb11ed9c97624925d59edb5f6ef57f2781",
+    "app/src/main/res/layout/activity_main.xml": "1022d62bd87fb38f7680f85344948126036a70b1a107906f74a8ae01729cdc5a",
+    "app/src/main/res/layout/activity_requests.xml": "7ec4e6b2c002b281f2c522a12d130e894d8fca9817d1bdc34ce9c0d679faf5cc",
+    "app/src/main/res/layout/activity_settings.xml": "147182f17d9fbab6b6cabfcefab6ec0d1ffcd5a926533dd318e10e691d274787",
+    "app/src/main/res/layout/activity_suite.xml": "facabd2b65ab963022a86e7401fe2f0e1d2147be2314dd87b6faf8455b949e08",
+    "app/src/main/res/layout/activity_support.xml": "e71f64de8f100b0431288c036411b1efbee2171ec574ffb37ff133c4d6ad26b6",
+    "app/src/main/res/layout/activity_wallpaper_preview.xml": "ce58e1b9b9a32f064581db190dd7ee22a52853afa51af49a7c80676618db6ebe",
+    "app/src/main/res/layout/activity_wallpapers.xml": "d32102ebad84b8d16d3ea68c5c0308646866316e0cd836ef2f0ab2b16241c273",
+    "app/src/main/res/layout/activity_whats_new.xml": "a25c696c7824a19f31201e368b62d690d9a4435062da2290849e611ac56bdb59",
     "app/src/main/res/layout/item_audit.xml": "10a6a0f996aa0f12e7164d7496589b99c0ac6a935b911bda1eb3a47b18b8672a",
     "app/src/main/res/layout/item_audit_header.xml": "d3a8ae7578be8aafe502cbb82a27792bd01d7ebfe92aada4479cf5ac4144e1c1",
-    "app/src/main/res/layout/item_chip.xml": "9c18b8f65e8a7243d671b36d4704258d2100b5e0c44302431141993a05899dc3",
-    "app/src/main/res/layout/item_icon.xml": "3ace2dca5a9856d0480851479817bdd4bfcb6976eba3e5da78bc047c1c7b46f2",
+    "app/src/main/res/layout/item_chip.xml": "6af8724f5ba0bdda6a2eec56a9d0b7ad38bbbba95d9f1ad4547a71cf71eb043c",
+    "app/src/main/res/layout/item_icon.xml": "b8c6e94484bd31aeb446bbdb95ddb88fce6d2837f837d768db56cb7590c48e29",
     "app/src/main/res/layout/item_launcher_compat.xml": "1aa5e4ae8e94fb427601c72606f5ac7b958401e279f94dc50839bf1bcf6bde31",
     "app/src/main/res/layout/item_plus_feature.xml": "a4493de8198340ea53eb1743c7f09764d09ea6c2956aec78db1919a1545874f8",
     "app/src/main/res/layout/item_rail_choice.xml": "1303079f09e7fc5d45b9c6c7047791f139193348bc826c9c92ce5a6a7eef7953",
@@ -137,14 +100,16 @@
     "app/src/main/res/layout/item_wallpaper.xml": "16b71ffaaa62dd118c5990a653826c913be5ec50300b935f03dc2b4cc70fc271",
     "app/src/main/res/values/aliases.xml": "91ccf1a71f3429ca27a4ebb0ceddcbe89a80d4d4f48ce296ebbeac9ef65fdaf7",
     "app/src/main/res/values/banner_aliases.xml": "8a2e4101dd8aa81516f2ead7eb23cbd1bc8a0d9b13ece46304b18b30529fbec4",
-    "app/src/main/res/values/colors.xml": "c429b5ca4584d953892209912c20287b4f1c655d5ee6dad35420eb60bcd7ab4d",
-    "app/src/main/res/values/dimens.xml": "51e0f1e07e01ed8eda4bd48bd50bc883d588c12027db76e993192c670d854e8d",
-    "app/src/main/res/values/icon_pack.xml": "162fc76697f4af8f9c7ab6bbee07e88405db9dfc77aa0f4e94ba7fc5cd34a8a9",
+    "app/src/main/res/values/colors.xml": "084cd87a1df1f9df81bca849948c2cfa96e3a9a456aed6a9d79056c85b862862",
+    "app/src/main/res/values/dimens.xml": "558513980c53a7d086505e6064904b2e56eaf3dc6f6fb8aff2c942118565a263",
+    "app/src/main/res/values/icon_pack.xml": "8fedf19353b05681ddb807a0ea50dfc401f8bd509f281c78e3173f10732027e5",
     "app/src/main/res/values/integers.xml": "11f53fa581807ef4bc77de22cd01c3ad55db7e180b0d13a051a1a6cdbf819c6e",
     "app/src/main/res/values/issue_prefill.xml": "fd4289936e2a4f5b8491b14ceb908ba972308003865b750f3c65f1e6a2c7ad57",
-    "app/src/main/res/values/strings.xml": "f0cfd4a20d42eafef5364533b82f717804b664569ef70fa6582fedce932bfa8f",
+    "app/src/main/res/values/strings.xml": "d82fbd51a3071d1c541c5b9c46455848b70a574a7cdfb8552f64477839a40bfb",
     "app/src/main/res/values/suite_hub.xml": "aff339700a9e6751b31ed189c2695e77ce18b80332f104f94e9235cdd05ef74a",
     "app/src/main/res/values/themes.xml": "ee9722fb99f37e0ce3a99e6145d846511cfdcb45655e7f349cf13c2a83fb02ae",
+    "app/src/play/res/values/icon_pack.xml": "91507f9af135524e11531a76e5937eaf372834e8484a04961ec46306564d42ac",
+    "app/src/test/java/tv/corebuilds/iconpack/screens/DocsFramesTest.kt": "c28a6a9efefedbd63ec63254860bc05fcd654545aa1c293f15c7beac81e3e46c",
     "glyphs/src/main/res/layout/glyphs_home.xml": "8811a14c72e130381ebd508936e9dd5d1575b6c88bff3021fc48c6e06b3f3bb1",
     "glyphs/src/main/res/layout/glyphs_picker.xml": "e6114a5a29b078372f14d4fc80359d60558a49a5d6b6e64bfcc5a066867ad411",
     "glyphs/src/main/res/layout/glyphs_picker_cell.xml": "bd99c06c73d11d58a421ae90eb6112b00359293014ac033cb801b7b39793629b",
@@ -156,41 +121,22 @@
     "glyphs/src/main/res/values/themes.xml": "9c4df0279da16d795dcbc7b1bfb3bd8bf479d45341edad81fb76e6f002eafe9d",
     "glyphs/src/main/res/xml/appfilter.xml": "8c8a24d9067df34af65a423393b1b75acdbcc063e1987cec6fb63de28eec3621",
     "glyphs/src/main/res/xml/drawable.xml": "6a982cf126bdd16a7b0f20f9d8be21555b2f30bbe317d3edfe18cce37f0120bb",
-    "tools/build_app_ui_mockups.py": "8107daa74611543a2df6244f6262b4de413382c2ed74c26929470998c23f5519",
+    "glyphs/src/play/res/xml/appfilter.xml": "9ed5356b9e1a785dcf967cda2effdd8393054855ca4f5ab108fefe9e75d2a1d2",
+    "glyphs/src/play/res/xml/drawable.xml": "7388f6190027724fbdb0513432aeccb40ca329107d78d5402dcd2f48c1f5721a",
+    "tools/build_app_ui_mockups.py": "f3ef34b101a0b9c879419708c0e32d3e67c97c99c8d56e0d4ed421ed4408b78e",
     "tools/catalog.json": "4cd46c1091053203e8ebc36fb76c914105c66b37e6f56cf658e544293e116b02",
     "tools/fonts/DejaVuSansMono-Bold.ttf": "2964f6dac8e6e9d71613928340f17bf868e9ea51692cca333c79e74962f02233",
     "tools/fonts/DejaVuSansMono.ttf": "0f5db4f1749979d961019838b160bec74abdf7f9eca69553fe1aa856bbff49a4",
     "tools/fonts/Outfit-Bold.ttf": "04f7c9705153927058475d6c5e9f75b0a1036ec5f6f63ffb69df046191ea8933",
     "tools/fonts/Outfit-ExtraBold.ttf": "056e8cd5840cea4cfc355f672292f7de00d95f5a42bf9b7cd96d511ca8e2883e"
   },
-  "inputs_digest": "47e008bd3e861a54bb6c30b973bef34c16920e81528b394b84b9fb786752f1bf",
   "metrics": {
-    "mono-bold@28": 544.0,
     "mono@20": 384.0,
-    "mono@24": 448.0,
-    "mono@26": 512.0,
-    "mono@28": 544.0,
-    "outfit-bold@30": 484.0,
-    "outfit-medium@30": 470.0,
-    "outfit-medium@32": 502.0,
-    "outfit-regular@24": 377.0,
-    "outfit-regular@28": 438.0,
-    "outfit-regular@32": 505.0,
-    "outfit-semibold@24": 385.0,
-    "outfit-semibold@28": 442.0,
-    "outfit-semibold@32": 508.0,
-    "outfit-semibold@34": 541.0,
-    "outfit-semibold@38": 603.0,
-    "outfit-semibold@56": 891.0,
     "sans-bold@64": 1045.0,
     "sans@28": 448.0,
     "sans@32": 514.0,
     "sans@36": 580.0
   },
-  "note": "Which sources the frames in docs/ were generated from, and what each one depicts. Written by build_app_ui_mockups.py; never hand-edit. The PNG bytes are not recorded on purpose: text rendering is not reproducible across machines, so --check compares the sources and the drawn structure instead. See the module docstring.",
-  "pasted": {
-    "count": 27,
-    "digest": "a548bc9a2d583e373befa2f03917d56432b8c70d63d4d20d1411c74a2d700f71"
-  },
+  "note": "Which sources the frames in docs/ show, and which PNG each one is. Written by build_app_ui_mockups.py; never hand-edit.",
   "renderer": "python 3.12.10, freetype 2.13.2, layout raqm, PIL 10.4.0, qrcode installed, fontTools 4.59.0, resvg_py 0.4.0"
 }

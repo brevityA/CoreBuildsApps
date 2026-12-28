@@ -404,12 +404,11 @@ class WallpaperPreviewActivity : TvActivity() {
      * it, which is exactly when a user wants to know.
      */
     private fun showFloor(dark: Float) {
-        val pct = (dark * 100).toInt()
         val label = findViewById<TextView>(R.id.preview_floor)
         label.text = when {
-            dark >= 0.75f -> getString(R.string.wp_floor_calm_fmt, pct)
-            dark >= 0.45f -> getString(R.string.wp_floor_mixed_fmt, pct)
-            else -> getString(R.string.wp_floor_busy_fmt, pct)
+            dark >= 0.75f -> getString(R.string.wp_floor_calm)
+            dark >= 0.45f -> getString(R.string.wp_floor_mixed)
+            else -> getString(R.string.wp_floor_busy)
         }
         label.visibility = View.VISIBLE
     }

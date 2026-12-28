@@ -34,6 +34,9 @@ import shutil
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import icon_groups  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 CATALOG = ROOT / "tools" / "catalog.json"
@@ -49,7 +52,7 @@ MAIN_ACTIVITY = ROOT / "app" / "src" / "main" / "java" / "tv" / "corebuilds" / "
 
 
 def chip_order() -> list[tuple[str, str]]:
-    """The category chips exactly as the app's own grid filter orders and names them."""
+    """The filter chips exactly as the app's own grid filter orders and names them."""
     source = MAIN_ACTIVITY.read_text(encoding="utf-8")
     block = re.search(r"CHIP_ORDER\s*=\s*listOf\((.*?)\n\s*\)", source, re.S)
     if not block:
@@ -66,13 +69,14 @@ def file_stem(name: str) -> str:
 def entries(catalog: dict) -> list[dict]:
     """One gallery entry per catalog icon, in catalog order."""
     out = []
+    table = icon_groups.load()
     for icon in catalog["icons"]:
         drawable = icon["drawable"]
         packages = sorted({c.split("/", 1)[0] for c in icon.get("components", [])})
         out.append({
             "n": icon["name"],
             "d": drawable,
-            "c": icon.get("category", ""),
+            "c": icon_groups.group_of(icon, table),
             "p": packages,
             "k": icon.get("color", ""),
         })

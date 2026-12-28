@@ -123,12 +123,17 @@ class ChipAdapter(
 
     /** Move the filter. Exposed so an empty state can offer "show all". */
     fun select(key: String) {
-        if (key == selectedKey) return
+        if (mark(key)) onPick(key)
+    }
+
+    /** Light [key] without filtering; false when it already is. */
+    fun mark(key: String): Boolean {
+        if (key == selectedKey) return false
         val previous = keys.indexOf(selectedKey)
         selectedKey = key
         val next = keys.indexOf(key)
         if (previous >= 0) notifyItemChanged(previous)
         if (next >= 0) notifyItemChanged(next)
-        onPick(key)
+        return true
     }
 }

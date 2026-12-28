@@ -4,8 +4,8 @@ The icon gallery (tools/build_gallery.py, published by .github/workflows/pages.y
 is held to the catalog, the shipped art and the live site it replaces:
 
   * one entry per catalog icon, each with its banner master and shipped art;
-  * the category chips are the app's own (MainActivity.CHIP_ORDER), and cover
-    every category the catalog uses;
+  * the category chips are the app's own (MainActivity.CHIP_ORDER), one per group in
+    tools/icon_groups.json;
   * the page makes no third-party request and cannot be broken out of by an
     app name;
   * two icons really render: a 1280x720 banner and a 512x512 icon, both RGBA;
@@ -30,6 +30,9 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "pages.yml"
 GALLERY_URL = "https://brevitya.github.io/CoreBuildsApps/gallery/"
 
+sys.path.insert(0, str(ROOT / "tools"))
+import icon_groups  # noqa: E402
+
 spec = importlib.util.spec_from_file_location("build_gallery", ROOT / "tools" / "build_gallery.py")
 gallery = importlib.util.module_from_spec(spec)
 assert spec.loader is not None
@@ -53,11 +56,8 @@ class IconGallery(unittest.TestCase):
 
     def test_chips_are_the_apps_own(self) -> None:
         order = gallery.chip_order()
-        self.assertGreaterEqual(len(order), 10)
-        self.assertEqual(("APP", "Apps"), order[-1], "the app lists Apps last")
-        used = {i.get("category", "") for i in catalog()["icons"]}
-        self.assertEqual(set(), used - {code for code, _ in order},
-                         "a catalog category has no chip in MainActivity.CHIP_ORDER")
+        self.assertEqual(icon_groups.load()["groups"], [code for code, _ in order],
+                         "the gallery and the app must offer the same filters")
 
     def test_page_builds_and_requests_nothing_third_party(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

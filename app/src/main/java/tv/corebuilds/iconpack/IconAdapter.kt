@@ -31,13 +31,10 @@ class IconAdapter(
         val drawable: String,
         val name: String,
         val category: String,
-        /**
-         * True when this icon's glyph is a drawn brandmark rather than a
-         * letter in a container. Generated into R.array.icon_bespoke from
-         * glyphs.MONOGRAM_GLYPHS, so the grid and the generators cannot
-         * disagree about what counts.
-         */
-        val bespoke: Boolean = false
+        /** The Home filter it sits under: R.array.icon_groups. */
+        val group: String = category,
+        /** Added or redrawn recently: what the New filter lists. */
+        val fresh: Boolean = false
     ) {
         /**
          * An alternate (`<icon>_alt`, tools/alternates.py): extra art for an
@@ -57,7 +54,7 @@ class IconAdapter(
 
     class VH(view: View) : RecyclerView.ViewHolder(view) {
         val image: ImageView = view.findViewById(R.id.icon_image)
-        val brandmark: View = view.findViewById(R.id.icon_brandmark)
+        val onTv: View = view.findViewById(R.id.icon_on_tv)
     }
 
     /** The list currently on screen, filtered. The bumper skips walk this. */
@@ -86,15 +83,15 @@ class IconAdapter(
         }
         if (id != 0) holder.image.setImageResource(id)
         // The tile is glyph-only by design; the name is spoken, not printed.
-        // Recycled views carry the previous row's dot, so this is set on every
+        // Recycled views carry the previous row's tick, so this is set on every
         // bind rather than only when true.
-        holder.brandmark.visibility = if (item.bespoke) View.VISIBLE else View.GONE
-        // The dot is decorative in the tree (importantForAccessibility=no), so
-        // the distinction it draws is spoken here instead.
-        val kind = if (item.bespoke) "brandmark" else "monogram"
+        val matched = item.app in onTv
+        holder.onTv.visibility = if (matched) View.VISIBLE else View.GONE
+        // The tick is decorative in the tree (importantForAccessibility=no), so
+        // what it says is spoken here instead.
         val shape = if (showBanners) "banner" else "glyph"
         holder.itemView.contentDescription =
-            "${item.name}, ${item.category.lowercase()} $kind, $shape"
+            "${item.name}, $shape${if (matched) ", on this TV" else ""}"
         holder.itemView.isFocusable = true
         holder.itemView.setOnClickListener { onActivate(item) }
 
@@ -131,6 +128,16 @@ class IconAdapter(
             showBanners = show
             notifyItemRangeChanged(0, items.size)
         }
+    }
+
+    /** Apps on this TV whose icon applies, by drawable: their tiles carry a tick. */
+    private var onTv: Set<String> = emptySet()
+
+    fun setOnTv(apps: Set<String>) {
+        if (onTv == apps) return
+        val changed = (onTv - apps) + (apps - onTv)
+        onTv = apps
+        items.forEachIndexed { i, item -> if (item.app in changed) notifyItemChanged(i) }
     }
 
     fun submit(next: List<IconItem>) {

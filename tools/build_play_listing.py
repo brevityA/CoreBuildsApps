@@ -94,10 +94,10 @@ MAX_SHOTS = 8
 # must exist in docs/ as a 1920x1144 frame (panel + 64px caption band).
 SCREENSHOTS = [
     ("wallpapers", "every series, thumbnails bundled so the grid works offline"),
-    # The Play build's Home: its rail has no Support row (catalogue_frame's
-    # `play`), and the listing must show the build it sells.
-    ("catalogue-play", "the icon catalogue, searchable and sorted by category, open on Core Builds' own apps"),
-    ("inspector", "any app's unfiltered icon, and the file the pack would draw"),
+    # The Play build's Home: its rail has no Support row (DocsFramesTest
+    # on the Play build), and the listing must show the build it sells.
+    ("catalogue-play", "the icon catalogue, open on the apps this TV has"),
+    ("inspector", "one icon in both shapes, matched to the app on this TV"),
     ("auditor", "which installed apps are covered, and icon requests"),
     ("launcher-compat", "which launchers on this TV can apply the pack"),
 ]
@@ -234,7 +234,7 @@ COPY = {
         "{icons} icons, mapped for the apps people actually run on a TV: "
         "streaming services, players, launchers, tools. Every app gets two "
         "shapes: a 16:9 banner, which this pack applies, and a square glyph, "
-        "applied by the free Core Builds Glyphs Pack. The Art style switch "
+        "applied by the free Core Builds Glyphs Pack. The Icon shape switch "
         "moves between them, and the first time you pick square it takes you "
         "to the Glyphs Pack.\n"
         "\n"
@@ -699,7 +699,7 @@ def check() -> int:
 # ---------------------------------------------------------------------------
 #
 # The square companion (`glyphs/`, tv.corebuilds.iconpack.glyphs.play) is its
-# own Play app with its own listing, and the icon pack's Art style switch opens
+# own Play app with its own listing, and the icon pack's Icon shape switch opens
 # that listing on Play. It gets the same treatment as the pack: every asset is
 # output from what the app ships, and the copy's numbers come from its own
 # resources. It lives in docs/play/glyphs/ beside the pack's.
@@ -754,7 +754,7 @@ GLYPHS_COPY = {
         "\n"
         "HOW TO USE IT\n"
         "Choose Core Builds Glyphs Pack in your launcher's icon pack list (on "
-        "Projectivy: Settings, then Icon pack), or flip Art style inside Core "
+        "Projectivy: Settings, then Icon pack), or change Icon shape inside Core "
         "Builds Icon Pack, which brings you here if this pack is missing.\n"
         "\n"
         "WHAT IT IS\n"

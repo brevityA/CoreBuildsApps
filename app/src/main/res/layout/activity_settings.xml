@@ -1,36 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Settings. Six rows, each one wired to a reader in SettingsActivity.
+  Settings (2.8.0): the groups down the left, the chosen group's rows on the
+  right. Moving through the groups shows each one straight away; RIGHT goes in,
+  LEFT comes back to the group it left (SettingsActivity.bindGroups).
 
   TV focus: the row is the focusable target, not the switch inside it. The
   switches are focusable="false" clickable="false" so a D-pad makes one stop
   per setting instead of two, and the whole card takes the cyan ring from
-  bg_card rather than a thumb lighting up inside an unhighlighted row.
+  bg_row rather than a thumb lighting up inside an unhighlighted row.
 
-  Scrolling: the rows live in a ScrollView, the header and footer are pinned
-  outside it. The first version had no scroll container, on the reasoning that
-  "four rows and a footer fit inside the safe area at 1080p". They do not. That
-  was measured off a 1920x1080 mockup in pixels; Android lays out in dp, and a
-  1080p TV reports 960x540dp. The rows came to roughly 615dp against 540dp
-  available, and because the parent was a plain LinearLayout with a weight=1
-  spacer, the overflow was silently clipped: the Clear button and the footer
-  were off-screen with nothing on the panel to say so. A tester found it on the
-  first install of the iconpack-test channel.
-
-  The trims below (chip inline with the title instead of stacked above it,
-  tighter section and row spacing, local gutters) bring the content to about
-  520dp, so it fits at font scale 1.0 with roughly 20dp spare. That margin is
-  thin on purpose: the ScrollView, not the trimming, is what makes this correct.
-  Raise the TV's font scale and the screen scrolls instead of clipping.
-
-  tests/test_tv_layout_fit.py keeps both halves honest. It re-derives these
-  heights from the XML, fails any full-screen layout that overflows without a
-  scroll container, and pins this file's ScrollView specifically.
-
-  The old comment also worried that a scroll container would swallow D-pad down
-  at the last row. It does not, for focusable children: ScrollView scrolls to
-  whatever takes focus. It does strand trailing NON-focusable content, which is
-  why the footer is pinned outside the scroll rather than sitting at its end.
+  Scrolling: the rows live in a ScrollView; the header, the groups and the
+  footer are pinned outside it. A 1080p TV is 960x540dp, and the first version
+  of this screen had no scroll container: its last rows were clipped with
+  nothing on the panel to say so. Raise the TV's font scale and the rows scroll
+  instead. tests/test_tv_layout_fit.py pins the ScrollView. The footer is
+  outside it because a ScrollView strands trailing content nothing can focus.
 -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -45,9 +29,7 @@
     android:paddingBottom="16dp"
     android:clipToPadding="false">
 
-    <!-- HEADER: the eyebrow over the title, Back at the right (2.6.0, as on
-         every screen). The rows below scroll, so the header's 53dp is paid
-         for by the list rather than clipping it. -->
+    <!-- HEADER -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -65,12 +47,6 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical">
-
-            <TextView
-                style="@style/CoreBuilds.Eyebrow"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/settings_kicker" />
 
             <TextView
                 style="@style/CoreBuilds.Title"
@@ -95,21 +71,89 @@
             app:drawableTint="@color/pill_ghost_text" />
     </LinearLayout>
 
-    <!--
-        Everything between the header and the footer scrolls. fillViewport keeps
-        the content stretched to the viewport when it is shorter than the screen,
-        so nothing floats mid-panel at font scale 1.0; clipToPadding=false lets
-        the last row's 3dp focus ring clear the bottom edge while scrolled.
-
-        The scrollbar is left visible. TV panels usually hide it, but the bug
-        being fixed here was precisely that nothing on screen said more content
-        existed, and it only draws when the content actually overflows.
-    -->
-    <ScrollView
-        android:id="@+id/set_scroll"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:baselineAligned="false"
+        android:layout_marginTop="@dimen/cb_space_sm"
+        android:orientation="horizontal"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <LinearLayout
+            android:id="@+id/set_menu"
+            android:layout_width="@dimen/cb_settings_menu_width"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:clipChildren="false">
+
+            <TextView
+                android:id="@+id/set_menu_icons"
+                style="@style/Widget.CoreBuilds.RailItem.Choice"
+                android:stateListAnimator="@animator/focus_raise"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/settings_group_icons" />
+
+            <TextView
+                android:id="@+id/set_menu_look"
+                style="@style/Widget.CoreBuilds.RailItem.Choice"
+                android:stateListAnimator="@animator/focus_raise"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/settings_group_look" />
+
+            <TextView
+                android:id="@+id/set_menu_storage"
+                style="@style/Widget.CoreBuilds.RailItem.Choice"
+                android:stateListAnimator="@animator/focus_raise"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/settings_group_storage" />
+
+            <TextView
+                android:id="@+id/set_menu_updates"
+                style="@style/Widget.CoreBuilds.RailItem.Choice"
+                android:stateListAnimator="@animator/focus_raise"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/settings_group_updates" />
+
+            <TextView
+                android:id="@+id/set_menu_apps"
+                style="@style/Widget.CoreBuilds.RailItem.Choice"
+                android:stateListAnimator="@animator/focus_raise"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/settings_group_apps" />
+
+            <TextView
+                android:id="@+id/set_menu_help"
+                style="@style/Widget.CoreBuilds.RailItem.Choice"
+                android:stateListAnimator="@animator/focus_raise"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/settings_group_help" />
+
+            <TextView
+                android:id="@+id/set_menu_plus"
+                style="@style/Widget.CoreBuilds.RailItem.Choice"
+                android:stateListAnimator="@animator/focus_raise"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/settings_group_plus"
+                android:visibility="gone" />
+        </LinearLayout>
+
+    <!-- clipToPadding=false lets the last row's 3dp focus ring clear the edge
+         while scrolled. The scrollbar draws only when the rows overflow. -->
+    <ScrollView
+        android:id="@+id/set_scroll"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="@dimen/cb_space_md"
         android:clipToPadding="false"
         android:fillViewport="true"
         android:scrollbars="vertical">
@@ -120,17 +164,14 @@
             android:orientation="vertical"
             android:paddingBottom="@dimen/cb_space_xs">
 
-    <!-- UPDATES -->
-    <TextView
-        android:id="@+id/set_updates_heading"
-        style="@style/CoreBuilds.MenuHeading"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:id="@+id/set_group_icons"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/cb_space_md"
-        android:text="@string/settings_group_updates" />
+        android:orientation="vertical">
 
     <LinearLayout
-        android:id="@+id/set_updates_row"
+        android:id="@+id/set_banner_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
@@ -151,7 +192,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/settings_updates_title"
+                android:text="@string/settings_banner_title"
                 android:textColor="@color/cb_ink"
                 android:textSize="@dimen/cb_text_body"
                 android:fontFamily="@font/outfit_semibold" />
@@ -160,13 +201,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="@string/settings_updates_sub"
+                android:text="@string/settings_banner_sub"
                 android:textColor="@color/cb_slate"
                 android:textSize="@dimen/cb_text_data" />
         </LinearLayout>
 
         <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/set_updates_switch"
+            android:id="@+id/set_banner_switch"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="false"
@@ -174,13 +215,194 @@
             android:duplicateParentState="true" />
     </LinearLayout>
 
-    <!-- DISPLAY -->
-    <TextView
-        style="@style/CoreBuilds.MenuHeading"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:id="@+id/set_refresh_row"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/cb_space_md"
-        android:text="@string/settings_group_display" />
+        android:layout_marginTop="6dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/cb_card_padding"
+        android:background="@drawable/bg_row"
+        android:stateListAnimator="@animator/focus_raise">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_refresh_title"
+                android:textColor="@color/cb_ink"
+                android:textSize="@dimen/cb_text_body"
+                android:fontFamily="@font/outfit_semibold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/settings_refresh_sub"
+                android:textColor="@color/cb_slate"
+                android:textSize="@dimen/cb_text_data" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/set_appinfo_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/cb_card_padding"
+        android:background="@drawable/bg_row"
+        android:stateListAnimator="@animator/focus_raise">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_appinfo_title"
+                android:textColor="@color/cb_ink"
+                android:textSize="@dimen/cb_text_body"
+                android:fontFamily="@font/outfit_semibold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/settings_appinfo_sub"
+                android:textColor="@color/cb_slate"
+                android:textSize="@dimen/cb_text_data" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/set_launchers_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/cb_card_padding"
+        android:background="@drawable/bg_row"
+        android:stateListAnimator="@animator/focus_raise">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_launchers_title"
+                android:textColor="@color/cb_ink"
+                android:textSize="@dimen/cb_text_body"
+                android:fontFamily="@font/outfit_semibold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/settings_launchers_sub"
+                android:textColor="@color/cb_slate"
+                android:textSize="@dimen/cb_text_data" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/set_launchers_value"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/cb_space_md"
+            android:background="@drawable/bg_count_badge"
+            android:fontFamily="@font/outfit_semibold"
+            android:maxLines="1"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
+            android:textColor="@color/cb_signal_cyan"
+            android:textSize="@dimen/cb_text_data"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/set_audit_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/cb_card_padding"
+        android:background="@drawable/bg_row"
+        android:stateListAnimator="@animator/focus_raise">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_audit_title"
+                android:textColor="@color/cb_ink"
+                android:textSize="@dimen/cb_text_body"
+                android:fontFamily="@font/outfit_semibold" />
+
+            <TextView
+                android:id="@+id/set_audit_sub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/settings_audit_sub"
+                android:textColor="@color/cb_slate"
+                android:textSize="@dimen/cb_text_data" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/set_audit_value"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/cb_space_md"
+            android:background="@drawable/bg_count_badge"
+            android:fontFamily="@font/outfit_semibold"
+            android:maxLines="1"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
+            android:textColor="@color/cb_signal_cyan"
+            android:textSize="@dimen/cb_text_data"
+            android:visibility="gone" />
+    </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/set_group_look"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
 
     <LinearLayout
         android:id="@+id/set_motion_row"
@@ -271,9 +493,76 @@
             android:focusable="false"
             android:duplicateParentState="true" />
     </LinearLayout>
+    </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/set_banner_row"
+        android:id="@+id/set_group_storage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/cb_card_padding"
+        android:background="@drawable/bg_row">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_cache_title"
+                android:textColor="@color/cb_ink"
+                android:textSize="@dimen/cb_text_body"
+                android:fontFamily="@font/outfit_semibold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/settings_cache_sub"
+                android:textColor="@color/cb_slate"
+                android:textSize="@dimen/cb_text_data" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/set_cache_size"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/cb_space_md"
+            android:fontFamily="@font/outfit_semibold"
+            android:textColor="@color/cb_ink"
+            android:textSize="@dimen/cb_text_label" />
+
+        <TextView
+            android:id="@+id/set_cache_clear"
+            style="@style/Widget.CoreBuilds.Pill.Ghost"
+            android:layout_width="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="@string/settings_cache_clear"
+            android:layout_height="@dimen/cb_pill" />
+    </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/set_group_updates"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+    <LinearLayout
+        android:id="@+id/set_updates_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
@@ -294,7 +583,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/settings_banner_title"
+                android:text="@string/settings_updates_title"
                 android:textColor="@color/cb_ink"
                 android:textSize="@dimen/cb_text_body"
                 android:fontFamily="@font/outfit_semibold" />
@@ -303,13 +592,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="@string/settings_banner_sub"
+                android:text="@string/settings_updates_sub"
                 android:textColor="@color/cb_slate"
                 android:textSize="@dimen/cb_text_data" />
         </LinearLayout>
 
         <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/set_banner_switch"
+            android:id="@+id/set_updates_switch"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="false"
@@ -317,16 +606,8 @@
             android:duplicateParentState="true" />
     </LinearLayout>
 
-    <!-- LAUNCHER -->
-    <TextView
-        style="@style/CoreBuilds.MenuHeading"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/cb_space_md"
-        android:text="@string/settings_group_launcher" />
-
     <LinearLayout
-        android:id="@+id/set_refresh_row"
+        android:id="@+id/set_whatsnew_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
@@ -347,7 +628,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/settings_refresh_title"
+                android:text="@string/settings_whatsnew_title"
                 android:textColor="@color/cb_ink"
                 android:textSize="@dimen/cb_text_body"
                 android:fontFamily="@font/outfit_semibold" />
@@ -356,56 +637,19 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="@string/settings_refresh_sub"
+                android:text="@string/settings_whatsnew_sub"
                 android:textColor="@color/cb_slate"
                 android:textSize="@dimen/cb_text_data" />
         </LinearLayout>
+    </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/set_appinfo_row"
+        android:id="@+id/set_group_apps"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="@dimen/cb_card_padding"
-        android:background="@drawable/bg_row"
-        android:stateListAnimator="@animator/focus_raise">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/settings_appinfo_title"
-                android:textColor="@color/cb_ink"
-                android:textSize="@dimen/cb_text_body"
-                android:fontFamily="@font/outfit_semibold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/settings_appinfo_sub"
-                android:textColor="@color/cb_slate"
-                android:textSize="@dimen/cb_text_data" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- SUITE -->
-    <TextView
-        style="@style/CoreBuilds.MenuHeading"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/cb_space_md"
-        android:text="@string/settings_group_suite" />
+        android:orientation="vertical"
+        android:visibility="gone">
 
     <LinearLayout
         android:id="@+id/set_suite_row"
@@ -445,7 +689,7 @@
     </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/set_whatsnew_row"
+        android:id="@+id/set_support_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
@@ -466,7 +710,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/settings_whatsnew_title"
+                android:text="@string/settings_support_title"
                 android:textColor="@color/cb_ink"
                 android:textSize="@dimen/cb_text_body"
                 android:fontFamily="@font/outfit_semibold" />
@@ -475,28 +719,32 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="@string/settings_whatsnew_sub"
+                android:text="@string/settings_support_sub"
                 android:textColor="@color/cb_slate"
                 android:textSize="@dimen/cb_text_data" />
         </LinearLayout>
     </LinearLayout>
-
-    <!-- STORAGE -->
-    <TextView
-        style="@style/CoreBuilds.MenuHeading"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/cb_space_md"
-        android:text="@string/settings_group_storage" />
+    </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/set_group_help"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+    <LinearLayout
+        android:id="@+id/set_faq_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
+        android:clickable="true"
+        android:focusable="true"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:padding="@dimen/cb_card_padding"
-        android:background="@drawable/bg_row">
+        android:background="@drawable/bg_row"
+        android:stateListAnimator="@animator/focus_raise">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -507,7 +755,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/settings_cache_title"
+                android:text="@string/settings_faq_title"
                 android:textColor="@color/cb_ink"
                 android:textSize="@dimen/cb_text_body"
                 android:fontFamily="@font/outfit_semibold" />
@@ -516,33 +764,55 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="@string/settings_cache_sub"
+                android:text="@string/settings_faq_sub"
                 android:textColor="@color/cb_slate"
                 android:textSize="@dimen/cb_text_data" />
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/set_cache_size"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/cb_space_md"
-            android:fontFamily="monospace"
-            android:textColor="@color/cb_ink"
-            android:textSize="@dimen/cb_text_label" />
-
-        <TextView
-            android:id="@+id/set_cache_clear"
-            style="@style/Widget.CoreBuilds.Pill.Ghost"
-            android:layout_width="wrap_content"
-            android:clickable="true"
-            android:focusable="true"
-            android:text="@string/settings_cache_clear"
-            android:layout_height="@dimen/cb_pill" />
     </LinearLayout>
 
-    <!-- CORE BUILDS PLUS (Google Play build only; SettingsActivity shows the
-         group once Plus is on sale or owned). Each row's value reads "Plus"
-         until it is owned, and pressing a locked row opens the Plus card. -->
+    <LinearLayout
+        android:id="@+id/set_about_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/cb_card_padding"
+        android:background="@drawable/bg_row"
+        android:stateListAnimator="@animator/focus_raise">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_about_title"
+                android:textColor="@color/cb_ink"
+                android:textSize="@dimen/cb_text_body"
+                android:fontFamily="@font/outfit_semibold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/settings_about_sub"
+                android:textColor="@color/cb_slate"
+                android:textSize="@dimen/cb_text_data" />
+        </LinearLayout>
+    </LinearLayout>
+    </LinearLayout>
+
+    <!-- CORE PREMIUM (Google Play build only; SettingsActivity shows its menu
+         entry once Premium is on sale or owned). Each row's value reads
+         "Premium" until it is owned, and pressing a locked row opens the
+         Premium card. On Play this group is the only way in: the Support
+         doors stay shut there (see MainActivity). -->
     <LinearLayout
         android:id="@+id/set_plus_group"
         android:layout_width="match_parent"
@@ -550,16 +820,6 @@
         android:orientation="vertical"
         android:visibility="gone">
 
-    <TextView
-        style="@style/CoreBuilds.MenuHeading"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/cb_space_md"
-        android:text="@string/settings_group_plus" />
-
-    <!-- The Plus card itself. On Play this group is the only way in: the
-         Support doors stay shut there (see MainActivity), so without this
-         row Plus would be reachable only from a locked extra. -->
     <LinearLayout
         android:id="@+id/set_plus_row"
         android:layout_width="match_parent"
@@ -601,7 +861,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/cb_space_md"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/outfit_semibold"
             android:textColor="@color/cb_signal_cyan"
             android:textSize="@dimen/cb_text_label" />
     </LinearLayout>
@@ -647,13 +907,11 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/cb_space_md"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/outfit_semibold"
             android:textColor="@color/cb_signal_cyan"
             android:textSize="@dimen/cb_text_label" />
     </LinearLayout>
 
-    <!-- Day and night loops (DayNight): the night loop plays instead of the
-         chosen one during the night hours below. -->
     <LinearLayout
         android:id="@+id/set_night_row"
         android:layout_width="match_parent"
@@ -695,7 +953,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/cb_space_md"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/outfit_semibold"
             android:textColor="@color/cb_signal_cyan"
             android:textSize="@dimen/cb_text_label" />
     </LinearLayout>
@@ -741,13 +999,11 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/cb_space_md"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/outfit_semibold"
             android:textColor="@color/cb_signal_cyan"
             android:textSize="@dimen/cb_text_label" />
     </LinearLayout>
 
-    <!-- The walls as Projectivy's wallpaper source (ProjectivyWalls): what its
-         rotation draws from, by day and during the night hours above. -->
     <LinearLayout
         android:id="@+id/set_walls_row"
         android:layout_width="match_parent"
@@ -789,7 +1045,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/cb_space_md"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/outfit_semibold"
             android:textColor="@color/cb_signal_cyan"
             android:textSize="@dimen/cb_text_label" />
     </LinearLayout>
@@ -835,7 +1091,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/cb_space_md"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/outfit_semibold"
             android:textColor="@color/cb_signal_cyan"
             android:textSize="@dimen/cb_text_label" />
     </LinearLayout>
@@ -881,178 +1137,15 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/cb_space_md"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/outfit_semibold"
             android:textColor="@color/cb_signal_cyan"
             android:textSize="@dimen/cb_text_label" />
     </LinearLayout>
     </LinearLayout>
-
-    <!-- HELP -->
-    <TextView
-        style="@style/CoreBuilds.MenuHeading"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/cb_space_md"
-        android:text="@string/settings_group_help" />
-
-    <LinearLayout
-        android:id="@+id/set_audit_row"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="@dimen/cb_card_padding"
-        android:background="@drawable/bg_row"
-        android:stateListAnimator="@animator/focus_raise">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/settings_audit_title"
-                android:textColor="@color/cb_ink"
-                android:textSize="@dimen/cb_text_body"
-                android:fontFamily="@font/outfit_semibold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/settings_audit_sub"
-                android:textColor="@color/cb_slate"
-                android:textSize="@dimen/cb_text_data" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/set_faq_row"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="@dimen/cb_card_padding"
-        android:background="@drawable/bg_row"
-        android:stateListAnimator="@animator/focus_raise">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/settings_faq_title"
-                android:textColor="@color/cb_ink"
-                android:textSize="@dimen/cb_text_body"
-                android:fontFamily="@font/outfit_semibold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/settings_faq_sub"
-                android:textColor="@color/cb_slate"
-                android:textSize="@dimen/cb_text_data" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- Two doors that until 2.4.0 only existed from the other side: About
-         linked here, Support was two hops away through it. -->
-    <LinearLayout
-        android:id="@+id/set_about_row"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="@dimen/cb_card_padding"
-        android:background="@drawable/bg_row"
-        android:stateListAnimator="@animator/focus_raise">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/settings_about_title"
-                android:textColor="@color/cb_ink"
-                android:textSize="@dimen/cb_text_body"
-                android:fontFamily="@font/outfit_semibold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/settings_about_sub"
-                android:textColor="@color/cb_slate"
-                android:textSize="@dimen/cb_text_data" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/set_support_row"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="@dimen/cb_card_padding"
-        android:background="@drawable/bg_row"
-        android:stateListAnimator="@animator/focus_raise">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/settings_support_title"
-                android:textColor="@color/cb_ink"
-                android:textSize="@dimen/cb_text_body"
-                android:fontFamily="@font/outfit_semibold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/settings_support_sub"
-                android:textColor="@color/cb_slate"
-                android:textSize="@dimen/cb_text_data" />
-        </LinearLayout>
-    </LinearLayout>
-
         </LinearLayout>
     </ScrollView>
+    </LinearLayout>
 
-    <!--
-        Footer pinned outside the scroll. It is not focusable, so inside the
-        scroll a D-pad could never bring it into view once the content
-        overflowed, which is the exact failure being fixed here.
-    -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

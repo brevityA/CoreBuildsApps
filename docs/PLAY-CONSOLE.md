@@ -91,7 +91,7 @@ Play Console → **Grow → Store presence → Main store listing**.
 - **Short description**: paste `copy.short_description` from `listing.json`
   (80-character limit; currently 67)
 - **Full description**: paste `copy.full_description` (4000 limit; currently
-  2588)
+  2589)
 - **App icon**: `docs/play/icon-512.png`
 - **Feature graphic**: `docs/play/feature-graphic-1024x500.png`
 - **TV banner**: `docs/play/tv-banner-1280x720.png` — required for a TV listing
@@ -332,7 +332,7 @@ checklist, each item one line:
 - Apply the pack in Projectivy and check a dozen icons.
 - Run **Missing icons** and request one icon.
 - Open **Wallpapers**, download one, set it.
-- Switch Art style to Glyphs and back.
+- Switch Icon shape to square icons and back.
 - With Premium on: My requests, loop rotation, the night loop, Projectivy
   walls, Spectra and Aurum.
 - Report anything, good or bad, from About → **Send feedback**.
@@ -450,7 +450,7 @@ tester clock. §1–§7 apply again; only the values below differ.
    library. `listing.json` leaves encryption and deletion `null` because
    nothing is sent.
 3. **Store listing.** Paste `copy.short_description` (80-character limit;
-   currently 61) and `copy.full_description` (4000 limit; currently 1222).
+   currently 61) and `copy.full_description` (4000 limit; currently 1225).
    - **App icon**: `docs/play/glyphs/icon-512.png`
    - **Feature graphic**: `docs/play/glyphs/feature-graphic-1024x500.png`
    - **TV banner**: `docs/play/glyphs/tv-banner-1280x720.png`
@@ -474,7 +474,7 @@ tester clock. §1–§7 apply again; only the values below differ.
 6. **Its own closed test.** On a new personal account, the 12-tester, 14-day
    rule applies to each app. Open this app's closed test **on the same day as
    the pack's, with the same testers** (one Google Group on both tracks).
-   That way both clocks run together. A tester who flips Art style is sent to
+   That way both clocks run together. A tester who changes Icon shape is sent to
    this listing, and a tester missing from its track cannot install from it.
 7. **Every release after that, in step.** Both apps carry the same
    `versionCode`, so ship them in the same window with matched staged

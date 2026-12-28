@@ -265,8 +265,13 @@ def collect() -> list[str]:
           "UpdateChecker: release highlights must parse as an optional manifest field")
     check("R.id.update_highlights" in main and "update.highlights.isEmpty()" in main,
           "MainActivity: highlights view must stay gone unless the manifest carries them")
-    check("chip_count_fmt" in main,
-          "MainActivity: category chips must carry counts tallied from the catalog arrays")
+    check("R.array.icon_groups" in main and "R.array.icon_new" in main,
+          "MainActivity: the filters must come from the generated groups")
+    for group in ("icons", "look", "storage", "updates", "apps", "help"):
+        check(f'"@+id/set_menu_{group}"' in settings_layout
+              and f'"@+id/set_group_{group}"' in settings_layout
+              and f"R.id.set_menu_{group} to R.id.set_group_{group}" in settings_kt,
+              f"SettingsActivity: the {group} menu entry must open its group")
 
     # On-device auditor: the visibility contract it scans under, the screen
     # it scans on, and the generated deep link it encodes. The queries check

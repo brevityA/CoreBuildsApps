@@ -30,7 +30,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from glyphs import (GLYPHS, apply_secondary, family_body, family_glyph_for,  # noqa: E402
-                    declared_paints, is_monogram, monoline, render_svg, secondary_color,
+                    declared_paints, monoline, render_svg, secondary_color,
                     secondary_errors)
 from icon_style import CORE_MONOLINE, core_monoline_errors, display_accent  # noqa: E402
 from typeface import MIN_LOCKUP_CAP  # noqa: E402
@@ -39,6 +39,7 @@ from brandmarks import load_source  # noqa: E402
 from drawable_art import (ART_EXT, BRANDING_PNGS, alias_identical,
                           write_aliases_file)  # noqa: E402
 import alternates  # noqa: E402
+import icon_groups  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "tools" / "catalog.json"
@@ -507,17 +508,23 @@ def main():
     for i in rows:
         v.append(f'        <item>{esc_android(i.get("category") or "APP")}</item>')
     v.append('    </string-array>')
-    # Which icons carry a drawn brandmark rather than a letter in a container.
-    # 526 of 940 are monograms, so the grid badges the 414 that are not and
-    # offers a chip to filter to them; without this the two are indistinguishable
-    # until you recognise the mark. The classification comes from
-    # glyphs.MONOGRAM_GLYPHS rather than a name pattern.
-    # An alternate is supplied brand art, so it counts as drawn.
-    v.append('    <integer-array name="icon_bespoke">')
+    # The filter each tile sits under on Home, and which tiles the New filter
+    # lists (tools/icon_groups.json). An alternate follows its icon.
+    table = icon_groups.load()
+    wrong = icon_groups.problems(icons, table)
+    if wrong:
+        raise SystemExit("icon_groups.json: " + "; ".join(wrong))
+    v.append('    <string-array name="icon_groups">')
     for i in rows:
-        drawn = i["drawable"] in alt_specs or not is_monogram(i["glyph"])
-        v.append(f'        <item>{1 if drawn else 0}</item>')
+        parent = by_d[alt_specs[i["drawable"]]["of"]] if i["drawable"] in alt_specs else i
+        v.append(f'        <item>{icon_groups.group_of(parent, table)}</item>')
+    v.append('    </string-array>')
+    fresh = set(table["new"]["icons"])
+    v.append('    <integer-array name="icon_new">')
+    for i in rows:
+        v.append(f'        <item>{1 if i["drawable"] in fresh else 0}</item>')
     v.append('    </integer-array>')
+    v.append(f'    <string name="icon_new_since" translatable="false">{table["new"]["since"]}</string>')
     # Apps, not grid rows: alternates are extra art for apps already counted.
     v.append(f'    <integer name="icon_count">{len(icons)}</integer>')
     v.append('</resources>')

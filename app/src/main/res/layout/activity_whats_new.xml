@@ -23,12 +23,6 @@
     android:paddingBottom="@dimen/cb_gutter_bottom">
 
     <TextView
-        style="@style/CoreBuilds.Eyebrow"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/whats_new_kicker" />
-
-    <TextView
         android:id="@+id/whats_new_title"
         style="@style/CoreBuilds.Title"
         android:layout_width="wrap_content"

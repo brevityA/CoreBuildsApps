@@ -299,7 +299,12 @@ def test_settings_keeps_its_scroll_container():
         if not path.exists():
             continue
         checked += 1
-        boundary = scroll_boundary(ET.parse(path).getroot())
+        root = ET.parse(path).getroot()
+        # Since 2.8.0 the groups are a menu beside the rows, which scroll.
+        body = next(n for n in root if any(c.get(ANDROID + "id") == "@+id/set_scroll" for c in n))
+        assert fills_leftover(body), "the settings body must take the leftover height"
+        boundary = next(c for c in body if c.get(ANDROID + "id") == "@+id/set_scroll")
+        assert boundary.get(ANDROID + "layout_height") == "match_parent"
         assert boundary is not None and tag_of(boundary) in VERTICAL_SCROLLERS, (
             f"{module}/activity_settings.xml has no vertical scroll container; "
             f"its rows clip off a 540dp TV viewport without one"
@@ -320,7 +325,7 @@ def test_settings_keeps_its_scroll_container():
 APP_NS = "{http://schemas.android.com/apk/res-auto}"
 HOME = ROOT / "app/src/main/res/layout/activity_main.xml"
 MAIN_KT = ROOT / "app/src/main/java/tv/corebuilds/iconpack/MainActivity.kt"
-ONE_LINE_FIT = ("kicker", "count", "support_entry", "settings_entry", "about_entry")
+ONE_LINE_FIT = ("kicker", "support_entry", "settings_entry", "about_entry")
 
 
 def _home_views() -> dict:
@@ -346,7 +351,7 @@ def _called_outside(name: str) -> bool:
 
 
 def test_home_rail_labels_shrink_rather_than_wrap():
-    """The wordmark, the count and Support | Settings | About stay on one line
+    """The wordmark and Support | Settings | About stay on one line
     and shrink to their slot (AppCompat autoSize) instead of wrapping, never
     below the app's 12sp floor, and end in an ellipsis rather than a cut past it."""
     views = _home_views()
@@ -386,13 +391,6 @@ def test_home_rail_fades_and_returns_to_its_top():
     assert _called_outside("bindRailScroll"), "bindRailScroll is never called"
 
 
-def test_update_bar_takes_the_count_and_later_gives_it_back():
-    """With the bar up, the count steps aside (the bar states the new count) so
-    the whole rail fits at the default text size; Later puts it back."""
-    assert "R.id.count).visibility = View.GONE" in _kotlin_function("showUpdateAvailable")
-    assert "R.id.count).visibility = View.VISIBLE" in _kotlin_function("dismissUpdate")
-
-
 if __name__ == "__main__":
     for module, path, needed, label in survey():
         print(f"{module + '/' + path.name:46s} {needed:6.0f}dp fixed   scrolls: {label}")
@@ -401,5 +399,4 @@ if __name__ == "__main__":
     test_home_rail_labels_shrink_rather_than_wrap()
     test_home_row_labels_share_one_size()
     test_home_rail_fades_and_returns_to_its_top()
-    test_update_bar_takes_the_count_and_later_gives_it_back()
     print("ok")

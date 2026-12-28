@@ -42,12 +42,6 @@
             android:orientation="vertical">
 
             <TextView
-                style="@style/CoreBuilds.Eyebrow"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/setup_kicker" />
-
-            <TextView
                 android:id="@+id/setup_title"
                 style="@style/CoreBuilds.Title"
                 android:layout_width="wrap_content"

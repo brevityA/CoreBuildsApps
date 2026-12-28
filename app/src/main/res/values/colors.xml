@@ -55,4 +55,6 @@
          still reads as off: enabled pill text is ink or cyan, and a disabled
          pill keeps only its hairline. -->
     <color name="cb_text_disabled">#FF8B949E</color>
+    <!-- The tick on an icon that applies to an app on this TV. -->
+    <color name="cb_on_tv">#5BE49B</color>
 </resources>

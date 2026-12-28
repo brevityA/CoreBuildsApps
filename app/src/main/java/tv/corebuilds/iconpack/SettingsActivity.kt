@@ -76,7 +76,7 @@ class SettingsActivity : TvActivity() {
         if (Distribution.PLAY) {
             // Google Play updates the Play build; it has no updater to switch.
             findViewById<android.view.View>(R.id.set_updates_row).visibility = android.view.View.GONE
-            findViewById<android.view.View>(R.id.set_updates_heading).visibility = android.view.View.GONE
+            findViewById<TextView>(R.id.set_menu_updates).setText(R.string.settings_whatsnew_title)
         } else row(R.id.set_updates_row) {
             val next = !updateSwitch.isChecked
             updateSwitch.isChecked = next
@@ -114,6 +114,10 @@ class SettingsActivity : TvActivity() {
 
         row(R.id.set_appinfo_row) { openLauncherInfo() }
 
+        row(R.id.set_launchers_row) {
+            startActivity(Intent(this, LauncherCompatActivity::class.java))
+        }
+
         row(R.id.set_suite_row) {
             startActivity(Intent(this, SuiteActivity::class.java))
         }
@@ -144,10 +148,12 @@ class SettingsActivity : TvActivity() {
             findViewById<View>(R.id.set_support_row).visibility = View.GONE
         }
 
+        bindGroups(savedInstanceState)
+
         // Core Builds Plus extras: Google Play only, and only once Plus is on
         // sale or owned. A locked row opens the Plus card (Plus.unlocked).
         if (Plus.shown(this)) {
-            findViewById<View>(R.id.set_plus_group).visibility = View.VISIBLE
+            findViewById<View>(R.id.set_menu_plus).visibility = View.VISIBLE
             // Plus is sold through Play Billing, so this is not the tip door
             // above: on Play, SupportActivity renders the Plus card only.
             row(R.id.set_plus_row) {
@@ -197,6 +203,7 @@ class SettingsActivity : TvActivity() {
             if (intent.component?.className?.endsWith(".WallsProviderSettings") == true &&
                 savedInstanceState == null
             ) {
+                showGroup(R.id.set_menu_plus)
                 findViewById<View>(R.id.set_walls_row).post {
                     findViewById<View>(R.id.set_walls_row).requestFocus()
                 }
@@ -213,8 +220,90 @@ class SettingsActivity : TvActivity() {
         showCacheSize()
     }
 
+    /**
+     * The groups on the left. The one under the cursor is the one shown, so the
+     * whole of Settings can be looked through without a press.
+     *
+     * LEFT from a row is named rather than left to the platform: the nearest
+     * entry by position is usually another group, and landing on it would swap
+     * the rows for ones the user did not ask for.
+     */
+    private fun bindGroups(savedInstanceState: Bundle?) {
+        for ((menu, group) in GROUPS) {
+            val entry = findViewById<View>(menu)
+            entry.setOnFocusChangeListener { _, focused -> if (focused) showGroup(menu) }
+            entry.setOnClickListener {
+                showGroup(menu)
+                firstRow(group)?.requestFocus()
+            }
+            val rows = findViewById<LinearLayout>(group)
+            for (i in 0 until rows.childCount) rows.getChildAt(i).nextFocusLeftId = menu
+        }
+        findViewById<View>(R.id.set_cache_clear).nextFocusLeftId = R.id.set_menu_storage
+        val saved = savedInstanceState?.getInt(STATE_GROUP, 0) ?: 0
+        showGroup(if (saved != 0) saved else R.id.set_menu_icons)
+        if (savedInstanceState == null) {
+            findViewById<View>(R.id.set_menu_icons).let { it.post { if (shownGroup == it.id) it.requestFocus() } }
+        }
+    }
+
+    private var shownGroup = 0
+
+    private fun showGroup(menu: Int) {
+        if (menu == shownGroup) return
+        shownGroup = menu
+        for ((entry, group) in GROUPS) {
+            findViewById<View>(entry).isActivated = entry == menu
+            val shown = entry == menu
+            findViewById<View>(group).visibility = if (shown) View.VISIBLE else View.GONE
+            if (shown) {
+                firstRow(group)?.let { findViewById<View>(entry).nextFocusRightId = it.id }
+            }
+        }
+        findViewById<View>(R.id.set_scroll).scrollTo(0, 0)
+    }
+
+    /** The first thing in a group the cursor can land on. */
+    private fun firstRow(group: Int): View? {
+        val box = findViewById<LinearLayout>(group)
+        for (i in 0 until box.childCount) {
+            val row = box.getChildAt(i)
+            if (row.visibility != View.VISIBLE) continue
+            return if (row.isFocusable) row else findViewById(R.id.set_cache_clear)
+        }
+        return null
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_GROUP, shownGroup)
+    }
+
+    /** The launcher in use and how many apps have no icon, beside their rows. */
+    private fun showIconRows() {
+        findViewById<TextView>(R.id.set_launchers_value).apply {
+            val home = ApplyIconPack.detectDefault(this@SettingsActivity)
+            text = home?.displayName
+            visibility = if (home == null) View.GONE else View.VISIBLE
+        }
+        Thread {
+            val missing = runCatching { AppAudit.scan(applicationContext).items.size }.getOrNull()
+            runOnUiThread {
+                if (isFinishing || isDestroyed || missing == null) return@runOnUiThread
+                findViewById<TextView>(R.id.set_audit_value).apply {
+                    text = missing.toString()
+                    visibility = if (missing == 0) View.GONE else View.VISIBLE
+                }
+                findViewById<TextView>(R.id.set_audit_sub).text =
+                    if (missing == 0) getString(R.string.settings_audit_none)
+                    else resources.getQuantityString(R.plurals.settings_audit_count_fmt, missing, missing)
+            }
+        }.start()
+    }
+
     override fun onResume() {
         super.onResume()
+        showIconRows()
         // A companion install whose result never reached us: apply once the
         // package is really there (see MainActivity.onResume). Declines are
         // reported by the installer's result, in onActivityResult.
@@ -402,5 +491,20 @@ class SettingsActivity : TvActivity() {
             else ->
                 String.format(Locale.US, "%.1f GB", bytes / 1_000_000_000.0)
         }
+    }
+
+    companion object {
+        private const val STATE_GROUP = "group"
+
+        /** Each entry on the left and the rows it shows. */
+        private val GROUPS = listOf(
+            R.id.set_menu_icons to R.id.set_group_icons,
+            R.id.set_menu_look to R.id.set_group_look,
+            R.id.set_menu_storage to R.id.set_group_storage,
+            R.id.set_menu_updates to R.id.set_group_updates,
+            R.id.set_menu_apps to R.id.set_group_apps,
+            R.id.set_menu_help to R.id.set_group_help,
+            R.id.set_menu_plus to R.id.set_plus_group,
+        )
     }
 }

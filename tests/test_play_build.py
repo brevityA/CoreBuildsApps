@@ -110,7 +110,7 @@ class PlayBuild(unittest.TestCase):
         names = set(re.findall(r'<string name="([^"]+)"', play))
         self.assertEqual(names, {"about_network_one", "about_network_two",
                                  "about_update_label", "about_update_sub",
-                                 "support_label", "support_kicker", "support_title",
+                                 "support_label", "support_title",
                                  "support_body", "support_mode", "support_footer"})
         self.assertIn("Google Play", play)
         # The Plus token is part of what the Play build sends, so it is on the
@@ -630,13 +630,14 @@ class PlayPolicy(unittest.TestCase):
         for path in ("docs/play/listing.json", "docs/play/glyphs/listing.json"):
             text = json.loads(read(ROOT / path))["copy"]["full_description"]
             self.assertIn("not affiliated with, sponsored by or endorsed by", text, path)
-        mockups = read(ROOT / "tools/build_app_ui_mockups.py")
-        examples = mockups.split("AUDIT_EXAMPLES = [", 1)[1].split("\n]\n", 1)[0]
-        components = re.findall(r'"([a-z.]+)/[A-Za-z.]+"', examples)
-        self.assertEqual(len(components), 4)
-        self.assertTrue(all(c.startswith("com.example.") for c in components), components)
-        self.assertIn('picked = "CORE" if play else "ALL"', mockups)
-        self.assertIn('PACK.index("coreline")', mockups)
+        frames = read(ROOT / "app/src/test/java/tv/corebuilds/iconpack/screens/DocsFramesTest.kt")
+        packages = re.findall(r'Example\("[^"]+", "([a-z.]+)"', frames)
+        self.assertEqual(len(packages), 4)
+        ours = ("com.example.", "tv.corebuilds.")
+        self.assertTrue(all(p.startswith(ours) for p in packages), packages)
+        shown = re.findall(r'"([a-z_]+)"', frames.split("val matched = listOf(", 1)[1].split(")", 1)[0])
+        self.assertGreater(len(shown), 4)
+        self.assertTrue(all(d.startswith("core") for d in shown), shown)
 
 
 class PlayLeavesSomeIconsOut(unittest.TestCase):

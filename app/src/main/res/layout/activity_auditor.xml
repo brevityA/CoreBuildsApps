@@ -42,12 +42,6 @@
             android:orientation="vertical">
 
             <TextView
-                style="@style/CoreBuilds.Eyebrow"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/audit_kicker" />
-
-            <TextView
                 style="@style/CoreBuilds.Title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -255,12 +249,6 @@
         android:orientation="vertical"
         android:paddingTop="@dimen/cb_space_sm"
         android:visibility="gone">
-
-        <TextView
-            style="@style/CoreBuilds.Eyebrow"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/audit_confirm_kicker" />
 
         <LinearLayout
             android:layout_width="match_parent"

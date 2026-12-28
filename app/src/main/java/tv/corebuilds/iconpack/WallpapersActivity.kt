@@ -80,7 +80,7 @@ class WallpapersActivity : TvActivity() {
         selectionBar = findViewById(R.id.wp_selection_bar)
         selectionCount = findViewById(R.id.wp_selection_count)
         exportSelected = findViewById(R.id.wp_export_selected)
-        count.text = getString(R.string.wp_sub_fmt, all.size)
+        count.text = getString(R.string.wp_count_fmt, all.size)
 
         adapter = WallpaperAdapter(all) { item ->
             if (item.plus && !Plus.unlocked(this)) return@WallpaperAdapter
@@ -217,7 +217,7 @@ class WallpapersActivity : TvActivity() {
         count.text = if (inMode) {
             getString(R.string.wp_selected_fmt, n)
         } else {
-            getString(R.string.wp_sub_fmt, all.size)
+            getString(R.string.wp_count_fmt, adapter.itemCount)
         }
         // The selection bar is a stop in the chain only while it is on screen;
         // naming it while hidden would park the cursor on an invisible row, the
@@ -293,7 +293,7 @@ class WallpapersActivity : TvActivity() {
         }
         adapter.submit(filtered)
         if (!adapter.selectionMode) {
-            count.text = getString(R.string.wp_count_fmt, all.size)
+            count.text = getString(R.string.wp_count_fmt, filtered.size)
         }
     }
 
