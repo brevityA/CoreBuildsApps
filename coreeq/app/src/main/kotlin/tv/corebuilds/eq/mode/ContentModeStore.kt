@@ -111,10 +111,21 @@ class ContentModeStore(context: Context) {
 
     fun modeFilters(profileId: String, mode: ContentMode): List<PeakingFilter> {
         if (profileId.isBlank()) return emptyList()
-        val byMode = readModeRoot().optJSONObject(profileId) ?: return emptyList()
-        val filters = byMode.optJSONArray(mode.key) ?: return emptyList()
-        return parseFilters(filters)
+        val raw = prefs.getString(KEY_MODE_EQ, null)
+        lastRead?.takeIf { it.raw == raw && it.profileId == profileId && it.mode == mode }?.let { return it.filters }
+        val filters = readModeRoot().optJSONObject(profileId)?.optJSONArray(mode.key)?.let(::parseFilters).orEmpty()
+        lastRead = SoundRead(raw, profileId, mode, filters)
+        return filters
     }
+
+    /**
+     * The last sound read. Manual EQ asks for the same one about ten times for each
+     * press, and parsing it every time took half the press. Kept with the stored text
+     * it came from, so a change made by any other store is always seen.
+     */
+    @Volatile private var lastRead: SoundRead? = null
+
+    private class SoundRead(val raw: String?, val profileId: String, val mode: ContentMode, val filters: List<PeakingFilter>)
 
     fun allModeFilters(profileId: String): Map<ContentMode, List<PeakingFilter>> {
         if (profileId.isBlank()) return emptyMap()

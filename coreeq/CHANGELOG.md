@@ -51,6 +51,7 @@ Nothing here has been heard on a TV yet.
 
 ### Fixed
 
+- **Manual EQ answers faster.** Each press read the same saved sound about ten times.
 - **You can pair a new phone.** With one phone already paired, Start pairing hid its own
   code at once, so a new phone only worked after removing the old one.
 - **Phone buttons stay put.** A message at the top pushed the buttons down while you were

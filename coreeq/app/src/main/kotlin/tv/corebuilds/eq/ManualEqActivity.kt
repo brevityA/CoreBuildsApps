@@ -363,7 +363,8 @@ class ManualEqActivity : TvActivity() {
         val presets = profileStore.manualEqPresets()
         // A preset saved with a shipped preset's exact filters is still the person's own:
         // shipped presets come first in the list, so look at every match, not the first.
-        val matches = presets.filter { ManualEq.sameFilters(currentManualFilters(), it.filters) }
+        val current = currentManualFilters()
+        val matches = presets.filter { ManualEq.sameFilters(current, it.filters) }
         val shippedId = matches
             .takeIf { found -> found.none { it.id.startsWith(ManualEq.USER_PRESET_ID_PREFIX) } }
             ?.firstOrNull()?.id
