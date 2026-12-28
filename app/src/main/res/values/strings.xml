@@ -330,7 +330,7 @@
     <string name="audit_kicker">AUDIT</string>
     <string name="audit_label">Unmapped apps</string>
     <string name="audit_title">Apps without a Core Builds icon</string>
-    <string name="audit_count_fmt">Checked %1$d launchable apps on this TV. Press one to send what it needs.</string>
+    <string name="audit_count_fmt">Checked %1$d launchable apps on this TV. Press one to request or report its icon.</string>
     <string name="audit_empty_fmt">All %1$d launchable apps on this TV have a Core Builds icon. Nothing to request.</string>
     <string name="audit_section_not_applying_fmt">ICON NOT APPLYING · %1$d</string>
     <string name="audit_section_not_applying_sub">The pack has art for these under another activity, usually one an app update renamed. A report fixes the mapping.</string>
@@ -360,8 +360,13 @@
     <string name="audit_request_sent_fmt">Request filed — issue #%1$d. Thank you.</string>
     <string name="audit_request_all_fmt">Request all (%1$d)</string>
     <string name="audit_request_all_locked">Request all · Premium</string>
-    <string name="audit_request_all_confirm_fmt">Press again: send %1$d</string>
-    <string name="audit_request_all_explain_fmt">Press again to send %1$d priority requests at once: each app\'s name and component and this TV\'s device note, as one press on each would. Up to %2$d apps a press, %3$d presses a day.</string>
+    <!-- The confirm panel, before anything is sent. -->
+    <string name="audit_confirm_kicker">SEND THIS?</string>
+    <string name="audit_confirm_batch_fmt">%1$d priority requests (up to %2$d a press, %3$d presses a day)</string>
+    <string name="audit_confirm_public">Everything above goes to Core Builds and becomes a public issue on GitHub that anyone can read. Nothing is sent until you press Send.</string>
+    <string name="audit_confirm_premium">Your Google Play purchase token goes with it, to confirm Core Premium. It is checked with Google, never stored and never made public.</string>
+    <string name="audit_confirm_send">Send</string>
+    <string name="audit_confirm_cancel">Cancel</string>
     <string name="audit_request_all_done_fmt">%1$d filed as priority, %2$d already open and +1ed, %3$d not filed.</string>
     <string name="audit_request_all_refused_fmt">Request all did not go through: %1$s</string>
     <string name="audit_request_all_offline">Request all needs the network. Nothing was sent.</string>
@@ -446,6 +451,8 @@
     <!-- The feedback form's own field labels, so each line goes where it says. -->
     <string name="feedback_details_fmt">App version and build: %1$s\nDevice and Android version: %2$s</string>
     <string name="feedback_qr_cd">QR code for the feedback form</string>
+    <string name="about_privacy_label">Privacy policy</string>
+    <string name="about_privacy_url" translatable="false">https://brevitya.github.io/CoreBuildsApps/privacy.html</string>
     <string name="about_settings_label">Settings</string>
     <string name="about_launcher_label">Launcher compatibility</string>
     <string name="about_source_url">https://github.com/brevityA/CoreBuildsApps</string>

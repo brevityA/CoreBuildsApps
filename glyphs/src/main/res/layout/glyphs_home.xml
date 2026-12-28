@@ -83,5 +83,16 @@
             android:text="@string/glyphs_home_hint"
             android:textColor="@color/glyphs_slate"
             android:textSize="@dimen/glyphs_home_hint" />
+
+        <!-- Google Play asks for the policy inside the app too. -->
+        <TextView
+            android:id="@+id/home_privacy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/glyphs_home_gap"
+            android:lineSpacingExtra="@dimen/glyphs_home_leading"
+            android:text="@string/glyphs_home_privacy"
+            android:textColor="@color/glyphs_slate"
+            android:textSize="@dimen/glyphs_home_hint" />
     </LinearLayout>
 </ScrollView>

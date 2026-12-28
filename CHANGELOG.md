@@ -6,6 +6,15 @@ All notable changes to the Core Builds Icon Pack. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **See what an icon request sends.** On the Google Play version, Missing icons
+  now shows the app, its component and the TV details first, says the request
+  becomes public, and sends it only when you press Send. Request all does the
+  same for every app at once.
+- **Privacy policy in the app.** About opens it, and Core Builds Glyphs Pack
+  shows its address.
+
 ## [2.7.4] — 2026-12-28
 
 ### Changed

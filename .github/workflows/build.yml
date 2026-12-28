@@ -195,6 +195,14 @@ jobs:
           ./gradlew :app:assembleBannersRelease :app:assembleGlyphsRelease \
             :glyphs:assembleRelease --no-daemon
 
+      - name: Check the Google Play build still compiles
+        # play.yml is run by hand, so nothing else builds this variant: a
+        # Billing update that no longer fits minSdk 21 sat on main for six
+        # weeks with every check green. Needs no Play key.
+        run: |
+          ./gradlew :app:processBannersPlayMainManifest :app:compileBannersPlayKotlin \
+            :glyphs:processPlayMainManifest --no-daemon
+
       - name: Verify the APK is signed before releasing
         # An unsigned APK cannot be installed on Android at all, so publishing
         # one to a tag ships an artifact nobody can use. The signing config was

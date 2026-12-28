@@ -94,9 +94,9 @@ SCREENSHOTS = [
     ("wallpapers", "every series, thumbnails bundled so the grid works offline"),
     # The Play build's Home: its rail has no Support row (catalogue_frame's
     # `play`), and the listing must show the build it sells.
-    ("catalogue-play", "the icon catalogue, searchable and sorted by category"),
+    ("catalogue-play", "the icon catalogue, searchable and sorted by category, open on Core Builds' own apps"),
     ("inspector", "any app's unfiltered icon, and the file the pack would draw"),
-    ("auditor", "which installed apps are covered, and one-press icon requests"),
+    ("auditor", "which installed apps are covered, and icon requests"),
     ("launcher-compat", "which launchers on this TV can apply the pack"),
 ]
 
@@ -250,7 +250,8 @@ COPY = {
         "HONEST ABOUT YOUR TV\n"
         "The auditor lists which of your installed apps the pack covers, shows "
         "the exact icon file it would draw for any app, and can request a "
-        "missing icon in one press. There is no account and no sign-in. "
+        "missing icon, showing you what it will send first. There is no "
+        "account and no sign-in. "
         "Nothing is analysed in the background.\n"
         "\n"
         "WORKS WITH\n"
@@ -259,10 +260,16 @@ COPY = {
         "cannot be driven directly, the app says so and points you at the "
         "manual picker instead of pretending.\n"
         "\n"
+        "ICON AND APP NAMES\n"
+        "Core Builds is independent. It is not affiliated with, sponsored by "
+        "or endorsed by any app, service or launcher the pack covers; names "
+        "and trademarks belong to their owners.\n"
+        "\n"
         "PRIVACY\n"
         "No advertising, no analytics, no tracking, no account. Wallpapers are "
         "fetched from a public address; an icon request sends the app name, "
-        "the component and a device note, and only when you press it."
+        "the component and a device note, shown to you first, and becomes a "
+        "public GitHub issue only when you press Send."
     ),
 }
 
@@ -329,7 +336,8 @@ DATA_SAFETY = {
         "endpoint_owner": "icon request broker (tools/icon_request_broker)",
         "fields": ["app_name", "component", "device"],
         "identifiers": [],
-        "trigger": "the user presses Request icon on an auditor row",
+        "trigger": "the user presses Request icon on an auditor row, reads what will be "
+                       "sent, and presses Send",
     },
 }
 
@@ -347,7 +355,7 @@ BROKER_COLLECTED = [
         "what": "the app the user presses under Missing icons (name and "
                 "component) and the launcher in use, filed as a public GitHub "
                 "issue; with Core Premium, Request all sends the same for up to 10 "
-                "unrequested missing apps in one press",
+                "unrequested missing apps after one Send",
     },
     {
         "type": "Financial info > Purchase history",
@@ -753,6 +761,11 @@ GLYPHS_COPY = {
         "Picking a single icon by hand goes through Core Builds Icon Pack's "
         "picker, so that needs the icon pack installed, and the catalogue, "
         "the wallpapers and the settings live there too.\n"
+        "\n"
+        "ICON AND APP NAMES\n"
+        "Core Builds is independent. It is not affiliated with, sponsored by "
+        "or endorsed by any app, service or launcher the pack covers; names "
+        "and trademarks belong to their owners.\n"
         "\n"
         "PRIVACY\n"
         "No internet permission, no ads, no analytics, no account. This pack "

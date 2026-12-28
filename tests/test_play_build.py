@@ -572,5 +572,70 @@ class PlusTrial(unittest.TestCase):
         self.assertIn("starting it sends nothing", policy)
 
 
+
+class PlayPolicy(unittest.TestCase):
+    """What Google's User Data policy asks of the app itself."""
+
+    def test_a_request_is_shown_before_it_is_sent(self):
+        # The name of an installed app is personal data to Google: it leaves
+        # the TV only after a screen that says so and a press on Send.
+        auditor = read(KT / "AuditorActivity.kt")
+        row = auditor.split("private fun reportOrQr(", 1)[1].split("\n    }\n\n", 1)[0]
+        self.assertIn("showConfirm(item.label, item.component, note", row)
+        self.assertNotIn("IconRequestSender", row)
+        self.assertEqual(auditor.count("IconRequestSender.send("), 1)
+        self.assertEqual(auditor.count("IconRequestSender.sendBatch("), 1)
+        # Each sender is called from the panel's callback and nowhere else.
+        self.assertEqual(auditor.count("sendRequest(endpoint, item, note, token)"), 1)
+        self.assertEqual(auditor.count("sendAll(pending, note, token)"), 1)
+        strings = read(APP / "src/main/res/values/strings.xml")
+        public = re.search(r'name="audit_confirm_public">([^<]*)<', strings).group(1)
+        for word in ("Core Builds", "public", "GitHub", "Send"):
+            self.assertIn(word, public)
+
+    def test_the_policy_is_linked_inside_both_apps(self):
+        url = "https://brevitya.github.io/CoreBuildsApps/privacy.html"
+        strings = read(APP / "src/main/res/values/strings.xml")
+        self.assertIn(f'name="about_privacy_url" translatable="false">{url}<', strings)
+        self.assertIn("open(getString(R.string.about_privacy_url))", read(KT / "AboutActivity.kt"))
+        row = read(APP / "src/main/res/layout/activity_about.xml")
+        row = row.split('android:id="@+id/about_privacy"', 1)[1].split("/>", 1)[0]
+        self.assertNotIn("gone", row)
+        glyphs = ROOT / "glyphs/src/main/res"
+        self.assertIn(url.split("//", 1)[1], read(glyphs / "values/strings_home.xml"))
+        self.assertIn("@string/glyphs_home_privacy", read(glyphs / "layout/glyphs_home.xml"))
+
+    def test_billing_still_installs_on_the_apps_minsdk(self):
+        # Billing 8.1.0 and later declare minSdk 23 and the apps are 21, so
+        # the Play build stops at the manifest merge. No other build uses the
+        # library, so nothing else notices: Dependabot moved it to 9.1.0 on
+        # 2026-11-16 with every check green.
+        gradle = read(APP / "build.gradle.kts")
+        self.assertIn("minSdk = 21", gradle)
+        self.assertIn('"playImplementation"("com.android.billingclient:billing:8.0.0")', gradle)
+        caps = {c["coordinate"]: c for c in
+                json.loads(read(ROOT / "tools/gradle_envelope.json"))["ceilings"]}
+        self.assertEqual(caps["com.android.billingclient:billing"]["max"], "8.0.0")
+        self.assertIn('dependency-name: "com.android.billingclient:billing"',
+                      read(ROOT / ".github/dependabot.yml"))
+        # And every pull request builds enough of the Play variant to notice.
+        ci = read(ROOT / ".github/workflows/build.yml")
+        for task in (":app:processBannersPlayMainManifest", ":app:compileBannersPlayKotlin",
+                     ":glyphs:processPlayMainManifest"):
+            self.assertIn(task, ci)
+
+    def test_the_store_pages_say_we_are_independent_and_show_our_own_marks(self):
+        for path in ("docs/play/listing.json", "docs/play/glyphs/listing.json"):
+            text = json.loads(read(ROOT / path))["copy"]["full_description"]
+            self.assertIn("not affiliated with, sponsored by or endorsed by", text, path)
+        mockups = read(ROOT / "tools/build_app_ui_mockups.py")
+        examples = mockups.split("AUDIT_EXAMPLES = [", 1)[1].split("\n]\n", 1)[0]
+        components = re.findall(r'"([a-z.]+)/[A-Za-z.]+"', examples)
+        self.assertEqual(len(components), 4)
+        self.assertTrue(all(c.startswith("com.example.") for c in components), components)
+        self.assertIn('picked = "CORE" if play else "ALL"', mockups)
+        self.assertIn('PACK.index("coreline")', mockups)
+
+
 if __name__ == "__main__":
     unittest.main()

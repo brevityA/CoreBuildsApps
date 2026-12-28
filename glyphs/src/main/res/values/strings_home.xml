@@ -12,6 +12,7 @@
     <string name="glyphs_home_body">This pack applies the square glyphs. The Core Builds Icon Pack applies the 16:9 banners. Both cover the same apps, so switching between them changes what an icon looks like, never which apps get one.</string>
     <string name="glyphs_home_open">Open Core Builds Icon Pack</string>
     <string name="glyphs_home_hint">To apply glyphs everywhere, choose Core Builds Glyphs Pack in the icon pack list of your launcher. On Projectivy that is Settings, then Icon pack. The Art style switch inside the icon pack does the same thing, and installs this pack if it is missing.</string>
+    <string name="glyphs_home_privacy">Privacy policy: brevitya.github.io/CoreBuildsApps/privacy.html\nThis pack has no internet access and sends nothing.</string>
     <string name="glyphs_picker_title">Choose a glyph</string>
     <string name="glyphs_picker_counts">%1$d glyphs</string>
     <string name="glyphs_picker_all">All</string>

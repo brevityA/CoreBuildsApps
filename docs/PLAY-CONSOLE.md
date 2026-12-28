@@ -91,7 +91,7 @@ Play Console → **Grow → Store presence → Main store listing**.
 - **Short description**: paste `copy.short_description` from `listing.json`
   (80-character limit; currently 71)
 - **Full description**: paste `copy.full_description` (4000 limit; currently
-  2318)
+  2588)
 - **App icon**: `docs/play/icon-512.png`
 - **Feature graphic**: `docs/play/feature-graphic-1024x500.png`
 - **TV banner**: `docs/play/tv-banner-1280x720.png` — required for a TV listing
@@ -404,9 +404,9 @@ app's data offers the trial again.
 8. **Internal test before anyone pays.** On a TV, as a license tester: each
    extra opens the Premium card before buying. Press *Try free for 24
    hours*: the extras below unlock, Settings reads *Trial · 24 h*, while
-   *Request all* and Save on a Spectra or Aurum wall still ask for the purchase. Buy. Then a missing-icon press
-   files an issue labelled `priority`; *My requests* lists it; *Request all*,
-   pressed twice, files the rest (up to 10) as `priority` and lists each; *Rotate live
+   *Request all* and Save on a Spectra or Aurum wall still ask for the purchase. Buy. Then a missing-icon press,
+   confirmed with *Send*, files an issue labelled `priority`; *My requests* lists it; *Request all*,
+   confirmed the same way, files the rest (up to 10) as `priority` and lists each; *Rotate live
    loops* set to every hour moves the live wallpaper after an hour with two
    or more loops downloaded; a *Night loop* plays from the start of *Night
    hours* with the home screen left on; with the pack as Projectivy's
@@ -450,7 +450,7 @@ tester clock. §1–§7 apply again; only the values below differ.
    library. `listing.json` leaves encryption and deletion `null` because
    nothing is sent.
 3. **Store listing.** Paste `copy.short_description` (80-character limit;
-   currently 69) and `copy.full_description` (4000 limit; currently 1028).
+   currently 69) and `copy.full_description` (4000 limit; currently 1222).
    - **App icon**: `docs/play/glyphs/icon-512.png`
    - **Feature graphic**: `docs/play/glyphs/feature-graphic-1024x500.png`
    - **TV banner**: `docs/play/glyphs/tv-banner-1280x720.png`

@@ -11,7 +11,7 @@
   "copy": {
     "title": "Core Builds Glyphs Pack",
     "short_description": "1064 square glyph icons for Android TV launchers. No ads, no account.",
-    "full_description": "The square half of Core Builds Icon Pack: 1064 icons drawn as rounded-line glyphs with colour accents, for launchers that show square tiles.\n\nSAME APPS, SQUARE ART\nCore Builds Icon Pack draws 16:9 banners. This pack draws the same apps as square glyphs, mapped to the same 2087 launcher components, so switching between the two changes what an icon looks like, never which apps get one.\n\nHOW TO USE IT\nChoose Core Builds Glyphs Pack in your launcher's icon pack list (on Projectivy: Settings, then Icon pack), or flip Art style inside Core Builds Icon Pack, which brings you here if this pack is missing.\n\nWHAT IT IS\nA resource pack with one screen, which shows how many icons it carries and opens the icon pack. Applying the pack works on its own. Picking a single icon by hand goes through Core Builds Icon Pack's picker, so that needs the icon pack installed, and the catalogue, the wallpapers and the settings live there too.\n\nPRIVACY\nNo internet permission, no ads, no analytics, no account. This pack sends nothing at all."
+    "full_description": "The square half of Core Builds Icon Pack: 1064 icons drawn as rounded-line glyphs with colour accents, for launchers that show square tiles.\n\nSAME APPS, SQUARE ART\nCore Builds Icon Pack draws 16:9 banners. This pack draws the same apps as square glyphs, mapped to the same 2087 launcher components, so switching between the two changes what an icon looks like, never which apps get one.\n\nHOW TO USE IT\nChoose Core Builds Glyphs Pack in your launcher's icon pack list (on Projectivy: Settings, then Icon pack), or flip Art style inside Core Builds Icon Pack, which brings you here if this pack is missing.\n\nWHAT IT IS\nA resource pack with one screen, which shows how many icons it carries and opens the icon pack. Applying the pack works on its own. Picking a single icon by hand goes through Core Builds Icon Pack's picker, so that needs the icon pack installed, and the catalogue, the wallpapers and the settings live there too.\n\nICON AND APP NAMES\nCore Builds is independent. It is not affiliated with, sponsored by or endorsed by any app, service or launcher the pack covers; names and trademarks belong to their owners.\n\nPRIVACY\nNo internet permission, no ads, no analytics, no account. This pack sends nothing at all."
   },
   "assets": {
     "icon": {
@@ -68,12 +68,12 @@
     "note": "A square icon pack. Nothing here is user-generated, shared or interactive with strangers, it sells nothing (Core Premium is the icon pack's, not this app's), and with no INTERNET permission everything it shows is in the install."
   },
   "sources": {
-    "generator": "e480e8dd4e14ee8cb3d1c15c32a55207117bbfeb94add2b41610e5c84cba9e16",
+    "generator": "65e2d75bb0aaa40137e7c6a568b9356adf02032dce72dfccf15ea367f0085cf9",
     "branding": "82d64c7e2d5136deedce3c743a294ab008c31cf2c0d3757d7fe94ad0f37b26b3",
     "drawable_xml": "6a982cf126bdd16a7b0f20f9d8be21555b2f30bbe317d3edfe18cce37f0120bb",
     "appfilter_xml": "8c8a24d9067df34af65a423393b1b75acdbcc063e1987cec6fb63de28eec3621",
     "frames": {
-      "app-ui-glyphs-home.png": "c4cfe009c71826ee719781d4ebf083d5cadf7ac8049adf16563a5e301abc851f"
+      "app-ui-glyphs-home.png": "af0f8af82df3d16981cbedcd1f66b96e8e0f45222445079fb385a4599dcd8bd5"
     }
   }
 }

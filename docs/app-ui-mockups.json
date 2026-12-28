@@ -1,16 +1,16 @@
 {
   "frames": {
     "app-ui-auditor-qr.png": {
-      "bytes": 105046,
-      "structure": "040ab20f722b2ae070743ef4ac256f7feb184324973498bdf9ce931751d01550"
+      "bytes": 106012,
+      "structure": "e6e163d7131670c95473f3b4f263a411c6c50512dd6d0d84089b3a27ea88041e"
     },
     "app-ui-auditor.png": {
-      "bytes": 123768,
-      "structure": "4fc063eec88fdad22293397b1825250bea3564c80ff9ef371b9dc6aab66810ee"
+      "bytes": 123516,
+      "structure": "15101d8e9b7b79fc9a9efc4c2f5dff577173d97d7c25ed8e32ca76484c5f1425"
     },
     "app-ui-catalogue-play.png": {
-      "bytes": 123901,
-      "structure": "1b67f86a769b99e689e7599ef79bd4df5b85abdf3163870fdbcca7f8d0c314ca"
+      "bytes": 139025,
+      "structure": "0e9ccc0ea1f1d2c0c14478f2120fbdc5802b2e49bc79c99cca370822612aa36e"
     },
     "app-ui-catalogue-update.png": {
       "bytes": 139242,
@@ -25,12 +25,12 @@
       "structure": "6e0a9b0f1d2d52446ce62406570fdd5c0b76c904f966981834a6372aff305c09"
     },
     "app-ui-glyphs-home.png": {
-      "bytes": 87202,
-      "structure": "7c47e72a14d742bede289416b0b7ffd5df6ba47a8d559e0ebd194b7d5867d551"
+      "bytes": 100014,
+      "structure": "2e0223fb0616d100f204234c274078e4b33def35dc289edd2cf3a4a51d8cf83a"
     },
     "app-ui-inspector.png": {
-      "bytes": 113222,
-      "structure": "d7c1251e1f90d729f6417718a2de33fcda3a403704af051f1a6a4da1e5982541"
+      "bytes": 77101,
+      "structure": "53b39b016cded376ad22e081795005ee7d7e0df4322bb465b605e452050daf80"
     },
     "app-ui-launcher-compat.png": {
       "bytes": 133747,
@@ -109,8 +109,8 @@
     "app/src/main/res/font/outfit_medium.ttf": "9068e78c85bb456d528406f13f07e35e0e84b4997677379f4c585cc0c41afac4",
     "app/src/main/res/font/outfit_regular.ttf": "4d17202023801dd6d8345bbf6551ad524700021ffb3c61d5305c81a4613edd1e",
     "app/src/main/res/font/outfit_semibold.ttf": "937d75a21c15ca5ab0b95797bc59c20dc29926a19a8aa9fbae91734605e68391",
-    "app/src/main/res/layout/activity_about.xml": "e80775d58be51cde7dc10cffe18630cd0c7b245ed73d1814e14fca1d9c616899",
-    "app/src/main/res/layout/activity_auditor.xml": "3b1cd6a6f5c48144f1c778f28b5495313807b0fccc854c210f449fb6b4bdf358",
+    "app/src/main/res/layout/activity_about.xml": "9116506cfa7d3d26d8c0667110037686bcfa1f0ed8437943bdd382df77da06c2",
+    "app/src/main/res/layout/activity_auditor.xml": "2ea08a7c4b0531c6f079ab98ef925c45e912094983fc78d05d4cbf21281f89e0",
     "app/src/main/res/layout/activity_export_progress.xml": "d9ab14afbae9bd55bb305b52dc7a01977ff6a774ff45344f31cdaad2a85bd352",
     "app/src/main/res/layout/activity_faq.xml": "428030af211db458241270495f9366b00c4e8a6999fa5aa64a11c9acac550bb5",
     "app/src/main/res/layout/activity_feedback.xml": "6462c81d3c4470bb5070cf216467bb81154e85deadd3c4eb12fe635c866fa3a3",
@@ -142,28 +142,28 @@
     "app/src/main/res/values/icon_pack.xml": "162fc76697f4af8f9c7ab6bbee07e88405db9dfc77aa0f4e94ba7fc5cd34a8a9",
     "app/src/main/res/values/integers.xml": "11f53fa581807ef4bc77de22cd01c3ad55db7e180b0d13a051a1a6cdbf819c6e",
     "app/src/main/res/values/issue_prefill.xml": "fd4289936e2a4f5b8491b14ceb908ba972308003865b750f3c65f1e6a2c7ad57",
-    "app/src/main/res/values/strings.xml": "177e702b6cc4dbde3fe3f0b7cedc254ced9263f27c09e7b0796a495442ad0c0a",
+    "app/src/main/res/values/strings.xml": "f0cfd4a20d42eafef5364533b82f717804b664569ef70fa6582fedce932bfa8f",
     "app/src/main/res/values/suite_hub.xml": "aff339700a9e6751b31ed189c2695e77ce18b80332f104f94e9235cdd05ef74a",
     "app/src/main/res/values/themes.xml": "ee9722fb99f37e0ce3a99e6145d846511cfdcb45655e7f349cf13c2a83fb02ae",
-    "glyphs/src/main/res/layout/glyphs_home.xml": "2f31440a422d100f5d1f145e699b8899a8b4541bb257fc884d71488449ec3cab",
+    "glyphs/src/main/res/layout/glyphs_home.xml": "8811a14c72e130381ebd508936e9dd5d1575b6c88bff3021fc48c6e06b3f3bb1",
     "glyphs/src/main/res/layout/glyphs_picker.xml": "e6114a5a29b078372f14d4fc80359d60558a49a5d6b6e64bfcc5a066867ad411",
     "glyphs/src/main/res/layout/glyphs_picker_cell.xml": "bd99c06c73d11d58a421ae90eb6112b00359293014ac033cb801b7b39793629b",
     "glyphs/src/main/res/layout/glyphs_picker_chip.xml": "80e3f95bec62ffe71aff8339e49cdb600d9b5ca57078b2c208a116ba4797dede",
     "glyphs/src/main/res/values/colors.xml": "899a929d4478679daaf9e1adf6f9a04e6214361f44631c3dbe1e6635289178fb",
     "glyphs/src/main/res/values/dimens.xml": "54b7189581d03d5658306c0834a0357204e1b07c6879a9e124b91548a28a3609",
     "glyphs/src/main/res/values/strings.xml": "d95d048d9c4e1c35c373d0cde1d93fa8bff6a11e63e99302cb936fd5b0be0a9a",
-    "glyphs/src/main/res/values/strings_home.xml": "cd78033f71aeaafd315a790a3cdd46e7c0d85e472ab08140355a4108bcbef498",
+    "glyphs/src/main/res/values/strings_home.xml": "95b7272f3a6168a192bc3e888b4e9b84e1a4c76fd2a1f82d0495d8daa3d6f72e",
     "glyphs/src/main/res/values/themes.xml": "9c4df0279da16d795dcbc7b1bfb3bd8bf479d45341edad81fb76e6f002eafe9d",
     "glyphs/src/main/res/xml/appfilter.xml": "8c8a24d9067df34af65a423393b1b75acdbcc063e1987cec6fb63de28eec3621",
     "glyphs/src/main/res/xml/drawable.xml": "6a982cf126bdd16a7b0f20f9d8be21555b2f30bbe317d3edfe18cce37f0120bb",
-    "tools/build_app_ui_mockups.py": "d534e71b223ac847f620521933ef03e1827a04236e9ba3d06337ca44bf901f30",
+    "tools/build_app_ui_mockups.py": "aad01e9c83128c98fc2c769e6c9021e6bec161f6cbe543126e87ad1bcbf44473",
     "tools/catalog.json": "ae261f8212f7e4ec0a325c058a5465f6b61f5c2d5fc46ae1f89d36aa50b76c99",
     "tools/fonts/DejaVuSansMono-Bold.ttf": "2964f6dac8e6e9d71613928340f17bf868e9ea51692cca333c79e74962f02233",
     "tools/fonts/DejaVuSansMono.ttf": "0f5db4f1749979d961019838b160bec74abdf7f9eca69553fe1aa856bbff49a4",
     "tools/fonts/Outfit-Bold.ttf": "04f7c9705153927058475d6c5e9f75b0a1036ec5f6f63ffb69df046191ea8933",
     "tools/fonts/Outfit-ExtraBold.ttf": "056e8cd5840cea4cfc355f672292f7de00d95f5a42bf9b7cd96d511ca8e2883e"
   },
-  "inputs_digest": "79ca0fc98f458d68d924a72589a24705cba993af35523ab3baa7324ef9f0ffb7",
+  "inputs_digest": "ad67244d36de68de496e5205f036355acc35f4aae2286e701db125b264608fee",
   "metrics": {
     "mono-bold@28": 544.0,
     "mono@20": 384.0,
@@ -189,8 +189,8 @@
   },
   "note": "Which sources the frames in docs/ were generated from, and what each one depicts. Written by build_app_ui_mockups.py; never hand-edit. The PNG bytes are not recorded on purpose: text rendering is not reproducible across machines, so --check compares the sources and the drawn structure instead. See the module docstring.",
   "pasted": {
-    "count": 19,
-    "digest": "f0967381b465dad6fe5a297f322aa1b7c9703e5fbce16bb776b81f6d3cf23e23"
+    "count": 27,
+    "digest": "a548bc9a2d583e373befa2f03917d56432b8c70d63d4d20d1411c74a2d700f71"
   },
   "renderer": "python 3.12.10, freetype 2.13.2, layout raqm, PIL 10.4.0, qrcode installed, fontTools 4.59.0, resvg_py 0.4.0"
 }

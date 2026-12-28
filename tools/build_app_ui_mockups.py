@@ -888,8 +888,11 @@ def catalogue_frame(with_update_bar: bool, play: bool = False) -> tuple[Image.Im
     `play` draws the Google Play build's rail, which has no Support row
     (MainActivity hides support_entry when Distribution.PLAY). That frame is
     the Play listing's catalogue screenshot: the store page must show the
-    build it sells, not the GitHub one."""
+    build it sells, not the GitHub one. It opens on the Core Builds chip, just
+    pressed, so the store page shows our own icons and no other company's."""
     img = new_frame()
+    picked = "CORE" if play else "ALL"
+    shown = [i for i, c in enumerate(CATS) if not play or c == picked]
     draw = ImageDraw.Draw(img, "RGBA")
     rx0, rx1, sx0, sx1 = rail_and_stage(img)
     top = dp(DIMENS["cb_stage_top"])
@@ -906,7 +909,9 @@ def catalogue_frame(with_update_bar: bool, play: bool = False) -> tuple[Image.Im
         # release's count, and Later gives them back.
         # autoSize, 13sp down to the 12sp floor in 1sp steps, as the layout
         # shrinks it: DejaVu's mono is wider than the device's.
-        count = fmt(STRINGS["pack_stats_fmt"], ICON_COUNT, COMPONENT_COUNT)
+        # A filtered grid counts its matches instead, as applyFilter does.
+        count = (fmt(STRINGS["icon_filter_fmt"], sum(APPS[i] for i in shown), ICON_COUNT)
+                 if play else fmt(STRINGS["pack_stats_fmt"], ICON_COUNT, COMPONENT_COUNT))
         size = DIMENS["cb_text_count"]
         while (size > DIMENS["cb_text_fit_min"]
                and text_width(draw, count, font("mono", size)) > rx1 - rx0 - inner):
@@ -920,7 +925,7 @@ def catalogue_frame(with_update_bar: bool, play: bool = False) -> tuple[Image.Im
     # Home opens on Apply (FocusChainTest holds it); with the bar up the
     # cursor is on Download instead.
     pill(img, [rx0, y, rx1, y + dp(DIMENS["cb_pill"])], STRINGS["cta_apply"], "cta",
-         focused=not with_update_bar)
+         focused=not with_update_bar and not play)
     y += dp(DIMENS["cb_pill"])
     if not with_update_bar:
         f_lede = ofont(DIMENS["cb_text_data"])
@@ -1034,12 +1039,18 @@ def catalogue_frame(with_update_bar: bool, play: bool = False) -> tuple[Image.Im
     # The category chips run off the stage's edge and are cut there, as the
     # RecyclerView cuts them.
     def chips(canvas):
+        d = ImageDraw.Draw(canvas, "RGBA")
+        labels = [(key, fmt(STRINGS["chip_count_fmt"], label, count))
+                  for key, label, count in category_counts()]
         x = sx0
-        for index, (_key, label, count) in enumerate(category_counts()):
+        if play:
+            # Core Builds is the second last chip: the row is scrolled to its end.
+            x = sx1 - sum(chip_width(d, s) + dp(DIMENS["cb_space_sm"]) for _, s in labels)
+        for key, label in labels:
             if x > sx1:
                 break
-            x += chip(canvas, x, sy, fmt(STRINGS["chip_count_fmt"], label, count),
-                      active=index == 0) + dp(DIMENS["cb_space_sm"])
+            x += chip(canvas, x, sy, label, active=key == picked,
+                      focused=play and key == picked) + dp(DIMENS["cb_space_sm"])
     clip(img, [sx0 - dp(4), sy - dp(4), sx1, sy + dp(DIMENS["cb_target_min"]) + dp(4)], chips)
     sy += dp(DIMENS["cb_target_min"]) + dp(DIMENS["cb_space_sm"])
 
@@ -1060,17 +1071,17 @@ def catalogue_frame(with_update_bar: bool, play: bool = False) -> tuple[Image.Im
     def grid(canvas):
         d = ImageDraw.Draw(canvas, "RGBA")
         gy, index = grid_top, 0
-        while gy < bottom and index < len(PACK):
+        while gy < bottom and index < len(shown):
             for col in range(spans):
-                if index >= len(PACK):
+                if index >= len(shown):
                     break
                 box = [sx0 + col * tile_w, gy, sx0 + (col + 1) * tile_w, gy + tile_h]
                 card(canvas, box)
                 # The catalogue opens on the shipped art style, Banners: the
                 # ImageView is the tile's width by cb_tile_icon, fitCenter.
-                paste_art(canvas, art_path(ICONS_DIR, f"{PACK[index]}_banner", ALIASES),
+                paste_art(canvas, art_path(ICONS_DIR, f"{PACK[shown[index]]}_banner", ALIASES),
                           [box[0] + pad, box[1] + pad, box[2] - pad, box[1] + pad + art_h])
-                if BESPOKE[index]:
+                if BESPOKE[shown[index]]:
                     # icon_brandmark: the dot in the artwork's top-end corner.
                     d.ellipse([box[2] - pad - dot, box[1] + pad, box[2] - pad,
                                box[1] + pad + dot], fill=colour("cb_ink"))
@@ -1355,15 +1366,16 @@ def faq_frame() -> tuple[Image.Image, str]:
 
 # Example rows for the auditor frames and the home screen's Missing icons
 # count: (label, component, kind, tv app, preinstalled, what the pack maps
-# instead). A real scan lists this TV's apps.
+# instead). A real scan lists this TV's apps. Invented apps, because the
+# auditor frame is a Google Play screenshot: no other company's name in it.
 AUDIT_EXAMPLES = [
-    ("Speedtest", "com.rma.speedtesttv/com.rma.speedtesttv.ui.SplashActivity",
+    ("Home Radio", "com.example.homeradio/com.example.homeradio.ui.SplashActivity",
      "not_applying", True, False, ".MainActivity"),
-    ("TiviMate IPTV Player", "ar.tvplayer/ar.tvplayer.tv.ui.MainActivity",
+    ("Photo Frame", "com.example.photoframe/com.example.photoframe.MainActivity",
      "no_icon", True, False, None),
-    ("XCIPTV Player", "com.otg.xciptv/com.otg.xciptv.activity.SplashActivity",
+    ("Garden Camera", "com.example.gardencamera/com.example.gardencamera.HomeActivity",
      "no_icon", True, False, None),
-    ("File Manager", "com.sdmc.filemanager/com.sdmc.filemanager.MainActivity",
+    ("File Manager", "com.example.filemanager/com.example.filemanager.MainActivity",
      "no_icon", False, True, None),
 ]
 
@@ -1538,7 +1550,9 @@ def auditor_frames() -> list[tuple[Image.Image, str]]:
 
 
 def inspector_frame() -> tuple[Image.Image, str]:
-    index = PACK.index("spotify") if "spotify" in PACK else 0
+    # One of Core Builds' own apps: this frame is a Google Play screenshot, so
+    # it carries no other company's mark.
+    index = PACK.index("coreline") if "coreline" in PACK else CATS.index("CORE")
     drawable = PACK[index]
     img = new_frame()
     draw = ImageDraw.Draw(img, "RGBA")
@@ -1792,6 +1806,9 @@ def glyphs_home_frame() -> tuple[Image.Image, str]:
     y += bh + gap
 
     block(text["glyphs_home_hint"], dimen["glyphs_home_hint"], "glyphs_slate")
+    y += gap
+    for part in text["glyphs_home_privacy"].split("\\n"):
+        block(part, dimen["glyphs_home_hint"], "glyphs_slate")
     note = (f"Glyphs Pack home: counts from its drawable.xml ({icons}) and "
             f"appfilter.xml ({components}), button focused; Outfit stands in for "
             f"the system sans")
