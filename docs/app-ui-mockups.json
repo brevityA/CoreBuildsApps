@@ -9,16 +9,16 @@
       "structure": "4fc063eec88fdad22293397b1825250bea3564c80ff9ef371b9dc6aab66810ee"
     },
     "app-ui-catalogue-play.png": {
-      "bytes": 124342,
-      "structure": "94aa6046e359f4e6bf3da48d7fb8f0817b0981a5f13c71fde3ff415e9c124f7b"
+      "bytes": 123901,
+      "structure": "1b67f86a769b99e689e7599ef79bd4df5b85abdf3163870fdbcca7f8d0c314ca"
     },
     "app-ui-catalogue-update.png": {
-      "bytes": 139238,
-      "structure": "903c5eea03941c4f1a871f5418bf9b3adadbfbf4a25c423342a39a21f6cf9ac4"
+      "bytes": 138705,
+      "structure": "bb0bfd1ba2125c7a2e63d0521cc16733dd4d5de0d749d28d208c90c9d71dc178"
     },
     "app-ui-catalogue.png": {
-      "bytes": 127231,
-      "structure": "7944fe61b108aca86e9f7580edb840e0565074c2ea50d9d3cecec62ab224fb93"
+      "bytes": 126765,
+      "structure": "635e7854a30bbf55027a008224716e68579c982be449ddb351c231213e795729"
     },
     "app-ui-faq.png": {
       "bytes": 135751,
@@ -139,7 +139,7 @@
     "app/src/main/res/values/banner_aliases.xml": "3a1b4c9979687286cae8fb801ba0c80c657988c6c297c29420bb5f1acb3dd2a4",
     "app/src/main/res/values/colors.xml": "c429b5ca4584d953892209912c20287b4f1c655d5ee6dad35420eb60bcd7ab4d",
     "app/src/main/res/values/dimens.xml": "51e0f1e07e01ed8eda4bd48bd50bc883d588c12027db76e993192c670d854e8d",
-    "app/src/main/res/values/icon_pack.xml": "a0bb28a15b11d108d416950489bc443d971516b88a551472840bd1e2a99c697e",
+    "app/src/main/res/values/icon_pack.xml": "e718dcda4c037f0d787ca26ebdf8408431e8dabc541a1c551136a3e764c4b628",
     "app/src/main/res/values/integers.xml": "11f53fa581807ef4bc77de22cd01c3ad55db7e180b0d13a051a1a6cdbf819c6e",
     "app/src/main/res/values/issue_prefill.xml": "fd4289936e2a4f5b8491b14ceb908ba972308003865b750f3c65f1e6a2c7ad57",
     "app/src/main/res/values/strings.xml": "177e702b6cc4dbde3fe3f0b7cedc254ced9263f27c09e7b0796a495442ad0c0a",
@@ -157,13 +157,13 @@
     "glyphs/src/main/res/xml/appfilter.xml": "a2bfc9e5747adbb0ccc6695dcce3428426d1416d94626d6dbc29adc765706fcf",
     "glyphs/src/main/res/xml/drawable.xml": "d2bc65ff72b57830b3ce8e20cb3d40ae5e273ac32e9a841e7e805eaca34c954f",
     "tools/build_app_ui_mockups.py": "d534e71b223ac847f620521933ef03e1827a04236e9ba3d06337ca44bf901f30",
-    "tools/catalog.json": "011766f7bcc8f87b3ab6b2772ce726b8afcf87288901c1fd027d1e6b26fe2779",
+    "tools/catalog.json": "60e41f5b7640388fc7b84d4a8e8198c61530fc1340a31ee72f31ea523632479e",
     "tools/fonts/DejaVuSansMono-Bold.ttf": "2964f6dac8e6e9d71613928340f17bf868e9ea51692cca333c79e74962f02233",
     "tools/fonts/DejaVuSansMono.ttf": "0f5db4f1749979d961019838b160bec74abdf7f9eca69553fe1aa856bbff49a4",
     "tools/fonts/Outfit-Bold.ttf": "04f7c9705153927058475d6c5e9f75b0a1036ec5f6f63ffb69df046191ea8933",
     "tools/fonts/Outfit-ExtraBold.ttf": "056e8cd5840cea4cfc355f672292f7de00d95f5a42bf9b7cd96d511ca8e2883e"
   },
-  "inputs_digest": "1cb222cfe721902a551fa5952b153a910e5402b49119451ffb69ba6130cf82d7",
+  "inputs_digest": "f4c336d4b3afabac9be2f073e3969309243e91156cb15e933f6a42c98052dd61",
   "metrics": {
     "mono-bold@28": 544.0,
     "mono@20": 384.0,
@@ -190,7 +190,7 @@
   "note": "Which sources the frames in docs/ were generated from, and what each one depicts. Written by build_app_ui_mockups.py; never hand-edit. The PNG bytes are not recorded on purpose: text rendering is not reproducible across machines, so --check compares the sources and the drawn structure instead. See the module docstring.",
   "pasted": {
     "count": 19,
-    "digest": "a0a7214d701c6fd4616fa12f9f57de89542dacfd5b1495775993711282e36ba3"
+    "digest": "f0967381b465dad6fe5a297f322aa1b7c9703e5fbce16bb776b81f6d3cf23e23"
   },
   "renderer": "python 3.12.10, freetype 2.13.2, layout raqm, PIL 10.4.0, qrcode installed, fontTools 4.59.0, resvg_py 0.4.0"
 }

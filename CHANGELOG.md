@@ -29,10 +29,16 @@ All notable changes to the Core Builds Icon Pack. Format follows
   Material Files, Monplayer, MUTV, Ok Video, PhotoGuru, Projectivy Settings,
   Puffin TV, Stand-Up Comedy TV, Strmr, tapmad, Tvi Player, U, Vstro Player,
   WeatherBug, Works with Alexa and Yandex Browser.
-- **Clearer small lettering on round icons.** Player, Nextup, Vimu, Comedy Box
-  and Works with Alexa have a simpler drawing for the round style, where long
-  names filled in.
-- **No more doubled names.** 87 banners whose logo already is the app's name
+- **And a last 26.** A 8k Player Vip, Anime Cast, APKTime, ATV Tools Server,
+  AV Source, Dodo Stream, Flosports, Ghost Commander, L TV Launcher, Leanback
+  on Fire, Live TV, Magenta TV, Metrolist, My Family Cinema Player, both OTT
+  Navigator icons, OwnTV, Pikashow, Projectivy Blueprint, Projectivy
+  Categories, Rover's Morning Glory, SAI, Sportsfire, TCL's TV app, Televizo
+  and Ukiku. Fourteen of them also take their app's real colour.
+- **Clearer small lettering on round icons.** Player, Nextup, Vimu, Comedy Box,
+  Works with Alexa, My Family Cinema Player and Rover's Morning Glory have a
+  simpler drawing for the round style, where long names filled in.
+- **No more doubled names.** 88 banners whose logo already is the app's name
   (Hulu, CNN, HBO Max, Fox News, TNT, Kayo) now show it once, larger, under its
   category. Single words the square icon breaks in two sit on one line.
   Joyn, Nettv and ORF ON are brighter, so they read on a dark card.

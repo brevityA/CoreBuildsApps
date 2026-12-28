@@ -37,17 +37,6 @@
   },
   {
    "glyphs": [
-    "media_wave_play",
-    "play_round"
-   ],
-   "iou": 0.927,
-   "icons": [
-    "Xiaomi Media Player",
-    "Chillio"
-   ]
-  },
-  {
-   "glyphs": [
     "live_ultra_drop",
     "live_ultra_plus_drop"
    ],
@@ -92,17 +81,6 @@
   },
   {
    "glyphs": [
-    "google_tv",
-    "iptv_player"
-   ],
-   "iou": 0.886,
-   "icons": [
-    "Google TV",
-    "A 8k Player Vip"
-   ]
-  },
-  {
-   "glyphs": [
     "heatvod_ultra_drop",
     "live_ultra_drop"
    ],
@@ -143,17 +121,6 @@
    "icons": [
     "Criterion Channel",
     "Globoplay"
-   ]
-  },
-  {
-   "glyphs": [
-    "play_round",
-    "weyd_mark"
-   ],
-   "iou": 0.865,
-   "icons": [
-    "Chillio",
-    "Weyd"
    ]
   },
   {
@@ -257,28 +224,6 @@
   },
   {
    "glyphs": [
-    "broadcast_K",
-    "broadcast_R"
-   ],
-   "iou": 0.847,
-   "icons": [
-    "K+",
-    "Rover's Morning Glory"
-   ]
-  },
-  {
-   "glyphs": [
-    "dramaplayer_ring",
-    "play_round"
-   ],
-   "iou": 0.847,
-   "icons": [
-    "Drama Player",
-    "Chillio"
-   ]
-  },
-  {
-   "glyphs": [
     "folder_fx",
     "folder_rs"
    ],
@@ -356,28 +301,6 @@
   },
   {
    "glyphs": [
-    "play_round",
-    "trakt_mark"
-   ],
-   "iou": 0.833,
-   "icons": [
-    "Chillio",
-    "Trakt"
-   ]
-  },
-  {
-   "glyphs": [
-    "play_round",
-    "yousee_disc"
-   ],
-   "iou": 0.826,
-   "icons": [
-    "Chillio",
-    "YouSee Play"
-   ]
-  },
-  {
-   "glyphs": [
     "coji_browser",
     "vewd_browser"
    ],
@@ -400,39 +323,6 @@
   },
   {
    "glyphs": [
-    "ottplay_aperture",
-    "play_round"
-   ],
-   "iou": 0.823,
-   "icons": [
-    "OTTplay",
-    "Chillio"
-   ]
-  },
-  {
-   "glyphs": [
-    "play_round",
-    "playnow_arrow"
-   ],
-   "iou": 0.823,
-   "icons": [
-    "Chillio",
-    "Play Now"
-   ]
-  },
-  {
-   "glyphs": [
-    "play_round",
-    "plexamp_mark"
-   ],
-   "iou": 0.821,
-   "icons": [
-    "Chillio",
-    "Plexamp"
-   ]
-  },
-  {
-   "glyphs": [
     "aljazeera_flame",
     "fpt_badge"
    ],
@@ -440,17 +330,6 @@
    "icons": [
     "Al Jazeera",
     "FPT Play"
-   ]
-  },
-  {
-   "glyphs": [
-    "flix_f",
-    "flosports_mark"
-   ],
-   "iou": 0.82,
-   "icons": [
-    "Streamflix",
-    "Flosports"
    ]
   },
   {
@@ -598,17 +477,6 @@
   },
   {
    "glyphs": [
-    "broadcast_O",
-    "broadcast_U"
-   ],
-   "iou": 0.808,
-   "icons": [
-    "Ott Navigator",
-    "U"
-   ]
-  },
-  {
-   "glyphs": [
     "playnow_arrow",
     "xciptv_bars"
    ],
@@ -682,17 +550,6 @@
    "icons": [
     "Mpv",
     "Plexamp"
-   ]
-  },
-  {
-   "glyphs": [
-    "broadcast_K",
-    "broadcast_T"
-   ],
-   "iou": 0.801,
-   "icons": [
-    "K+",
-    "Televizo"
    ]
   },
   {
