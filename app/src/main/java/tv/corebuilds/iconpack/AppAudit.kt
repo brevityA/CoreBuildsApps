@@ -67,8 +67,11 @@ object AppAudit {
      * [items] the pack does not cover, in display order, out of [checked]
      * launchable apps. [icons] is the art the others get: drawable names
      * without the banner suffix, which is what Home's On this TV filter lists.
+     * [art] is the same by package.
      */
-    data class Result(val items: List<Item>, val checked: Int, val icons: Set<String> = emptySet())
+    data class Result(val items: List<Item>, val checked: Int, val art: Map<String, String> = emptyMap()) {
+        val icons: Set<String> = art.values.toSet()
+    }
 
     @Volatile private var artCache: Map<String, String>? = null
     @Volatile private var mappedCache: Map<String, List<String>>? = null
@@ -78,7 +81,7 @@ object AppAudit {
         val pm = context.packageManager
         val mapped = mappedByPackage(context.assets)
         val art = artByComponent(context.assets)
-        val icons = HashSet<String>()
+        val covered = HashMap<String, String>()
         val found = ArrayList<Item>()
         val seen = HashSet<String>()
         for ((category, tv) in listOf(
@@ -93,7 +96,7 @@ object AppAudit {
                 val activity = normalize(pkg, info.activityInfo.name)
                 val names = mapped[pkg]
                 if (names != null && activity in names) {
-                    art["$pkg/$activity"]?.let { icons += it }
+                    art["$pkg/$activity"]?.let { covered[pkg] = it }
                     continue
                 }
                 val flags = info.activityInfo.applicationInfo?.flags ?: 0
@@ -109,7 +112,7 @@ object AppAudit {
                 )
             }
         }
-        return Result(sorted(found), seen.size, icons)
+        return Result(sorted(found), seen.size, covered)
     }
 
     /**

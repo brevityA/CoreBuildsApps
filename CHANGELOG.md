@@ -14,6 +14,8 @@ All notable changes to the Core Builds Icon Pack. Format follows
   app on this TV, Report a problem, and more icons like it.
 - **Search by the name you know.** Old names and nicknames find the icon: Vudu,
   All 4 or CBS All Access. "Disney plus" finds Disney+, and accents are optional.
+- **New icons for your apps, after an update.** What's new shows which of your
+  apps got a new or redrawn icon, with a button to refresh your launcher.
 - **Jump by letter.** All has an A to Z strip down its side.
 
 ### Changed

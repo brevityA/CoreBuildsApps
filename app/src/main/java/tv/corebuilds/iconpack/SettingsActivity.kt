@@ -218,6 +218,16 @@ class SettingsActivity : TvActivity() {
         findViewById<View>(R.id.set_back).setOnClickListener { finish() }
 
         showCacheSize()
+
+        // What's new's refresh button: do the refresh and leave the cursor
+        // on its row, with Icons still wrong? right below. The class check
+        // keeps the exported wallpaper-settings alias out of it.
+        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_REFRESH, false) &&
+            intent.component?.className == SettingsActivity::class.java.name
+        ) {
+            findViewById<View>(R.id.set_refresh_row).let { it.post { it.requestFocus() } }
+            refreshLauncher()
+        }
     }
 
     /**
@@ -497,6 +507,9 @@ class SettingsActivity : TvActivity() {
         private const val STATE_GROUP = "group"
 
         /** Each entry on the left and the rows it shows. */
+        /** Refresh the launcher's icons on opening. */
+        const val EXTRA_REFRESH = "refresh"
+
         private val GROUPS = listOf(
             R.id.set_menu_icons to R.id.set_group_icons,
             R.id.set_menu_look to R.id.set_group_look,

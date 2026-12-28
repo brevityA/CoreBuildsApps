@@ -1432,6 +1432,7 @@ class MainActivity : TvActivity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed || generation != missingScanGeneration) return@runOnUiThread
                 showOnTv(result)
+                result?.let { IconNews.remember(this, it) }
                 val missing = result?.items?.size
                 when {
                     missing == null -> {

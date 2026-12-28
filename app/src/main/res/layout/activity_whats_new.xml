@@ -44,11 +44,78 @@
         android:layout_marginTop="@dimen/cb_space_md">
 
         <LinearLayout
-            android:id="@+id/whats_new_list"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            android:clipChildren="false"
+            android:orientation="vertical">
+
+            <!-- This TV's apps that got a new or redrawn icon (IconNews). Gone
+                 when none did. -->
+            <LinearLayout
+                android:id="@+id/whats_new_icons"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/cb_space_md"
+                android:clipChildren="false"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/whats_new_icons_title"
+                    style="@style/CoreBuilds.Section"
+                    android:textSize="@dimen/cb_text_label" />
+
+                <LinearLayout
+                    android:id="@+id/whats_new_icons_row"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/cb_space_xs"
+                    android:baselineAligned="false"
+                    android:clipChildren="false"
+                    android:orientation="horizontal" />
+
+                <TextView
+                    android:id="@+id/whats_new_icons_more"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/cb_space_xs"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textColor="@color/cb_ink"
+                    android:textSize="@dimen/cb_text_data"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/whats_new_icons_help"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/cb_space_xs"
+                    android:text="@string/whats_new_icons_help"
+                    android:textColor="@color/cb_slate"
+                    android:textSize="@dimen/cb_text_data"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/whats_new_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
     </ScrollView>
+
+    <!-- The padding is room for a focused pill to grow into; the margins take
+         it back, so the pills still line up with the text above. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="-12dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="-12dp"
+        android:padding="12dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="horizontal">
 
     <!-- Done: the screen's one action, a pill (2.6.0). A LinearLayout around
          its label because WhatsNewActivity finds it as one. -->
@@ -56,7 +123,6 @@
         android:id="@+id/whats_new_done"
         android:layout_width="wrap_content"
         android:layout_height="@dimen/cb_pill"
-        android:layout_marginTop="@dimen/cb_space_md"
         android:background="@drawable/bg_pill_cta"
         android:clickable="true"
         android:focusable="true"
@@ -75,5 +141,13 @@
             android:text="@string/whats_new_done"
             android:textColor="@color/cta_text"
             android:textSize="@dimen/cb_text_button" />
+    </LinearLayout>
+
+        <!-- Only with new icons to show and a launcher that can take them. -->
+        <TextView
+            android:id="@+id/whats_new_refresh"
+            style="@style/Widget.CoreBuilds.Pill.Ghost"
+            android:layout_marginStart="@dimen/cb_space_sm"
+            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

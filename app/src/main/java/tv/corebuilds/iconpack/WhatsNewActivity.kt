@@ -1,8 +1,10 @@
 package tv.corebuilds.iconpack
 
+import android.content.Intent
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -63,7 +65,77 @@ class WhatsNewActivity : TvActivity() {
             }
         }
 
-        findViewById<LinearLayout>(R.id.whats_new_done).setOnClickListener { finish() }
+        findViewById<LinearLayout>(R.id.whats_new_done).apply {
+            setOnClickListener { finish() }
+            // Named, because the icon tiles arrive later and sit above it: the
+            // cursor must already have a place or the first tile takes it.
+            if (savedInstanceState == null) requestFocus()
+        }
+        findNews()
+    }
+
+    /** The part about this TV: hidden unless the update brought its apps something. */
+    private fun findNews() {
+        Thread {
+            val news = runCatching { IconNews.load(applicationContext) }.getOrDefault(emptySet())
+            runOnUiThread { if (!isFinishing && !isDestroyed && news.isNotEmpty()) showNews(news) }
+        }.start()
+    }
+
+    private fun showNews(news: Set<String>) {
+        val drawables = resources.getStringArray(R.array.icon_pack)
+        val names = resources.getStringArray(R.array.icon_names)
+        val groups = resources.getStringArray(R.array.icon_groups)
+        // A remembered icon that has since left the pack is not shown.
+        val icons = drawables.indices.filter { drawables[it] in news }
+        if (icons.isEmpty()) return
+
+        findViewById<TextView>(R.id.whats_new_icons_title).text =
+            resources.getQuantityString(R.plurals.whats_new_icons_fmt, icons.size, icons.size)
+        val row = findViewById<LinearLayout>(R.id.whats_new_icons_row)
+        val suffix = if (Prefs.pickerPrefersBanners(this)) "_banner" else ""
+        val gap = resources.getDimensionPixelSize(R.dimen.cb_space_xs)
+        // Always five places, so one icon is a tile and not the whole width.
+        for (n in 0 until TILES) {
+            val at = icons.getOrNull(n)
+            val tile = if (at == null) View(this) else layoutInflater.inflate(R.layout.item_icon, row, false)
+            tile.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                .apply { if (n > 0) marginStart = gap }
+            row.addView(tile)
+            if (at == null) continue
+            tile.nextFocusUpId = View.NO_ID
+            val art = resources.getIdentifier(drawables[at] + suffix, "drawable", packageName)
+            if (art != 0) tile.findViewById<ImageView>(R.id.icon_image).setImageResource(art)
+            tile.contentDescription = names[at]
+            tile.setOnClickListener {
+                startActivity(
+                    Intent(this, InspectorActivity::class.java)
+                        .putExtra(InspectorActivity.EXTRA_DRAWABLE, drawables[at])
+                        .putExtra(InspectorActivity.EXTRA_NAME, names[at])
+                        .putExtra(InspectorActivity.EXTRA_CATEGORY, groups[at])
+                )
+            }
+        }
+        findViewById<TextView>(R.id.whats_new_icons_more).apply {
+            val rest = icons.drop(TILES)
+            visibility = if (rest.isEmpty()) View.GONE else View.VISIBLE
+            text = getString(R.string.whats_new_icons_more_fmt, rest.joinToString { names[it] })
+        }
+        findViewById<View>(R.id.whats_new_icons).visibility = View.VISIBLE
+
+        val launcher = ApplyIconPack.detectApplyTarget(this) ?: return
+        findViewById<View>(R.id.whats_new_icons_help).visibility = View.VISIBLE
+        findViewById<TextView>(R.id.whats_new_refresh).apply {
+            text = getString(R.string.whats_new_refresh_fmt, launcher.displayName)
+            visibility = View.VISIBLE
+            setOnClickListener {
+                startActivity(
+                    Intent(this@WhatsNewActivity, SettingsActivity::class.java)
+                        .putExtra(SettingsActivity.EXTRA_REFRESH, true)
+                )
+                finish()
+            }
+        }
     }
 
     /**
@@ -88,5 +160,9 @@ class WhatsNewActivity : TvActivity() {
         // the Settings row can still re-open the sheet on purpose.
         Prefs.setWhatsNewSeen(this, BuildConfig.VERSION_CODE)
         super.finish()
+    }
+
+    private companion object {
+        const val TILES = 5
     }
 }
