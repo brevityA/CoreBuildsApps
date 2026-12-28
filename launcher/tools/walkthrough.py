@@ -72,14 +72,14 @@ SETUP_STEPS = [
     ("favourites-picker", ["DPAD_CENTER"], 4),
     ("home-first", ["DPAD_CENTER", "DPAD_DOWN", "DPAD_DOWN", "DPAD_CENTER", "BACK"], 3),
 ]
-# Home on Control Room (new installs), its banner sources, then the rows below it.
+# Home on Control Room (new installs), its banner sources, then Down, which stays on the layout.
 HOME_STEPS = [
     ("home-top", [], 0),
     ("home-cut", ["DPAD_RIGHT"] * 2, 1),
-    ("home-rows-below", ["DPAD_DOWN"], 2),
-    ("home-rows-row-2", ["DPAD_DOWN"], 1),
-    ("home-rows-right", ["DPAD_RIGHT"] * 3, 1),
-    ("home-rows-up", ["DPAD_UP"] * 6, 2),
+    ("home-down-stays", ["DPAD_DOWN"], 2),
+    ("home-down-again", ["DPAD_DOWN"], 1),
+    ("home-right", ["DPAD_RIGHT"] * 3, 1),
+    ("home-up", ["DPAD_UP"] * 6, 2),
     ("home-rows-again", ["DPAD_DOWN"], 2),
     ("home-back-to-layout", ["BACK"], 2),
     # Up through the Preview column to the top bar's last button, Customise.

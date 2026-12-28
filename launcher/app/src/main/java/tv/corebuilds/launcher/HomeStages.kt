@@ -11,6 +11,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -41,7 +42,59 @@ internal class StageSource(
     val app: LaunchableApp? = null,
     val input: HdmiInput? = null,
     val allApps: Boolean = false,
+    /** A one-colour mark drawn in the accent: an input with no picture of its own ([InputMarks]). */
+    val glyph: Bitmap? = null,
 )
+
+/**
+ * What an HDMI input shows on a layout, as its card on Rows does: the picture chosen for it, or a
+ * glyph (a console's for a device that names itself over HDMI, the plug otherwise).
+ */
+internal object InputMarks {
+    private const val GLYPH_PX = 192
+    private const val PICTURE_PX = 360
+    private const val TINT = 0xFF1F5F86.toInt()
+    private val glyphs = HashMap<String, Bitmap>()
+    private val pictures = HashMap<String, CardArt>()
+
+    /** The label under the mark: the user's own name first, then the device's, then the port's. */
+    fun label(input: HdmiInput): String = if (input.named) input.label else TvInputs.cecDevice(input) ?: input.label
+
+    /** [own]: the user's icon for the input, stored as [key]; [oneColour]: it is one of Core's glyphs. */
+    fun source(context: Context, input: HdmiInput, own: Drawable?, key: String?, oneColour: Boolean): StageSource {
+        val id = "in:" + input.id
+        if (own != null && key != null && !oneColour) {
+            val art = pictures.getOrPut(key) {
+                val bmp = bitmap(own, PICTURE_PX)
+                val wide = bmp.width >= bmp.height * 1.5f
+                CardArt(bmp.takeIf { wide }, bmp.takeIf { !wide }, TINT, null, ArtSource.CUSTOM)
+            }
+            return StageSource(id, label(input), art, input = input)
+        }
+        val res = if (TvInputs.cecDevice(input) != null) R.drawable.qs_game else R.drawable.qs_input
+        val glyph = glyphs.getOrPut(if (own != null && key != null) key else "res:$res") {
+            bitmap(own ?: requireNotNull(context.getDrawable(res)), GLYPH_PX)
+        }
+        return StageSource(id, label(input), null, input = input, glyph = glyph)
+    }
+
+    /** [glyph] in [colour], for the Program monitor, which draws a mark as it is. */
+    fun tinted(glyph: Bitmap, colour: Int): Bitmap = Bitmap.createBitmap(glyph.width, glyph.height, Bitmap.Config.ARGB_8888).also {
+        Canvas(it).drawBitmap(glyph, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG).apply {
+            colorFilter = android.graphics.PorterDuffColorFilter(colour, android.graphics.PorterDuff.Mode.SRC_IN)
+        })
+    }
+
+    private fun bitmap(from: Drawable, height: Int): Bitmap {
+        val ratio = if (from.intrinsicHeight > 0 && from.intrinsicWidth > 0) from.intrinsicWidth.toFloat() / from.intrinsicHeight else 1f
+        val w = (height * ratio.coerceIn(0.25f, 4f)).roundToInt()
+        return Bitmap.createBitmap(w, height, Bitmap.Config.ARGB_8888).also {
+            val d = from.constantState?.newDrawable()?.mutate() ?: from
+            d.setBounds(0, 0, w, height)
+            d.draw(Canvas(it))
+        }
+    }
+}
 
 /** A programme: on now, watched before, or coming up. [timeMs] places it on the Now Line. */
 internal class StageProgram(
@@ -282,6 +335,10 @@ private fun Canvas.drawFit(bitmap: Bitmap, box: RectF, paint: Paint, left: Boole
     paint.colorFilter = before
 }
 
+/** A [StageSource.glyph] in [ink], whole, in [box]. */
+internal fun Canvas.drawGlyph(glyph: Bitmap, box: RectF, ink: Int, paint: Paint, left: Boolean = false) =
+    drawFit(glyph, box, paint, left = left, ink = ink)
+
 /**
  * An app's mark in a tile, a cell or on a card: its icon or banner ([CardArtFactory] finished it),
  * trimmed and balanced. [onAccent]: drawn on the accent fill of a focused tile, where a logo too
@@ -514,8 +571,9 @@ internal class SourceTile(context: Context, val source: StageSource, private val
                 for (r in 0 until 3) for (c in 0 until 3) canvas.drawRect(x0 + c * g + g * 0.18f, markBox.top + r * g + g * 0.18f,
                     x0 + (c + 1) * g - g * 0.18f, markBox.top + (r + 1) * g - g * 0.18f, fill)
             }
+            source.glyph != null -> canvas.drawGlyph(source.glyph, markBox, Accent.primary, this.art)
             else -> {
-                fill.color = art?.tint ?: if (source.input != null) 0xFF4FACFE.toInt() else 0xFF30363D.toInt()
+                fill.color = art?.tint ?: 0xFF30363D.toInt()
                 val side = markBox.height() * 0.7f
                 canvas.drawRect(markBox.centerX() - side / 2, markBox.centerY() - side / 2, markBox.centerX() + side / 2, markBox.centerY() + side / 2, fill)
             }
@@ -585,8 +643,9 @@ internal class SourceTile(context: Context, val source: StageSource, private val
             fill.color = ink
             val g = box / 3f
             for (r in 0 until 3) for (c in 0 until 3) canvas.drawRect(pad + c * g + g * 0.18f, pad + r * g + g * 0.18f, pad + (c + 1) * g - g * 0.18f, pad + (r + 1) * g - g * 0.18f, fill)
-        } else {
-            fill.color = source.art?.tint ?: if (source.input != null) 0xFF4FACFE.toInt() else 0xFF30363D.toInt()
+        } else if (source.glyph != null) canvas.drawGlyph(source.glyph, artRect, if (focused) ink else Accent.primary, art, left = true)
+        else {
+            fill.color = source.art?.tint ?: 0xFF30363D.toInt()
             canvas.drawRect(pad, pad, pad + box, pad + box, fill)
         }
         number?.let {
@@ -957,7 +1016,7 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
         livePreview(s.input)
         val p = host.programFor(s)
         // A programme's own art fills the monitor; an app with none shows its logo on a glow of its colour.
-        monitor.show(s.label, p, p?.art, s.art?.banner ?: s.art?.icon, p?.live == true, p?.progress ?: -1f, s.art?.tint)
+        monitor.show(s.label, p, p?.art, s.art?.banner ?: s.art?.icon ?: s.glyph?.let { InputMarks.tinted(it, Accent.primary) }, p?.live == true, p?.progress ?: -1f, s.art?.tint)
         host.sourceFocused(s)
         model?.let { markCue(it) }
     }
@@ -1839,8 +1898,9 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
                 val x0 = cx - box / 2
                 val y0 = cy - r * 0.48f
                 for (rr in 0 until 3) for (c in 0 until 3) canvas.drawRect(x0 + c * g + g * 0.18f, y0 + rr * g + g * 0.18f, x0 + (c + 1) * g - g * 0.18f, y0 + (rr + 1) * g - g * 0.18f, paint)
-            } else {
-                paint.color = source.art?.tint ?: if (source.input != null) 0xFF4FACFE.toInt() else 0xFF30363D.toInt()
+            } else if (source.glyph != null) canvas.drawGlyph(source.glyph, rect, Accent.primary, paint)
+            else {
+                paint.color = source.art?.tint ?: 0xFF30363D.toInt()
                 canvas.drawRect(cx - box / 2, cy - r * 0.48f, cx + box / 2, cy - r * 0.48f + box, paint)
             }
             var text = source.label.uppercase(Locale.getDefault())

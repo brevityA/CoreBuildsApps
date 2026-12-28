@@ -25,8 +25,8 @@ class CardScaleTest {
     @Before
     fun tv() = HomeHarness.prepareTv()
 
-    private fun launch(layout: HomeLayout, body: (LauncherActivity) -> Unit) {
-        LauncherPreferences.saveSettings(app, LauncherPreferences.readSettings(app).copy(homeLayout = layout))
+    private fun launch(layout: HomeLayout, rowsBelow: Boolean = true, body: (LauncherActivity) -> Unit) {
+        LauncherPreferences.saveSettings(app, LauncherPreferences.readSettings(app).copy(homeLayout = layout, rowsBelow = rowsBelow))
         ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 HomeHarness.waitForApps(activity, expectCards = layout == HomeLayout.ROWS)
@@ -223,7 +223,7 @@ class CardScaleTest {
     @Test
     fun withoutRowsBelowThereIsNothingToSize() {
         LauncherPreferences.saveSettings(app, LauncherPreferences.readSettings(app).copy(rowsBelow = false))
-        launch(HomeLayout.HIVE) { activity ->
+        launch(HomeLayout.HIVE, rowsBelow = false) { activity ->
             activity.startCardSizing(null)
             HomeHarness.settle()
             press(activity, KeyEvent.KEYCODE_DPAD_UP, 2)

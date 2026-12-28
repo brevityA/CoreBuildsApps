@@ -23,15 +23,14 @@ internal fun LauncherActivity.inputArtKey(input: HdmiInput) = INPUT_ART + input.
 
 internal fun LauncherActivity.inputArt(art: CustomArt) = inputArtCache.getOrPut(art.stored()) { CustomArtStore.load(this, art) }
 
-internal fun LauncherActivity.openInputOptions(card: InputCard) {
-    lastCard = card.kind to card.input.id
-    val input = card.input
+internal fun LauncherActivity.openInputOptions(input: HdmiInput, kind: RowKind) {
+    lastCard = kind to input.id
     openPanel {
         PanelPage(
             eyebrow = getString(R.string.options_eyebrow),
             title = input.label,
             body = input.device ?: getString(R.string.qs_input_meta),
-            items = listOf(
+            items = listOfNotNull(
                 PanelItem(getString(R.string.input_switch)) { panel.close(); switchInput(input) },
                 PanelItem(getString(R.string.input_name), value = if (input.named) input.label else null,
                     meta = getString(R.string.input_name_meta, TvInputs.portLabel(input))) {
@@ -40,9 +39,9 @@ internal fun LauncherActivity.openInputOptions(card: InputCard) {
                 PanelItem(getString(R.string.input_change_icon),
                     meta = getString(if (inputArtKey(input) in state.customArt) R.string.option_artwork_custom else R.string.option_artwork_default),
                     kind = ItemKind.NAV) { openInputArtPicker(input) },
-                PanelItem(getString(R.string.row_settings), value = rowName(card.kind), meta = getString(R.string.option_row_settings_meta),
-                    kind = ItemKind.NAV) { panel.push { rowStylePage(card.kind) } },
-                removeRowItem(card.kind),
+                PanelItem(getString(R.string.row_settings), value = rowName(kind), meta = getString(R.string.option_row_settings_meta),
+                    kind = ItemKind.NAV) { panel.push { rowStylePage(kind) } }.takeUnless { onLayout() },
+                removeRowItem(kind),
                 lockItem(AppLock.inputKey(input.id), input.label),
             ),
         )

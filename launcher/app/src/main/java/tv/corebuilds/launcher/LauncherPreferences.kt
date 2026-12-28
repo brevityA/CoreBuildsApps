@@ -179,8 +179,11 @@ internal data class HomeSettings(
     val showWidgets: Boolean = true,
     /** Control Room for new installs; an install from before 0.8 keeps Rows until the user picks another. */
     val homeLayout: HomeLayout = HomeLayout.CONTROL_ROOM,
-    /** Control Room, Now Line and Hive: Down from the bottom of the layout goes on to the rows, laid out as Rows. */
-    val rowsBelow: Boolean = true,
+    /**
+     * Control Room, Now Line and Hive: Down from the bottom of the layout goes on to the rows, laid out as Rows.
+     * Off unless asked for: a layout is the whole of Home, and Down stops at its bottom.
+     */
+    val rowsBelow: Boolean = false,
     /** Simple: a plain Home and only the essential Customise items, with Show all settings below them ([Simple]). */
     val simple: Boolean = false,
     val widgets: List<WidgetKind> = WidgetKind.DEFAULTS,
@@ -275,7 +278,8 @@ internal object LauncherPreferences {
     private const val KEY_SHOW_ALL_APPS = "show_all_apps"
     private const val KEY_SHOW_WIDGETS = "show_widgets"
     private const val KEY_HOME_LAYOUT = "home_layout"
-    private const val KEY_ROWS_BELOW = "rows_below"
+    /** Not "rows_below": 0.13 and 0.14 saved that as on for everyone, chosen or not. */
+    private const val KEY_ROWS_BELOW = "rows_below_chosen"
     private const val KEY_SIMPLE = "simple"
     private const val KEY_WIDGETS = "widgets"
     private const val KEY_WIDGET_PLACE = "widget_place"

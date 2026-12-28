@@ -1805,6 +1805,9 @@ class LauncherActivity : Activity() {
     /** The layout's tile focus left from, for Up off the first row to come back to. */
     private var rowsPageFrom: java.lang.ref.WeakReference<View>? = null
 
+    /** A layout of Core's own is up, not rows: a row's own settings change nothing in sight. */
+    internal fun onLayout() = homeStage != null && !rowsPage
+
     /** The rows a layout's second page has: every row but the widget layer. */
     private fun pageRows() = navRows.filter { it.anchor !== widgetLayer && it.cards.isNotEmpty() }
 
@@ -1902,6 +1905,7 @@ class LauncherActivity : Activity() {
 
         override fun sourceOptions(source: StageSource) {
             source.app?.let { openAppOptions(it, RowKind.FAVOURITES) }
+            source.input?.let { openInputOptions(it, RowKind.INPUTS) }
         }
 
         override fun openProgram(program: StageProgram) {
@@ -2008,7 +2012,11 @@ class LauncherActivity : Activity() {
         favourites.forEach { sources += StageSource(it.packageName, it.label, it.art, app = it) }
         if (s.showInputs) {
             val ports = try { TvInputs.hdmi(this) } catch (_: RuntimeException) { emptyList() }
-            ports.forEach { sources += StageSource("in:" + it.id, TvInputs.cecDevice(it) ?: it.label, null, input = it) }
+            ports.forEach { input ->
+                val own = state.customArt[inputArtKey(input)]
+                sources += InputMarks.source(this, input, own?.let { inputArt(it) }, own?.stored(),
+                    oneColour = own is CustomArt.PackResource && own.packageName == packageName)
+            }
         }
         sources += StageSource("all", getString(R.string.stage_all_apps), null, allApps = true)
         val past = watching.filter { it.started }.sortedByDescending { it.engagedMs }.take(4).map { program(it, now) }
@@ -2045,7 +2053,7 @@ class LauncherActivity : Activity() {
         val st = homeStage ?: return
         val m = stageModel()
         // The clock's minute is left out: the cells carry it but a rebuild each minute would jolt the focus.
-        val key = listOf(m.sources.joinToString { it.key + it.app?.renderKey },
+        val key = listOf(m.sources.joinToString { it.key + (it.app?.renderKey ?: (it.label + System.identityHashCode(it.art ?: it.glyph))) },
             m.now?.title, m.past.joinToString { it.title + it.progress }, m.next.joinToString { it.title + it.timeMs + it.live },
             m.opened.joinToString { it.packageName + it.timeMs }, m.scores != null,
             state.settings.iconPlate, state.settings.cardOpacity, stageTileScale(),
@@ -2378,7 +2386,7 @@ class LauncherActivity : Activity() {
                     val custom = state.customArt[inputArtKey(input)]
                     InputCard(this, input, custom?.let { inputArt(it) }, glyph = custom is CustomArt.PackResource && custom.packageName == packageName).apply {
                         setOnClickListener { switchInput(input) }
-                        setOnLongClickListener { openInputOptions(this); true }
+                        setOnLongClickListener { openInputOptions(input, kind); true }
                         setOnFocusChangeListener { view, focused -> onCardFocus(view as FocusCard, focused) }
                     }
                 }

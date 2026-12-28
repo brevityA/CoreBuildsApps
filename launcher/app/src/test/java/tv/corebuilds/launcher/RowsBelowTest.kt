@@ -59,10 +59,25 @@ class RowsBelowTest {
     }
 
     @Test
-    fun rowsBelowIsOnForNewInstallsAndKept() {
-        assertTrue(HomeSettings().rowsBelow)
-        LauncherPreferences.saveSettings(app, LauncherPreferences.readSettings(app).copy(rowsBelow = false))
-        assertFalse(LauncherPreferences.readSettings(app).rowsBelow)
+    fun rowsBelowIsOffUntilChosenAndKept() {
+        assertFalse(HomeSettings().rowsBelow)
+        LauncherPreferences.saveSettings(app, LauncherPreferences.readSettings(app).copy(rowsBelow = true))
+        assertTrue(LauncherPreferences.readSettings(app).rowsBelow)
+    }
+
+    /** Down in a layout dropped out into the rows of the Rows layout. */
+    @Test
+    fun everyLayoutStopsAtItsBottomByDefault() {
+        for (layout in HomeLayout.entries - HomeLayout.ROWS) launch(layout, HomeSettings().rowsBelow) { activity, stage ->
+            repeat(8) {
+                HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
+                assertTrue("$layout: Down stays on the layout", inStage(stage, HomeHarness.focused(activity)))
+            }
+            HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_RIGHT)
+            assertTrue("$layout: the remote still moves", inStage(stage, HomeHarness.focused(activity)))
+            assertEquals("$layout", View.VISIBLE, stage.visibility)
+            assertEquals("$layout: the rows stay away", View.GONE, activity.shelves.visibility)
+        }
     }
 
     @Test

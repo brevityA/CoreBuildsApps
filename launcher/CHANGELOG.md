@@ -15,6 +15,8 @@ first sentence after a lead is its detail line.
 
 ### Fixed
 
+- **Layouts stay put.** Pressing Down at the bottom of Control Room, Now Line or Hive no longer drops you into the old rows. If you want them there, turn on Customise › Layout › Home layout › Rows below the layout.
+- **Inputs have their icons.** Control Room, Now Line and Hive showed a plain square for an HDMI input. They now show the icon or picture you chose, or a console or plug, and the name you gave it. Hold OK on one to change either.
 - **Background after a show.** Moving from a card with a picture to one without no longer leaves the last picture behind it.
 - **Softer background on game rows.** Team badges and words no longer show as blocks behind the rows.
 - **Hero size after Customise.** Closing Customise while on a show no longer leaves its hero at the live preview's small size.
