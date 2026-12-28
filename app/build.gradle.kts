@@ -279,7 +279,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Screen tests: real layouts, real focus search and renders on the JVM,
     // the harness Core EQ's screens use (there is no TV emulator in the PR gate).
-    testImplementation("org.robolectric:robolectric:4.18")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("androidx.test.ext:junit:1.2.1")
 }
