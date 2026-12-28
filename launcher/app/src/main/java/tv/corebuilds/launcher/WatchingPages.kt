@@ -303,7 +303,7 @@ internal fun LauncherActivity.loadWatchArt(pills: List<WatchCard>) {
             if (!pill.isAttachedToWindow) { pill.item.art?.let { uri -> runOnUiThread { artAsked.remove(uri) } }; return@execute }
             val bitmap = WatchNext.art(applicationContext, pill.item) ?: return@execute
             runOnUiThread {
-                pill.item.art?.let { artAsked.remove(it) }
+                pill.item.art?.let { artAsked.remove(it); homeStage?.artArrived(it, bitmap) }
                 // A channel can be in two rows: the picture was asked for once, and goes to every card showing it.
                 navRows.flatMap { it.cards }.filterIsInstance<WatchCard>().forEach { if (it !== pill && it.item.art == pill.item.art && it.showArt == null) it.setArt(bitmap) }
                 if (!pill.isAttachedToWindow) return@runOnUiThread
@@ -312,6 +312,27 @@ internal fun LauncherActivity.loadWatchArt(pills: List<WatchCard>) {
             }
         }
     } catch (_: RejectedExecutionException) { }
+}
+
+/**
+ * A layout shows [item] and its picture is not here yet. The rows under the layout may have asked
+ * for the same one already ([loadWatchArt]): it is fetched once, and whichever asked passes it on.
+ */
+internal fun LauncherActivity.loadStageArt(item: WatchItem) {
+    val uri = item.art ?: return
+    WatchNext.cachedArt(item)?.let { homeStage?.artArrived(uri, it); return }
+    val now = android.os.SystemClock.elapsedRealtime()
+    artAsked[uri]?.let { if (now - it < ART_RETRY_MS) return }
+    artAsked[uri] = now
+    try {
+        artLoader.execute {
+            val bitmap = WatchNext.art(applicationContext, item) ?: return@execute
+            runOnUiThread {
+                artAsked.remove(uri)
+                if (!isDestroyed) homeStage?.artArrived(uri, bitmap)
+            }
+        }
+    } catch (_: RejectedExecutionException) { artAsked.remove(uri) }
 }
 
 /** "Season 1 · Episode 6 — The Eye · 34 min left · done by 17:57". */

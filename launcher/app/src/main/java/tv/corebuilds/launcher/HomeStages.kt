@@ -44,6 +44,8 @@ internal class StageSource(
     val allApps: Boolean = false,
     /** A one-colour mark drawn in the accent: an input with no picture of its own ([InputMarks]). */
     val glyph: Bitmap? = null,
+    /** Its app is playing something now: a small play mark on its tile. */
+    val playing: Boolean = false,
 )
 
 /**
@@ -106,9 +108,12 @@ internal class StageProgram(
     val timeMs: Long = 0L,
     val packageName: String? = null,
     val item: WatchItem? = null,
-    val art: Bitmap? = null,
+    /** The programme's picture; null until it has been fetched ([StageHost.loadArt]). */
+    var art: Bitmap? = null,
     /** The app's own art, its logo drawn on the card when there is no programme picture. */
     val mark: CardArt? = null,
+    /** What an app reports playing on this TV (true) or has paused (false); null for everything else. */
+    val playing: Boolean? = null,
 )
 
 /** Everything a layout shows, built by the activity from the same data the rows use. */
@@ -137,6 +142,8 @@ internal interface StageHost {
     fun sourceFocused(source: StageSource)
     /** What a source has on: playing, live, or left half-watched; null for nothing. */
     fun programFor(source: StageSource): StageProgram?
+    /** Fetches [program]'s picture when it has none yet; it comes back through [HomeStage.artArrived]. */
+    fun loadArt(program: StageProgram)
     /** OK on a widget cell that does its own thing (Scores). */
     fun widgetClicked(kind: WidgetKind) {}
     /** Hold OK on a widget cell: its settings (Scores). */
@@ -177,6 +184,29 @@ internal abstract class HomeStage(context: Context, protected val host: StageHos
      * stays where it is. Layouts that show the time override this.
      */
     open fun tick(m: StageModel) { model = m }
+
+    /** A picture asked for has been fetched: put in place where it is shown, without a rebuild. */
+    open fun artArrived(uri: String, bitmap: Bitmap) {
+        fun walk(g: ViewGroup) {
+            for (i in 0 until g.childCount) when (val v = g.getChildAt(i)) {
+                is ProgramCard -> if (v.program.item?.art == uri && v.program.art == null) { v.program.art = bitmap; v.artArrived() }
+                is ProgramMonitor -> v.artArrived(uri, bitmap)
+                is ViewGroup -> walk(v)
+            }
+        }
+        walk(this)
+    }
+
+    /** Asks again for pictures still missing: a request is dropped when Home is rebuilt while it waits, or the network is down. */
+    fun askForArt() {
+        fun walk(g: ViewGroup) {
+            for (i in 0 until g.childCount) when (val v = g.getChildAt(i)) {
+                is ProgramCard -> if (v.program.art == null) host.loadArt(v.program)
+                is ViewGroup -> walk(v)
+            }
+        }
+        walk(this)
+    }
 
     /** Where focus goes when Home comes back to this layout. */
     abstract fun entry(): View?
@@ -380,7 +410,7 @@ internal fun Canvas.drawFocusGlow(box: RectF, art: CardArt) {
 /** The part of a picture that is not transparent, found once per bitmap. */
 internal object ArtBounds {
     /** Where a picture's drawn part is, its main colour (null when unknown), whether it fills that part, and its brand colour ([vividColor]). */
-    class Info(val rect: android.graphics.Rect, val color: Int?, val filled: Boolean = false, val vivid: Int? = null)
+    class Info(val rect: android.graphics.Rect, val color: Int?, val filled: Boolean = false, val vivid: Int? = null, val badge: Boolean = false)
 
     private val known = java.util.WeakHashMap<Bitmap, Info>()
 
@@ -395,12 +425,31 @@ internal object ArtBounds {
      */
     fun lostOn(bitmap: Bitmap, ground: Int): Boolean {
         val info = of(bitmap)
-        if (info.filled) return false
+        if (info.filled || info.badge) return false
         val c = info.color ?: return false
         return Palette.contrast(c or 0xFF000000.toInt(), ground or 0xFF000000.toInt()) < LOST_CONTRAST
     }
 
     const val LOST_CONTRAST = 1.8
+
+    private const val SOLID = 0.6f
+
+    /**
+     * True for a letter or mark on a solid disc or cut square of its own: in one ink it would be a
+     * black blob with the letter gone. A plain disc has nothing inside to lose, and is inked.
+     */
+    private fun badge(px: IntArray, solid: Float, main: Int?): Boolean {
+        if (solid < SOLID || solid >= FILLED || main == null) return false
+        val step = maxOf(1, px.size / 1024)
+        var seen = 0; var apart = 0
+        var i = step / 2
+        while (i < px.size) {
+            val p = px[i]
+            if ((p ushr 24) > 200) { seen++; if (Palette.contrast(p or 0xFF000000.toInt(), main) >= 1.5) apart++ }
+            i += step
+        }
+        return seen > 0 && apart >= seen * 0.04f
+    }
 
     /** The scale at which a [w] × [h] picture covers [BALANCE] of the box's area (fitting the box is up to the caller). */
     fun balancedScale(w: Int, h: Int, boxW: Float, boxH: Float): Float =
@@ -419,13 +468,19 @@ internal object ArtBounds {
         finally { if (readable !== b) readable.recycle() }
         val box = if (b.hasAlpha()) trimmed(px, b.width, b.height) else null
         val rect = box?.let { android.graphics.Rect(it[0], it[1], it[2], it[3]) } ?: whole
-        return Info(rect, mainColor(px), !b.hasAlpha() || filled(px, b.width, rect.left, rect.top, rect.right, rect.bottom), vividColor(px))
+        val solid = if (b.hasAlpha()) solidShare(px, b.width, rect.left, rect.top, rect.right, rect.bottom) else 1f
+        val main = mainColor(px)
+        return Info(rect, main, solid >= FILLED, vividColor(px), badge(px, solid, main))
     }
 
     /** True when nearly every pixel in the box (left, top, right, bottom) is opaque: a picture with its own ground, not a logo on a clear one. */
-    internal fun filled(px: IntArray, w: Int, left: Int, top: Int, right: Int, bottom: Int): Boolean {
+    internal fun filled(px: IntArray, w: Int, left: Int, top: Int, right: Int, bottom: Int): Boolean =
+        solidShare(px, w, left, top, right, bottom) >= FILLED
+
+    /** The share of the box's pixels that are opaque. */
+    private fun solidShare(px: IntArray, w: Int, left: Int, top: Int, right: Int, bottom: Int): Float {
         val area = (right - left).toLong() * (bottom - top)
-        if (area <= 0) return false
+        if (area <= 0) return 0f
         val step = maxOf(1, kotlin.math.sqrt(area / 4096.0).toInt())
         var seen = 0; var solid = 0
         var y = top
@@ -434,7 +489,7 @@ internal object ArtBounds {
             while (x < right) { seen++; if ((px[y * w + x] ushr 24) > 200) solid++; x += step }
             y += step
         }
-        return solid >= seen * FILLED
+        return solid.toFloat() / seen
     }
 
     /** Rounded corners and a soft edge leave a banner well above this; a logo's own shape leaves it well below. */
@@ -499,9 +554,7 @@ internal object ArtBounds {
 private fun CardArt.mark(): Bitmap? = icon ?: banner
 
 /**
- * A source button: hex-cut, its art top left, a number top right, the name in mono caps along
- * the bottom. Focused, it fills with the accent; a see-through tile has no fill, so it gets a
- * line under it in the accent instead.
+ * A source button: hex-cut, its art over its name, with a number in the corner when it has one.
  */
 @SuppressLint("ViewConstructor")
 internal class SourceTile(context: Context, val source: StageSource, private val number: Int?, private val banner: Boolean = false) : View(context), HomeStage.Keyed {
@@ -509,8 +562,8 @@ internal class SourceTile(context: Context, val source: StageSource, private val
     private val path = Path()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val art = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = HomeStage.mono(); letterSpacing = 0.12f }
-    private val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = HomeStage.mono() }
+    private val label = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Type.outfit(context, 500) }
+    private val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Type.outfit(context, 500) }
     private val artRect = RectF()
     private val clip = Path()
     private val markBox = RectF()
@@ -577,7 +630,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
             }
         }
         number?.let {
-            val t = String.format(Locale.ROOT, "%02d", it)
+            val t = it.toString()
             small.textSize = 11 * d
             val tw = small.measureText(t)
             val tabR = artRect.right - 4 * d
@@ -587,19 +640,26 @@ internal class SourceTile(context: Context, val source: StageSource, private val
             canvas.drawText(t, tabR - tw - 5 * d, artRect.top + 4 * d + small.textSize + 2 * d, small)
         }
         canvas.restoreToCount(saved)
-        label.textSize = labelH * 0.46f
+        label.textSize = labelH * 0.5f
         label.color = ink
-        var text = source.label.uppercase(Locale.getDefault())
-        val room = w - frame * 4
-        if (label.measureText(text) > room) {
-            while (text.length > 1 && label.measureText("$text…") > room) text = text.dropLast(1)
-            text = "$text…"
-        }
-        canvas.drawText(text, frame * 2, h - (labelH - label.textSize) / 2f - d, label)
+        val inset = 8 * d
+        val play = if (source.playing) labelH * 0.34f else 0f
+        val room = w - inset * 2 - if (play > 0f) play + 6 * d else 0f
+        val mid = h - labelH / 2f
+        canvas.drawText(cutShort(source.label, label, room), inset, mid - (label.ascent() + label.descent()) / 2f, label)
+        if (play > 0f) drawPlay(canvas, w - inset - play, mid, play, if (focused && !clear) ink else Accent.primary)
         if (clear && focused) {
             fill.color = Accent.primary
             canvas.drawRect(10 * d, h - 3 * d, w - 10 * d, h, fill)
         }
+    }
+
+    /** A small play triangle, [side] tall, its left edge at [x]: this app is playing. */
+    private fun drawPlay(canvas: Canvas, x: Float, cy: Float, side: Float, colour: Int) {
+        path.reset()
+        path.moveTo(x, cy - side / 2f); path.lineTo(x + side * 0.86f, cy); path.lineTo(x, cy + side / 2f); path.close()
+        fill.color = colour
+        canvas.drawPath(path, fill)
     }
 
     private companion object {
@@ -622,45 +682,44 @@ internal class SourceTile(context: Context, val source: StageSource, private val
             focused -> inkOnAccent()
             else -> 0xFFC9D1D9.toInt()
         }
-        val pad = h * 0.13f
-        val box = h * 0.36f
-        small.textSize = h * 0.11f
-        label.textSize = h * 0.13f
-        // The art takes the space left of the number and above the name.
-        val numberRoom = if (number != null) small.measureText("00") + pad * 0.5f else 0f
-        artRect.set(pad, pad, w - pad - numberRoom, h - pad - label.textSize - h * 0.1f)
+        // The art over the name, both centred: a name keeps the whole width however narrow the tile.
+        val pad = h * 0.12f
+        label.textSize = h * 0.19f
+        label.color = ink
+        val play = if (source.playing) label.textSize * 0.62f else 0f
+        val nameY = h - pad - label.descent() * 0.6f
+        artRect.set(pad, pad, w - pad, nameY + label.ascent() - h * 0.05f)
         val bmp = source.art?.mark()
         if (clear) {
             // The soft light keeps to the art's own space; an effect may use the tile's edges too.
             markBox.set(artRect)
-            if (IconFx.drawn) markBox.set(0f, 0f, w, h - pad - label.textSize)
-            canvas.drawFloating(this, source.art!!, artRect, markBox, art, focused, left = true)
-        } else if (bmp != null) canvas.drawMark(source.art!!, artRect, art, left = true, onAccent = focused)
+            if (IconFx.drawn) markBox.set(0f, 0f, w, artRect.bottom)
+            canvas.drawFloating(this, source.art!!, artRect, markBox, art, focused)
+        } else if (bmp != null) canvas.drawMark(source.art!!, artRect, art, onAccent = focused)
         else if (source.allApps) {
-            // All apps: a 3 × 3 grid of small hex-cut squares in the label's colour.
+            // All apps: a 3 × 3 grid of small squares in the label's colour.
             fill.color = ink
-            val g = box / 3f
-            for (r in 0 until 3) for (c in 0 until 3) canvas.drawRect(pad + c * g + g * 0.18f, pad + r * g + g * 0.18f, pad + (c + 1) * g - g * 0.18f, pad + (r + 1) * g - g * 0.18f, fill)
-        } else if (source.glyph != null) canvas.drawGlyph(source.glyph, artRect, if (focused) ink else Accent.primary, art, left = true)
+            val g = artRect.height() * 0.8f / 3f
+            val x0 = artRect.centerX() - g * 1.5f
+            val y0 = artRect.centerY() - g * 1.5f
+            for (r in 0 until 3) for (c in 0 until 3) canvas.drawRect(x0 + c * g + g * 0.18f, y0 + r * g + g * 0.18f, x0 + (c + 1) * g - g * 0.18f, y0 + (r + 1) * g - g * 0.18f, fill)
+        } else if (source.glyph != null) canvas.drawGlyph(source.glyph, artRect, if (focused) ink else Accent.primary, art)
         else {
             fill.color = source.art?.tint ?: 0xFF30363D.toInt()
-            canvas.drawRect(pad, pad, pad + box, pad + box, fill)
+            val half = artRect.height() * 0.4f
+            canvas.drawRect(artRect.centerX() - half, artRect.centerY() - half, artRect.centerX() + half, artRect.centerY() + half, fill)
         }
         number?.let {
-            small.textSize = h * 0.11f
-            small.color = if (focused) ink else HomeStage.TEXT3
-            val t = String.format(Locale.ROOT, "%02d", it)
+            small.textSize = h * 0.13f
+            small.color = if (focused) ink else HomeStage.TEXT2
+            val t = it.toString()
             canvas.drawText(t, w - pad - small.measureText(t), pad + small.textSize, small)
         }
-        label.textSize = h * 0.13f
-        label.color = ink
-        var text = source.label.uppercase(Locale.getDefault())
-        val room = w - pad * 2
-        if (label.measureText(text) > room) {
-            while (text.length > 1 && label.measureText("$text…") > room) text = text.dropLast(1)
-            text = "$text…"
-        }
-        canvas.drawText(text, pad, h - pad, label)
+        val gap = if (play > 0f) play + context.dp(5) else 0f
+        val text = cutShort(source.label, label, w - pad * 1.4f - gap)
+        val x = (w - label.measureText(text) - gap) / 2f
+        if (play > 0f) drawPlay(canvas, x, nameY + (label.ascent() + label.descent()) / 2f, play, if (focused && !clear) ink else Accent.primary)
+        canvas.drawText(text, x + gap, nameY, label)
         if (clear && focused) {
             fill.color = Accent.primary
             canvas.drawRect(context.dp(10).toFloat(), h - context.dp(3).toFloat(), w - context.dp(10).toFloat(), h, fill)
@@ -669,7 +728,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
 }
 
 /** Now Line's app tiles, at Card size Standard. */
-private const val DOCK_DP = 56
+private const val DOCK_DP = 66
 
 /**
  * The banner bus's tile, drawn by [SourceTile] with banner = true: the source's 16:9 art (the
@@ -679,7 +738,8 @@ private const val DOCK_DP = 56
  */
 internal object BannerBus {
     const val MIN_DP = 120
-    const val MAX_DP = 160
+    /** Four tiles fill a 960 dp screen between its margins. */
+    const val MAX_DP = 210
     const val GAP_DP = 10
     /** The name's strip under the art. */
     const val LABEL_DP = 26
@@ -690,147 +750,191 @@ internal object BannerBus {
     fun height(tileW: Int, frame: Int, label: Int): Int = (tileW - frame * 2) * 9 / 16 + frame + label
 }
 
-/** A programme card: hex-cut slate, a mono eyebrow, the title, one meta line, and a time or figure top right. */
+/** What a layout says about a programme, in plain words: when it is on, whose it is, and one line for the large picture. */
+internal object StageWords {
+    fun clock(context: Context, ms: Long): String = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(ms))
+
+    private fun left(context: Context, p: StageProgram): String? =
+        p.item?.takeIf { p.progress in 0f..1f && it.remainingMs > 0 }?.let { context.getString(R.string.watch_left, ((it.remainingMs + 59_999) / 60_000).toInt()) }
+
+    /** The short line over a card's title: "Live", "Starts 9:15", "31 min left", "Playing now", "Opened". */
+    fun cue(context: Context, p: StageProgram, nowMs: Long): String? = when {
+        p.playing != null -> context.getString(if (p.playing) R.string.stage_playing else R.string.stage_paused)
+        p.live -> context.getString(R.string.stage_live)
+        p.item == null -> p.eyebrow
+        p.timeMs > nowMs -> if (sameDay(p.timeMs, nowMs)) context.getString(R.string.stage_starts, clock(context, p.timeMs)) else p.meta
+        else -> left(context, p)
+    }
+
+    /** The line under a card's title: the app, with the episode or the artist when there is one. */
+    fun detail(p: StageProgram, nowMs: Long): String = when {
+        p.playing != null -> joined(p.eyebrow, p.meta)
+        p.item == null -> p.meta
+        p.live || p.timeMs > nowMs -> p.eyebrow
+        else -> joined(p.eyebrow, p.meta)
+    }
+
+    /** The line under the title on the large picture, which names the app above it. */
+    fun line(context: Context, p: StageProgram, nowMs: Long): String = when {
+        p.playing != null -> joined(cue(context, p, nowMs), p.meta)
+        p.live -> {
+            val ago = (nowMs - (p.item?.startMs ?: 0L)) / 60_000L
+            when {
+                p.item == null || p.item.startMs <= 0L || ago < 1 -> context.getString(R.string.stage_live)
+                ago < 60 -> context.getString(R.string.stage_started_ago, ago.toInt())
+                else -> context.getString(R.string.stage_started_at, clock(context, p.item.startMs))
+            }
+        }
+        p.item == null -> p.meta
+        p.timeMs > nowMs -> cue(context, p, nowMs).orEmpty()
+        else -> joined(p.meta, left(context, p))
+    }
+
+    private fun sameDay(a: Long, b: Long): Boolean {
+        val x = java.util.Calendar.getInstance().apply { timeInMillis = a }
+        val y = java.util.Calendar.getInstance().apply { timeInMillis = b }
+        return x.get(java.util.Calendar.DAY_OF_YEAR) == y.get(java.util.Calendar.DAY_OF_YEAR) && x.get(java.util.Calendar.YEAR) == y.get(java.util.Calendar.YEAR)
+    }
+
+    fun greeting(context: Context, nowMs: Long): String {
+        val hour = java.util.Calendar.getInstance().apply { timeInMillis = nowMs }.get(java.util.Calendar.HOUR_OF_DAY)
+        return context.getString(when (hour) { in 5..11 -> R.string.stage_good_morning; in 12..17 -> R.string.stage_good_afternoon; else -> R.string.stage_good_evening })
+    }
+
+    private fun joined(vararg parts: String?) = parts.filterNot { it.isNullOrBlank() }.joinToString(" · ")
+}
+
+/**
+ * A programme card: its picture, when it is on, its title and whose it is. The picture is beside the
+ * words, or above them when [stacked]. A programme with no picture shows its app's logo in its place.
+ */
 @SuppressLint("ViewConstructor")
-internal class ProgramCard(context: Context, val program: StageProgram, private val corner: String?, private val dimmed: Boolean = false) :
-    LinearLayout(context), HomeStage.Keyed {
+internal class ProgramCard(context: Context, val program: StageProgram, cue: String?, detail: String = program.meta,
+    private val dimmed: Boolean = false, private val stacked: Boolean = false) : LinearLayout(context), HomeStage.Keyed {
     override val key get() = "p:" + program.title + ":" + program.packageName
     private val path = Path()
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val cornerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = HomeStage.mono(); letterSpacing = 0.08f }
-    private val whole = RectF()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val picture = RectF()
     private val markBox = RectF()
-    private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val showsMark get() = program.art == null && program.mark != null
-    /** A wide card puts the logo large at the right; a narrow one small in the top corner, beside the eyebrow. */
-    private var wideMark = true
-    /** A narrow card with a time in its corner has no room for the logo as well: the title comes first. */
-    private var roomForMark = true
-    private var eyebrowClear = 0
-    private val eyebrow: TextView
-    private val title: TextView
-    private val meta: TextView
+    private val clip = Path()
+    private val pictured = program.art != null || program.mark != null || program.item?.art != null
+    private val cueText = context.text(cue.orEmpty(), 12f, HomeStage.AMBER, weight = 500)
+    private val title = context.text(program.title, 15f, HomeStage.TEXT, weight = 600, maxLines = 2)
+    private val detailText = context.text(detail, 12f, HomeStage.TEXT2)
 
     init {
         orientation = VERTICAL
-        gravity = Gravity.BOTTOM
+        gravity = if (stacked) Gravity.TOP else Gravity.CENTER_VERTICAL
         isFocusable = true
         isClickable = true
         setWillNotDraw(false)
-        val pad = context.dp(12)
-        setPadding(pad, context.dp(10), pad, context.dp(10))
-        eyebrow = context.text(program.eyebrow.uppercase(Locale.getDefault()), 10f, if (program.live) HomeStage.AMBER else Accent.primary, maxLines = 1, tracking = 0.16f).apply {
-            typeface = HomeStage.mono(); ellipsize = android.text.TextUtils.TruncateAt.END
+        for (t in listOf(cueText, title, detailText)) {
+            t.ellipsize = android.text.TextUtils.TruncateAt.END
+            if (t.text.isNotBlank()) addView(t, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
-        title = context.text(program.title, 16f, HomeStage.TEXT, weight = 600, maxLines = 1).apply { ellipsize = android.text.TextUtils.TruncateAt.END }
-        meta = context.text(program.meta, 12f, HomeStage.TEXT2, maxLines = 1).apply { ellipsize = android.text.TextUtils.TruncateAt.END }
-        // The eyebrow stops short of the time or figure drawn in the top corner.
-        cornerPaint.textSize = context.dp(11).toFloat()
-        val clear = corner?.let { cornerPaint.measureText(it).roundToInt() + context.dp(8) } ?: 0
-        eyebrowClear = clear
-        addView(eyebrow, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { marginEnd = clear })
-        addView(title, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(3) })
-        if (program.meta.isNotBlank()) addView(meta, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(2) })
-        alpha = if (dimmed) 0.6f else 1f
-        contentDescription = listOf(program.eyebrow, program.title, program.meta).filter { it.isNotBlank() }.joinToString(". ")
+        alpha = if (dimmed) DIMMED else 1f
+        contentDescription = listOfNotNull(cue, program.title, detail).filter { it.isNotBlank() }.joinToString(". ")
         setOnFocusChangeListener { _, has ->
-            paintText(has)
+            val ink = inkOnAccent()
+            cueText.setTextColor(if (has) ink else HomeStage.AMBER)
+            title.setTextColor(if (has) ink else HomeStage.TEXT)
+            detailText.setTextColor(if (has) ink else HomeStage.TEXT2)
             invalidate()
-            focusLift(if (has) 1.04f else 1f, 160, alphaTo = if (has || !dimmed) 1f else 0.6f)
+            focusLift(if (has) 1.04f else 1f, 160, alphaTo = if (has || !dimmed) 1f else DIMMED)
         }
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        if (!showsMark) return
-        val wide = w >= context.dp(220)
-        wideMark = wide
-        roomForMark = wide || corner == null
-        val pad = context.dp(12)
-        val end = if (wide) pad + context.dp(MARK_W + 10) else pad
-        val clear = eyebrowClear + if (wide || !roomForMark) 0 else context.dp(MARK_SMALL_W + 6)
-        val lp = eyebrow.layoutParams as LayoutParams
-        if (paddingRight != end || lp.marginEnd != clear) post {
-            setPadding(pad, paddingTop, end, paddingBottom)
-            eyebrow.layoutParams = lp.apply { marginEnd = clear }
-        }
-    }
+    /** The programme's picture has arrived. */
+    fun artArrived() = invalidate()
+
+    /** The most [lines] lines of [v] can take, so what is kept is never cut through. */
+    private fun need(v: TextView, lines: Int): Int = v.paint.fontMetricsInt.let { (it.bottom - it.top) * lines }
 
     /**
-     * Control Room shares its Preview column's height between the cards, which can leave less than
-     * the three lines and their padding need: the padding gives way first, then the last line goes.
-     * Without this the last line was drawn with its lower half cut off.
+     * Sized by the layout, which can leave less than every line needs: the last line goes first,
+     * then the title's second, then the first. Decided from the font, not by trying: changing a
+     * view on every measure would ask for another one, for ever.
      */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val w = MeasureSpec.getSize(widthMeasureSpec)
         val h = MeasureSpec.getSize(heightMeasureSpec)
-        if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY && h > 0) {
-            val any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
-            fun need(v: View): Int { v.measure(any, any); return v.measuredHeight + (v.layoutParams as LayoutParams).topMargin }
-            val head = need(eyebrow) + need(title)
-            val line = if (meta.parent == null) 0 else need(meta)
-            val least = context.dp(3)
-            val fits = head + line + least * 2 <= h
-            if (meta.parent != null) meta.visibility = if (fits) VISIBLE else GONE
-            val pad = ((h - head - if (fits) line else 0) / 2).coerceIn(least, context.dp(10))
-            if (paddingTop != pad || paddingBottom != pad) setPadding(paddingLeft, pad, paddingRight, pad)
+        if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY && h > 0 && w > 0) {
+            val inset = context.dp(if (stacked) 6 else 7)
+            val side = context.dp(11)
+            var left = side
+            var top = 0
+            picture.setEmpty()
+            if (pictured && stacked) {
+                val ph = (w - inset * 2) * 9 / 16
+                if (h - ph - inset >= need(title, 1)) { picture.set(inset.toFloat(), inset.toFloat(), (w - inset).toFloat(), (inset + ph).toFloat()); top = inset + ph + context.dp(4) }
+            } else if (pictured && w >= context.dp(180)) {
+                val ph = h - inset * 2
+                val pw = min(ph * 16 / 9, (w * 0.4f).roundToInt())
+                picture.set(inset.toFloat(), inset.toFloat(), (inset + pw).toFloat(), (inset + ph).toFloat())
+                left = inset + pw + side
+            }
+            val room = h - top - context.dp(4)
+            val wraps = title.paint.measureText(program.title) > w - left - side
+            var lines = if (wraps) 2 else 1
+            var showCue = cueText.parent != null
+            var showDetail = detailText.parent != null
+            fun total() = need(title, lines) + (if (showCue) need(cueText, 1) else 0) + if (showDetail) need(detailText, 1) else 0
+            if (total() > room) showDetail = false
+            if (total() > room) lines = 1
+            if (total() > room) showCue = false
+            if (title.maxLines != lines) title.maxLines = lines
+            val cueAt = if (showCue) VISIBLE else GONE
+            val detailAt = if (showDetail) VISIBLE else GONE
+            if (cueText.visibility != cueAt) cueText.visibility = cueAt
+            if (detailText.visibility != detailAt) detailText.visibility = detailAt
+            if (paddingLeft != left || paddingTop != top || paddingRight != side) setPadding(left, top, side, 0)
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-    }
-
-    private fun paintText(focused: Boolean) {
-        val ink = inkOnAccent()
-        eyebrow.setTextColor(if (focused) ink else if (program.live) HomeStage.AMBER else Accent.primary)
-        title.setTextColor(if (focused) ink else HomeStage.TEXT)
-        meta.setTextColor(if (focused) ink else HomeStage.TEXT2)
     }
 
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
-        cutPath(path, 0f, 0f, w, h, min(context.dp(12).toFloat(), h * 0.2f))
-        if (isFocused) {
-            paint.shader = null
-            paint.color = Accent.primary
-        } else {
-            paint.color = HomeStage.SLATE
-            paint.shader = null
-        }
+        cutPath(path, 0f, 0f, w, h, min(context.dp(10).toFloat(), h * 0.2f))
+        paint.color = if (isFocused) Accent.primary else HomeStage.SLATE
         canvas.drawPath(path, paint)
-        program.art?.takeIf { !isFocused }?.let { bmp ->
-            canvas.save()
-            canvas.clipPath(path)
-            paint.alpha = 70
-            whole.set(0f, 0f, w, h)
-            canvas.drawCover(bmp, whole, paint)
-            paint.alpha = 255
-            canvas.restore()
-        }
-        if (showsMark && roomForMark) program.mark?.let { art ->
-            val right = (w - context.dp(12)).toFloat()
-            // Under the time or figure, when there is one: the two were drawn over each other.
-            val top = if (corner == null) h * 0.25f else context.dp(26).toFloat()
-            if (wideMark) markBox.set(right - context.dp(MARK_W), top, right, if (corner == null) h * 0.75f else h - context.dp(9))
-            else markBox.set(right - context.dp(MARK_SMALL_W), eyebrow.top.toFloat(), right, eyebrow.bottom.toFloat())
-            // Alone in its corner, the small logo fills its box; balance is for logos side by side.
-            canvas.drawMark(art, markBox, markPaint, onAccent = isFocused, balance = wideMark)
+        if (picture.isEmpty) return
+        val r = context.dp(4).toFloat()
+        val saved = canvas.save()
+        clip.rewind()
+        clip.addRoundRect(picture, r, r, Path.Direction.CW)
+        canvas.clipPath(clip)
+        paint.color = 0xFF0B0F14.toInt()
+        canvas.drawRect(picture, paint)
+        paint.color = -1
+        val art = program.art
+        if (art != null) canvas.drawCover(art, picture, paint)
+        else program.mark?.let {
+            val banner = it.banner
+            // A banner with its own ground fills the picture's place; a logo is fitted in it.
+            if (banner != null && ArtBounds.of(banner).filled) canvas.drawCover(banner, picture, paint)
+            else {
+                markBox.set(picture)
+                markBox.inset(picture.width() * 0.12f, picture.height() * 0.16f)
+                canvas.drawMark(it, markBox, paint)
+            }
         }
         if (program.progress in 0f..1f) {
-            paint.color = if (isFocused) inkOnAccent() else 0xFF1C2530.toInt()
-            val y = h - context.dp(4).toFloat()
-            canvas.drawRect(context.dp(12).toFloat(), y, w - context.dp(12), y + context.dp(2), paint)
-            paint.color = if (isFocused) inkOnAccent() else Accent.primary
-            canvas.drawRect(context.dp(12).toFloat(), y, context.dp(12) + (w - context.dp(24)) * program.progress, y + context.dp(2), paint)
+            val pad = context.dp(6).toFloat()
+            val y = picture.bottom - context.dp(7)
+            val end = picture.right - pad
+            paint.color = 0x99000000.toInt()
+            canvas.drawRect(picture.left, y - context.dp(4), picture.right, picture.bottom, paint)
+            paint.color = 0x66FFFFFF
+            canvas.drawRect(picture.left + pad, y, end, y + context.dp(3), paint)
+            paint.color = Accent.primary
+            canvas.drawRect(picture.left + pad, y, picture.left + pad + (end - picture.left - pad) * program.progress, y + context.dp(3), paint)
         }
-        corner?.let {
-            cornerPaint.textSize = context.dp(11).toFloat()
-            cornerPaint.color = if (isFocused) inkOnAccent() else HomeStage.AMBER
-            canvas.drawText(it, w - context.dp(12) - cornerPaint.measureText(it), context.dp(10) + cornerPaint.textSize, cornerPaint)
-        }
+        canvas.restoreToCount(saved)
     }
-}
 
-private const val MARK_W = 72
-private const val MARK_SMALL_W = 40
+    private companion object { const val DIMMED = 0.72f }
+}
 
 /** A row of source tiles that scrolls sideways when there are more than fit, and keeps the focused one in view. */
 private class SourceBus(context: Context) : HorizontalScrollView(context) {
@@ -847,35 +951,31 @@ private class SourceBus(context: Context) : HorizontalScrollView(context) {
     }
 
     val tiles: List<SourceTile> get() = (0 until strip.childCount).mapNotNull { strip.getChildAt(it) as? SourceTile }
+
+    /** Adds [tile] with [gap] after the one before it: none after the last, or a full row would scroll by one gap. */
+    fun add(tile: SourceTile, w: Int, h: Int, gap: Int) =
+        strip.addView(tile, LinearLayout.LayoutParams(w, h).apply { if (strip.childCount > 0) marginStart = gap })
 }
 
 // ---------------------------------------------------------------- A · Control Room
 
 /**
- * Home as a vision mixer. A large hex-cut Program monitor shows the source in focus (its art,
- * what it has on, ON AIR when it is live); the Preview column lists what is up next; the numbered
- * source bus runs along the bottom. Left and Right cut between sources, OK takes one.
+ * Home as a control room. A large hex-cut picture shows what the app in focus has on; beside it
+ * are up to three programmes to go on with; the apps and inputs run along the bottom. With nothing
+ * to go on with, the picture takes the full width and greets you.
  */
 @SuppressLint("ViewConstructor")
 internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(context, host) {
     override val layout = HomeLayout.CONTROL_ROOM
     private val monitor = ProgramMonitor(context)
-    private val previewHead = context.text("", 11f, TEXT2, maxLines = 1, tracking = 0.3f).apply { typeface = mono() }
     private val preview = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; clipChildren = false; clipToPadding = false }
-    private val busHead = context.text("", 11f, TEXT2, maxLines = 1, tracking = 0.3f).apply { typeface = mono() }
     private val bus = SourceBus(context)
 
     init {
         addView(monitor)
-        addView(previewHead)
         addView(preview)
-        addView(busHead)
         addView(bus)
         bus.strip.setPadding(dpi(6), dpi(6), dpi(6), 0)
-        previewHead.text = context.getString(R.string.stage_preview).uppercase(Locale.getDefault())
-        busHead.text = context.getString(R.string.stage_sources_hint).uppercase(Locale.getDefault())
-        previewHead.setCompoundDrawablesRelativeWithIntrinsicBounds(Diamonds.drawable(context), null, null, null)
-        previewHead.compoundDrawablePadding = context.dp(10)
     }
 
     /** The bus's tile height: banner tiles, sized by how many sources share the width. */
@@ -885,7 +985,7 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
         bus.strip.removeAllViews()
         // Few sources get wider tiles; many get narrower ones before they have to scroll.
         val screenW = if (width > 0) width else resources.displayMetrics.widthPixels
-        val tileW = TileFit.width(m.sources.size, screenW - host.sideInset * 2 - dpi(12), dpi(BannerBus.GAP_DP), dpi(BannerBus.MIN_DP), dpi(BannerBus.MAX_DP))
+        val tileW = TileFit.width(m.sources.size, screenW - host.sideInset * 2, dpi(BannerBus.GAP_DP), dpi(BannerBus.MIN_DP), dpi(BannerBus.MAX_DP))
             .let { (it * host.tileScale).roundToInt() }
         tileH = BannerBus.height(tileW, dpi(BannerBus.FRAME_DP), dpi(BannerBus.LABEL_DP))
         m.sources.forEachIndexed { i, s ->
@@ -900,26 +1000,26 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
                 // goes too. Posted, so a step from one tile to the next does not stop it in between.
                 else post { if (bus.tiles.none { it.isFocused }) livePreview(null) }
             }
-            bus.strip.addView(tile, LinearLayout.LayoutParams(tileW, tileH).apply { marginEnd = dpi(BannerBus.GAP_DP) })
+            bus.add(tile, tileW, tileH, dpi(BannerBus.GAP_DP))
         }
         preview.removeAllViews()
-        val programmes = (listOfNotNull(m.next.firstOrNull()) + m.past.takeLast(1).reversed() + m.next.drop(1)).take(3)
+        val programmes = (listOfNotNull(m.next.firstOrNull()) + m.past.takeLast(1).reversed() + m.next.drop(1)).take(MAX_NEXT)
         // Room left over: the apps last opened from Home, so the column is never empty on a TV whose apps share nothing.
-        val shown = (programmes + m.opened.filter { o -> programmes.none { it.packageName == o.packageName } }).take(3)
+        val shown = (programmes + m.opened.filter { o -> programmes.none { it.packageName == o.packageName } }).take(MAX_NEXT)
         for (p in shown) {
-            val corner = when {
-                p.live -> context.getString(R.string.widget_live)
-                p.timeMs > m.nowMs -> clockText(p.timeMs)
-                p.progress in 0f..1f -> "${(p.progress * 100).roundToInt()}%"
-                else -> null
-            }
-            val card = ProgramCard(context, p, corner)
+            val card = ProgramCard(context, p, StageWords.cue(context, p, m.nowMs), StageWords.detail(p, m.nowMs))
             card.setOnClickListener { host.openProgram(p) }
-            preview.addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { bottomMargin = dpi(9) })
+            card.onFocusChangeListener.let { inner ->
+                card.setOnFocusChangeListener { v, has -> inner?.onFocusChange(v, has); if (has) show(p) }
+            }
+            preview.addView(card)
+            host.loadArt(p)
         }
-        if (shown.isEmpty()) preview.addView(context.text(context.getString(R.string.stage_nothing_next), 15f, TEXT2, maxLines = 3).apply { setPadding(dpi(4), dpi(8), 0, 0) })
-        (bus.tiles.firstOrNull { it.isFocused }?.source ?: m.sources.firstOrNull())?.let { show(it) }
-        if (m.sources.isEmpty()) monitor.show(context.getString(R.string.info_empty_title), null, null, null, false, -1f, null)
+        preview.visibility = if (shown.isEmpty()) GONE else VISIBLE
+        // What has focus keeps the picture; before anything has, the first app.
+        (bus.tiles.firstOrNull { it.isFocused } ?: lastTile?.let { old -> bus.tiles.firstOrNull { it.key == old.key } } ?: bus.tiles.firstOrNull())
+            ?.let { lastTile = it; show(it.source) }
+            ?: monitor.show(ProgramMonitor.Face(null, context.getString(R.string.info_empty_title), ""))
         requestLayout()
     }
 
@@ -1004,11 +1104,25 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
 
     private fun show(s: StageSource) {
         livePreview(s.input)
+        val now = System.currentTimeMillis()
         val p = host.programFor(s)
-        // A programme's own art fills the monitor; an app with none shows its logo on a glow of its colour.
-        monitor.show(s.label, p, p?.art, s.art?.banner ?: s.art?.icon ?: s.glyph?.let { InputMarks.tinted(it, Accent.primary) }, p?.live == true, p?.progress ?: -1f, s.art?.tint)
+        val mark = s.art?.banner ?: s.art?.icon ?: s.glyph?.let { InputMarks.tinted(it, Accent.primary) }
+        monitor.show(when {
+            p != null -> { host.loadArt(p); face(p, now, mark, s.art?.tint) }
+            s.input != null -> ProgramMonitor.Face(TvInputs.portLabel(s.input).takeIf { it != s.label } ?: context.getString(R.string.stage_input), s.label,
+                context.getString(R.string.stage_ok_to_switch), mark = mark, tint = s.art?.tint)
+            // Nothing to go on with anywhere: a greeting, with the logo of the app in focus.
+            previewCards.isEmpty() -> ProgramMonitor.Face(null, StageWords.greeting(context, now), context.getString(R.string.stage_pick_an_app), mark = mark, tint = s.art?.tint)
+            else -> ProgramMonitor.Face(null, s.label, context.getString(R.string.stage_ok_to_open), mark = mark, tint = s.art?.tint)
+        })
         host.sourceFocused(s)
     }
+
+    /** A card beside the picture has focus: the picture shows its programme. */
+    private fun show(p: StageProgram) = monitor.show(face(p, System.currentTimeMillis(), p.mark?.let { it.banner ?: it.icon }, p.mark?.tint))
+
+    private fun face(p: StageProgram, now: Long, mark: Bitmap?, tint: Int?) =
+        ProgramMonitor.Face(p.eyebrow, p.title, StageWords.line(context, p, now), p, mark, tint, p.live)
 
     private var lastTile: SourceTile? = null
 
@@ -1044,76 +1158,88 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
     override fun arrange(w: Int, h: Int) {
         val side = host.sideInset
         val top = host.topInset
-        val busH = tileH
-        val busBottom = h - dpi(26)
-        val busTop = busBottom - busH - dpi(6)
-        val headH = dpi(16)
-        place(busHead, side, busTop - headH - dpi(10), w - side * 2, headH)
-        place(bus, side - dpi(6), busTop, w - side * 2 + dpi(6), busH + dpi(12))
-        val monBottom = busTop - headH - dpi(22)
-        val monH = monBottom - top
-        val monW = min(((w - side * 2) * 0.66f).roundToInt(), (monH * 16f / 9f).roundToInt())
+        val busTop = h - dpi(28) - tileH - dpi(6)
+        place(bus, side - dpi(6), busTop, w - side * 2 + dpi(12), tileH + dpi(12))
+        val monH = busTop - dpi(22) - top
+        val cards = previewCards
+        val gap = dpi(13)
+        val monW = if (cards.isEmpty()) w - side * 2 else ((w - side * 2) * 0.63f).roundToInt()
         place(monitor, side, top, monW, monH)
-        // The live input sits in the monitor's picture area, above its caption bar.
-        live?.let { place(it, side + dpi(2), top + dpi(2), monW - dpi(4), (monH * 0.72f).roundToInt()) }
-        val px = side + monW + dpi(20)
-        place(previewHead, px, top, w - side - px, headH)
-        place(preview, px, top + headH + dpi(10), w - side - px, monBottom - top - headH - dpi(10))
+        // The live input sits in the picture area, above the words.
+        live?.let { place(it, side + dpi(2), top + dpi(2), monW - dpi(4), (monH * ProgramMonitor.WORDS_FROM).roundToInt()) }
+        val px = side + monW + gap
+        place(preview, px, top, w - side - px, monH)
+        // Three to the column's height; one or two keep that size rather than stretch.
+        val between = dpi(9)
+        val cardH = (monH - between * (MAX_NEXT - 1)) / MAX_NEXT
+        cards.forEachIndexed { i, c ->
+            c.layoutParams = (c.layoutParams as LinearLayout.LayoutParams).apply {
+                width = LinearLayout.LayoutParams.MATCH_PARENT; height = cardH; topMargin = if (i > 0) between else 0
+            }
+        }
     }
 
-    private fun clockText(ms: Long): String =
-        android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(ms))
+    private companion object { const val MAX_NEXT = 3 }
 }
 
-/** The Program monitor: the source's art under a hex-cut accent frame, ON AIR when live, a lower third. */
+/** Control Room's large picture: what the app in focus has on, with its name, title and one line over it. */
 internal class ProgramMonitor(context: Context) : View(context) {
-    private var name = ""
-    private var program: StageProgram? = null
-    private var art: Bitmap? = null
-    private var live = false
-    private var progress = -1f
-    private var tint: Int? = null
-    private var mark: Bitmap? = null
+    /** Everything the picture shows. [program] is kept so its artwork can be put in when it arrives. */
+    class Face(val eyebrow: String?, val title: String, val line: String, val program: StageProgram? = null,
+        val mark: Bitmap? = null, val tint: Int? = null, val live: Boolean = false)
+
+    private var face = Face(null, "", "")
     private val logoBox = RectF()
-    /** The cut between sources: 0 to 1 as the new picture wipes in from the left. */
+    /** The change from one app to the next: 0 to 1 as the new picture wipes in from the left. */
     private var wipe = 1f
     private var wiper: android.animation.ValueAnimator? = null
     private val path = Path()
     private val inner = Path()
     private val ringHole = Path()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Type.outfit(context, 700) }
+    private val small = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Type.outfit(context, 500) }
+    private val big = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Type.outfit(context, 700) }
+    private var titleLayout: android.text.StaticLayout? = null
+    private var titleWidth = 0
     private val whole = RectF()
+    private val badge = RectF()
     private val glow = ShaderSlot()
     private val shade = ShaderSlot()
-    private val bar = ShaderSlot()
     private val glowColours = intArrayOf(0, 0xFF07090C.toInt())
 
     init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
 
-    private companion object {
-        val SHADE = intArrayOf(0x00000000, 0xE607090C.toInt())
-        /** The mark's gradient: Core blue, violet, Ember. */
-        val MARK = BrandFocus.MARK
+    internal companion object {
+        private val SHADE = intArrayOf(0x00000000, 0xB307090C.toInt(), 0xF207090C.toInt())
+        private val SHADE_STOPS = floatArrayOf(0f, 0.5f, 1f)
+        /** Where the words begin, as a share of the height: a live input's picture stays above it. */
+        const val WORDS_FROM = 0.6f
+
+        /** Whether a [w] × [h] picture can fill a [boxW] wide box: a tall poster, or one too small, is shown whole instead. */
+        fun fills(w: Int, h: Int, boxW: Float): Boolean = w >= h * 1.2f && w >= boxW * 0.35f
     }
 
-    fun show(name: String, program: StageProgram?, art: Bitmap?, mark: Bitmap?, live: Boolean, progress: Float, tint: Int?) {
-        if (name != this.name || program?.title != this.program?.title) cut()
-        this.mark = mark
-        this.name = name
-        this.program = program
-        this.art = art
-        this.live = live
-        this.progress = progress
-        this.tint = tint
+    val title: String get() = face.title
+    val line: String get() = face.line
+
+    fun show(next: Face) {
+        val changed = next.title != face.title || next.eyebrow != face.eyebrow
+        if (changed) cut()
+        face = next
+        titleLayout = null
         invalidate()
     }
 
-    /** A quick wipe to the new source, as a switcher's cut bar would; none on Light or with animations off. */
+    /** The picture of what is shown has arrived. */
+    fun artArrived(uri: String, bitmap: Bitmap) {
+        val p = face.program ?: return
+        if (p.item?.art == uri && p.art == null) { p.art = bitmap; invalidate() }
+    }
+
+    /** A quick wipe to the next app's picture; none on Light or with animations off. */
     private fun cut() {
         wiper?.cancel()
-        if (Motion.off || Performance.light || !isAttachedToWindow || name.isEmpty()) { wipe = 1f; return }
+        if (Motion.off || Performance.light || !isAttachedToWindow || face.title.isEmpty()) { wipe = 1f; return }
         wiper = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 200
             interpolator = Motion.EASE
@@ -1126,6 +1252,17 @@ internal class ProgramMonitor(context: Context) : View(context) {
         wiper?.cancel()
         wipe = 1f
         super.onDetachedFromWindow()
+    }
+
+    private fun glowGround(canvas: Canvas, w: Float, h: Float) {
+        val colour = face.tint ?: 0xFF1B2430.toInt()
+        if (Performance.light) paint.color = Palette.mix(0xFF07090C.toInt(), colour, 0.28f)
+        else {
+            glowColours[0] = Palette.mix(0xFF07090C.toInt(), colour, 0.5f)
+            paint.shader = glow.radial(w * 0.72f, h * 0.38f, w * 0.6f, glowColours)
+        }
+        canvas.drawRect(0f, 0f, w, h, paint)
+        paint.shader = null
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -1147,111 +1284,39 @@ internal class ProgramMonitor(context: Context) : View(context) {
         cutPath(inner, stroke, stroke, w - stroke, h - stroke, cut - stroke * 0.6f)
         canvas.save()
         canvas.clipPath(inner)
-        val a = art
-        // The base only shows through a picture with transparency; the glow colours are opaque.
-        if (a != null && a.hasAlpha()) {
-            paint.color = 0xFF07090C.toInt()
-            canvas.drawRect(0f, 0f, w, h, paint)
-        }
+        val art = face.program?.art
+        val pad = min(context.dp(24).toFloat(), h * 0.1f)
         whole.set(0f, 0f, w, h)
-        if (a != null) canvas.drawCover(a, whole, paint)
-        else {
-            // No picture: a glow of the app's colour behind its logo, upper right of the frame.
-            val colour = tint ?: 0xFF1B2430.toInt()
-            if (Performance.light) {
-                paint.color = Palette.mix(0xFF07090C.toInt(), colour, 0.28f)
-            } else {
-                glowColours[0] = Palette.mix(0xFF07090C.toInt(), colour, 0.75f)
-                paint.shader = glow.radial(w * 0.62f, h * 0.38f, w * 0.55f, glowColours)
-            }
-            canvas.drawRect(0f, 0f, w, h, paint)
-            paint.shader = null
-            mark?.let { m ->
-                val bw = w * 0.34f
-                val bh = h * 0.34f
-                logoBox.set(w * 0.62f - bw / 2f, h * 0.38f - bh / 2f, w * 0.62f + bw / 2f, h * 0.38f + bh / 2f)
+        if (art != null && fills(art.width, art.height, w)) {
+            if (art.hasAlpha()) { paint.color = 0xFF07090C.toInt(); canvas.drawRect(whole, paint) }
+            paint.color = -1
+            canvas.drawCover(art, whole, paint)
+        } else {
+            // No picture that can fill it: a glow of the app's colour behind the poster or the logo.
+            glowGround(canvas, w, h)
+            paint.color = -1
+            if (art != null) {
+                logoBox.set(w * 0.6f, pad, w - pad, h - pad)
+                val scale = min(min(logoBox.width() / art.width, logoBox.height() / art.height), 1.5f)
+                val hw = art.width * scale / 2f
+                val hh = art.height * scale / 2f
+                logoBox.set(logoBox.centerX() - hw, logoBox.centerY() - hh, logoBox.centerX() + hw, logoBox.centerY() + hh)
+                canvas.drawBitmap(art, null, logoBox, paint)
+            } else face.mark?.let { m ->
+                val bw = min(w * 0.3f, h * 0.75f)
+                logoBox.set(w * 0.74f - bw / 2f, h * 0.38f - h * 0.17f, w * 0.74f + bw / 2f, h * 0.38f + h * 0.17f)
                 canvas.drawFit(m, logoBox, paint)
             }
         }
-        // Darken toward the lower third so the text reads on any art. Clear above 35%: not drawn there.
-        paint.shader = shade.linear(0f, h * 0.35f, 0f, h, SHADE, null)
-        canvas.drawRect(0f, h * 0.35f, w, h, paint)
+        // Darkened toward the bottom so the words read on any picture.
+        paint.color = -1
+        val from = if (art != null) h * 0.3f else h * 0.5f
+        paint.shader = shade.linear(0f, from, 0f, h, SHADE, SHADE_STOPS)
+        canvas.drawRect(0f, from, w, h, paint)
         paint.shader = null
-        val pad = h * 0.07f
-        // PROGRAM, top left, with the Ember diamond.
-        text.typeface = HomeStage.mono(true)
-        text.letterSpacing = 0.3f
-        text.textSize = context.dp(10).toFloat()
-        text.color = Accent.primary
-        val d = context.dp(4).toFloat()
-        val ty = pad + text.textSize
-        paint.color = Diamonds.color
-        canvas.save(); canvas.rotate(45f, pad + d, ty - text.textSize * 0.35f)
-        canvas.drawRect(pad, ty - text.textSize * 0.35f - d, pad + d * 2, ty - text.textSize * 0.35f + d, paint); canvas.restore()
-        canvas.drawText(context.getString(R.string.stage_program).uppercase(Locale.getDefault()), pad + d * 2 + context.dp(10), ty, text)
-        // The tally: ON AIR in Ember while the source is live, READY otherwise.
-        val tally = context.getString(if (live) R.string.stage_on_air else R.string.stage_ready).uppercase(Locale.getDefault())
-        text.color = if (live) 0xFFFFFFFF.toInt() else HomeStage.TEXT2
-        val tw = text.measureText(tally)
-        val bx = w - pad - tw - context.dp(16)
-        if (live) {
-            paint.color = HomeStage.EMBER
-            canvas.drawRect(bx, pad - context.dp(5), w - pad, ty + context.dp(6), paint)
-        }
-        canvas.drawText(tally, bx + context.dp(8), ty, text)
-        // The name, large, above the lower third.
-        val third = h * 0.2f
-        big.color = HomeStage.TEXT
-        big.textSize = min(h * 0.15f, context.dp(56).toFloat())
-        val title = program?.title ?: name
-        var shown = title
-        while (shown.length > 1 && big.measureText(shown) > w - pad * 2) shown = shown.dropLast(1)
-        if (shown != title) shown = shown.dropLast(1) + "…"
-        canvas.drawText(shown, pad, h - third - pad * 0.6f, big)
-        // Lower third: the source in mono caps, what it has on, a progress bar, LIVE in amber.
-        paint.color = 0xD907090C.toInt()
-        canvas.drawRect(0f, h - third, w, h, paint)
-        paint.color = Accent.withAlpha(Accent.primary, 0x99)
-        canvas.drawRect(0f, h - third, w, h - third + context.dp(1), paint)
-        val mid = h - third / 2f
-        text.typeface = HomeStage.mono(true)
-        text.letterSpacing = 0.25f
-        text.textSize = min(third * 0.22f, context.dp(15).toFloat())
-        text.color = HomeStage.TEXT
-        val src = name.uppercase(Locale.getDefault())
-        canvas.drawText(src, pad, mid + text.textSize * 0.35f, text)
-        var x = pad + text.measureText(src) + context.dp(22)
-        // The source is already named on the left: what it has on, else how to open it.
-        val metaLine = program?.meta?.takeIf { it.isNotBlank() && !(live && it == context.getString(R.string.widget_live)) }
-            ?: context.getString(R.string.stage_ok_to_open)
-        text.typeface = Type.outfit(context, 400)
-        text.letterSpacing = 0f
-        text.textSize = min(third * 0.24f, context.dp(14).toFloat())
-        text.color = 0xFF9FB4BF.toInt()
-        val liveW = if (live) context.dp(60) else 0
-        var metaShown = metaLine
-        val metaRoom = w * 0.5f
-        while (metaShown.length > 1 && text.measureText(metaShown) > metaRoom) metaShown = metaShown.dropLast(1)
-        if (metaShown != metaLine) metaShown = metaShown.dropLast(1) + "…"
-        canvas.drawText(metaShown, x, mid + text.textSize * 0.35f, text)
-        x += text.measureText(metaShown) + context.dp(22)
-        val barEnd = w - pad - liveW
-        if (progress in 0f..1f && barEnd - x > context.dp(40)) {
-            paint.color = 0xFF1C2530.toInt()
-            canvas.drawRect(x, mid - context.dp(1.5f), barEnd, mid + context.dp(1.5f), paint)
-            paint.shader = bar.linear(x, 0f, barEnd, 0f, MARK, null)
-            canvas.drawRect(x, mid - context.dp(1.5f), x + (barEnd - x) * progress, mid + context.dp(1.5f), paint)
-            paint.shader = null
-        }
-        if (live) {
-            text.typeface = HomeStage.mono(true)
-            text.letterSpacing = 0.3f
-            text.color = HomeStage.AMBER
-            val lv = context.getString(R.string.widget_live).uppercase(Locale.getDefault())
-            canvas.drawText(lv, w - pad - text.measureText(lv), mid + text.textSize * 0.35f, text)
-        }
+        words(canvas, w, h, pad)
         if (wipe < 1f) {
-            // The part not yet cut to: night, behind an accent bar moving left to right.
+            // The part not yet changed: night, behind an accent bar moving left to right.
             val x = w * wipe
             paint.color = 0xFF07090C.toInt()
             canvas.drawRect(x, 0f, w, h, paint)
@@ -1260,7 +1325,57 @@ internal class ProgramMonitor(context: Context) : View(context) {
         }
         canvas.restore()
     }
+
+    /** From the bottom up: the progress bar, the line, the title on one or two lines, the app's name. */
+    private fun words(canvas: Canvas, w: Float, h: Float, pad: Float) {
+        val room = w - pad * 2
+        var y = h - pad
+        val progress = face.program?.progress ?: -1f
+        if (progress in 0f..1f) {
+            val bar = min(room, context.dp(260).toFloat())
+            paint.color = 0x4DFFFFFF
+            canvas.drawRect(pad, y - context.dp(3), pad + bar, y, paint)
+            paint.color = Accent.primary
+            canvas.drawRect(pad, y - context.dp(3), pad + bar * progress, y, paint)
+            y -= context.dp(12)
+        }
+        if (face.line.isNotBlank()) {
+            small.textSize = context.dp(14).toFloat()
+            small.color = 0xFFD0D7DE.toInt()
+            canvas.drawText(cutShort(face.line, small, room), pad, y - small.fontMetrics.descent, small)
+            y -= small.fontSpacing + context.dp(2)
+        }
+        big.textSize = min(h * 0.125f, context.dp(33).toFloat())
+        big.color = HomeStage.TEXT
+        val t = titleLayout?.takeIf { titleWidth == room.toInt() } ?: android.text.StaticLayout.Builder
+            .obtain(face.title, 0, face.title.length, big, max(1, room.toInt())).setMaxLines(2)
+            .setEllipsize(android.text.TextUtils.TruncateAt.END).setIncludePad(false).build().also { titleLayout = it; titleWidth = room.toInt() }
+        y -= t.height
+        canvas.save()
+        canvas.translate(pad, y)
+        t.draw(canvas)
+        canvas.restore()
+        face.eyebrow?.let {
+            small.textSize = context.dp(13).toFloat()
+            small.color = Accent.primary
+            canvas.drawText(cutShort(it, small, room), pad, y - context.dp(3) - small.fontMetrics.descent, small)
+        }
+        if (face.live) {
+            val word = context.getString(R.string.stage_live)
+            small.textSize = context.dp(12).toFloat()
+            small.color = -1
+            val bw = small.measureText(word) + context.dp(16)
+            badge.set(w - pad - bw, pad * 0.75f, w - pad, pad * 0.75f + context.dp(22))
+            paint.color = HomeStage.EMBER
+            canvas.drawRoundRect(badge, context.dp(3).toFloat(), context.dp(3).toFloat(), paint)
+            canvas.drawText(word, badge.left + context.dp(8), badge.centerY() - (small.ascent() + small.descent()) / 2f, small)
+        }
+    }
 }
+
+/** [text] cut with "…" to fit [room]. */
+private fun cutShort(text: String, paint: android.text.TextPaint, room: Float): String =
+    android.text.TextUtils.ellipsize(text, paint, room, android.text.TextUtils.TruncateAt.END).toString()
 
 // ---------------------------------------------------------------- B · Now Line
 
@@ -1274,10 +1389,12 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
     override val layout = HomeLayout.NOW_LINE
     private var dockH = dpi(DOCK_DP)
     private val axis = AxisView(context)
-    private val heroEyebrow = context.text("", 13f, Accent.primary, maxLines = 1, tracking = 0.3f).apply { typeface = mono(true); gravity = Gravity.CENTER }
+    private val heroEyebrow = context.text("", 14f, Accent.primary, weight = 500, maxLines = 1).apply { gravity = Gravity.CENTER }
     private val heroTitle = context.text("", 34f, TEXT, weight = 700, maxLines = 1).apply { gravity = Gravity.CENTER; ellipsize = android.text.TextUtils.TruncateAt.END }
     private val heroMeta = context.text("", 15f, 0xFF9FB4BF.toInt(), maxLines = 1).apply { gravity = Gravity.CENTER }
-    private val dockHead = context.text("", 11f, TEXT3, maxLines = 1, tracking = 0.3f).apply { typeface = mono(); gravity = Gravity.CENTER }
+    /** Under the line at either end: what that side holds. */
+    private val pastHead = context.text("", 12f, TEXT2, weight = 500, maxLines = 1)
+    private val nextHead = context.text("", 12f, TEXT2, weight = 500, maxLines = 1).apply { gravity = Gravity.END }
     /** Over the axis while nothing is on the line: what fills it. */
     private val emptyNote = context.text("", 15f, TEXT2, maxLines = 2).apply { gravity = Gravity.START or Gravity.BOTTOM }
     private val dock = SourceBus(context)
@@ -1289,19 +1406,21 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
         addView(heroEyebrow)
         addView(heroTitle)
         addView(heroMeta)
-        addView(dockHead)
+        addView(pastHead)
+        addView(nextHead)
         addView(dock)
         addView(emptyNote)
         dock.strip.setPadding(dpi(6), dpi(6), dpi(6), 0)
         emptyNote.text = context.getString(R.string.stage_line_empty_meta)
-        dockHead.text = context.getString(R.string.stage_now_line_hint).uppercase(Locale.getDefault())
+        pastHead.text = context.getString(R.string.stage_watched)
+        nextHead.text = context.getString(R.string.stage_coming_up)
     }
 
     override fun build(m: StageModel) {
         cards.forEach { removeView(it.first) }
         val list = ArrayList<Pair<ProgramCard, Long>>()
-        fun add(p: StageProgram, t: Long, corner: String?, dim: Boolean) {
-            val card = ProgramCard(context, p, corner, dimmed = dim)
+        fun add(p: StageProgram, t: Long, dim: Boolean) {
+            val card = ProgramCard(context, p, StageWords.cue(context, p, m.nowMs), StageWords.detail(p, m.nowMs), dimmed = dim, stacked = true)
             card.setOnClickListener { host.openProgram(p) }
             card.onFocusChangeListener.let { inner ->
                 card.setOnFocusChangeListener { v, has -> inner?.onFocusChange(v, has); if (has) hero(p) }
@@ -1309,16 +1428,19 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
             // Over the axis, under the hero text: added after the axis view.
             addView(card, indexOfChild(axis) + 1)
             list += card to t
+            host.loadArt(p)
         }
         // Two a side: a 960 dp screen holds two cards between now and each edge.
         // What was watched; with less than two, the apps last opened from Home fill the left.
         val before = (m.past + m.opened.filter { o -> m.past.none { it.packageName == o.packageName } }).take(2)
         // Kept clear of NOW: something opened a minute ago still sits on the left, not on the line.
-        for (p in before.reversed()) add(p, min(p.timeMs, m.nowMs - PAST_GAP_MS), p.progress.takeIf { it in 0f..1f }?.let { "${(it * 100).roundToInt()}%" }, true)
+        for (p in before.reversed()) add(p, min(p.timeMs, m.nowMs - PAST_GAP_MS), true)
         nowCard = null
-        m.now?.let { p -> add(p, m.nowMs, context.getString(if (p.live) R.string.widget_live else R.string.stage_now), false); nowCard = list.last().first }
-        for (p in m.next.take(2)) add(p, p.timeMs, if (p.live) context.getString(R.string.widget_live) else clock(p.timeMs), false)
+        m.now?.let { p -> add(p, m.nowMs, false); nowCard = list.last().first }
+        for (p in m.next.take(2)) add(p, p.timeMs, false)
         cards = list
+        pastHead.visibility = if (before.isEmpty()) View.GONE else View.VISIBLE
+        nextHead.visibility = if (m.next.isEmpty()) View.GONE else View.VISIBLE
         emptyNote.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         axis.nowMs = m.nowMs
         axis.label = nowLabel(m.nowMs)
@@ -1337,7 +1459,7 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
                 (v as SourceTile).lift(has)
                 if (has) { host.sourceFocused(s); host.programFor(s)?.let { hero(it) } ?: heroSource(s) }
             }
-            dock.strip.addView(tile, LinearLayout.LayoutParams(tileW, dockH).apply { marginEnd = dpi(10) })
+            dock.add(tile, tileW, dockH, dpi(10))
         }
         (m.now ?: m.next.firstOrNull() ?: before.firstOrNull())?.let { hero(it) }
             ?: heroEmpty()
@@ -1348,26 +1470,26 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
     @SuppressLint("SetTextI18n")
     private fun hero(p: StageProgram) {
         rise()
-        heroEyebrow.text = Diamonds.prefix + p.eyebrow.uppercase(Locale.getDefault())
+        heroEyebrow.text = Diamonds.prefix + p.eyebrow
         heroEyebrow.setTextColor(if (p.live) AMBER else Accent.primary)
         heroTitle.text = p.title
-        heroMeta.text = p.meta
+        heroMeta.text = StageWords.line(context, p, System.currentTimeMillis())
     }
 
     // The diamond is a mark, not words, and the parts it joins are already translated strings.
     @SuppressLint("SetTextI18n")
     private fun heroSource(s: StageSource) {
         rise()
-        heroEyebrow.text = Diamonds.prefix + (if (s.input != null) context.getString(R.string.stage_input) else context.getString(R.string.stage_app)).uppercase(Locale.getDefault())
+        heroEyebrow.text = if (s.input != null) Diamonds.prefix + context.getString(R.string.stage_input) else ""
         heroEyebrow.setTextColor(Accent.primary)
         heroTitle.text = s.label
-        heroMeta.text = context.getString(R.string.stage_ok_to_open)
+        heroMeta.text = context.getString(if (s.input != null) R.string.stage_ok_to_switch else R.string.stage_ok_to_open)
     }
 
     // The diamond is a mark, not words, and the parts it joins are already translated strings.
     @SuppressLint("SetTextI18n")
     private fun heroEmpty() {
-        heroEyebrow.text = Diamonds.prefix + context.getString(R.string.stage_now).uppercase(Locale.getDefault())
+        heroEyebrow.text = Diamonds.prefix + context.getString(R.string.stage_now)
         heroTitle.text = context.getString(R.string.stage_line_empty)
         heroMeta.text = context.getString(R.string.stage_line_empty_meta)
     }
@@ -1415,11 +1537,13 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
         place(heroEyebrow, side, top, w - side * 2, dpi(18))
         place(heroTitle, side, top + dpi(18), w - side * 2, dpi(48))
         place(heroMeta, side, top + dpi(66), w - side * 2, dpi(22))
-        val cardW = dpi(150)
-        val nowW = dpi(180)
-        val cardH = dpi(70)
-        val nowH = dpi(84)
-        val axisY = top + dpi(96) + nowH + dpi(14)
+        val dockTop = h - dpi(24) - dockH
+        // The line keeps clear of the apps, so large app tiles make the cards shorter, not the two overlap.
+        val axisY = min(top + dpi(96) + dpi(NOW_H_DP) + dpi(14), dockTop - dpi(44))
+        val nowH = axisY - dpi(14) - top - dpi(96)
+        val nowW = dpi(184)
+        val cardW = dpi(152)
+        val cardH = min(nowH, dpi(CARD_H_DP))
         place(emptyNote, w / 2 + dpi(36), axisY - dpi(70), w / 2 - side - dpi(36), dpi(50))
         place(axis, 0, 0, w, h)
         axis.axisY = axisY.toFloat()
@@ -1436,17 +1560,15 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
             place(card, x, axisY - dpi(14) - ch, cw, ch)
             if (!now) axis.stems.add(xs[i])
         }
-        val dockTop = h - dpi(24) - dockH
-        place(dockHead, side, dockTop - dpi(28), w - side * 2, dpi(16))
+        place(pastHead, side, axisY + dpi(12), w / 3, dpi(18))
+        place(nextHead, w - side - w / 3, axisY + dpi(12), w / 3, dpi(18))
         dock.measure(MeasureSpec.makeMeasureSpec(w - side * 2, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dockH + dpi(12), MeasureSpec.EXACTLY))
         val dw = min(dock.measuredWidth, w - side * 2)
         place(dock, (w - dw) / 2, dockTop - dpi(6), dw, dockH + dpi(12))
         axis.invalidate()
     }
 
-    private fun clock(ms: Long): String = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(ms))
-
-    private fun nowLabel(ms: Long) = context.getString(R.string.stage_now).uppercase(Locale.getDefault()) + "  " + clock(ms)
+    private fun nowLabel(ms: Long) = context.getString(R.string.stage_now) + "  " + StageWords.clock(context, ms)
 
     override fun tick(m: StageModel) {
         super.tick(m)
@@ -1454,7 +1576,9 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
         if (label != axis.label) { axis.label = label; axis.invalidate() }
     }
 
-    /** The axis, its hour ticks, the stems down from each card, and the NOW line with its diamond and time. */
+    private companion object { const val NOW_H_DP = 186; const val CARD_H_DP = 170 }
+
+    /** The axis, the stems down from each card, and the line at now with its diamond and time. */
     private class AxisView(context: Context) : View(context) {
         var nowMs = 0L
         var axisY = 0f
@@ -1463,7 +1587,7 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
         var label = ""
         var stems: MutableList<Float> = ArrayList()
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = mono(); letterSpacing = 0.2f }
+        private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Type.outfit(context, 600) }
         private val path = Path()
         private val rule = ShaderSlot()
         private val nowLine = ShaderSlot()
@@ -1473,8 +1597,6 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
             val RULE = intArrayOf(0x002A3A48, 0xFF2A3A48.toInt(), 0xFF2A3A48.toInt(), 0x002A3A48)
             val RULE_STOPS = floatArrayOf(0f, 0.1f, 0.9f, 1f)
             val NOW_STOPS = floatArrayOf(0f, 0.4f, 0.6f, 1f)
-            val HOUR_AT = intArrayOf(-3, -2, -1, 1, 2, 3)
-            val HOURS = arrayOf("−3H", "−2H", "−1H", "+1H", "+2H", "+3H")
         }
 
         init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
@@ -1487,19 +1609,11 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
             paint.shader = null
             paint.color = line
             for (x in stems) canvas.drawRect(x - context.dp(0.5f), axisY - context.dp(14), x + context.dp(0.5f), axisY, paint)
-            // Hour ticks either side of now.
-            text.textSize = context.dp(9).toFloat()
-            text.color = TEXT3
             val mid = w / 2f
-            val half = (w / 2f - left0 - context.dp(88))
-            for (i in HOURS.indices) {
-                val x = mid + HOUR_AT[i] / 3f * half
-                canvas.drawText(HOURS[i], x - text.measureText(HOURS[i]) / 2, axisY + context.dp(18), text)
-            }
             // NOW: the accent line through the axis, the Ember diamond on it, the time under it.
-            // Short of the headline above and the dock's hint below.
+            // Short of the headline above and the apps below.
             val up = context.dp(96).toFloat()
-            val down = context.dp(84).toFloat()
+            val down = context.dp(40).toFloat()
             nowColours[0] = Accent.withAlpha(Accent.primary, 0); nowColours[1] = Accent.primary
             nowColours[2] = Accent.primary; nowColours[3] = nowColours[0]
             paint.shader = nowLine.linear(0f, axisY - up, 0f, axisY + down, nowColours, NOW_STOPS)
@@ -1509,15 +1623,13 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
             path.reset(); path.moveTo(mid, axisY - d); path.lineTo(mid + d, axisY); path.lineTo(mid, axisY + d); path.lineTo(mid - d, axisY); path.close()
             paint.color = Diamonds.color
             canvas.drawPath(path, paint)
-            text.typeface = mono(true)
-            text.textSize = context.dp(10).toFloat()
+            text.textSize = context.dp(12).toFloat()
             val tw = text.measureText(label)
             val ty = axisY + context.dp(30)
             paint.color = Accent.primary
-            canvas.drawRect(mid - tw / 2 - context.dp(8), ty - context.dp(13), mid + tw / 2 + context.dp(8), ty + context.dp(5), paint)
+            canvas.drawRect(mid - tw / 2 - context.dp(8), ty - context.dp(15), mid + tw / 2 + context.dp(8), ty + context.dp(6), paint)
             text.color = inkOnAccent()
             canvas.drawText(label, mid - tw / 2, ty, text)
-            text.typeface = mono()
         }
     }
 }
@@ -1566,7 +1678,7 @@ internal object NowLineGeometry {
 @SuppressLint("ViewConstructor")
 internal class HiveStage(context: Context, host: StageHost) : HomeStage(context, host) {
     override val layout = HomeLayout.HIVE
-    private val capEyebrow = context.text("", 12f, Accent.primary, maxLines = 1, tracking = 0.3f).apply { typeface = mono(true); gravity = Gravity.CENTER }
+    private val capEyebrow = context.text("", 14f, Accent.primary, weight = 500, maxLines = 1).apply { gravity = Gravity.CENTER }
     private val capTitle = context.text("", 32f, TEXT, weight = 700, maxLines = 1).apply { gravity = Gravity.CENTER }
     private val cells = ArrayList<HexCell>()
 
@@ -1579,7 +1691,7 @@ internal class HiveStage(context: Context, host: StageHost) : HomeStage(context,
         cells.forEach { removeView(it) }
         cells.clear()
         val widgets = listOfNotNull(m.clock?.let { HexCell.Widget(it.headline, it.eyebrow, 0xFF0E2233.toInt(), WidgetKind.CLOCK) },
-            m.stats?.let { HexCell.Widget(it.gaugeLine?.let { _ -> it.meters.firstOrNull()?.let { mt -> "${(mt.fraction * 100).roundToInt()}%" } } ?: it.headline, it.eyebrow, SLATE, WidgetKind.STATS) },
+            m.stats?.let { HexCell.Widget(it.gaugeLine?.let { _ -> it.meters.firstOrNull()?.let { mt -> "${(mt.fraction * 100).roundToInt()}%" } } ?: it.headline, it.meters.firstOrNull()?.label ?: it.eyebrow, SLATE, WidgetKind.STATS) },
             // Up next's figure is its eyebrow's when ("Up next · LIVE", "Up next · 4:22 PM").
             m.upNext?.let { HexCell.Widget(it.eyebrow.substringAfter(" · ", "—"), Widgets.name(context, WidgetKind.UP_NEXT), 0xFF2A1D08.toInt(), WidgetKind.UP_NEXT) },
             m.scores?.let { HexCell.Widget(it.short ?: "—", Widgets.name(context, WidgetKind.SCORES), 0xFF2A0E12.toInt(), WidgetKind.SCORES) })
@@ -1622,13 +1734,19 @@ internal class HiveStage(context: Context, host: StageHost) : HomeStage(context,
         if (s != null) {
             host.sourceFocused(s)
             val p = host.programFor(s)
-            val on = p?.let { if (it.live) context.getString(R.string.widget_live) else it.meta }?.takeIf { it.isNotBlank() }
-            capEyebrow.text = Diamonds.prefix + (on?.let { "${s.label} · $it" } ?: s.label).uppercase(Locale.getDefault())
+            if (p != null) host.loadArt(p)
+            cell.program = p
+            val on = when {
+                p != null -> StageWords.line(context, p, System.currentTimeMillis()).takeIf { it.isNotBlank() }?.let { "${s.label} · $it" } ?: s.label
+                s.input != null -> context.getString(R.string.stage_ok_to_switch)
+                else -> context.getString(R.string.stage_ok_to_open)
+            }
+            capEyebrow.text = Diamonds.prefix + on
             capEyebrow.setTextColor(if (p?.live == true) AMBER else Accent.primary)
             capTitle.text = p?.title ?: s.label
         } else cell.widget?.let { wd ->
             val scores = model?.scores?.takeIf { wd.kind == WidgetKind.SCORES }
-            capEyebrow.text = Diamonds.prefix + (scores?.eyebrow ?: wd.label).uppercase(Locale.getDefault())
+            capEyebrow.text = Diamonds.prefix + (scores?.eyebrow ?: wd.label)
             capEyebrow.setTextColor(if (scores?.live == true) AMBER else Accent.primary)
             capTitle.text = when (wd.kind) {
                 WidgetKind.SCORES -> scores?.headline ?: wd.big
@@ -1687,7 +1805,9 @@ internal class HiveStage(context: Context, host: StageHost) : HomeStage(context,
         }
     }
 
-    private fun clock(ms: Long): String = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(ms))
+    override fun artArrived(uri: String, bitmap: Bitmap) {
+        for (c in cells) c.program?.takeIf { it.item?.art == uri && it.art == null }?.let { it.art = bitmap; c.invalidate() }
+    }
 }
 
 /** Where Hive's cells go: rows alternating long and short, centred, each offset half a cell. */
@@ -1802,13 +1922,17 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
     private companion object {
         /** Rows' Transparent cards show the same faint fill in focus. */
         const val FOCUS_VEIL = 0x4D11161B
+        const val PICTURE_VEIL = 0x99070A0E.toInt()
     }
 
     override val key get() = source?.key ?: "w:" + widget?.kind
     var onFocused: ((HexCell) -> Unit)? = null
+    /** What its app has on, set as it takes focus: its picture fills the cell behind the logo. */
+    var program: StageProgram? = null
+        set(v) { field = v; invalidate() }
     private val path = Path()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = HomeStage.mono(); letterSpacing = 0.15f; textAlign = Paint.Align.CENTER }
+    private val label = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Type.outfit(context, 500); textAlign = Paint.Align.CENTER }
     private val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Type.outfit(context, 700); textAlign = Paint.Align.CENTER }
     private val rect = RectF()
     private val room = RectF()
@@ -1854,6 +1978,16 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
             paint.style = Paint.Style.FILL
             // An app's cell follows Behind icons; with no plate, a faint fill marks the focused one.
             (widget?.fill ?: HomeStage.restFill() ?: if (focused) FOCUS_VEIL else null)?.let { paint.color = it; canvas.drawPath(path, paint) }
+            program?.art?.takeIf { focused && ProgramMonitor.fills(it.width, it.height, width.toFloat()) }?.let { art ->
+                canvas.save()
+                canvas.clipPath(path)
+                rect.set(0f, 0f, width.toFloat(), height.toFloat())
+                paint.color = -1
+                canvas.drawCover(art, rect, paint)
+                // Darkened so the logo and the name read on any picture.
+                canvas.drawColor(PICTURE_VEIL)
+                canvas.restore()
+            }
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = stroke
             paint.color = if (focused) Accent.primary else HomeStage.SLATE_LINE
@@ -1863,14 +1997,14 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
         val cx = width / 2f
         val cy = height / 2f
         val r = height / 2f
-        label.textSize = r * 0.13f
-        label.color = if (focused) Accent.primary else HomeStage.TEXT2
+        label.textSize = r * 0.155f
+        label.color = if (focused) HomeStage.TEXT else 0xFFB6BEC7.toInt()
         if (widget != null) {
             big.textSize = r * 0.38f
             while (big.textSize > r * 0.15f && big.measureText(widget.big) > r * 1.35f) big.textSize *= 0.92f
             big.color = HomeStage.TEXT
             canvas.drawText(widget.big, cx, cy + big.textSize * 0.3f, big)
-            canvas.drawText(widget.label.uppercase(Locale.getDefault()), cx, cy + r * 0.42f, label)
+            canvas.drawText(cutShort(widget.label, label, r * 1.45f), cx, cy + r * 0.42f, label)
         } else if (source != null) {
             val box = r * 0.46f
             val bmp = source.art?.icon ?: source.art?.banner
@@ -1892,13 +2026,15 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
                 paint.color = source.art?.tint ?: 0xFF30363D.toInt()
                 canvas.drawRect(cx - box / 2, cy - r * 0.48f, cx + box / 2, cy - r * 0.48f + box, paint)
             }
-            var text = source.label.uppercase(Locale.getDefault())
-            val room = r * 1.45f
-            if (label.measureText(text) > room) {
-                while (text.length > 1 && label.measureText("$text…") > room) text = text.dropLast(1)
-                text = "$text…"
-            }
+            val text = cutShort(source.label, label, r * 1.45f)
             canvas.drawText(text, cx, cy + r * 0.3f, label)
+            if (source.playing) {
+                val side = r * 0.13f
+                val y = cy - r * 0.68f
+                path.reset(); path.moveTo(cx - side * 0.4f, y - side / 2); path.lineTo(cx + side * 0.5f, y); path.lineTo(cx - side * 0.4f, y + side / 2); path.close()
+                paint.color = Accent.primary
+                canvas.drawPath(path, paint)
+            }
         }
         if (focused) {
             val d = r * 0.05f

@@ -13,11 +13,19 @@ first sentence after a lead is its detail line.
 - **Update bell.** A bell in the top bar says how many apps have an update, and is only there when some do. Press it for a sheet with each app, OK to update one, or Update all. It covers Core, Core Keys, the other Core Builds apps, SmartTube, Jellyfin, Moonlight and Streamyfin, and links to the Play Store for the rest. Hold OK on an app to skip a version.
 - **Show art in your apps' rows.** The film or show you are on in an app's row or a Top X list can fill the screen too, with the row's name and your place in it ("3 of 20"). Rows whose app shares tall posters show them tall. Games, channels and radio stay as they are. Hold OK on a card in the row to turn it on. Off by default.
 
+### Changed
+
+- **Control Room, Now Line and Hive redrawn.** Bigger pictures and larger words in all three. Control Room's Up next cards have pictures, its app tiles are bigger, and long titles take two lines. Now Line's cards show the show. In Hive, the app you are on shows what it has on.
+- **Plain words on the layouts.** "Program", "On air" and "OK to take" are gone: a card says Live, Starts 9:15 or 31 min left. An app that is playing has a small play mark, and music no longer says LIVE.
+- **Something to look at from the start.** With nothing to watch yet, Control Room greets you with a wide picture instead of an empty column.
+
 ### Fixed
 
 - **Layouts stay put.** Pressing Down at the bottom of Control Room, Now Line or Hive no longer drops you into the old rows. If you want them there, turn on Customise › Layout › Home layout › Rows below the layout.
 - **Inputs have their icons.** Control Room, Now Line and Hive showed a plain square for an HDMI input. They now show the icon or picture you chose, or a console or plug, and the name you gave it. Hold OK on one to change either.
 - **The line marks the app you are on.** Control Room drew a green line under the next app along, which looked like the highlight. It is gone, and with see-through icons the app you are on now has a line under it in your accent colour.
+- **Pictures on the layouts.** Artwork that arrived after Home was drawn did not reach Control Room or Now Line until something else changed.
+- **Round icons on Now Line.** An icon close to your accent colour turned into a black block while you were on it.
 - **Background after a show.** Moving from a card with a picture to one without no longer leaves the last picture behind it.
 - **Softer background on game rows.** Team badges and words no longer show as blocks behind the rows.
 - **Hero size after Customise.** Closing Customise while on a show no longer leaves its hero at the live preview's small size.

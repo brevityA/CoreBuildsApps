@@ -142,6 +142,11 @@ class FocusedMarkTest {
             val logo = android.graphics.Bitmap.createBitmap(160, 90, android.graphics.Bitmap.Config.ARGB_8888)
             android.graphics.Canvas(logo).drawCircle(80f, 45f, 30f, android.graphics.Paint().apply { color = blue })
             assertEquals(inkOnAccent(), drawFocused(logo).getPixel(100, 60))
+
+            // A white mark on a disc of its own: as it is, not a black disc with the mark gone.
+            val badge = logo.copy(android.graphics.Bitmap.Config.ARGB_8888, true)
+            android.graphics.Canvas(badge).drawRect(70f, 35f, 90f, 55f, android.graphics.Paint().apply { color = android.graphics.Color.WHITE })
+            assertEquals(android.graphics.Color.WHITE, drawFocused(badge).getPixel(100, 60))
         } finally {
             Accent.useTheme(Accent.CORE_PRIMARY, Accent.CORE_SECONDARY)
             Accent.reset()

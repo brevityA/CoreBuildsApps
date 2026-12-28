@@ -1794,7 +1794,7 @@ class LauncherActivity : Activity() {
     // ---------------------------------------------------------------- Home layouts (0.8)
 
     /** Control Room, Now Line or Hive in place of the rows; null while Home is Rows. */
-    private var homeStage: HomeStage? = null
+    internal var homeStage: HomeStage? = null
 
     /**
      * Control Room, Now Line or Hive with Rows below the layout on: true while the second page,
@@ -1930,11 +1930,16 @@ class LauncherActivity : Activity() {
             val pkg = source.app?.packageName ?: return null
             val now = System.currentTimeMillis()
             nowPlaying?.takeIf { it.packageName == pkg }?.let { np ->
-                return StageProgram(source.label, np.title, np.subtitle.orEmpty(), live = np.playing, packageName = pkg)
+                return StageProgram(source.label, np.title, np.subtitle.orEmpty(), packageName = pkg, mark = source.art, playing = np.playing)
             }
             channels.flatMap { it.items }.firstOrNull { it.packageName == pkg && it.live }?.let { return program(it, now) }
             watching.firstOrNull { it.packageName == pkg }?.let { return program(it, now) }
             return null
+        }
+
+        override fun loadArt(program: StageProgram) {
+            val item = program.item ?: return
+            if (program.art == null) this@LauncherActivity.loadStageArt(item)
         }
 
         override val topInset: Int get() = dp(SAFE_Y + TOP_BAR_DP + 14)
@@ -2009,7 +2014,8 @@ class LauncherActivity : Activity() {
         val favourites = favouritesShown().mapNotNull { byPackage[it] }.filterNot { it.packageName in state.hidden }
             .ifEmpty { allAppsShown().take(8) }
         val sources = ArrayList<StageSource>()
-        favourites.forEach { sources += StageSource(it.packageName, it.label, it.art, app = it) }
+        val playing = nowPlaying?.takeIf { it.playing }?.packageName
+        favourites.forEach { sources += StageSource(it.packageName, it.label, it.art, app = it, playing = it.packageName == playing) }
         if (s.showInputs) {
             val ports = try { TvInputs.hdmi(this) } catch (_: RuntimeException) { emptyList() }
             ports.forEach { input ->
@@ -2023,7 +2029,7 @@ class LauncherActivity : Activity() {
         val next = Widgets.upcoming(channels, now, 4).map { program(it, now) }
         val np = nowPlaying
         val onNow = np?.let { StageProgram(apps.firstOrNull { a -> a.packageName == it.packageName }?.label ?: getString(R.string.widget_now_playing),
-            it.title, it.subtitle.orEmpty(), live = it.playing, packageName = it.packageName) }
+            it.title, it.subtitle.orEmpty(), packageName = it.packageName, mark = byPackage[it.packageName]?.art, playing = it.playing) }
             ?: next.firstOrNull { it.live }
         // The apps opened from Home in the last day, newest first: what Now Line and the Preview
         // column show when no app offers Continue watching or Up next.
@@ -2053,15 +2059,15 @@ class LauncherActivity : Activity() {
         val st = homeStage ?: return
         val m = stageModel()
         // The clock's minute is left out: the cells carry it but a rebuild each minute would jolt the focus.
-        val key = listOf(m.sources.joinToString { it.key + (it.app?.renderKey ?: (it.label + System.identityHashCode(it.art ?: it.glyph))) },
-            m.now?.title, m.past.joinToString { it.title + it.progress }, m.next.joinToString { it.title + it.timeMs + it.live },
+        val key = listOf(m.sources.joinToString { it.key + it.playing + (it.app?.renderKey ?: (it.label + System.identityHashCode(it.art ?: it.glyph))) },
+            m.now?.title, m.now?.playing, m.past.joinToString { it.title + it.progress }, m.next.joinToString { it.title + it.timeMs + it.live },
             m.opened.joinToString { it.packageName + it.timeMs }, m.scores != null,
             state.settings.iconPlate, state.settings.cardOpacity, stageTileScale(),
             state.settings.style.iconEffect, state.settings.style.effectColour, state.settings.style.effectStrength).joinToString("|")
         if (key != stageKey) {
             stageKey = key
             st.bind(m)
-        } else st.tick(m)
+        } else { st.tick(m); st.askForArt() }
         val current = window.currentFocus
         if (!rowsPage && (focus || current == null || !current.isShown || current is FocusCard)) {
             if (!panel.isOpen && !setup.isOpen) st.entry()?.requestFocus()
