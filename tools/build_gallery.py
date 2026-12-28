@@ -35,6 +35,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import icon_aliases  # noqa: E402
 import icon_groups  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -70,6 +71,7 @@ def entries(catalog: dict) -> list[dict]:
     """One gallery entry per catalog icon, in catalog order."""
     out = []
     table = icon_groups.load()
+    also = icon_aliases.load()
     for icon in catalog["icons"]:
         drawable = icon["drawable"]
         packages = sorted({c.split("/", 1)[0] for c in icon.get("components", [])})
@@ -78,6 +80,7 @@ def entries(catalog: dict) -> list[dict]:
             "d": drawable,
             "c": icon_groups.group_of(icon, table),
             "p": packages,
+            "a": also.get(drawable, []),
             "k": icon.get("color", ""),
         })
     out.sort(key=lambda e: e["n"].casefold())
@@ -232,7 +235,8 @@ const ICONS = {data};
 const LABELS = {labels};
 const grid = document.getElementById("grid"), q = document.getElementById("q");
 const count = document.getElementById("count"), empty = document.getElementById("empty");
-const fold = s => s.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+const fold = s => s.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase()
+  .replace(/\\+/g, " plus ").replace(/&/g, " and ");
 let cat = "";
 const cards = ICONS.map(e => {{
   const li = document.createElement("li");
@@ -250,7 +254,7 @@ const cards = ICONS.map(e => {{
   banner.download = `${{file}} banner.png`; banner.setAttribute("aria-label", `${{e.n}} banner PNG`);
   icon.download = `${{file}} icon.png`; icon.setAttribute("aria-label", `${{e.n}} icon PNG`);
   grid.appendChild(li);
-  return {{ li, e, hay: fold([e.n, e.d, ...e.p].join(" ")) }};
+  return {{ li, e, hay: fold([e.n, e.d, ...e.a, ...e.p].join(" ")) }};
 }});
 function apply() {{
   const terms = fold(q.value).split(/\\s+/).filter(Boolean);

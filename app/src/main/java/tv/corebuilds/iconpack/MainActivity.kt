@@ -115,6 +115,7 @@ class MainActivity : TvActivity() {
         val cats = resources.getStringArray(R.array.icon_categories)
         val groups = resources.getStringArray(R.array.icon_groups)
         val fresh = resources.getIntArray(R.array.icon_new)
+        val aliases = resources.getStringArray(R.array.icon_aliases)
         all = drawables.indices.map { i ->
             IconAdapter.IconItem(
                 drawable = drawables[i],
@@ -124,7 +125,8 @@ class MainActivity : TvActivity() {
                 // same generator pass and cannot drift, but a truncated
                 // resource should misfile a tile, not crash the grid.
                 group = groups.getOrElse(i) { "STREAM" },
-                fresh = fresh.getOrElse(i) { 0 } == 1
+                fresh = fresh.getOrElse(i) { 0 } == 1,
+                aliases = aliases.getOrElse(i) { "" }
             )
         }
         catalogOrder = all.withIndex().associate { (index, item) -> item.drawable to index }
@@ -874,13 +876,8 @@ class MainActivity : TvActivity() {
      */
     private fun applyFilter() {
         val q = query.trim().lowercase()
-        val filtered = all.filter { item ->
-            val catOk = inCategory(item)
-            val qOk = q.isEmpty()
-                || item.name.lowercase().contains(q)
-                || item.drawable.contains(q)
-            catOk && qOk
-        }
+        val wanted = IconSearch.Query(q)
+        val filtered = all.filter { inCategory(it) && wanted.matches(it) }
         val grid = findViewById<RecyclerView>(R.id.grid)
 
         // Read from the grid rather than scanned for. getFocusedChild() is the

@@ -39,6 +39,7 @@ from brandmarks import load_source  # noqa: E402
 from drawable_art import (ART_EXT, BRANDING_PNGS, alias_identical,
                           write_aliases_file)  # noqa: E402
 import alternates  # noqa: E402
+import icon_aliases  # noqa: E402
 import icon_groups  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -518,6 +519,17 @@ def main():
     for i in rows:
         parent = by_d[alt_specs[i["drawable"]]["of"]] if i["drawable"] in alt_specs else i
         v.append(f'        <item>{icon_groups.group_of(parent, table)}</item>')
+    v.append('    </string-array>')
+    # Other names the search answers to (tools/icon_aliases.json), one row per
+    # tile, joined with "|"; most rows are empty. An alternate shares its icon's.
+    also = icon_aliases.load()
+    wrong = icon_aliases.problems(icons, also)
+    if wrong:
+        raise SystemExit("icon_aliases.json: " + "; ".join(wrong))
+    v.append('    <string-array name="icon_aliases" translatable="false">')
+    for i in rows:
+        parent = alt_specs[i["drawable"]]["of"] if i["drawable"] in alt_specs else i["drawable"]
+        v.append(f'        <item>{esc_android("|".join(also.get(parent, [])))}</item>')
     v.append('    </string-array>')
     fresh = set(table["new"]["icons"])
     v.append('    <integer-array name="icon_new">')

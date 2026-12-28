@@ -23,6 +23,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import tv.corebuilds.iconpack.AppAudit
 import tv.corebuilds.iconpack.IconAdapter
+import tv.corebuilds.iconpack.IconSearch
 import tv.corebuilds.iconpack.LetterStrip
 import tv.corebuilds.iconpack.MainActivity
 import tv.corebuilds.iconpack.R
@@ -115,6 +116,40 @@ class HomeFilterTest {
         assertEquals(8, row.adapter!!.itemCount)
         assertEquals("every chip is laid out", 8, row.childCount)
         assertTrue("the last chip ends inside the row", row.getChildAt(7).right <= row.width)
+    }
+
+    @Test
+    fun `search answers to old names, accents and symbols`() = home { a ->
+        fun found(text: String): List<String> { a.search(text); return a.shown().map { it.drawable } }
+        mapOf(
+            "vudu" to "fandango_at_home", "all 4" to "ondemand", "CBS All Access" to "ott",
+            "epix" to "epix", "hbo" to "max", "disney plus" to "disneyplus", "Disney+" to "disneyplus",
+            "tele quebec" to "tele_quebec", "inat box" to "box", "you tube" to "youtube",
+            "a and e" to "androidtv_3", "at&t tv" to "att", "stadium sync" to "sync_sports"
+        ).forEach { (typed, icon) ->
+            assertTrue("$typed finds $icon, got ${found(typed).take(5)}", icon in found(typed))
+        }
+        // Narrow enough to be an answer, not a list.
+        for (typed in listOf("vudu", "epix", "disney plus", "all 4")) {
+            assertTrue("$typed gives ${found(typed)}", found(typed).size <= 4)
+        }
+        // The middle of a name nobody can see is not a match.
+        assertFalse("fandango_at_home" in found("udu"))
+        assertTrue(found("zzqx").isEmpty())
+    }
+
+    @Test
+    fun `every icon is still found by its own name`() {
+        val names = app.resources.getStringArray(R.array.icon_names)
+        val drawables = app.resources.getStringArray(R.array.icon_pack)
+        val aliases = app.resources.getStringArray(R.array.icon_aliases)
+        assertEquals(drawables.size, aliases.size)
+        drawables.indices.forEach { i ->
+            val item = IconAdapter.IconItem(drawables[i], names[i], "APP", aliases = aliases[i])
+            (listOf(names[i]) + aliases[i].split('|').filter { it.isNotEmpty() }).forEach {
+                assertTrue("${drawables[i]} by $it", IconSearch.Query(it).matches(item))
+            }
+        }
     }
 
     @Test

@@ -34,8 +34,13 @@ class IconAdapter(
         /** The Home filter it sits under: R.array.icon_groups. */
         val group: String = category,
         /** Added or redrawn recently: what the New filter lists. */
-        val fresh: Boolean = false
+        val fresh: Boolean = false,
+        /** Other names the search answers to, joined with "|": R.array.icon_aliases. */
+        val aliases: String = ""
     ) {
+        /** Its names as the search compares them, worked out on the first search. */
+        val searchKey by lazy(LazyThreadSafetyMode.NONE) { IconSearch.Key(name, aliases) }
+
         /**
          * An alternate (`<icon>_alt`, tools/alternates.py): extra art for an
          * app the grid already counts, listed straight after it so a launcher
