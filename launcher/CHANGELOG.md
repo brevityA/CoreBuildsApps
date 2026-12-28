@@ -7,8 +7,14 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### New
+
+- **Show art.** The show you are on in Continue watching can fill the whole screen, with its year, kind, length, rating and story when its app shares them. Hold OK on a show to turn it on, or use Customise › Layout › Row settings › Continue watching. Off by default; on the Light performance setting the hero shows instead.
+
 ### Fixed
 
+- **Background after a show.** Moving from a card with a picture to one without no longer leaves the last picture behind it.
+- **Hero size after Customise.** Closing Customise while on a show no longer leaves its hero at the live preview's small size.
 - **OK in an empty panel.** The app switcher holds the highlight while it waits for the TV, so OK no longer opens the app behind it.
 - **Search tip code.** The tip in search shows the current Downloader code, 9745273.
 

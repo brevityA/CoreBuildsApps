@@ -1141,7 +1141,8 @@ internal class BackdropView(context: Context) : View(context) {
         when (mode) {
             Backdrop.MOTION -> canvas.drawColor(withAlpha(Color.BLACK, dim.scrimAlpha / 2))
             Backdrop.FOCUSED_APP -> {
-                previous?.let { drawLayer(canvas, it, 255) }
+                // A glow is see-through: the art it follows leaves as it comes, instead of staying under it.
+                previous?.let { drawLayer(canvas, it, if (current?.bitmap == null) ((1f - fade) * 255).toInt() else 255) }
                 current?.let { drawLayer(canvas, it, (fade * 255).toInt()) }
                 canvas.drawColor(withAlpha(Color.BLACK, dim.scrimAlpha))
             }

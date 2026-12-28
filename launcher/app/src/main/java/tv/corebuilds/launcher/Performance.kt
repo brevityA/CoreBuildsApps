@@ -72,6 +72,9 @@ internal object Performance {
         PerfTier.LIGHT -> 420
     }
 
+    /** Show art fills the screen: sharp on a fast TV, a little softer where memory is short. Light keeps the hero instead. */
+    val showArtWidth get() = if (tier == PerfTier.SMOOTH) 1920 else 1280
+
     /** What the hardware suggests, before any frames are measured. */
     fun detect(context: Context): PerfTier {
         // Robolectric reports no memory at all; its renders are checked at the full look.

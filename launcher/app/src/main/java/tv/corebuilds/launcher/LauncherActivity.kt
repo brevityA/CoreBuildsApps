@@ -133,6 +133,13 @@ class LauncherActivity : Activity() {
     internal var pendingTap: Pair<String, Runnable>? = null
     internal lateinit var infoBox: LinearLayout
     private lateinit var watchHero: WatchHero
+    private lateinit var showArt: ShowArtView
+    /** Show art has the screen: the rows above, the widgets and the headline step aside for it. */
+    private var artOn = false
+    /** The show whose picture is on the way, once focus rests on it. */
+    @Volatile private var artFor: WatchItem? = null
+    /** The show whose full-size picture is being fetched, so it is asked for once. */
+    private var artLoading: Long? = null
     private lateinit var infoEyebrow: TextView
     private lateinit var infoTitle: TextView
     private lateinit var infoMeta: TextView
@@ -338,7 +345,7 @@ class LauncherActivity : Activity() {
         AppUpdates.checkQuietly(this)
         if (state.settings.backdrop == Backdrop.MOTION && !Performance.light) motion.resume()
         perfWatch.start()
-        backdrop.startDrift()
+        if (!showArt.covers) backdrop.startDrift()
         if (returningFromApp) {
             returningFromApp = false
             riseRows(gentle = true)
@@ -727,6 +734,15 @@ class LauncherActivity : Activity() {
         root.addView(motion, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         backdrop = BackdropView(this).apply { drift = Motion.full && Performance.drift }
         root.addView(backdrop, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        // Show art, over the background: once it covers the screen, nothing behind it is drawn.
+        artOn = false
+        showArt = ShowArtView(this).apply {
+            onCovers = { all ->
+                backdrop.visibility = if (all) View.INVISIBLE else View.VISIBLE
+                if (all) backdrop.stopDrift() else if (!paused) backdrop.startDrift()
+            }
+        }
+        root.addView(showArt, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         // Other apps' Android widgets, over the background and under everything else.
         widgetHost = AndroidWidgets.host(this)
         androidWidgets = AndroidWidgetLayer(this, widgetHost)
@@ -1012,7 +1028,8 @@ class LauncherActivity : Activity() {
             onPop = { endPreview(); stopLearning() }
             onPage = { page -> spotlight(spotFor(page)) }
             onItemFocus = { item -> if (staged) showCaption(item.title) }
-            onOpened = { if (::perfWatch.isInitialized) perfWatch.paused = true; if (state.settings.livePreview) stage(true) else recede(true); hideHero() }
+            // The hero first: it hands back what it had hidden, which the panel's own dimming then takes over.
+            onOpened = { if (::perfWatch.isInitialized) perfWatch.paused = true; hideHero(); if (state.settings.livePreview) stage(true) else recede(true) }
             onClosed = {
                 // Customise may have changed what its pages hold: search reads them afresh next time.
                 dropSettingIndex()
@@ -2749,13 +2766,70 @@ class LauncherActivity : Activity() {
         }
         val app = apps.firstOrNull { it.packageName == card.item.packageName }
         watchHero.show(card.item, card.showArt ?: WatchNext.cachedArt(card.item), watchMeta(card.item), card.heroTone(),
-            label = app?.label ?: getString(R.string.info_eyebrow_continue))
+            label = app?.label ?: getString(R.string.info_eyebrow_continue), bare = artWanted())
+        syncArt(card)
         infoBox.animate().alpha(0f).setDuration(Motion.ms(160)).start()
         // The glance line under the top bar says the same show and sat on the hero's top edge.
         if (::glanceText.isInitialized) glanceText.animate().alpha(0f).setDuration(Motion.ms(160)).start()
     }
 
+    private fun artWanted() = state.settings.style.watch.showArt && !Performance.light
+
+    /**
+     * Show art for [card], which has the hero. The words change at once; the picture waits until
+     * focus rests, so holding a direction loads nothing. The card's own picture comes first, being
+     * in memory already, and the full-size one takes over when it has arrived.
+     */
+    private fun syncArt(card: WatchCard) {
+        if (!artWanted()) { hideArt(); return }
+        if (!artOn) {
+            artOn = true
+            widgetLayer.alpha = 0f
+            androidWidgets.alpha = 0f
+            updateChrome()
+        }
+        val item = card.item
+        if (artFor?.id == item.id && (showArt.visibility == View.VISIBLE || card.showArt == null)) return
+        artFor = item
+        ticker.removeCallbacks(artRest)
+        if (Motion.off || showArt.visibility != View.VISIBLE && card.showArt != null) artRest.run() else ticker.postDelayed(artRest, ART_REST_MS)
+    }
+
+    private val artRest = Runnable {
+        val item = artFor ?: return@Runnable
+        val card = window.currentFocus as? WatchCard
+        val tone = card?.takeIf { it.item.id == item.id }?.heroTone() ?: Accent.primary
+        val big = WatchNext.cachedBig(item)
+        val now = big ?: card?.takeIf { it.item.id == item.id }?.showArt ?: WatchNext.cachedArt(item)
+        // No picture from the app: the background shows, never the last show's art under this one's name.
+        if (now != null) showArt.show(now, tone) else showArt.hide()
+        if (big != null || artLoading == item.id) return@Runnable
+        artLoading = item.id
+        try {
+            artLoader.execute {
+                // Moved on while it waited: that show asks for its own.
+                val picture = if (artFor?.id == item.id) WatchNext.big(applicationContext, item) else null
+                runOnUiThread {
+                    if (artLoading == item.id) artLoading = null
+                    if (picture != null && !isDestroyed && artOn && artFor?.id == item.id) showArt.show(picture, tone)
+                }
+            }
+        } catch (_: RejectedExecutionException) { artLoading = null }
+    }
+
+    private fun hideArt() {
+        ticker.removeCallbacks(artRest)
+        artFor = null
+        if (!artOn) return
+        artOn = false
+        showArt.hide()
+        widgetLayer.alpha = 1f
+        androidWidgets.alpha = 1f
+        updateChrome()
+    }
+
     private fun hideHero() {
+        if (::showArt.isInitialized) hideArt()
         if (!::watchHero.isInitialized || watchHero.visibility != View.VISIBLE) return
         watchHero.hide()
         infoBox.animate().alpha(1f).setDuration(Motion.ms(200)).start()
@@ -2797,7 +2871,7 @@ class LauncherActivity : Activity() {
         }
         val focus = window.currentFocus
         val focusedBlock = (0 until shelvesContent.childCount).firstOrNull { i -> focus != null && isInside(focus, shelvesContent.getChildAt(i)) }
-        val above = when (state.settings.rowsAbove) {
+        val above = if (artOn) 0f else when (state.settings.rowsAbove) {
             RowsAbove.SHOW -> 1f
             RowsAbove.DIM -> 0.35f
             RowsAbove.HIDE -> 0f
@@ -5332,6 +5406,8 @@ class LauncherActivity : Activity() {
         const val HEADLINE_TEXT_DP = 150
         /** The hero needs this much height between the top bar and the row, or it stays away. */
         const val HERO_MIN_DP = 150
+        /** How long focus rests on a show before Show art changes the picture. */
+        const val ART_REST_MS = 220L
         const val INFO_WIDTH_DP = 540
         const val SHELVES_TOP_DP = 292
         const val INFO_TOP_DP = SAFE_Y + TOP_BAR_DP + 8

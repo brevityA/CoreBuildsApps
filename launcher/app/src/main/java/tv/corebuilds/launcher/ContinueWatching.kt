@@ -51,6 +51,10 @@ internal data class WatchItem(
     val game: GameInfo? = null,
     /** Drawn in place of [art] while that cannot be had: a game's two teams. */
     val standIn: String? = null,
+    /** A wide picture of the show, when the app shares one besides [art]: Show art fills the screen with it. */
+    val wide: String? = null,
+    /** Year, kind, rating and story, when the app shares them. */
+    val facts: ShowFacts? = null,
 ) {
     val progress: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     /** 0 when unknown: a feed gives a percentage, kept as a [durationMs] of 100, which is no length of time. */
@@ -126,9 +130,23 @@ internal object WatchNext {
             // and a CONTINUE entry with no saved position was taken for a watchlist one.
             TvContract.WatchNextPrograms.COLUMN_WATCH_NEXT_TYPE,
         )
+        // 14 to 20, for Show art's panel.
+        val details = arrayOf(
+            TvContract.WatchNextPrograms.COLUMN_RELEASE_DATE,
+            TvContract.WatchNextPrograms.COLUMN_CANONICAL_GENRE,
+            TvContract.WatchNextPrograms.COLUMN_REVIEW_RATING,
+            TvContract.WatchNextPrograms.COLUMN_REVIEW_RATING_STYLE,
+            TvContract.WatchNextPrograms.COLUMN_SHORT_DESCRIPTION,
+            TvContract.WatchNextPrograms.COLUMN_LONG_DESCRIPTION,
+            TvContract.WatchNextPrograms.COLUMN_POSTER_ART_ASPECT_RATIO,
+        )
         val out = ArrayList<Entry>()
         try {
-            context.contentResolver.query(c, columns, null, null, null)?.use { cur ->
+            // A TV whose list lacks one of the details still shows the row, without them.
+            val cursor = try { context.contentResolver.query(c, columns + details, null, null, null) }
+                catch (_: IllegalArgumentException) { null } ?: context.contentResolver.query(c, columns, null, null, null)
+            cursor?.use { cur ->
+                val more14 = cur.columnCount >= columns.size + details.size
                 fun str(i: Int) = if (cur.isNull(i)) null else cur.getString(i)
                 while (cur.moveToNext()) {
                     if (!cur.isNull(12) && cur.getInt(12) == 0) continue
@@ -144,6 +162,8 @@ internal object WatchNext {
                         packageName = str(7),
                         art = str(9) ?: str(8),
                         intentUri = str(10),
+                        wide = if (more14 && str(9) != null && !cur.isNull(20) && cur.getInt(20) == TvContract.PreviewPrograms.ASPECT_RATIO_16_9) str(8)?.takeIf { it != str(9) } else null,
+                        facts = if (more14) ShowFacts.of(str(14), str(15), str(16), if (cur.isNull(17)) null else cur.getInt(17), str(18) ?: str(19)) else null,
                     )
                     // Started: the app says so (type CONTINUE) or a position is saved. Watchlist
                     // and "next episode" entries are not, however recent the app marks them.
@@ -205,8 +225,8 @@ internal object WatchNext {
         when {
             level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
                 level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
-                level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> { artCache.evictAll(); badgeBytes.evictAll() }
-            level == android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> artCache.trimToSize(artCache.maxSize() / 2)
+                level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> { artCache.evictAll(); badgeBytes.evictAll(); bigCache.evictAll() }
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> { artCache.trimToSize(artCache.maxSize() / 2); bigCache.evictAll() }
             else -> return false
         }
         shown.forEach { (uri, bitmap) -> artCache.put(uri, bitmap) }
@@ -224,6 +244,29 @@ internal object WatchNext {
         return artCache.get(uri) ?: fetchArt(context, item.standIn, maxWidth)?.also { artCache.put(uri, it) }
     }
 
+    /** The last few pictures Show art filled the screen with: a full-size one is about 8 MB, so very few. */
+    private val bigCache = object : android.util.LruCache<String, Bitmap>(BIG_CACHE_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap) = maxOf(value.allocationByteCount, value.width * value.height * 4)
+    }
+    private const val BIG_CACHE_BYTES = 18 * 1024 * 1024
+
+    fun cachedBig(item: WatchItem): Bitmap? = (item.wide ?: item.art)?.let { bigCache.get(it) }
+
+    /** The item's picture for the whole screen, [Performance.showArtWidth] wide at most. Slow: call off the main thread. */
+    fun big(context: Context, item: WatchItem): Bitmap? {
+        val uris = listOfNotNull(item.wide, item.art).distinct().filterNot { Matchup.isMatchup(it) }
+        for (uri in uris) {
+            bigCache.get(uri)?.let { return it }
+            val picture = decode(context, uri, Performance.showArtWidth, maxHeight = Performance.showArtWidth * 9 / 16) ?: continue
+            val gpu = GpuBitmaps.of(picture) ?: picture
+            bigCache.put(uri, gpu)
+            // Kept under the address it was asked for too: a wide picture that is gone is not asked for again.
+            uris.first().takeIf { it != uri }?.let { bigCache.put(it, gpu) }
+            return gpu
+        }
+        return null
+    }
+
     private fun fetchArt(context: Context, uri: String, maxWidth: Int): Bitmap? {
         if (Matchup.isMatchup(uri)) {
             val drawn = Matchup.draw(uri, maxWidth) { url, height -> badge(url, height) }
@@ -235,6 +278,17 @@ internal object WatchNext {
             artCache.put(uri, gpu)
             return gpu
         }
+        val bitmap = decode(context, uri, maxWidth) ?: return null
+        // The backdrop needs this poster's pixels: take them now, then move the poster to graphics memory.
+        val gpu = GpuBitmaps.of(bitmap) ?: bitmap
+        AppChannels.backdrop(gpu, pixels = bitmap)
+        partial.remove(uri)
+        artCache.put(uri, gpu)
+        return gpu
+    }
+
+    /** The picture at [uri], read or downloaded, and brought down to about [maxWide] wide; one taller than it is wide, to [maxHeight] high. */
+    private fun decode(context: Context, uri: String, maxWide: Int, maxHeight: Int = Int.MAX_VALUE): Bitmap? {
         // Posters stay on https (cleartext is allowed only for Live TV's providers): an http link
         // is tried over https, which most image hosts serve.
         val fetch = if (uri.startsWith("http://")) "https://" + uri.removePrefix("http://") else uri
@@ -255,22 +309,19 @@ internal object WatchNext {
         }
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val maxWidth = if (bounds.outHeight <= bounds.outWidth) maxWide
+            else minOf(maxWide.toLong(), maxHeight.toLong() * bounds.outWidth / bounds.outHeight).toInt().coerceAtLeast(1)
         var sample = 1
         while (bounds.outWidth / (sample * 2) >= maxWidth) sample *= 2
         val decoded = try {
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
         } catch (_: OutOfMemoryError) { null } ?: return null
         // Sampling halves, so it can leave twice the width asked for: bring it down the rest of the way.
-        val bitmap = if (decoded.width > maxWidth * 5 / 4) {
+        return if (decoded.width > maxWidth * 5 / 4) {
             Bitmap.createScaledBitmap(decoded, maxWidth, maxOf(1, decoded.height * maxWidth / decoded.width), true)
                 .also { if (it !== decoded) decoded.recycle() }
         } else decoded
-        // The backdrop needs this poster's pixels: take them now, then move the poster to graphics memory.
-        val gpu = GpuBitmaps.of(bitmap) ?: bitmap
-        AppChannels.backdrop(gpu, pixels = bitmap)
-        partial.remove(uri)
-        artCache.put(uri, gpu)
-        return gpu
     }
 
     /** A team badge for [Matchup], about [height] tall: https only, as posters are. */
@@ -505,7 +556,8 @@ internal class WatchCard(
     private fun tone(): Int? = when (info.colour) {
         WatchColour.NEUTRAL -> null
         WatchColour.THEME -> Accent.primary
-        WatchColour.SHOW -> showArt?.let { CardArtFactory.mix(ShowTone.of(it), Accent.primary, 0.3f) } ?: Accent.primary
+        // Under full-screen art the colour has to be the picture's own, which dark scenes averaged away.
+        WatchColour.SHOW -> showArt?.takeIf { info.showArt }?.let { ShowTone.strongest(it) } ?: showArt?.let { CardArtFactory.mix(ShowTone.of(it), Accent.primary, 0.3f) } ?: Accent.primary
     }
 
     private fun paint(focused: Boolean) {
@@ -626,6 +678,40 @@ internal class WatchCard(
 /** A show's colour from its poster, for its Continue Watching card. */
 internal object ShowTone {
     private val cache = java.util.WeakHashMap<Bitmap, Int>()
+    private val strong = java.util.WeakHashMap<Bitmap, Int>()
+
+    /**
+     * The colour that stands out in the picture, however dark the rest of it is: green for an
+     * aurora, orange for a volcano at night. The hues are counted in twelve groups, vivid and
+     * bright pixels for more, and the group that wins is averaged. Null for a picture with
+     * next to no colour.
+     */
+    fun strongest(art: Bitmap): Int? {
+        synchronized(strong) { strong[art] }?.let { return it.takeIf { c -> c != 0 } }
+        val small = AppChannels.backdrop(art).backdrop ?: return null
+        val sums = Array(12) { DoubleArray(4) }
+        val hsv = FloatArray(3)
+        for (y in 0 until small.height) for (x in 0 until small.width) {
+            val p = small.getPixel(x, y)
+            android.graphics.Color.colorToHSV(p, hsv)
+            val w = (hsv[1] * hsv[1] * hsv[2] * hsv[2]).toDouble()
+            val group = sums[((hsv[0] + 15f) / 30f).toInt() % 12]
+            group[0] += android.graphics.Color.red(p) * w
+            group[1] += android.graphics.Color.green(p) * w
+            group[2] += android.graphics.Color.blue(p) * w
+            group[3] += w
+        }
+        val best = sums.maxByOrNull { it[3] }!!
+        val colour = if (best[3] < small.width * small.height * 0.002) 0 else {
+            // As bright as a colour on a card should be; its hue is what was found.
+            android.graphics.Color.colorToHSV(android.graphics.Color.rgb((best[0] / best[3]).toInt(), (best[1] / best[3]).toInt(), (best[2] / best[3]).toInt()), hsv)
+            hsv[1] = hsv[1].coerceIn(0.35f, 0.75f)
+            hsv[2] = hsv[2].coerceAtLeast(0.8f)
+            android.graphics.Color.HSVToColor(hsv)
+        }
+        synchronized(strong) { strong[art] = colour }
+        return colour.takeIf { it != 0 }
+    }
 
     /**
      * The poster's vivid colour: its pixels averaged, each weighted by how
@@ -678,6 +764,7 @@ internal object ShowTone {
 @SuppressLint("ViewConstructor")
 private const val TITLE_SP = 40f
 private const val MIN_TITLE_SP = 26f
+private const val STORY_LINES = 3
 
 internal class WatchHero(context: Context) : android.widget.FrameLayout(context) {
     private val layer = Layer(context)
@@ -688,6 +775,15 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
     }
     private val meta: TextView = context.text("", 15f, 0xFFC9D1DA.toInt(), maxLines = 2)
     private val bar = Bar(context)
+    /** Show art only: year, kind, length and rating on one line, then the story. */
+    private val facts: TextView = context.text("", 15f, 0xFFE3E9EF.toInt(), weight = 500, maxLines = 1).apply { ellipsize = android.text.TextUtils.TruncateAt.END }
+    private val story: TextView = context.text("", 15f, 0xFFC9D1DA.toInt(), maxLines = STORY_LINES).apply {
+        ellipsize = android.text.TextUtils.TruncateAt.END
+        setLineSpacing(0f, 1.15f)
+    }
+    /** Over full-screen art: no frame and no picture of its own, just the words on the screen's left. */
+    private var bare = false
+    private val own = OwnFade(this)
     /** The show on the hero now, so a repeat of the same one does not replay the arrival. */
     var showing: Long? = null
         private set
@@ -705,6 +801,10 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
         }
         column.addView(kicker)
         column.addView(title, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(10) })
+        for (extra in listOf(facts, story)) {
+            extra.visibility = GONE
+            column.addView(extra, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(10) })
+        }
         column.addView(meta, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(8) })
         column.addView(bar, LinearLayout.LayoutParams(context.dp(260), context.dp(4)).apply { topMargin = context.dp(16) })
         addView(column, LayoutParams(0, LayoutParams.MATCH_PARENT).also { columnParams = it })
@@ -730,6 +830,13 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
             column.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
             return column.measuredHeight > room
         }
+        fun offer(view: TextView, on: Boolean) { view.visibility = if (on && bare && view.text.isNotEmpty()) VISIBLE else GONE }
+        offer(facts, true)
+        offer(story, true)
+        story.maxLines = STORY_LINES
+        // Over full-screen art the story gives way first, then the facts: the title and where you were always stay.
+        while (bare && story.visibility == VISIBLE && tall()) if (story.maxLines > 1) story.maxLines -= 1 else offer(story, false)
+        if (bare && facts.visibility == VISIBLE && tall()) offer(facts, false)
         if (tall()) {
             lines = 1
             while (tall() && sp > MIN_TITLE_SP) sp -= 2f
@@ -746,7 +853,12 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
     }
 
     /** Shows [item] (or refreshes it, when its artwork arrives). */
-    fun show(item: WatchItem, art: Bitmap?, line: String, tone: Int, label: String) {
+    fun show(item: WatchItem, art: Bitmap?, line: String, tone: Int, label: String, bare: Boolean = false) {
+        this.bare = bare
+        layer.visibility = if (bare) GONE else VISIBLE
+        (if (bare) 0 else context.dp(40)).let { if (column.paddingLeft != it) column.setPadding(it, column.paddingTop, 0, column.paddingBottom) }
+        facts.text = if (bare) context.factsLine(item) else ""
+        story.text = if (bare) item.facts?.story.orEmpty() else ""
         val arriving = visibility != VISIBLE || showing != item.id
         showing = item.id
         title.text = item.title
@@ -758,25 +870,24 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
         post { fit() }
         if (!arriving) return
         visibility = VISIBLE
-        animate().cancel()
+        own.stop()
         if (Motion.off) {
             alpha = 1f; translationY = 0f
         } else {
             // Up from the row it came from, the hexes sweeping across as it lands.
             alpha = 0f
             translationY = context.dp(36).toFloat()
-            animate().alpha(1f).translationY(0f).setDuration(Motion.ms(320)).setInterpolator(Motion.EASE).start()
+            own.to(1f, 0f, Motion.ms(320))
         }
-        if (!Motion.off && !Performance.light) layer.shimmer()
+        if (!Motion.off && !Performance.light && !bare) layer.shimmer()
     }
 
     fun hide() {
         if (visibility != VISIBLE) return
         showing = null
-        animate().cancel()
+        own.stop()
         if (Motion.off) { visibility = GONE; return }
-        animate().alpha(0f).translationY(context.dp(24).toFloat()).setDuration(Motion.ms(200)).setInterpolator(Motion.EASE)
-            .withEndAction { visibility = GONE }.start()
+        own.to(0f, context.dp(24).toFloat(), Motion.ms(200)) { visibility = GONE }
     }
 
     private class Bar(context: Context) : android.view.View(context) {

@@ -65,8 +65,10 @@ internal data class WatchInfo(
     val age: WatchAge = WatchAge.ANY,
     /** Only shows you have started: watchlist and "next episode" entries stay out. */
     val startedOnly: Boolean = false,
+    /** The hero fills the screen with the show's art, its details beside it. Off until chosen, so an update changes no one's Home. */
+    val showArt: Boolean = false,
 ) {
-    fun stored() = listOf(layout.name, episode, timeLeft, doneBy, progress, appName, colour.name, hero, age.name, startedOnly).joinToString(",")
+    fun stored() = listOf(layout.name, episode, timeLeft, doneBy, progress, appName, colour.name, hero, age.name, startedOnly, showArt).joinToString(",")
 
     /** The shows this row keeps of [items], as of [now]. */
     fun keep(items: List<WatchItem>, now: Long): List<WatchItem> = items.filter { w ->
@@ -86,6 +88,7 @@ internal data class WatchInfo(
                 hero = b(7, d.hero),
                 age = WatchAge.entries.firstOrNull { it.name == p.getOrNull(8) } ?: d.age,
                 startedOnly = b(9, d.startedOnly),
+                showArt = b(10, d.showArt),
             )
         }
     }

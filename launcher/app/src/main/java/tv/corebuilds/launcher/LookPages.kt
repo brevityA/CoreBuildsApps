@@ -301,6 +301,8 @@ internal fun LauncherActivity.rowStylePage(kind: RowKind, channel: AppChannel? =
             add(cycle(getString(R.string.watch_age), WatchAge.entries, watch.age, this@rowStylePage::watchAgeLabel, getString(R.string.watch_age_meta), default = WatchInfo().age) { v -> setWatch { it.copy(age = v) } })
             add(toggle(getString(R.string.watch_started_only), watch.startedOnly, getString(R.string.watch_started_only_meta), default = WatchInfo().startedOnly) { v -> setWatch { it.copy(startedOnly = v) } })
             add(toggle(getString(R.string.watch_hero), watch.hero, getString(R.string.watch_hero_meta), default = WatchInfo().hero) { v -> setWatch { it.copy(hero = v) } })
+            if (watch.hero) add(toggle(getString(R.string.watch_show_art), watch.showArt,
+                getString(if (Performance.light) R.string.watch_show_art_light else R.string.watch_show_art_meta), default = WatchInfo().showArt) { v -> setWatch { it.copy(showArt = v) } })
             add(toggle(getString(R.string.watch_show_episode), watch.episode, default = WatchInfo().episode) { v -> setWatch { it.copy(episode = v) } })
             add(toggle(getString(R.string.watch_show_left), watch.timeLeft, default = WatchInfo().timeLeft) { v -> setWatch { it.copy(timeLeft = v) } })
             add(toggle(getString(R.string.watch_show_done), watch.doneBy, default = WatchInfo().doneBy) { v -> setWatch { it.copy(doneBy = v) } })

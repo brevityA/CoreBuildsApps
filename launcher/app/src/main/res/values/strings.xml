@@ -890,6 +890,24 @@
     <string name="hint_letter">Letter</string>
     <string name="watch_hero">Hero</string>
     <string name="watch_hero_meta">The show you are on grows over the rows above, with a Core Builds hex sweep</string>
+    <string name="watch_show_art">Show art</string>
+    <string name="watch_show_art_meta">The show you are on fills the screen, with its year, length and story when its app shares them</string>
+    <string name="watch_show_art_light">Off while Performance is on Light: the hero is shown instead</string>
+    <string name="genre_movies">Film</string>
+    <string name="genre_drama">Drama</string>
+    <string name="genre_comedy">Comedy</string>
+    <string name="genre_family">Family</string>
+    <string name="genre_sports">Sport</string>
+    <string name="genre_news">News</string>
+    <string name="genre_music">Music</string>
+    <string name="genre_entertainment">Entertainment</string>
+    <string name="genre_education">Education</string>
+    <string name="genre_wildlife">Wildlife</string>
+    <string name="genre_science">Science</string>
+    <string name="genre_travel">Travel</string>
+    <string name="genre_lifestyle">Lifestyle</string>
+    <string name="genre_arts">Arts</string>
+    <string name="genre_gaming">Gaming</string>
 
     <!-- Updates (GitHub beta) -->
     <string name="section_updates">Updates</string>
