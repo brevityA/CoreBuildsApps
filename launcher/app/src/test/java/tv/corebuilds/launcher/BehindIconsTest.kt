@@ -90,6 +90,19 @@ class BehindIconsTest {
         }
     }
 
+    /** Control Room once drew a green line under the app after the one in focus, which read as the highlight. */
+    @Test
+    fun theLineIsUnderTheAppInFocusAndNoOther() {
+        val art = CardArt(packBanner(), null, 0xFF2893D3.toInt(), null, ArtSource.PACK)
+        val row = android.widget.LinearLayout(context)
+        val tiles = (1..3).map { SourceTile(context, StageSource("app:$it", "App $it", art), it, banner = true) }
+        tiles.forEach { row.addView(it, android.widget.LinearLayout.LayoutParams(192, 135)) }
+        org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get().setContentView(row)
+        assertTrue(tiles[1].requestFocus())
+        val lines = tiles.map { drawn(it, 192, 135).getPixel(96, 134) }
+        assertEquals(listOf(0, Accent.primary, 0), lines)
+    }
+
     private fun drawn(view: View, w: Int, h: Int): Bitmap {
         view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
         view.layout(0, 0, w, h)

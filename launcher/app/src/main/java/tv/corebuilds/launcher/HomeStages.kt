@@ -265,7 +265,6 @@ internal abstract class HomeStage(context: Context, protected val host: StageHos
         const val TEXT3 = 0xFF4A5561.toInt()
         const val AMBER = 0xFFFFB020.toInt()
         const val EMBER = 0xFFC03A20.toInt()
-        const val GO = 0xFF2EA043.toInt()
 
         fun mono(bold: Boolean = false): Typeface = Typeface.create(Voice.mono, if (bold) Typeface.BOLD else Typeface.NORMAL)
 
@@ -501,13 +500,12 @@ private fun CardArt.mark(): Bitmap? = icon ?: banner
 
 /**
  * A source button: hex-cut, its art top left, a number top right, the name in mono caps along
- * the bottom. Focused, it fills with the accent; [cue] puts a green "preview" bar under it.
+ * the bottom. Focused, it fills with the accent; a see-through tile has no fill, so it gets a
+ * line under it in the accent instead.
  */
 @SuppressLint("ViewConstructor")
 internal class SourceTile(context: Context, val source: StageSource, private val number: Int?, private val banner: Boolean = false) : View(context), HomeStage.Keyed {
     override val key get() = source.key
-    var cue = false
-        set(v) { field = v; invalidate() }
     private val path = Path()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val art = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -598,8 +596,8 @@ internal class SourceTile(context: Context, val source: StageSource, private val
             text = "$text…"
         }
         canvas.drawText(text, frame * 2, h - (labelH - label.textSize) / 2f - d, label)
-        if (cue && !focused) {
-            fill.color = HomeStage.GO
+        if (clear && focused) {
+            fill.color = Accent.primary
             canvas.drawRect(10 * d, h - 3 * d, w - 10 * d, h, fill)
         }
     }
@@ -663,8 +661,8 @@ internal class SourceTile(context: Context, val source: StageSource, private val
             text = "$text…"
         }
         canvas.drawText(text, pad, h - pad, label)
-        if (cue && !focused) {
-            fill.color = HomeStage.GO
+        if (clear && focused) {
+            fill.color = Accent.primary
             canvas.drawRect(context.dp(10).toFloat(), h - context.dp(3).toFloat(), w - context.dp(10).toFloat(), h, fill)
         }
     }
@@ -921,16 +919,8 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
         }
         if (shown.isEmpty()) preview.addView(context.text(context.getString(R.string.stage_nothing_next), 15f, TEXT2, maxLines = 3).apply { setPadding(dpi(4), dpi(8), 0, 0) })
         (bus.tiles.firstOrNull { it.isFocused }?.source ?: m.sources.firstOrNull())?.let { show(it) }
-        markCue(m)
-        requestLayout()
-    }
-
-    /** The source after the one on Program gets the green Preview bar, as on a real switcher. */
-    private fun markCue(m: StageModel) {
-        val tiles = bus.tiles
-        val on = tiles.indexOfFirst { it.isFocused }.coerceAtLeast(0)
-        tiles.forEachIndexed { i, t -> t.cue = i == on + 1 }
         if (m.sources.isEmpty()) monitor.show(context.getString(R.string.info_empty_title), null, null, null, false, -1f, null)
+        requestLayout()
     }
 
     /**
@@ -1018,7 +1008,6 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
         // A programme's own art fills the monitor; an app with none shows its logo on a glow of its colour.
         monitor.show(s.label, p, p?.art, s.art?.banner ?: s.art?.icon ?: s.glyph?.let { InputMarks.tinted(it, Accent.primary) }, p?.live == true, p?.progress ?: -1f, s.art?.tint)
         host.sourceFocused(s)
-        model?.let { markCue(it) }
     }
 
     private var lastTile: SourceTile? = null
