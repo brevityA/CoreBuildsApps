@@ -1,14 +1,18 @@
 {
-  "versionCode": 67,
-  "versionName": "2.7.3",
+  "versionCode": 68,
+  "versionName": "2.7.4",
   "iconCount": 1064,
   "componentCount": 1330,
-  "releaseDate": "2026-12-22",
+  "releaseDate": "2026-12-28",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/iconpack/iconpack-release.apk",
   "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases",
   "minSdk": 21,
   "highlights": [
-    "Nine new icons from your requests",
-    "GeForce NOW's current app takes its icon"
+    "Stadium Sync is now Stadium Media Player",
+    "25 popular icons redrawn to look like their apps",
+    "77 more icons drawn for their own app",
+    "No more doubled names",
+    "Fewer apps share a picture",
+    "Updates install on Android 9"
   ]
 }
