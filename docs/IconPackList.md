@@ -1,6 +1,6 @@
 # Supported applications
 
-`1064` icons · `1330` mapped components · pack v2.7.3
+`1064` icons · `1330` mapped components · pack v2.7.4
 
 Every app below auto-assigns in Projectivy. If one doesn't, the app ships a different launcher activity on your device — open an issue with the component name and it gets added.
 
@@ -438,7 +438,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | L TV Launcher | `ltvlauncher` | `#7C5CFF` | `#7C5CFF` | `com.leanbitlab.ltvL/com.leanbitlab.ltvL.MainActivity` |
 | L'Équipe | `l_equipe` | `#E12C31` | `#E12C31` | `lequipe.fr/com.dotscreen.ethanol.tv.ui.MainActivity` |
 | La7 | `la7` | `#E5B32D` | `#E5B32D` | `it.la7.it/it.la7.it.MainActivity` |
-| Laliga | `laliga` | `#E6EDF3` | `#E6EDF3` | `la.liga.sports.tv.deporte/la.liga.sports.tv.deporte.features.splash.TvSplashActivity` |
+| Laliga | `laliga` | `#FF4B44` | `#FF4B44` | `la.liga.sports.tv.deporte/la.liga.sports.tv.deporte.features.splash.TvSplashActivity` |
 | Lampa | `lampa` | `#D2D964` | `#D2D964` | `top.rootu.lampa/top.rootu.lampa.MainActivity` |
 | Laugh After Dark | `laughafterdark` | `#E7B90A` | `#E7B90A` | `com.laughafterdark.androidtv/com.laughafterdark.androidtv.ui.splashscreen.activity.SplashScreenActivity` |
 | Launch on Boot | `launch_on_boot` | `#00A8F0` | `#00A8F0` | `news.androidtv.launchonboot/news.androidtv.launchonboot.MainActivity` |

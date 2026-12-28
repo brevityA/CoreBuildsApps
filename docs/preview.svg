@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="20028" viewBox="0 0 1200 20028">
 <rect width="1200" height="20028" fill="#0d1117"/>
 <text x="24" y="44" fill="#e6edf3" font-family="Georgia,serif" font-size="27">Core Builds Icon Pack</text>
-<text x="24" y="66" fill="#8b949e" font-family="ui-monospace,monospace" font-size="12.5">1064 icons · 1330 components · v2.7.3</text>
+<text x="24" y="66" fill="#8b949e" font-family="ui-monospace,monospace" font-size="12.5">1064 icons · 1330 components · v2.7.4</text>
 <rect x="9" y="83" width="132" height="116" rx="16" fill="#151923" stroke="rgba(255,255,255,.06)"/>
 <g transform="translate(33,98) scale(0.1640625)"><path d="M 104 168 L 168 120 L 168 408" fill="none" stroke="#0049FA" stroke-width="32.0" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="316" cy="264" rx="100" ry="144" fill="none" stroke="#0049FA" stroke-width="32.0" stroke-linecap="round" stroke-linejoin="round"/></g>
 <text x="75.0" y="216" fill="#8b949e" font-family="ui-monospace,monospace" font-size="10.5" text-anchor="middle">10 Play</text>
@@ -1293,7 +1293,7 @@
 <g transform="translate(783,8048) scale(0.1640625)"><path d="M 88.0 180.3 L 88.0 331.7 L 163.7 331.7 M 208.7 331.7 L 263.3 180.3 L 317.8 331.7 M 228.4 280.2 L 298.1 280.2 M 339.2 180.3 L 424.0 180.3 L 369.5 331.7" fill="none" stroke="#E5B32D" stroke-width="32.0" stroke-linecap="round" stroke-linejoin="round"/></g>
 <text x="825.0" y="8166" fill="#8b949e" font-family="ui-monospace,monospace" font-size="10.5" text-anchor="middle">La7</text>
 <rect x="909" y="8033" width="132" height="116" rx="16" fill="#151923" stroke="rgba(255,255,255,.06)"/>
-<g transform="translate(933,8048) scale(0.1640625)"><path d="M 196 128 L 196 384 L 196 384" fill="none" stroke="#E6EDF3" stroke-width="32.0" stroke-linecap="round" stroke-linejoin="round"/><path d="M 196 384 L 366 384" fill="none" stroke="#E6EDF3" stroke-width="32.0" stroke-linecap="round" stroke-linejoin="round"/><circle cx="300" cy="200" r="26" fill="none" stroke="#E6EDF3" stroke-width="21.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(933,8048) scale(0.1640625)"><path d="M 196 128 L 196 384 L 196 384" fill="none" stroke="#FF4B44" stroke-width="32.0" stroke-linecap="round" stroke-linejoin="round"/><path d="M 196 384 L 366 384" fill="none" stroke="#FF4B44" stroke-width="32.0" stroke-linecap="round" stroke-linejoin="round"/><circle cx="300" cy="200" r="26" fill="none" stroke="#FF4B44" stroke-width="21.8" stroke-linecap="round" stroke-linejoin="round"/></g>
 <text x="975.0" y="8166" fill="#8b949e" font-family="ui-monospace,monospace" font-size="10.5" text-anchor="middle">Laliga</text>
 <rect x="1059" y="8033" width="132" height="116" rx="16" fill="#151923" stroke="rgba(255,255,255,.06)"/>
 <g transform="translate(1083,8048) scale(0.1640625)"><path d="M 79.3 197.7 A 188 188 0 0 1 432.7 197.7" fill="none" stroke="#D2D964" stroke-width="26.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 136.4 206.2 A 132 132 0 0 1 375.6 206.2" fill="none" stroke="#D2D964" stroke-width="26.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 375.6 317.8 A 132 132 0 0 1 136.4 317.8" fill="none" stroke="#D2D964" stroke-width="26.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="256" cy="262" r="58" fill="none" stroke="#D2D964" stroke-width="32.0" stroke-linecap="round" stroke-linejoin="round"/></g>

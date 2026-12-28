@@ -2,7 +2,7 @@
   "$schema": "./catalog.schema.json",
   "meta": {
     "pack": "Core Builds Icon Pack",
-    "version": "2.7.3",
+    "version": "2.7.4",
     "grid": 512,
     "safe_area": 432,
     "note": "Core Builds-authored geometric icons on a shared 512 grid. Reviewed brand glyphs use rounded monoline strokes and one accent, not imported vendor silhouettes. Common Outfit/category/rail banners; artwork is reference-only. Canonical brand colours and the dark-card contrast policy remain shared.",
@@ -97,7 +97,9 @@
       "color": "#E2BA6E",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the 8K; set light for the dark card (2026-12-28)"
       },
       "glyph": "eightk_crown",
@@ -205,7 +207,10 @@
       "color": "#3DDC84",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2, 3],
+        "parts": [
+          2,
+          3
+        ],
         "source": "the pale gear; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "adbcontrol_robot",
@@ -512,7 +517,10 @@
       "color": "#25D1DA",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2, 3],
+        "parts": [
+          2,
+          3
+        ],
         "source": "the wordmark, set light for the dark card (2026-12-28)"
       },
       "glyph": "amazonmusic_smile",
@@ -632,7 +640,9 @@
       "color": "#5454A8",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the cast waves; set light for the dark card (2026-12-28)"
       },
       "glyph": "animecast_badge",
@@ -777,7 +787,9 @@
       "color": "#FF5722",
       "secondary": {
         "color": "#FFC22E",
-        "parts": [2],
+        "parts": [
+          2
+        ],
         "source": "the yellow of the flame (2026-12-28)"
       },
       "glyph": "apktime_clock",
@@ -883,7 +895,11 @@
       "color": "#C95CFF",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1, 2, 3],
+        "parts": [
+          1,
+          2,
+          3
+        ],
         "source": "the pale screen and controls; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "arcbrowser_cabinet",
@@ -999,7 +1015,9 @@
       "color": "#8B949E",
       "secondary": {
         "color": "#3DDC84",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the Android green of the arrow (2026-12-28)"
       },
       "glyph": "atvtools_send",
@@ -1791,7 +1809,9 @@
       "color": "#4DD0E1",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the white stroke; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "chillhub_hub",
@@ -1810,7 +1830,9 @@
       "color": "#4DD0E1",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2],
+        "parts": [
+          2
+        ],
         "source": "the pale popcorn; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "chillio_popcorn",
@@ -2281,7 +2303,10 @@
       "color": "#F3A047",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1, 2],
+        "parts": [
+          1,
+          2
+        ],
         "source": "the white mark; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "curiosity_fork",
@@ -2300,7 +2325,9 @@
       "color": "#00D4FF",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the white CX; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "cx_folder",
@@ -2619,7 +2646,9 @@
       "color": "#2F7FE0",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the globe, set light for the dark card (2026-12-28)"
       },
       "glyph": "discovery_d",
@@ -2640,7 +2669,9 @@
       "color": "#2F7FE0",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the globe, set light for the dark card (2026-12-28)"
       },
       "glyph": "discovery_d",
@@ -2844,7 +2875,10 @@
       "color": "#5B9BD5",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2, 3],
+        "parts": [
+          2,
+          3
+        ],
         "source": "the white play button; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "dreamplayer_set",
@@ -2933,7 +2967,10 @@
       "color": "#4FACFE",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1, 2],
+        "parts": [
+          1,
+          2
+        ],
         "source": "the white microphone; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "drybar_mic",
@@ -2953,7 +2990,11 @@
       "color": "#1FC0A8",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1, 2, 3],
+        "parts": [
+          1,
+          2,
+          3
+        ],
         "source": "the white cups; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "dsaudio_headphones",
@@ -3581,7 +3622,9 @@
       "color": "#FFCB2F",
       "secondary": {
         "color": "#4B9BFF",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the blue FK (2026-12-28)"
       },
       "glyph": "filecommander_folder",
@@ -4093,7 +4136,9 @@
       "color": "#003580",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the white SPORTS line; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "foxsports_stack",
@@ -4444,7 +4489,11 @@
       "color": "#4B86E8",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1, 2, 3],
+        "parts": [
+          1,
+          2,
+          3
+        ],
         "source": "the pale arms and eyes; set light for the dark card (2026-12-28)"
       },
       "glyph": "ghostcommander_robot",
@@ -4522,7 +4571,12 @@
       "color": "#0F9D58",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1, 2, 3, 4],
+        "parts": [
+          1,
+          2,
+          3,
+          4
+        ],
         "source": "the pale gamepad; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "playgames_pad",
@@ -4541,7 +4595,9 @@
       "color": "#00A0FF",
       "secondary": {
         "color": "#34A853",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the green facet of Google Play's four-colour triangle (2026-12-28)"
       },
       "glyph": "googleplay_facets",
@@ -4909,7 +4965,9 @@
       "color": "#199DA9",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [0],
+        "parts": [
+          0
+        ],
         "source": "the white half; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "historyhit_hh",
@@ -5566,7 +5624,9 @@
       "color": "#42DE87",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the white play arrow; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "justplayer_tile",
@@ -5614,7 +5674,9 @@
       "color": "#D41317",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [0],
+        "parts": [
+          0
+        ],
         "source": "the white K; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "kplus_mark",
@@ -5955,7 +6017,9 @@
       "color": "#7C5CFF",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2],
+        "parts": [
+          2
+        ],
         "source": "the small v; set light for the dark card (2026-12-28)"
       },
       "glyph": "ltv_letters",
@@ -5971,15 +6035,15 @@
     {
       "name": "Laliga",
       "drawable": "laliga",
-      "color": "#E6EDF3",
+      "color": "#FF4B44",
       "glyph": "laliga_mark",
       "components": [
         "la.liga.sports.tv.deporte/la.liga.sports.tv.deporte.features.splash.TvSplashActivity"
       ],
       "category": "SPORT",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
-      "color_source": "core-builds palette (no published brand colour found)",
-      "color_reviewed": null
+      "color_source": "LALIGA's corporate coral red, Pantone Red 032 C / #FF4B44 (2023 brand launch and brand dossier, reasonwhy.es) (2026-12-28)",
+      "color_reviewed": "2026-12-28"
     },
     {
       "name": "Lampa",
@@ -6110,7 +6174,9 @@
       "color": "#FF9800",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the inner line; set light for the dark card (2026-12-28)"
       },
       "glyph": "leanbackfire_maze",
@@ -6253,7 +6319,10 @@
       "color": "#00BCD4",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2, 3],
+        "parts": [
+          2,
+          3
+        ],
         "source": "the signal; set light for the dark card (2026-12-28)"
       },
       "glyph": "livetv_signal",
@@ -6273,7 +6342,9 @@
       "color": "#E31319",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the white rule; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "allred_lfc",
@@ -6411,7 +6482,9 @@
       "color": "#3FBFA8",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the pale numeral; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "m64plus_cube",
@@ -6458,7 +6531,9 @@
       "color": "#E50578",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [0],
+        "parts": [
+          0
+        ],
         "source": "the white bar; set light for the dark card (2026-12-28)"
       },
       "glyph": "magentatv_bar",
@@ -6520,7 +6595,9 @@
       "color": "#2F7DE8",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the white sheet; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "materialfiles_front",
@@ -6577,7 +6654,9 @@
       "color": "#E81820",
       "secondary": {
         "color": "#FFC22E",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the yellow of the logo (2026-12-28)"
       },
       "glyph": "rover_glory",
@@ -6673,7 +6752,9 @@
       "color": "#F8A848",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2],
+        "parts": [
+          2
+        ],
         "source": "the play arrow, set light for the dark card (2026-12-28)"
       },
       "glyph": "photoguru_film",
@@ -6767,7 +6848,9 @@
       "color": "#5B7FA6",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the white note; set light for the dark card (2026-12-28)"
       },
       "glyph": "metrolist_note",
@@ -6883,7 +6966,9 @@
       "color": "#1D87E3",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2],
+        "parts": [
+          2
+        ],
         "source": "the pale X; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "mixplorer_mix",
@@ -6972,7 +7057,9 @@
       "color": "#3DBFA0",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [0],
+        "parts": [
+          0
+        ],
         "source": "the play arrow, set light for the dark card (2026-12-28)"
       },
       "glyph": "monplayer_m",
@@ -7264,7 +7351,9 @@
       "color": "#FCDB02",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the white TV; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "mutv_stack",
@@ -7317,7 +7406,9 @@
       "color": "#FF6A1F",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2],
+        "parts": [
+          2
+        ],
         "source": "the play arrow; set light for the dark card (2026-12-28)"
       },
       "glyph": "familycinema_mfc",
@@ -7437,7 +7528,10 @@
       "color": "#1D428A",
       "secondary": {
         "color": "#E8364F",
-        "parts": [1, 2],
+        "parts": [
+          1,
+          2
+        ],
         "source": "the red half of the league's card, lifted to stay readable on the dark card (2026-12-28)"
       },
       "glyph": "nba_card",
@@ -7510,7 +7604,9 @@
       "color": "#E50914",
       "secondary": {
         "color": "#B81D24",
-        "parts": [0],
+        "parts": [
+          0
+        ],
         "source": "the darker red of the ribbon's uprights (2026-12-28)"
       },
       "glyph": "netflix_fold",
@@ -7634,7 +7730,9 @@
       "color": "#68DDD4",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the trailing dots, set light for the dark card (2026-12-28)"
       },
       "glyph": "nextup_stack",
@@ -7668,7 +7766,9 @@
       "color": "#013369",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the shield's white; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "nfl_shield",
@@ -8159,7 +8259,9 @@
       "color": "#FFC22E",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2],
+        "parts": [
+          2
+        ],
         "source": "the play arrow; set light for the dark card (2026-12-28)"
       },
       "glyph": "pikashow_set",
@@ -8432,7 +8534,9 @@
       "color": "#7FA0B0",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2],
+        "parts": [
+          2
+        ],
         "source": "the pale N; set light for the dark card (2026-12-28)"
       },
       "glyph": "ottnavigator_n",
@@ -8466,7 +8570,9 @@
       "color": "#FF6600",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the grey front screen, set light for the dark card (2026-12-28)"
       },
       "glyph": "ottplayer_cards",
@@ -8500,7 +8606,9 @@
       "color": "#19B5D0",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the letters TV; set light for the dark card (2026-12-28)"
       },
       "glyph": "owntv_play",
@@ -8661,7 +8769,10 @@
       "color": "#283990",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1, 2],
+        "parts": [
+          1,
+          2
+        ],
         "source": "the white profile; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "pbs_face",
@@ -9204,7 +9315,9 @@
       "color": "#00E5FF",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the drawn plan; set light for the dark card (2026-12-28)"
       },
       "glyph": "blueprint_sheet",
@@ -9281,7 +9394,9 @@
       "color": "#E6EDF3",
       "secondary": {
         "color": "#FF8A3D",
-        "parts": [2],
+        "parts": [
+          2
+        ],
         "source": "the puffin's orange beak (2026-12-28)"
       },
       "glyph": "puffin_head",
@@ -10476,7 +10591,9 @@
       "color": "#9C0000",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the sky wordmark, set light for the dark card (2026-12-28)"
       },
       "glyph": "skynews_stack",
@@ -10821,7 +10938,10 @@
       "color": "#1D9AA0",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [0, 1],
+        "parts": [
+          0,
+          1
+        ],
         "source": "the ball; set light for the dark card (2026-12-28)"
       },
       "glyph": "sportsfire_ball",
@@ -10929,7 +11049,9 @@
       "color": "#3D8BFF",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2],
+        "parts": [
+          2
+        ],
         "source": "the pale stand; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "standup_mic",
@@ -10975,7 +11097,11 @@
       "color": "#1B2838",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1, 2, 3],
+        "parts": [
+          1,
+          2,
+          3
+        ],
         "source": "the white controller; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "steamlink_pad",
@@ -11157,7 +11283,9 @@
       "color": "#7453B7",
       "secondary": {
         "color": "#4F9BFF",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the blue half of the ribbon (2026-12-28)"
       },
       "glyph": "strmr_ribbon",
@@ -11318,7 +11446,11 @@
       "color": "#35D0F5",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [0, 1, 2],
+        "parts": [
+          0,
+          1,
+          2
+        ],
         "source": "the app's SMP logo in Stadium Media Player 3.134: white dome and base with a cyan ring; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "stadiumsync_dome",
@@ -11543,7 +11675,9 @@
       "color": "#3DDC84",
       "secondary": {
         "color": "#FFA726",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the orange bolt (2026-12-28)"
       },
       "glyph": "tasker_bolt",
@@ -11644,7 +11778,9 @@
       "color": "#3F7FE0",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [0],
+        "parts": [
+          0
+        ],
         "source": "the white aerial; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "tdtchannels_aerial",
@@ -11955,7 +12091,10 @@
       "color": "#FF5CA8",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1, 2],
+        "parts": [
+          1,
+          2
+        ],
         "source": "the white letters; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "tg4_card",
@@ -12277,7 +12416,9 @@
       "color": "#2F6BD8",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2],
+        "parts": [
+          2
+        ],
         "source": "the white label; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "totalcommander_disk",
@@ -12406,7 +12547,10 @@
       "color": "#14D8CC",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2, 3],
+        "parts": [
+          2,
+          3
+        ],
         "source": "the IN box, set light to part it from the T box (2026-12-28)"
       },
       "glyph": "tunein_boxes",
@@ -12453,7 +12597,10 @@
       "color": "#5FACFF",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2, 3],
+        "parts": [
+          2,
+          3
+        ],
         "source": "the white globe; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "tvbro_globe",
@@ -12544,7 +12691,10 @@
       "color": "#C95CFF",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1, 2],
+        "parts": [
+          1,
+          2
+        ],
         "source": "the pale controls; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "tvquickactions_pad",
@@ -12564,7 +12714,10 @@
       "color": "#C95CFF",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1, 2],
+        "parts": [
+          1,
+          2
+        ],
         "source": "the pale controls; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "tvquickactions_pad",
@@ -12584,7 +12737,9 @@
       "color": "#FF0033",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2],
+        "parts": [
+          2
+        ],
         "source": "the white play arrow; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "youtubetv_set",
@@ -12695,7 +12850,10 @@
       "color": "#00D4FF",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [0, 1],
+        "parts": [
+          0,
+          1
+        ],
         "source": "the white tvi; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "tviplayer_play",
@@ -12966,7 +13124,9 @@
       "color": "#F59A2E",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the second line; set light for the dark card (2026-12-28)"
       },
       "glyph": "ukiku_stack",
@@ -13278,7 +13438,9 @@
       "color": "#F0913A",
       "secondary": {
         "color": "#E8453C",
-        "parts": [2],
+        "parts": [
+          2
+        ],
         "source": "the red-orange end of the name (2026-12-28)"
       },
       "glyph": "vimu_word",
@@ -13492,7 +13654,9 @@
       "color": "#30ABF6",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the white chevron; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "vstro_play",
@@ -13677,7 +13841,9 @@
       "color": "#3D8BE8",
       "secondary": {
         "color": "#F5A623",
-        "parts": [0],
+        "parts": [
+          0
+        ],
         "source": "the yellow-orange sun (2026-12-28)"
       },
       "glyph": "weatherbug_sun",
@@ -13921,7 +14087,9 @@
       "color": "#FFA512",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the pale wrench; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "xplore_wrench",
@@ -14044,7 +14212,9 @@
       "color": "#FC3A2C",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the Y, set light for the dark card (2026-12-28)"
       },
       "glyph": "yandexbrowser_y",
@@ -14410,7 +14580,9 @@
       "color": "#FF5CA8",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the arrow; set light for the dark card (2026-12-28)"
       },
       "glyph": "source_input",
@@ -14436,7 +14608,10 @@
       "color": "#FFB020",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1, 2],
+        "parts": [
+          1,
+          2
+        ],
         "source": "the white gear; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "projectivy_projector",
@@ -14462,7 +14637,9 @@
       "color": "#E6EDF3",
       "secondary": {
         "color": "#FFB020",
-        "parts": [0],
+        "parts": [
+          0
+        ],
         "source": "the row labels, in Projectivy Settings' amber (2026-12-28)"
       },
       "glyph": "category_rows",
@@ -14587,7 +14764,9 @@
       "color": "#7FA0B0",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [2],
+        "parts": [
+          2
+        ],
         "source": "the pale N; set light for the dark card (2026-12-28)"
       },
       "glyph": "ottnavigator_n",
@@ -14785,7 +14964,9 @@
       "color": "#E8262E",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [1],
+        "parts": [
+          1
+        ],
         "source": "the rule; set light for the dark card (2026-12-28)"
       },
       "glyph": "tcl_word",
@@ -14833,7 +15014,9 @@
       "color": "#00A8E1",
       "secondary": {
         "color": "#E6EDF3",
-        "parts": [0],
+        "parts": [
+          0
+        ],
         "source": "the white word; white drawn as the Brand Guide off-white ink (2026-12-28)"
       },
       "glyph": "alexa_smile",

@@ -6,6 +6,8 @@ All notable changes to the Core Builds Icon Pack. Format follows
 
 ## [Unreleased]
 
+## [2.7.4] — 2026-12-28
+
 ### Changed
 
 - **Stadium Sync is now Stadium Media Player.** The icon and banner show the
@@ -17,19 +19,19 @@ All notable changes to the Core Builds Icon Pack. Format follows
   show their names. Also Amazon Music, Shudder, Google Play, Google Play Games,
   F1 TV, TuneIn, YouTube TV, X-plore, NBA and Total Commander. All keep the
   pack's outline style, and their banners match.
-- **25 more icons drawn for their own app.** They used to share a folder, a
-  gamepad, a smile or a play button. New: Apple TV, BritBox, Browkorf TV,
+- **77 more icons drawn for their own app.** They used to share a folder, a
+  gamepad, a smile, a play button or a letter badge. New: Apple TV, BritBox, Browkorf TV,
   Chillio, Curiosity Stream, CX File Explorer, Daijishou, Dream Player TV,
   Dry Bar Comedy Plus, File Commander, History Hit, K+, MiXplorer, Moonlight,
   Nextup, Ottplayer, Player, S0undTV, Steam Link, Tasker, Tdtchannels Player,
   Tg4 Player, TV Bro, TV Quick Actions and Vimu Player. BritBox, Dream Player
   TV, Moonlight and Tdtchannels Player also take their real colours.
-- **And 26 more.** ADB App Control, All Red Video, Arc Browser, ChillHub,
+  Also ADB App Control, All Red Video, Arc Browser, ChillHub,
   Comedy Box, Discovery, Discovery+, DS audio, Just Player, M64plus Fz,
   Material Files, Monplayer, MUTV, Ok Video, PhotoGuru, Projectivy Settings,
   Puffin TV, Stand-Up Comedy TV, Strmr, tapmad, Tvi Player, U, Vstro Player,
   WeatherBug, Works with Alexa and Yandex Browser.
-- **And a last 26.** A 8k Player Vip, Anime Cast, APKTime, ATV Tools Server,
+  And A 8k Player Vip, Anime Cast, APKTime, ATV Tools Server,
   AV Source, Dodo Stream, Flosports, Ghost Commander, L TV Launcher, Leanback
   on Fire, Live TV, Magenta TV, Metrolist, My Family Cinema Player, both OTT
   Navigator icons, OwnTV, Pikashow, Projectivy Blueprint, Projectivy
@@ -42,6 +44,7 @@ All notable changes to the Core Builds Icon Pack. Format follows
   (Hulu, CNN, HBO Max, Fox News, TNT, Kayo) now show it once, larger, under its
   category. Single words the square icon breaks in two sit on one line.
   Joyn, Nettv and ORF ON are brighter, so they read on a dark card.
+  LaLiga takes its own coral red.
 - **Fewer apps share a picture.** YouTube TV, X-plore, Total Commander,
   Fox Sports, PBS and PBS Kids each have a drawing of their own.
 

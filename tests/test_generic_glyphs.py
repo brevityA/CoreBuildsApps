@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from classify_families import classify  # noqa: E402
+from classify_families import RULES, classify  # noqa: E402
 
 
 class GenericGlyphTests(unittest.TestCase):
@@ -24,6 +24,12 @@ class GenericGlyphTests(unittest.TestCase):
         self.assertEqual(leftovers, [])
 
     def test_researched_function_examples(self):
+        """Each app wears its own family's shell, or a mark drawn for it.
+
+        A mark of its own replaces the shared shell; another family's shell
+        would still be a wrong answer.
+        """
+        families = {name for name, _ in RULES}
         expected = {
             "OTT Navigator": "broadcast",
             "Televizo": "broadcast",
@@ -34,7 +40,8 @@ class GenericGlyphTests(unittest.TestCase):
         for name, family in expected.items():
             with self.subTest(name=name):
                 self.assertEqual(classify(self.by_name[name]), family)
-                self.assertTrue(self.by_name[name]["glyph"].startswith(family + "_"))
+                shell = self.by_name[name]["glyph"].partition("_")[0]
+                self.assertIn(shell, {family} | ({shell} - families))
 
 
 if __name__ == "__main__":
