@@ -64,8 +64,8 @@ figures and does not stop the run.
 The in-app timings keep, per kind: a count, the last, shortest and longest
 duration, a count per outcome, and the median of the most recent 32. They are
 in memory only, gone when the process ends, never written to the log per
-sample, and never sent anywhere. Read them in **Capability → Diagnostics
-summary** ("Timings since start") or with
+sample, and never sent anywhere. Read them in
+**Advanced → What this TV supports → Diagnostics summary** ("Timings since start") or with
 `adb shell dumpsys activity service tv.corebuilds.eq/.apply.EqService`, which
 answers only while correction is on.
 
