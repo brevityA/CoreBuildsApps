@@ -2368,7 +2368,7 @@
     <!-- ST TV -->
     <item component="ComponentInfo{com.uniqcast.uniqtv.sattrakttv/com.uniqcast.uniqtv.sattrakttv.UniqTV}" drawable="st_tv_banner"/>
     <item component="ComponentInfo{com.uniqcast.uniqtv.sattrakttv/.UniqTV}" drawable="st_tv_banner"/>
-    <!-- Stadium Sync -->
+    <!-- Stadium Media Player -->
     <item component="ComponentInfo{com.sync.tv/com.sync.tv.MainActivity}" drawable="sync_sports_banner"/>
     <item component="ComponentInfo{com.sync.tv/.MainActivity}" drawable="sync_sports_banner"/>
     <item component="ComponentInfo{tv.sync.app/tv.sync.app.MainActivity}" drawable="sync_sports_banner"/>

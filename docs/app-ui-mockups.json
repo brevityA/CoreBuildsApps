@@ -1,7 +1,7 @@
 {
   "frames": {
     "app-ui-auditor-qr.png": {
-      "bytes": 105023,
+      "bytes": 105046,
       "structure": "040ab20f722b2ae070743ef4ac256f7feb184324973498bdf9ce931751d01550"
     },
     "app-ui-auditor.png": {
@@ -9,16 +9,16 @@
       "structure": "4fc063eec88fdad22293397b1825250bea3564c80ff9ef371b9dc6aab66810ee"
     },
     "app-ui-catalogue-play.png": {
-      "bytes": 124472,
-      "structure": "eaff2c2cf40e99b661d8445da6c31369b70e6a7634c40ca69370ba3dce563c89"
+      "bytes": 123901,
+      "structure": "1b67f86a769b99e689e7599ef79bd4df5b85abdf3163870fdbcca7f8d0c314ca"
     },
     "app-ui-catalogue-update.png": {
-      "bytes": 139529,
-      "structure": "1c361dd2e2eb2dbff0ccea291d5970aa6500689088f1a26b18ca292eccd3f29c"
+      "bytes": 139242,
+      "structure": "4ff6ddba93e8ca9da7f5a945241b13f89d47c14066333db93f5923becbe78153"
     },
     "app-ui-catalogue.png": {
-      "bytes": 127363,
-      "structure": "4fb91d5d0ce15e0854c24ae50165bafb0e85c44f3b8e3b1f8e17a0a1656b019c"
+      "bytes": 126765,
+      "structure": "635e7854a30bbf55027a008224716e68579c982be449ddb351c231213e795729"
     },
     "app-ui-faq.png": {
       "bytes": 135751,
@@ -55,9 +55,9 @@
   },
   "generator": "tools/build_app_ui_mockups.py",
   "inputs": {
-    "app/src/main/assets/appfilter.xml": "233aa094015201b6293a0df7a0e8f1c4c3ebdefd364df8f69123c750cf23d413",
+    "app/src/main/assets/appfilter.xml": "aace687e97da32913f86be4f08a9e725639fe3832ac7c2fed1566a055034f129",
     "app/src/main/assets/manifest/wallpapers.json": "0bc4f85d2ff7d2e2c646088cd450957c5e7a58c0519be85923207356dafb3490",
-    "app/src/main/assets/version.json": "9ba83c83a98c9db8cb2c5c59527287edbb1f39c38ea4fca0f458d9d3bcc376ef",
+    "app/src/main/assets/version.json": "d5e67d893f473e7c6b13dee0227da5f3b1ea3f60cd994f5bd3f921609b7cc613",
     "app/src/main/res/color/cb_chip_text.xml": "6dde35ecabae9189ea8eb025cb08cc480d1fb05b50450a76c0d8d018e8043313",
     "app/src/main/res/color/cta_text.xml": "467d742e872e40ef1e6933371a3534b75a316fd56d8ab305dcf7941c3b47f70e",
     "app/src/main/res/color/ghost_text.xml": "2c8ce26eef3163a20191781f5eb4f4c326fa6bb45e254ae1ec78b2792fb2f6c6",
@@ -135,11 +135,11 @@
     "app/src/main/res/layout/item_request.xml": "f2cfa1938983d72e33aa34aacfa0b25d294ebcf295ccdb524e710e91444f631f",
     "app/src/main/res/layout/item_suite.xml": "df9707ba987aa2f4d888140fb1ef1b773d26a6d6770dfe0493ca16d029cc008f",
     "app/src/main/res/layout/item_wallpaper.xml": "16b71ffaaa62dd118c5990a653826c913be5ec50300b935f03dc2b4cc70fc271",
-    "app/src/main/res/values/aliases.xml": "4cba6c04881eee6bd7cad8a18bee8a110a55a6eccfb2c5f82593a955c9f21484",
-    "app/src/main/res/values/banner_aliases.xml": "8a2e4101dd8aa81516f2ead7eb23cbd1bc8a0d9b13ece46304b18b30529fbec4",
+    "app/src/main/res/values/aliases.xml": "0fde97b26e56d18cfc3c0d3f538fb6766a02a661ea09fe016706d1e66d4bb204",
+    "app/src/main/res/values/banner_aliases.xml": "3a1b4c9979687286cae8fb801ba0c80c657988c6c297c29420bb5f1acb3dd2a4",
     "app/src/main/res/values/colors.xml": "c429b5ca4584d953892209912c20287b4f1c655d5ee6dad35420eb60bcd7ab4d",
     "app/src/main/res/values/dimens.xml": "51e0f1e07e01ed8eda4bd48bd50bc883d588c12027db76e993192c670d854e8d",
-    "app/src/main/res/values/icon_pack.xml": "1abdea1fdc1ff2ca8ec1fa935f1a516940dec8250a0dcd8c01b9c89761c9f255",
+    "app/src/main/res/values/icon_pack.xml": "e718dcda4c037f0d787ca26ebdf8408431e8dabc541a1c551136a3e764c4b628",
     "app/src/main/res/values/integers.xml": "11f53fa581807ef4bc77de22cd01c3ad55db7e180b0d13a051a1a6cdbf819c6e",
     "app/src/main/res/values/issue_prefill.xml": "fd4289936e2a4f5b8491b14ceb908ba972308003865b750f3c65f1e6a2c7ad57",
     "app/src/main/res/values/strings.xml": "177e702b6cc4dbde3fe3f0b7cedc254ced9263f27c09e7b0796a495442ad0c0a",
@@ -151,19 +151,19 @@
     "glyphs/src/main/res/layout/glyphs_picker_chip.xml": "80e3f95bec62ffe71aff8339e49cdb600d9b5ca57078b2c208a116ba4797dede",
     "glyphs/src/main/res/values/colors.xml": "899a929d4478679daaf9e1adf6f9a04e6214361f44631c3dbe1e6635289178fb",
     "glyphs/src/main/res/values/dimens.xml": "54b7189581d03d5658306c0834a0357204e1b07c6879a9e124b91548a28a3609",
-    "glyphs/src/main/res/values/strings.xml": "d95d048d9c4e1c35c373d0cde1d93fa8bff6a11e63e99302cb936fd5b0be0a9a",
+    "glyphs/src/main/res/values/strings.xml": "76610dccc1daaf6d03f8a167792bfccb9dc1bab4ef0d79b1bc55ecd45605e932",
     "glyphs/src/main/res/values/strings_home.xml": "cd78033f71aeaafd315a790a3cdd46e7c0d85e472ab08140355a4108bcbef498",
     "glyphs/src/main/res/values/themes.xml": "9c4df0279da16d795dcbc7b1bfb3bd8bf479d45341edad81fb76e6f002eafe9d",
-    "glyphs/src/main/res/xml/appfilter.xml": "9861df3b11040685d2389713a3cfffa8926ec42fbe8e0392b6aad376704ba188",
-    "glyphs/src/main/res/xml/drawable.xml": "6a982cf126bdd16a7b0f20f9d8be21555b2f30bbe317d3edfe18cce37f0120bb",
+    "glyphs/src/main/res/xml/appfilter.xml": "a2bfc9e5747adbb0ccc6695dcce3428426d1416d94626d6dbc29adc765706fcf",
+    "glyphs/src/main/res/xml/drawable.xml": "d2bc65ff72b57830b3ce8e20cb3d40ae5e273ac32e9a841e7e805eaca34c954f",
     "tools/build_app_ui_mockups.py": "d534e71b223ac847f620521933ef03e1827a04236e9ba3d06337ca44bf901f30",
-    "tools/catalog.json": "b8d14a473f37ca5b73442e8970e2050d15409c071b135543452666e00fcbfe1c",
+    "tools/catalog.json": "52b106a4f91c933e4511bd5ff58e3ef10452678515d99e751078db3c660076bc",
     "tools/fonts/DejaVuSansMono-Bold.ttf": "2964f6dac8e6e9d71613928340f17bf868e9ea51692cca333c79e74962f02233",
     "tools/fonts/DejaVuSansMono.ttf": "0f5db4f1749979d961019838b160bec74abdf7f9eca69553fe1aa856bbff49a4",
     "tools/fonts/Outfit-Bold.ttf": "04f7c9705153927058475d6c5e9f75b0a1036ec5f6f63ffb69df046191ea8933",
     "tools/fonts/Outfit-ExtraBold.ttf": "056e8cd5840cea4cfc355f672292f7de00d95f5a42bf9b7cd96d511ca8e2883e"
   },
-  "inputs_digest": "55390925c9cf96ad72cd93898698d4e9a1a98dbf53b83d021761d64cb1a4da2a",
+  "inputs_digest": "04c2a1be23ac47c92690c24bdd62cf093d13849bdb6f2f607cbffab5e6f969ae",
   "metrics": {
     "mono-bold@28": 544.0,
     "mono@20": 384.0,
@@ -190,7 +190,7 @@
   "note": "Which sources the frames in docs/ were generated from, and what each one depicts. Written by build_app_ui_mockups.py; never hand-edit. The PNG bytes are not recorded on purpose: text rendering is not reproducible across machines, so --check compares the sources and the drawn structure instead. See the module docstring.",
   "pasted": {
     "count": 19,
-    "digest": "d9dc5c6e30087f7db5ef4958804d07e73799bb56d056a4b3f0e8ae688efef922"
+    "digest": "f0967381b465dad6fe5a297f322aa1b7c9703e5fbce16bb776b81f6d3cf23e23"
   },
-  "renderer": "python 3.13.18, freetype 2.13.2, layout raqm, PIL 10.4.0, qrcode installed, fontTools 4.59.0, resvg_py 0.4.0"
+  "renderer": "python 3.12.10, freetype 2.13.2, layout raqm, PIL 10.4.0, qrcode installed, fontTools 4.59.0, resvg_py 0.4.0"
 }

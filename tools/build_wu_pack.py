@@ -107,6 +107,12 @@ def ink_radius(glyph, mark, metrics, fits):
                for x, y in corners)
 
 
+def disc_glyph(icon):
+    """The drawing this style cuts: the icon's own, or the simpler `wu_glyph`
+    the catalog names when small lettering would fill in at the disc's weight."""
+    return icon.get("wu_glyph") or icon["glyph"]
+
+
 def disc_body(icon, metrics, fits, stats):
     """The glyph body, sized to the disc and neutralised for the mask.
 
@@ -116,7 +122,7 @@ def disc_body(icon, metrics, fits, stats):
     colour: hue is not part of this style, and mask luminance would
     otherwise vary per accent (a dark blue hole would only half-open).
     """
-    glyph = icon["glyph"]
+    glyph = disc_glyph(icon)
     mark = icon.get("mark")
     radius = ink_radius(glyph, mark, metrics, fits)
     scale = TARGET_R / radius
@@ -234,7 +240,7 @@ def derive_drawable():
 def mono_key(icon):
     """Shape identity without the accent — what this style can draw."""
     from glyphs import family_glyph_for
-    glyph = icon["glyph"]
+    glyph = disc_glyph(icon)
     mark = icon.get("mark") or ""
     shape = (glyph.rpartition("_")[0] + "__*"
              if mark and family_glyph_for(glyph) else glyph)

@@ -6,7 +6,7 @@
 
 | Product | Path | Package ID | Version | Downloader / stable tag |
 |---|---|---|---:|---|
-| Core Builds Icon Pack | `app/` with repo-root Gradle | `tv.corebuilds.iconpack` | `2.7.3` | `5270601` / `iconpack` |
+| Core Builds Icon Pack | `app/` with repo-root Gradle | `tv.corebuilds.iconpack` | `2.7.4` | `5270601` / `iconpack` |
 | Core Line | `ticker/` + `ticker/android/` | `dev.corebuilds.line` | `1.5.2` | `7375676` / `coreline` |
 | Core Shift | `shift/` | `dev.corebuilds.shift` | `2.3.5` | `8829421` / `shift` |
 | Core Motion | `motion-plugin/` | `tv.corebuilds.motion` | `1.0.0` | `[USER TO SUPPLY]` / `motion` |
@@ -133,7 +133,11 @@ or, where the brand's own logo is two-tone, a catalog `secondary`
 Brand Guide off-white, the kicker keeps the primary colour). Keep
 the common stroke-letter name + icon-coloured category banner (no rail since
 2.0.1) for NoBuffr and every
-other reviewed app. Do not reintroduce vendor-wordmark-only banners.
+other reviewed app. One exception: a mark that already spells the app's name
+in the pack's own stroke letters (Hulu, CNN) takes `banner_style: wordmark`,
+the category over the mark, so the name is not said twice (a single word the
+square breaks over two lines is set on one). Vendor lettering is
+still never used.
 
 Catalog `artwork` entries are `usage: reference-only`: pinned SVG hashes, URLs
 and rights, never a live glyph registry. Actual geometry belongs in

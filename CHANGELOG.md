@@ -6,6 +6,48 @@ All notable changes to the Core Builds Icon Pack. Format follows
 
 ## [Unreleased]
 
+## [2.7.4] — 2026-12-28
+
+### Changed
+
+- **Stadium Sync is now Stadium Media Player.** The icon and banner show the
+  app's new SMP dome, white with a cyan ring, and its new name. The drawable is
+  still `sync_sports`, so an icon you picked by hand updates by itself.
+- **25 popular icons redrawn to look like their apps.** Netflix has its folded
+  ribbon, PBS its face, ESPN its split E, NFL its shield and Vimeo its curly v;
+  Hulu, CNN, Fubo, TED, Philo, Tubi, Fox Sports, Sky News, DAZN and PBS Kids
+  show their names. Also Amazon Music, Shudder, Google Play, Google Play Games,
+  F1 TV, TuneIn, YouTube TV, X-plore, NBA and Total Commander. All keep the
+  pack's outline style, and their banners match.
+- **77 more icons drawn for their own app.** They used to share a folder, a
+  gamepad, a smile, a play button or a letter badge. New: Apple TV, BritBox, Browkorf TV,
+  Chillio, Curiosity Stream, CX File Explorer, Daijishou, Dream Player TV,
+  Dry Bar Comedy Plus, File Commander, History Hit, K+, MiXplorer, Moonlight,
+  Nextup, Ottplayer, Player, S0undTV, Steam Link, Tasker, Tdtchannels Player,
+  Tg4 Player, TV Bro, TV Quick Actions and Vimu Player. BritBox, Dream Player
+  TV, Moonlight and Tdtchannels Player also take their real colours.
+  Also ADB App Control, All Red Video, Arc Browser, ChillHub,
+  Comedy Box, Discovery, Discovery+, DS audio, Just Player, M64plus Fz,
+  Material Files, Monplayer, MUTV, Ok Video, PhotoGuru, Projectivy Settings,
+  Puffin TV, Stand-Up Comedy TV, Strmr, tapmad, Tvi Player, U, Vstro Player,
+  WeatherBug, Works with Alexa and Yandex Browser.
+  And A 8k Player Vip, Anime Cast, APKTime, ATV Tools Server,
+  AV Source, Dodo Stream, Flosports, Ghost Commander, L TV Launcher, Leanback
+  on Fire, Live TV, Magenta TV, Metrolist, My Family Cinema Player, both OTT
+  Navigator icons, OwnTV, Pikashow, Projectivy Blueprint, Projectivy
+  Categories, Rover's Morning Glory, SAI, Sportsfire, TCL's TV app, Televizo
+  and Ukiku. Fourteen of them also take their app's real colour.
+- **Clearer small lettering on round icons.** Player, Nextup, Vimu, Comedy Box,
+  Works with Alexa, My Family Cinema Player and Rover's Morning Glory have a
+  simpler drawing for the round style, where long names filled in.
+- **No more doubled names.** 88 banners whose logo already is the app's name
+  (Hulu, CNN, HBO Max, Fox News, TNT, Kayo) now show it once, larger, under its
+  category. Single words the square icon breaks in two sit on one line.
+  Joyn, Nettv and ORF ON are brighter, so they read on a dark card.
+  LaLiga takes its own coral red.
+- **Fewer apps share a picture.** YouTube TV, X-plore, Total Commander,
+  Fox Sports, PBS and PBS Kids each have a drawing of their own.
+
 ## [2.7.3] — 2026-12-22
 
 ### Added

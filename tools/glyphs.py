@@ -1434,19 +1434,19 @@ def browser_globe(c):
 
 
 def stadiumsync_dome(c):
-    """Stadium Sync: the domed arena of its logo - a dome with three ribs,
-    the truss ring round its rim, the drum it sits on with low stands
-    either side, and the entrance, on one ground line. Drawn on the pack grid from the shape the
-    developer pointed to, not traced; the name rides the banner label."""
+    """Stadium Media Player (formerly Stadium Sync): the dome of its SMP logo.
+
+    A ribbed dome on a ring, over a stepped base with an arched door, drawn as
+    outlines like the rest of the pack. The dome, ribs and base take the
+    off-white ink (catalog `secondary`, parts 0 to 2) and the ring, drawn last,
+    the accent; the name rides the banner label."""
     return (
-        f'<path d="M 104 272 C 104 168 180 112 256 112 C 332 112 408 168 408 272" {_s(c, 30)}/>'
-        f'<path d="M 256 112 C 226 160 218 220 220 272 M 256 112 C 286 160 294 220 292 272 '
-        f'M 196 132 C 160 176 148 226 150 272 M 316 132 C 352 176 364 226 362 272" {_s(c, 20)}/>'
-        f'<path d="M 72 272 L 440 272" {_s(c, 28)}/>'
-        f'<path d="M 120 272 L 120 400 M 392 272 L 392 400" {_s(c, 28)}/>'
-        f'<path d="M 72 400 L 72 344 L 120 344 M 440 400 L 440 344 L 392 344 '
-        f'M 168 400 L 168 328 L 344 328 L 344 400" {_s(c, 24)}/>'
-        f'<path d="M 64 400 L 448 400" {_s(c, 30)}/>'
+        f'<path d="M 108 240 C 108 150 172 92 256 92 C 340 92 404 150 404 240" {_s(c, 32)}/>'
+        f'<path d="M 256 92 C 218 134 200 184 200 240 '
+        f'M 256 92 C 294 134 312 184 312 240" {_s(c, 21.8)}/>'
+        f'<path d="M 116 240 L 116 326 L 70 326 L 70 416 L 202 416 L 202 366 '
+        f'A 54 54 0 0 1 310 366 L 310 416 L 442 416 L 442 326 L 396 326 L 396 240" {_s(c, 26.2)}/>'
+        f'<path d="M 72 240 L 440 240" {_s(c, 32)}/>'
     )
 
 
@@ -10130,3 +10130,765 @@ GLYPHS.update({"nostv_burst": nostv_burst, "reezn_r": reezn_r, "grayjay_bird": g
                "sportzfy_s": sportzfy_s, "vespertv_v": vespertv_v,
                "vesperhome_star": vesperhome_star, "sofadrop_sofa": sofadrop_sofa,
                "birdytv_bird": birdytv_bird})
+
+
+# --------------------------------------------------------------------------
+# Redraw batch 1 (2026-12-28): popular apps that shipped as a bare letter, a
+# generic play mark or a drawing shared with another app. Each was checked
+# against the app's current Google Play icon, as reference only; drawn as
+# rounded outlines on the pack grid, not traced. Second colours are declared
+# in the catalog (`secondary`). Small lettering takes the lightest stroke so
+# its counters stay open on the Wu disc, where every stroke is heavier.
+# --------------------------------------------------------------------------
+def _small_type(text, c, cy, cap, max_w, weight=21, gap=36):
+    """Stroke letters under a mark or inside a frame, centred on `cy`."""
+    return _stroke_text(text, c, (256 - max_w / 2, cy - 256, 256 + max_w / 2, cy + 256),
+                        weight=weight, gap=gap, cap_max=cap)
+
+
+def _line(d, c, w=32):
+    return f'<path d="{d}" {_s(c, w)}/>'
+
+
+def netflix_fold(c):
+    """Netflix: the folded ribbon N - two uprights behind one diagonal."""
+    return (_line("M 212 300 L 212 424 L 140 424 L 140 88 M 300 212 L 300 88 L 372 88 L 372 424", c, 26.2)
+            + _line("M 140 88 L 212 88 L 372 424 L 300 424 Z", c))
+
+
+def espn_split(c):
+    """ESPN: the slanted E, its top bar cut free of the body."""
+    return (_line("M 164 92 L 450 92 L 438 150 L 152 150 Z", c, 26.2)
+            + _line("M 140 208 L 408 208 L 396 266 L 212 266 L 196 344 L 398 344 L 382 420 L 96 420 Z", c, 26.2))
+
+
+def amazonmusic_smile(c):
+    """Amazon Music: the word music over the smile arrow."""
+    return (_line("M 104 336 Q 256 428 400 344", c, 30) + _line("M 356 330 L 408 338 L 396 390", c, 26.2)
+            + _small_type("music", c, 206, 190, 410, 23))
+
+
+def foxsports_stack(c):
+    """Fox Sports: FOX over a small SPORTS."""
+    return (stroke_lockup("FOX", c, cap_h=170, max_w=380, cy=168)
+            + _small_type("SPORTS", c, 362, 150, 410, 20, 34))
+
+
+def vimeo_v(c):
+    """Vimeo: the hand-drawn v, its right arm hooked over."""
+    return _line("M 78 196 C 118 164 146 134 172 140 C 212 148 204 364 256 364 "
+                 "C 300 364 420 236 424 172 C 426 122 346 120 324 190", c, 38)
+
+
+def shudder_block(c):
+    """Shudder: the heavy block S, drawn as its outline."""
+    return _line("M 400 80 L 208 80 L 112 152 L 112 236 L 192 298 L 296 298 L 296 342 L 104 342 L 104 432 "
+                 "L 312 432 L 408 360 L 408 276 L 328 214 L 216 214 L 216 170 L 400 170 Z", c)
+
+
+def pbs_face(c):
+    """PBS: the profile looking right inside its disc."""
+    return (f'<circle cx="256" cy="256" r="188" {_s(c, 32)}/>'
+            + _line("M 226 74 C 268 104 284 138 284 168 L 322 232 L 288 246 L 288 292 "
+                    "C 288 316 268 322 236 320 L 236 430", c, 28)
+            + f'<circle cx="222" cy="196" r="14" {_f(c)}/>')
+
+
+def pbskids_stack(c):
+    """PBS Kids: the two words stacked."""
+    return _small_type("PBS/KIDS", c, 256, 170, 400, 28, 44)
+
+
+def googleplay_facets(c):
+    """Google Play: the play triangle with its fold lines."""
+    return (_line("M 104 72 L 104 440 M 104 72 L 440 256", c)
+            + _line("M 104 440 L 440 256 M 104 72 L 336 313 M 104 440 L 336 199", c, 26.2))
+
+
+def f1_speed(c):
+    """F1 TV: the slanted F1, the F as two speed lines."""
+    return _line("M 76 346 L 142 236 Q 168 186 226 186 L 338 186 M 158 346 L 190 292 "
+                 "Q 206 266 238 266 L 290 266 M 346 346 L 440 186", c, 36)
+
+
+def tunein_boxes(c):
+    """TuneIn: the T box with the I box stepped up behind it."""
+    return (f'<rect x="56" y="208" width="256" height="184" rx="16" {_s(c, 32)}/>'
+            + _line("M 136 262 L 232 262 M 184 262 L 184 340", c, 28)
+            + _line("M 312 208 L 312 128 L 456 128 L 456 312 L 312 312", c, 26.2)
+            + _line("M 384 188 L 384 252", c, 28))
+
+
+def skynews_stack(c):
+    """Sky News: sky over news."""
+    return (_small_type("news", c, 380, 116, 390, 22, 44)
+            + _small_type("sky", c, 182, 232, 390, 28, 40))
+
+
+def xplore_wrench(c):
+    """X-plore: the folder with the wrench laid across it."""
+    return (_line("M 64 420 L 64 100 L 206 100 L 250 150 L 448 150 L 448 420 Z", c)
+            + _line("M 188 372 L 274 286 M 330 206 A 48 48 0 1 0 354 254 L 316 254 L 306 244 Z", c, 26.2))
+
+
+def youtubetv_set(c):
+    """YouTube TV: the play tile on its stand."""
+    return (f'<rect x="60" y="96" width="392" height="264" rx="60" {_s(c, 32)}/>'
+            + _line("M 152 424 L 360 424", c, 30) + _line("M 224 176 L 224 280 L 312 228 Z", c, 28))
+
+
+def nfl_shield(c):
+    """NFL: the crested shield with the league's letters."""
+    return (_line("M 256 56 L 296 88 L 432 80 L 432 304 C 432 384 344 408 256 456 "
+                  "C 168 408 80 384 80 304 L 80 80 L 216 88 Z", c)
+            + _small_type("NFL", c, 240, 150, 276, 23, 48))
+
+
+def nba_card(c):
+    """NBA: the tall rounded card with a basketball."""
+    return (f'<rect x="124" y="60" width="264" height="392" rx="64" {_s(c, 32)}/>'
+            f'<circle cx="256" cy="256" r="90" {_s(c, 26.2)}/>'
+            + _line("M 166 256 L 346 256 M 200 186 Q 244 256 200 326 M 312 186 Q 268 256 312 326", c, 18))
+
+
+def dazn_frame(c):
+    """DAZN: DA over ZN in the frame notched at both sides."""
+    return (_line("M 68 68 L 444 68 L 444 220 L 416 256 L 444 292 L 444 444 L 68 444 L 68 292 L 96 256 L 68 220 Z", c, 30)
+            + _small_type("DA/ZN", c, 256, 116, 230, 23, 50))
+
+
+def playgames_pad(c):
+    """Google Play Games: a gamepad filling the lower left of the play
+    triangle - the pad's outline with its cross and two buttons, and the
+    triangle's edges showing above and to the right of it."""
+    return (_line("M 104 180 L 104 80 L 448 256 L 344 310", c)
+            + _line("M 72 232 L 224 232 C 300 232 332 300 332 372 C 332 432 272 440 244 396 "
+                    "L 228 372 L 72 372 Z", c, 26.2)
+            + _line("M 116 302 L 184 302 M 150 268 L 150 336", c, 26.2)
+            + f'<circle cx="236" cy="284" r="14" {_f(c)}/><circle cx="272" cy="320" r="14" {_f(c)}/>')
+
+
+def totalcommander_disk(c):
+    """Total Commander: the floppy disk."""
+    return (_line("M 88 72 L 376 72 L 440 136 L 440 440 L 72 440 L 72 88 Q 72 72 88 72 Z", c)
+            + _line("M 160 72 L 160 188 L 336 188 L 336 72 M 288 112 L 288 146", c, 26.2)
+            + _line("M 144 440 L 144 280 L 368 280 L 368 440 M 208 348 L 304 348", c, 26.2))
+
+
+GLYPHS.update({f.__name__: f for f in (
+    netflix_fold, espn_split, amazonmusic_smile, foxsports_stack, vimeo_v, shudder_block, pbs_face,
+    pbskids_stack, googleplay_facets, f1_speed, tunein_boxes, skynews_stack, xplore_wrench,
+    youtubetv_set, nfl_shield, nba_card, dazn_frame, playgames_pad, totalcommander_disk)})
+GLYPHS.update({f"{n}_word": (lambda c, t=t: stroke_lockup(t, c)) for n, t in {
+    "hulu": "hulu", "cnn": "CNN", "fubo": "fubo", "ted": "TED", "philo": "philo", "tubi": "tubi"}.items()})
+
+
+# --------------------------------------------------------------------------
+# Redraw batch 2 (2026-12-28): apps that shared a folder, a gamepad, a smile
+# or a play card. Same terms as batch 1: each checked against the app's
+# current Google Play icon as reference only, drawn on the pack grid.
+# --------------------------------------------------------------------------
+def _type_at(text, c, cx, cy, cap, max_w, weight=21, gap=36):
+    """`_small_type`, centred on any point."""
+    return _stroke_text(text, c, (cx - max_w / 2, cy - 256, cx + max_w / 2, cy + 256),
+                        weight=weight, gap=gap, cap_max=cap)
+
+
+def _ring(x, y, r, c, w=32):
+    return f'<circle cx="{x}" cy="{y}" r="{r}" {_s(c, w)}/>'
+
+
+def _dot(x, y, r, c):
+    return f'<circle cx="{x}" cy="{y}" r="{r}" {_f(c)}/>'
+
+
+_FOLDER = "M 64 420 L 64 100 L 206 100 L 250 150 L 448 150 L 448 420 Z"
+
+
+def appletv_fruit(c):
+    """Apple TV: an apple beside the letters tv."""
+    return (_line("M 150 186 C 128 170 88 172 70 206 C 48 250 74 340 112 342 C 128 342 136 332 152 332 "
+                  "C 168 332 176 342 192 342 C 216 340 232 306 238 284 C 204 268 202 222 234 204 "
+                  "C 216 172 176 172 150 186 Z", c, 28)
+            + _line("M 154 146 C 154 120 172 104 192 102", c, 26.2)
+            + _line("M 306 166 L 306 306 Q 306 338 338 338 M 272 214 L 342 214 "
+                    "M 374 214 L 412 338 L 450 214", c, 30))
+
+
+def browkorf_b(c):
+    """Browkorf TV: the wide outlined B."""
+    return (_line("M 96 88 L 312 88 C 384 88 416 136 404 188 C 398 214 386 230 368 242 "
+                  "C 412 258 436 296 428 340 C 420 396 380 424 324 424 L 96 424 Z", c)
+            + _line("M 184 172 L 296 172 C 324 172 324 212 296 212 L 184 212 Z "
+                    "M 184 296 L 312 296 C 344 296 344 344 312 344 L 184 344 Z", c, 26.2))
+
+
+def britbox_stack(c):
+    """BritBox: brit over box."""
+    return _type_at("brit/box", c, 256, 256, 170, 360, 28)
+
+
+def chillio_popcorn(c):
+    """Chillio: a tub of popcorn."""
+    return (_line("M 108 224 L 404 224 L 364 448 L 148 448 Z", c)
+            + _line("M 212 224 L 222 448 M 300 224 L 290 448", c, 26.2)
+            + _line("M 116 220 C 84 176 120 132 164 144 C 172 92 236 72 268 108 C 312 76 368 108 356 152 "
+                    "C 400 152 424 188 396 220", c, 28))
+
+
+def curiosity_fork(c):
+    """Curiosity Stream: the forked exclamation mark in its disc."""
+    return (_ring(256, 256, 192, c, 28)
+            + _line("M 176 136 L 176 212 C 176 260 336 260 336 212 L 336 136 M 256 136 L 256 316", c, 28)
+            + _dot(256, 376, 20, c))
+
+
+def cx_folder(c):
+    """CX File Explorer: the folder marked CX."""
+    return _line(_FOLDER, c) + _type_at("CX", c, 256, 290, 130, 240, 24, 44)
+
+
+def daijishou_arrows(c):
+    """Daijishou: two facing-away triangles, each with a small one inside."""
+    return (_line("M 256 56 L 412 212 L 100 212 Z M 256 456 L 100 300 L 412 300 Z", c)
+            + _line("M 256 138 L 288 162 L 224 162 Z M 256 374 L 224 350 L 288 350 Z", c, 20))
+
+
+def dreamplayer_set(c):
+    """Dream Player TV: a television with a round play button."""
+    return (f'<rect x="56" y="88" width="400" height="272" rx="28" {_s(c, 32)}/>'
+            + _line("M 176 432 L 336 432 M 256 360 L 256 432", c, 30)
+            + _ring(256, 224, 82, c, 26.2) + _line("M 236 190 L 236 258 L 292 224 Z", c, 20))
+
+
+def drybar_mic(c):
+    """Dry Bar Comedy: half a microphone against the D."""
+    return (_line("M 280 76 L 296 76 C 400 76 448 156 448 256 C 448 356 400 436 296 436 L 280 436 Z", c)
+            + _line("M 216 76 L 160 76 Q 80 76 80 156 L 80 292 Q 80 372 160 372 L 216 372 "
+                    "M 148 372 L 148 436 L 216 436", c, 30)
+            + _line("M 216 150 L 156 150 M 216 224 L 156 224 M 216 298 L 156 298", c, 22))
+
+
+def filecommander_folder(c):
+    """File Commander: the folder with a joined F and K."""
+    return (_line(_FOLDER, c)
+            + _line("M 226 224 L 144 224 L 144 356 M 144 290 L 212 290 "
+                    "M 372 224 L 300 290 L 372 356 M 300 290 L 262 290", c, 28))
+
+
+def historyhit_hh(c):
+    """History Hit: two H's meeting, taller at the join."""
+    return (_line("M 64 112 L 64 400 M 200 80 L 200 432 M 64 256 L 200 256", c, 38)
+            + _line("M 312 80 L 312 432 M 448 112 L 448 400 M 312 256 L 448 256", c, 38))
+
+
+def kplus_mark(c):
+    """K+: the K and its plus."""
+    return (_line("M 96 116 L 96 396 M 264 116 L 104 256 L 264 396", c, 38)
+            + _line("M 368 176 L 368 336 M 288 256 L 448 256", c, 38))
+
+
+def mixplorer_mix(c):
+    """MiXplorer: M and i, with the X dropped below the line."""
+    return (_line("M 56 316 L 56 156 L 126 236 L 196 156 L 196 316", c)
+            + _line("M 256 236 L 256 316 M 256 160 L 256 172", c)
+            + _line("M 316 236 L 456 396 M 456 236 L 316 396", c))
+
+
+def moonlight_disc(c):
+    """Moonlight: the disc cut into eight."""
+    return (_ring(256, 256, 188, c)
+            + _line("M 256 68 L 256 444 M 68 256 L 444 256 M 123 123 L 389 389 M 389 123 L 123 389", c, 24))
+
+
+def nextup_stack(c):
+    """NextUp: next over up, trailing off in dots."""
+    return (_type_at("next/up", c, 242, 236, 160, 380, 21, 46)
+            + _line("M 396 384 L 396 385 M 440 384 L 440 385", c))
+
+
+def ottplayer_cards(c):
+    """OttPlayer: two offset screens around a play arrow."""
+    return (_line("M 420 104 L 128 104 Q 64 104 64 168 L 64 296 Q 64 344 104 356", c)
+            + _line("M 148 408 L 384 408 Q 448 408 448 344 L 448 200 Q 448 156 412 152 L 176 152 "
+                    "Q 132 152 132 196 L 132 344 Q 132 356 136 364", c, 26.2)
+            + _line("M 248 216 L 248 344 L 352 280 Z", c, 30))
+
+
+def player_word(c):
+    """Player: its name."""
+    return _type_at("player", c, 256, 250, 190, 408, 21, 36)
+
+
+def s0und_word(c):
+    """S0undTV: S0und, with its zero."""
+    return _type_at("S0und", c, 256, 250, 170, 408, 21, 46)
+
+
+def steamlink_pad(c):
+    """Steam Link: a controller in a disc."""
+    return (_ring(256, 256, 192, c)
+            + _line("M 176 176 Q 256 196 336 176 C 372 176 396 312 376 332 C 352 352 328 304 304 296 "
+                    "L 208 296 C 184 304 160 352 136 332 C 116 312 140 176 176 176 Z", c, 26.2)
+            + _dot(200, 240, 15, c) + _dot(312, 240, 15, c))
+
+
+def tasker_bolt(c):
+    """Tasker: a bolt inside the gear."""
+    import math
+    pts = []
+    for k in range(8):
+        for r, t in ((158, -.62), (204, -.42), (204, .42), (158, .62)):
+            a = math.pi * (2 * k + t) / 8
+            pts.append(f"{256 + r * math.sin(a):.0f} {256 - r * math.cos(a):.0f}")
+    return (_line("M " + " L ".join(pts) + " Z", c, 28)
+            + _line("M 292 148 L 188 272 L 252 272 L 220 364 L 324 240 L 260 240 Z", c, 26.2))
+
+
+def tdtchannels_aerial(c):
+    """TDTChannels: TDT under a rabbit-ear aerial."""
+    return (_line("M 176 72 L 256 164 L 336 72", c, 26.2) + _type_at("TDT", c, 256, 300, 220, 400, 30, 44)
+            + _line("M 116 440 L 396 440", c, 26.2))
+
+
+def tg4_card(c):
+    """TG4: TG and 4 in a divided card."""
+    return (_line("M 304 124 L 56 124 L 56 388 L 304 388 Z M 304 124 L 456 124 L 456 388 L 304 388", c, 28)
+            + _type_at("TG", c, 178, 256, 116, 160, 21, 46)
+            + _line("M 388 200 L 346 280 L 414 280 M 392 240 L 392 316", c, 22))
+
+
+def tvbro_globe(c):
+    """TV Bro: TV over BRO, the O a globe."""
+    return (_type_at("TV", c, 188, 150, 150, 250, 28, 44) + _type_at("BR", c, 158, 356, 150, 206, 28, 44)
+            + _ring(378, 356, 78, c, 24) + _line("M 300 356 L 456 356 M 378 278 L 378 434", c, 20))
+
+
+def tvquickactions_pad(c):
+    """TV Quick Actions: a diamond remote pad with four arrows."""
+    return (_line("M 256 56 Q 270 56 282 68 L 444 230 Q 456 242 456 256 Q 456 270 444 282 L 282 444 "
+                  "Q 270 456 256 456 Q 242 456 230 444 L 68 282 Q 56 270 56 256 Q 56 242 68 230 "
+                  "L 230 68 Q 242 56 256 56 Z", c, 28)
+            + _ring(256, 256, 44, c, 26.2)
+            + _line("M 228 146 L 256 118 L 284 146 M 228 366 L 256 394 L 284 366 "
+                    "M 146 228 L 118 256 L 146 284 M 366 228 L 394 256 L 366 284", c, 22))
+
+
+def vimu_word(c):
+    """Vimu: its name stepping down, the last letter lowest."""
+    return (_line("M 60 144 L 106 206 L 162 120 M 106 206 L 82 268", c)
+            + _line("M 180 232 L 180 304 M 180 176 L 180 178 M 224 304 L 224 236 Q 254 212 284 240 "
+                    "L 284 304 M 284 240 Q 314 212 344 240 L 344 304", c, 26.2)
+            + _line("M 390 240 L 390 324 Q 390 366 422 366 Q 454 366 454 324 L 454 240", c))
+
+
+GLYPHS.update({f.__name__: f for f in (
+    appletv_fruit, browkorf_b, britbox_stack, chillio_popcorn, curiosity_fork, cx_folder,
+    daijishou_arrows, dreamplayer_set, drybar_mic, filecommander_folder, historyhit_hh, kplus_mark,
+    mixplorer_mix, moonlight_disc, nextup_stack, ottplayer_cards, player_word, s0und_word,
+    steamlink_pad, tasker_bolt, tdtchannels_aerial, tg4_card, tvbro_globe, tvquickactions_pad,
+    vimu_word)})
+
+
+# --------------------------------------------------------------------------
+# Redraw batch 3 (2026-12-28): the rest of the shared drawings and letter
+# badges with a published icon to check against. Same terms as batch 1. The
+# `*_disc` drawings are simpler marks for the Wu disc only (`wu_glyph`).
+# --------------------------------------------------------------------------
+def _cog(cx, cy, outer, inner, c, w):
+    """A small eight-tooth gear outline."""
+    import math
+    pts = []
+    for k in range(8):
+        for r, t in ((inner, -.62), (outer, -.42), (outer, .42), (inner, .62)):
+            a = math.pi * (2 * k + t) / 8
+            pts.append(f"{cx + r * math.sin(a):.0f} {cy - r * math.cos(a):.0f}")
+    return _line("M " + " L ".join(pts) + " Z", c, w)
+
+
+def _pane(x, y, w, h, r, c, sw=32):
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" {_s(c, sw)}/>'
+
+
+def adbcontrol_robot(c):
+    """ADB App Control: a television with feet, aerials and a gear."""
+    return (_pane(64, 144, 384, 232, 28, c)
+            + _line("M 176 144 L 148 88 M 336 144 L 364 88 M 192 376 L 192 440 M 320 376 L 320 440", c, 30)
+            + _cog(256, 260, 78, 56, c, 22) + _dot(256, 260, 16, c))
+
+
+def allred_lfc(c):
+    """All Red Video: LFC, underlined."""
+    return _type_at("LFC", c, 256, 236, 190, 400, 30, 62) + _line("M 96 384 L 416 384", c, 28)
+
+
+def arcbrowser_cabinet(c):
+    """ARC Browser: an arcade cabinet."""
+    return (_line("M 112 448 L 112 300 L 72 256 L 104 72 L 408 72 L 440 256 L 400 300 L 400 448 Z", c)
+            + _line("M 152 120 L 360 120 L 376 224 L 136 224 Z M 184 268 L 184 330", c, 26.2)
+            + _dot(280, 316, 16, c) + _dot(332, 316, 16, c))
+
+
+def chillhub_hub(c):
+    """ChillHub: a slanted Hub with a stroke beneath."""
+    return (f'<g transform="translate(256 256) skewX(-12) translate(-256 -256)">'
+            f'{_type_at("Hub", c, 256, 236, 200, 350, 32, 46)}</g>'
+            + _line("M 112 392 L 384 372", c, 28))
+
+
+def comedybox_grid(c):
+    """Comedy Box: its nine letters, three by three."""
+    return _type_at("COM/EDY/BOX", c, 256, 256, 104, 340, 21, 44)
+
+
+def comedybox_disc(c):
+    """Comedy Box on the Wu disc: C and B."""
+    return _type_at("CB", c, 256, 256, 200, 320, 32, 56)
+
+
+def discovery_d(c):
+    """discovery+: a globe set into the D."""
+    return (_line("M 208 72 L 272 72 C 384 72 456 152 456 256 C 456 360 384 440 272 440 M 208 72 L 208 150", c)
+            + _ring(192, 304, 136, c, 30))
+
+
+def dsaudio_headphones(c):
+    """DS audio: headphones whose cups read d and b."""
+    return (_line("M 88 344 L 88 256 C 88 144 160 76 256 76 C 352 76 424 144 424 256 L 424 344", c, 34)
+            + _ring(144, 372, 56, c) + _ring(368, 372, 56, c)
+            + _line("M 200 372 L 200 268 M 312 372 L 312 268", c))
+
+
+def justplayer_tile(c):
+    """Just Player: a play arrow in a rounded tile."""
+    return _pane(68, 68, 376, 376, 84, c) + _line("M 204 164 L 204 348 L 356 256 Z", c)
+
+
+def m64plus_cube(c):
+    """M64Plus FZ: a cube, one face numbered."""
+    return (_line("M 256 64 L 424 160 L 424 352 L 256 448 L 88 352 L 88 160 Z M 88 160 L 256 256 "
+                  "L 424 160 M 256 256 L 256 448", c)
+            + _line("M 316 298 L 364 270 L 324 364", c, 24))
+
+
+def materialfiles_front(c):
+    """Material Files: a sheet in front of the folder tab."""
+    return (_line("M 96 200 L 96 112 Q 96 88 120 88 L 208 88 L 248 128 L 392 128 Q 416 128 416 152 L 416 200", c)
+            + _pane(64, 200, 384, 224, 28, c))
+
+
+def monplayer_m(c):
+    """MonPlayer: an M whose short side carries a play arrow."""
+    return (_line("M 76 80 L 76 196 L 176 138 Z", c, 28)
+            + _line("M 84 432 L 84 276 L 232 380 L 428 116 L 428 432", c, 38))
+
+
+def mutv_stack(c):
+    """MUTV: MU over TV."""
+    return _type_at("MU", c, 256, 160, 150, 340, 32, 46) + _type_at("TV", c, 256, 356, 150, 340, 32, 46)
+
+
+def okvideo_figure(c):
+    """OK Video: the round-headed figure."""
+    return (_ring(256, 144, 76, c, 38)
+            + _line("M 144 276 Q 256 344 368 276 M 256 312 L 160 432 M 256 312 L 352 432", c, 40))
+
+
+def photoguru_film(c):
+    """PhotoGuru: a waving strip of film."""
+    return (_line("M 72 120 C 136 72 184 168 256 120 C 328 72 376 168 440 120 L 440 376 "
+                  "C 376 424 328 328 256 376 C 184 424 136 328 72 376 Z", c)
+            + _line("M 128 176 L 128 184 M 128 248 L 128 256 M 128 312 L 128 320 "
+                    "M 384 184 L 384 192 M 384 248 L 384 256 M 384 312 L 384 320", c, 26.2)
+            + _line("M 220 200 L 220 300 L 304 250 Z", c, 26.2))
+
+
+def projectivy_projector(c):
+    """Projectivy Settings: a projector with a gear."""
+    return (_line("M 300 152 L 120 152 Q 72 152 72 200 L 72 328 Q 72 376 120 376 L 392 376 "
+                  "Q 440 376 440 328 L 440 300 M 144 376 L 144 412 M 368 376 L 368 412 "
+                  "M 72 232 L 152 232 M 72 296 L 152 296", c)
+            + _cog(364, 186, 88, 64, c, 24) + _line("M 364 186 L 364 187", c))
+
+
+def puffin_head(c):
+    """Puffin TV: a puffin's head and banded beak."""
+    return (_line("M 288 432 L 88 432 C 72 320 72 72 240 72 C 312 72 344 112 352 160", c)
+            + _dot(196, 184, 20, c)
+            + _line("M 236 192 C 280 136 352 144 392 176 C 440 216 448 264 440 300 C 392 272 328 312 260 300 "
+                    "C 224 280 216 224 236 192 Z M 340 158 C 316 200 316 260 332 300", c, 28))
+
+
+def standup_mic(c):
+    """Stand-Up Comedy TV: a microphone on its stand."""
+    return (_pane(184, 56, 144, 208, 72, c) + _line("M 184 136 L 328 136 M 184 192 L 328 192", c, 24)
+            + _line("M 120 200 C 120 376 392 376 392 200 M 256 332 L 256 448 M 168 448 L 344 448", c, 30))
+
+
+def strmr_ribbon(c):
+    """STRMR: an S folded from two ribbons."""
+    return (_line("M 400 144 L 256 64 L 112 144 L 112 232 L 304 336 L 256 364 L 176 320", c, 34)
+            + _line("M 112 368 L 256 448 L 400 368 L 400 280 L 208 176 L 256 148 L 336 192", c, 34))
+
+
+def tapmad_t(c):
+    """tapmad: the outlined t."""
+    return _line("M 192 72 L 296 72 L 296 160 L 376 160 L 376 240 L 296 240 L 296 336 Q 296 360 320 360 "
+                 "L 376 360 L 376 440 L 288 440 Q 192 440 192 344 L 192 240 L 136 240 L 136 160 L 192 160 Z", c)
+
+
+def tviplayer_play(c):
+    """TVI Player: tvi over a play arrow."""
+    return _type_at("tvi", c, 256, 176, 190, 340, 32, 46) + _line("M 200 316 L 200 444 L 312 380 Z", c)
+
+
+def u_block(c):
+    """U: the outlined U."""
+    return _line("M 88 80 L 200 80 L 200 288 Q 200 336 256 336 Q 312 336 312 288 L 312 80 L 424 80 "
+                 "L 424 288 Q 424 432 256 432 Q 88 432 88 288 Z", c)
+
+
+def vstro_play(c):
+    """Vstro Player: a rounded play shape around a chevron."""
+    return (_line("M 120 128 Q 120 72 172 96 L 408 220 Q 448 256 408 292 L 172 416 Q 120 440 120 384 Z", c)
+            + _line("M 216 188 L 296 256 L 216 324", c, 34))
+
+
+def weatherbug_sun(c):
+    """WeatherBug: the smiling bug with the sun behind."""
+    return (_line("M 288 112 A 70 70 0 0 1 400 206 M 334 58 L 334 62 M 424 100 L 420 104 M 452 188 L 448 188", c, 26.2)
+            + _line("M 76 292 C 76 188 148 148 228 148 C 308 148 380 188 380 292 C 380 388 316 444 228 444 "
+                    "C 140 444 76 388 76 292 Z M 76 292 Q 228 356 380 292", c)
+            + _line("M 164 154 L 132 100 M 180 232 L 180 248 M 276 232 L 276 248", c, 28))
+
+
+def alexa_smile(c):
+    """Works with Alexa: alexa over the smile arrow."""
+    return (_type_at("alexa", c, 256, 196, 170, 408, 21, 40)
+            + _line("M 128 324 Q 256 420 372 332 M 332 318 L 380 324 L 372 372", c, 28))
+
+
+def alexa_disc(c):
+    """Works with Alexa on the Wu disc: the a over the smile arrow."""
+    return (_type_at("a", c, 256, 170, 280, 240, 32)
+            + _line("M 128 340 Q 256 436 372 348 M 324 332 L 380 340 L 370 396", c, 30))
+
+
+def yandexbrowser_y(c):
+    """Yandex Browser: the Y in its disc."""
+    return (_ring(256, 256, 192, c)
+            + _line("M 160 144 L 256 256 L 352 144 M 256 256 L 256 376", c, 44))
+
+
+def player_disc(c):
+    """Player on the Wu disc: its first letter."""
+    return _line("M 176 432 L 176 152", c, 40) + _ring(260, 236, 84, c, 40)
+
+
+def nextup_disc(c):
+    """NextUp on the Wu disc: up, trailing off in dots."""
+    return (_type_at("up", c, 222, 240, 260, 330, 32, 84)
+            + _line("M 392 336 L 392 337 M 452 336 L 452 337", c))
+
+
+def vimu_disc(c):
+    """Vimu on the Wu disc: the name's leaning V and i."""
+    return _line("M 104 120 L 196 256 L 304 104 M 196 256 L 144 400 M 368 256 L 368 400 M 368 168 L 368 172", c, 40)
+
+
+GLYPHS.update({f.__name__: f for f in (
+    adbcontrol_robot, allred_lfc, arcbrowser_cabinet, chillhub_hub, comedybox_grid, comedybox_disc,
+    discovery_d, dsaudio_headphones, justplayer_tile, m64plus_cube, materialfiles_front, monplayer_m,
+    mutv_stack, okvideo_figure, photoguru_film, projectivy_projector, puffin_head, standup_mic,
+    strmr_ribbon, tapmad_t, tviplayer_play, u_block, vstro_play, weatherbug_sun, alexa_smile,
+    alexa_disc, yandexbrowser_y, player_disc, nextup_disc, vimu_disc)})
+
+
+# --------------------------------------------------------------------------
+# Redraw batch 4 (2026-12-28): the last shared drawings and letter badges.
+# Checked against the app's published logo where one was found, reference
+# only; the rest are drawn from the app's name or what it does (the catalog's
+# `glyph_source` says which). `*_disc` marks are for the Wu disc.
+# --------------------------------------------------------------------------
+def eightk_crown(c):
+    """A 8K Player VIP: 8K under a crown."""
+    return (_line("M 100 168 L 80 76 L 176 126 L 256 68 L 336 126 L 432 76 L 412 168 Z", c, 28)
+            + _type_at("8K", c, 256, 326, 180, 320, 34, 56))
+
+
+def animecast_badge(c):
+    """Anime Cast: the six-sided badge with cast waves."""
+    return (_line("M 256 56 L 432 156 L 432 356 L 256 456 L 80 356 L 80 156 Z", c)
+            + _line("M 160 344 L 160 345 M 160 264 A 80 80 0 0 1 240 344 M 160 192 A 152 152 0 0 1 312 344", c))
+
+
+def apktime_clock(c):
+    """APKTime: an alarm clock with a flame for a face."""
+    return (_ring(256, 280, 160, c)
+            + _line("M 84 160 A 64 64 0 0 1 176 88 M 428 160 A 64 64 0 0 0 336 88 "
+                    "M 144 396 L 108 440 M 368 396 L 404 440", c, 30)
+            + _line("M 256 184 C 264 224 320 248 320 304 C 320 344 292 368 256 368 "
+                    "C 220 368 192 344 192 304 C 192 264 248 240 256 184 Z", c, 26.2))
+
+
+def atvtools_send(c):
+    """atvTools: an arrow dropping into the television."""
+    return (_line("M 184 120 L 88 120 Q 64 120 64 144 L 64 344 Q 64 368 88 368 L 424 368 Q 448 368 448 344 "
+                  "L 448 144 Q 448 120 424 120 L 328 120 M 168 432 L 344 432", c)
+            + _line("M 256 64 L 256 280 M 184 212 L 256 284 L 328 212", c, 34))
+
+
+def source_input(c):
+    """AV Source: an arrow entering a socket."""
+    return (_line("M 160 168 L 160 152 Q 160 104 208 104 L 400 104 Q 448 104 448 152 L 448 360 "
+                  "Q 448 408 400 408 L 208 408 Q 160 408 160 360 L 160 344", c)
+            + _line("M 64 256 L 320 256 M 248 184 L 320 256 L 248 328", c, 34))
+
+
+def dodo_bird(c):
+    """DodoStream: the dodo."""
+    return (_line("M 432 208 C 448 168 432 128 400 120 C 384 72 296 64 272 120 C 256 168 296 200 288 240 "
+                  "C 232 240 200 200 128 208 C 80 208 72 160 104 144 C 48 152 48 224 80 256 "
+                  "C 88 344 160 376 224 376 C 320 376 368 312 352 240 C 344 200 352 184 376 176 "
+                  "C 400 176 416 184 432 208 Z", c, 30)
+            + _line("M 192 376 L 192 440 L 152 440 M 264 372 L 264 440 L 224 440", c, 26.2)
+            + _dot(330, 128, 15, c))
+
+
+def flosports_f(c):
+    """FloSports: the F in two leaning pieces."""
+    return _line("M 80 80 L 432 80 L 388 184 L 160 184 Z M 232 256 L 356 256 L 324 336 "
+                 "C 300 400 256 432 184 432 L 120 432 L 156 352 C 200 352 208 320 232 256 Z", c)
+
+
+def ghostcommander_robot(c):
+    """Ghost Commander: a ghost with aerials and folded arms."""
+    return (_line("M 144 204 C 144 80 368 80 368 204 L 368 440 L 320 400 L 256 440 L 192 400 L 144 440 Z "
+                  "M 184 104 L 156 64 M 328 104 L 356 64", c)
+            + _line("M 104 264 L 280 328 M 408 264 L 232 328", c, 30)
+            + _dot(216, 180, 16, c) + _dot(296, 180, 16, c))
+
+
+def ltv_letters(c):
+    """LTvLauncher: LT and a small v."""
+    return (_type_at("L", c, 114, 256, 230, 110, 32) + _type_at("T", c, 246, 256, 230, 150, 32)
+            + _line("M 344 224 L 392 368 L 440 224", c))
+
+
+def leanbackfire_maze(c):
+    """LeanbackOnFire: one line folded into a square S."""
+    return (_line("M 440 72 L 160 72 Q 72 72 72 160 L 72 352 Q 72 440 160 440 L 352 440 Q 440 440 440 352 "
+                  "L 440 312 Q 440 256 384 256 L 216 256 Q 168 256 168 208 Q 168 160 216 160 L 440 160", c)
+            + _line("M 168 348 L 344 348", c))
+
+
+def livetv_signal(c):
+    """Live TV: an aerial set on air."""
+    return (_pane(64, 152, 384, 272, 56, c) + _line("M 176 64 L 256 144 L 336 64", c, 30)
+            + _ring(256, 288, 28, c, 28)
+            + _line("M 184 224 A 100 100 0 0 0 184 352 M 328 224 A 100 100 0 0 1 328 352", c, 28))
+
+
+def magentatv_bar(c):
+    """Magenta TV: a large TV under a bar where MAGENTA sits."""
+    return _line("M 96 112 L 416 112", c, 30) + _type_at("TV", c, 256, 300, 230, 360, 36, 56)
+
+
+def metrolist_note(c):
+    """Metrolist: one folded note in a disc."""
+    return (_ring(256, 256, 192, c)
+            + _line("M 288 136 L 288 296 Q 288 356 232 356 Q 176 356 176 308 Q 176 260 232 260 "
+                    "M 288 136 L 352 200", c, 40))
+
+
+def familycinema_mfc(c):
+    """My Family Cinema: MFC over a play arrow."""
+    return (_type_at("MFC", c, 256, 232, 190, 400, 30, 52) + _line("M 96 384 L 296 384", c, 26.2)
+            + _line("M 344 340 L 344 428 L 416 384 Z", c, 24))
+
+
+def familycinema_disc(c):
+    """My Family Cinema on the Wu disc: M over a play arrow."""
+    return _line("M 144 264 L 144 88 L 256 200 L 368 88 L 368 264", c, 40) + _line("M 200 336 L 200 456 L 304 396 Z", c)
+
+
+def ottnavigator_n(c):
+    """OTT Navigator: N on an aerial set."""
+    return (_pane(72, 136, 368, 304, 48, c) + _line("M 184 56 L 256 128 L 328 56", c, 28)
+            + _line("M 184 368 L 184 208 L 328 368 L 328 208", c, 34))
+
+
+def owntv_play(c):
+    """OwnTV: a play arrow leading into TV."""
+    return _line("M 64 168 L 64 344 L 200 256 Z", c) + _type_at("TV", c, 346, 256, 180, 220, 32, 44)
+
+
+def pikashow_set(c):
+    """Pikashow: a television with pointed ears."""
+    return (_pane(72, 184, 344, 240, 48, c)
+            + _line("M 152 180 C 128 136 104 104 72 72 C 128 72 192 112 216 176 "
+                    "M 296 180 C 304 112 352 72 416 64 C 400 112 376 144 344 180", c, 28)
+            + _line("M 184 248 L 184 360 L 288 304 Z", c, 28)
+            + _line("M 360 256 L 360 257 M 360 336 L 360 337", c))
+
+
+def blueprint_sheet(c):
+    """Projectivy Blueprint: a half-rolled plan."""
+    return (_line("M 128 72 L 128 368 Q 128 440 200 440 L 440 440 L 440 144 L 128 144 "
+                  "M 128 368 Q 128 312 96 312 Q 64 312 64 368 L 64 128 Q 64 72 128 72", c, 30)
+            + _line("M 284 208 L 284 376 M 200 292 L 368 292 M 228 236 L 340 236 L 340 348 L 228 348 Z", c, 22))
+
+
+def category_rows(c):
+    """Projectivy Categories: three labelled rows."""
+    return (_line("M 72 128 L 168 128 M 72 256 L 168 256 M 72 384 L 168 384", c)
+            + _line("M 248 128 L 440 128 M 248 256 L 440 256 M 248 384 L 440 384", c))
+
+
+def rover_glory(c):
+    """Rover's Morning Glory: ROVER over a rising curve."""
+    return (_type_at("ROVER", c, 256, 212, 190, 408, 21, 30)
+            + _line("M 120 344 Q 256 296 392 344 M 176 400 Q 256 376 336 400", c, 28))
+
+
+def rover_disc(c):
+    """Rover's Morning Glory on the Wu disc: R over the curve."""
+    return _type_at("R", c, 256, 200, 230, 200, 36) + _line("M 128 404 Q 256 352 384 404", c)
+
+
+def sai_split(c):
+    """SAI: one line splitting into two arrows."""
+    return (_line("M 256 440 L 256 336 C 256 256 136 264 136 104 M 256 336 C 256 256 376 264 376 104", c, 38)
+            + _line("M 80 152 L 136 96 L 192 152 M 320 152 L 376 96 L 432 152", c, 38))
+
+
+def sportsfire_ball(c):
+    """Sportsfire: a ball at speed, trailing a flame."""
+    return (_ring(324, 288, 124, c, 30)
+            + _line("M 240 208 Q 324 264 408 208 M 240 368 Q 324 312 408 368", c, 24)
+            + _line("M 64 208 L 152 208 M 96 288 L 152 288 M 64 368 L 152 368 "
+                    "M 204 128 C 244 64 324 112 388 72", c))
+
+
+def tcl_word(c):
+    """TCL: its letters, underlined."""
+    return _type_at("TCL", c, 256, 232, 200, 400, 36, 56) + _line("M 160 400 L 352 400", c, 30)
+
+
+def televizo_aperture(c):
+    """Televizo: a play arrow cut from a disc like an aperture."""
+    return (_ring(256, 256, 192, c)
+            + _line("M 192 152 L 192 360 L 364 256 Z M 192 152 L 192 76 M 192 360 L 104 372 M 364 256 L 436 200", c, 30))
+
+
+def ukiku_stack(c):
+    """UKIKU: UKI over KU."""
+    return _type_at("UKI", c, 256, 158, 150, 360, 30, 74) + _type_at("KU", c, 256, 358, 150, 360, 30, 74)
+
+
+GLYPHS.update({f.__name__: f for f in (
+    eightk_crown, animecast_badge, apktime_clock, atvtools_send, source_input, dodo_bird, flosports_f,
+    ghostcommander_robot, ltv_letters, leanbackfire_maze, livetv_signal, magentatv_bar,
+    metrolist_note, familycinema_mfc, familycinema_disc, ottnavigator_n, owntv_play, pikashow_set,
+    blueprint_sheet, category_rows, rover_glory, rover_disc, sai_split, sportsfire_ball, tcl_word,
+    televizo_aperture, ukiku_stack)})
