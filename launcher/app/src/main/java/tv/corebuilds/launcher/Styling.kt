@@ -22,8 +22,10 @@ internal data class RowStyle(
     val carousel: Boolean = false,
     /** A size of the row's own in percent ([CardScale]), over [size]; 0 is none. */
     val scale: Int = 0,
+    /** Apps' rows: the film or show in focus fills the screen ([ShowArtView]). Off until chosen. */
+    val showArt: Boolean = false,
 ) {
-    fun stored() = "${size.name},$title,${plate.name},$carousel,$scale"
+    fun stored() = "${size.name},$title,${plate.name},$carousel,$scale,$showArt"
 
     companion object {
         fun parse(value: String?): RowStyle {
@@ -34,6 +36,7 @@ internal data class RowStyle(
                 plate = RowPlate.entries.firstOrNull { it.name == p.getOrNull(2) } ?: RowPlate.AUTO,
                 carousel = p.getOrNull(3)?.toBooleanStrictOrNull() ?: false,
                 scale = CardScale.valid(p.getOrNull(4)?.toIntOrNull()),
+                showArt = p.getOrNull(5)?.toBooleanStrictOrNull() ?: false,
             )
         }
     }

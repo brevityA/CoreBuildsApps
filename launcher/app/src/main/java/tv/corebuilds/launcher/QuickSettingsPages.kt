@@ -308,5 +308,5 @@ internal fun LauncherActivity.openFavouritesPicker(asRoot: Boolean) {
             rail = true,
         )
     }
-    if (asRoot) openPanel(page) else panel.push(page)
+    if (asRoot) openPanel(page = page) else panel.push(page)
 }

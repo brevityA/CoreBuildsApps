@@ -276,6 +276,8 @@ internal fun LauncherActivity.rowStylePage(kind: RowKind, channel: AppChannel? =
                 meta = getString(R.string.auto_switch_meta), kind = ItemKind.NAV) { panel.push { inputsPage() } })
         }
         add(toggle(getString(R.string.row_title), st.title, default = StyleSettings().row(kind).title) { v -> set { it.copy(title = v) } })
+        if (kind == RowKind.CHANNELS) add(toggle(getString(R.string.watch_show_art), st.showArt,
+            getString(if (Performance.light) R.string.row_show_art_light else R.string.row_show_art_meta), default = RowStyle().showArt) { v -> set { it.copy(showArt = v) } })
         val grid = kind == RowKind.ALL_APPS && state.settings.allAppsGrid
         add(toggle(getString(R.string.row_carousel), st.carousel,
             getString(if (grid) R.string.row_carousel_grid_meta else R.string.row_carousel_meta), default = StyleSettings().row(kind).carousel) { v -> set { it.copy(carousel = v) } })
@@ -871,6 +873,7 @@ internal fun LauncherActivity.startAppUpdates(pkgs: List<String>) {
         Updates.openInstallPermission(this)
         return
     }
+    if (pkgs.size == 1 && Updates.askAgain(this, pkgs.first())) return
     AppUpdates.install(this, pkgs)
     panel.refresh()
 }
@@ -913,6 +916,7 @@ internal fun LauncherActivity.startCoreApps(apps: List<CoreApps.App>) {
         Updates.openInstallPermission(this)
         return
     }
+    if (apps.size == 1 && Updates.askAgain(this, apps.first().installPackage)) return
     if (apps.size == 1) CoreApps.install(this, apps.first()) else CoreApps.installAll(this)
     panel.refresh()
 }

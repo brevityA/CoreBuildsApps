@@ -36,6 +36,8 @@ internal enum class RowKind { FAVOURITES, CONTINUE, INPUTS, RECENT, CHANNELS, AL
 @SuppressLint("ViewConstructor")
 internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout(context) {
     private val ringWidth get() = context.dp(if (Palette.boldFocus) 4.5f else 2.5f).toFloat()
+    /** A ring in this colour instead of the look's own: a show's, under its full-screen art. */
+    open val ringTone: Int? get() = null
     /** Bold focus: a white line inside the ring, so focus reads by brightness whatever the hue. */
     private val inner = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -292,6 +294,10 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
         if (moving) {
             ring.shader = null
             ring.color = Color.WHITE
+            ring.strokeWidth = ringWidth
+        } else if (ringTone != null) {
+            ring.shader = null
+            ring.color = ringTone ?: Accent.primary
             ring.strokeWidth = ringWidth
         } else if (look.focus == FocusStyle.GRADIENT_RING) {
             ring.strokeWidth = ringWidth

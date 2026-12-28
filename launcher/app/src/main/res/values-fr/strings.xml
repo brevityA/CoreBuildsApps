@@ -873,6 +873,8 @@
     <string name="watch_show_art">Image du programme</string>
     <string name="watch_show_art_meta">Le programme sélectionné remplit l\'écran, avec son année, sa durée et son résumé si son app les partage</string>
     <string name="watch_show_art_light">Désactivé tant que Performances est sur Léger : la vedette s\'affiche à la place</string>
+    <string name="row_show_art_meta">Le film ou la série sélectionnés remplissent l\'écran, et les rangées d\'affiches passent en hauteur. Les matchs, chaînes et radios ne changent pas</string>
+    <string name="row_show_art_light">Désactivé tant que Performances est sur Léger : le titre habituel s\'affiche à la place</string>
     <string name="genre_movies">Film</string>
     <string name="genre_drama">Drame</string>
     <string name="genre_comedy">Comédie</string>
@@ -2002,4 +2004,15 @@
     <string name="sections_offer_yes_meta">À annuler dans Personnaliser, ou à changer dans les rangées de l\'accueil</string>
     <string name="sections_offer_no">Garder des rangées séparées</string>
     <string name="sections_offer_no_meta">L\'accueil reste tel quel</string>
+    <string name="bell_eyebrow">Mises à jour</string>
+    <string name="bell_core">Core Builds Launcher</string>
+    <string name="bell_description">%1$s. OK pour ouvrir.</string>
+    <string name="bell_queued">La suivante</string>
+    <string name="bell_body">OK met à jour une app. Android peut vous demander de confirmer.</string>
+    <string name="bell_none">Tout ce que Core peut vérifier est à jour.</string>
+    <string name="bell_skipped">%1$s %2$s ignorée. La prochaine version s’affichera.</string>
+    <string name="bell_play">Apps Google Play</string>
+    <string name="bell_play_meta">Leurs mises à jour sont dans le Play Store, qui n’en informe aucune autre app</string>
+    <string name="hint_skip">Ignorer</string>
+    <string name="bell_confirm">OK pour confirmer</string>
 </resources>

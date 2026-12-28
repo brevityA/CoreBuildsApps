@@ -147,6 +147,85 @@ class ShowArtTest {
         }
     }
 
+    private val app = "com.example.tv"
+    private fun title(id: Long, name: String, art: String, wide: String? = null, tall: String? = null, cover: Boolean = false) =
+        WatchItem(id, name, null, null, "2026", 0, 0, app, art, null, cover = cover, scene = true, wide = wide, tall = tall,
+            facts = ShowFacts.ofList("2026", listOf("Drama", "Heist"), "7.9", "1h 58min", "Two sisters follow a dry river into the canyon their father mapped, one night ahead of the people who want the map back."))
+    private val posters = listOf(title(1, "Dry Canyon", "test://a1", tall = "test://t1"), title(2, "Far Signal", "test://a2", tall = "test://t2"), title(3, "Pinelight", "test://a3", tall = "test://t1"))
+    private val covers = listOf(title(11, "Covered", "test://a2", cover = true), title(12, "Covered Too", "test://a2", wide = "test://a1", cover = true))
+    private val game = WatchItem(21, "Reds v Blues", null, null, null, 0, 0, app, "test://a2", null)
+
+    private fun rowArt(on: Boolean) {
+        showArt(false)
+        LauncherPreferences.saveSettings(context, LauncherPreferences.readSettings(context).let { it.copy(showChannels = true, style = it.style.withRow(RowKind.CHANNELS, RowStyle(showArt = on))) })
+        WatchNext.artCache.put("test://t1", scene(117, 0xFFC2410C.toInt(), 320, 480))
+        WatchNext.artCache.put("test://t2", scene(120, 0xFF7C3AED.toInt(), 320, 480))
+    }
+
+    private fun rows(check: (LauncherActivity) -> Unit) = ActivityScenario.launch(LauncherActivity::class.java).use { s ->
+        s.onActivity { a ->
+            HomeHarness.waitForApps(a)
+            a.showChannels(listOf(AppChannel(-7L, app, "Popular films", posters), AppChannel(-8L, app, "Top 25", covers), AppChannel(-9L, app, "Games", listOf(game))))
+            HomeHarness.settle()
+            check(a)
+        }
+    }
+
+    private fun card(a: LauncherActivity, name: String): WatchCard {
+        val c = HomeHarness.cards(a).filterIsInstance<WatchCard>().first { it.item.title == name }
+        c.requestFocus()
+        HomeHarness.settle()
+        return c
+    }
+
+    @Test
+    fun appRowsFillTheScreenAndStandPostersTall() {
+        rowArt(true)
+        rows { a ->
+            WatchNext.bigCache.put("test://a2", scene(120, 0xFF7C3AED.toInt(), 1280, 720))
+            val c = card(a, "Far Signal")
+            HomeHarness.render(a, "sa-5-posters")
+            assertSame("the wide picture fills the screen, not the poster", WatchNext.bigCache.get("test://a2"), art(a).showing)
+            WatchNext.bigCache.evictAll()
+            assertTrue("tall: ${c.width}x${c.height}", c.height > c.width)
+            assertEquals("the poster is on the card", "test://t2", c.item.art)
+            assertEquals("the wide picture is for the screen", listOf("test://a2", "test://t2"), c.item.screenArt)
+            assertEquals(View.VISIBLE, hero(a).visibility)
+            assertTrue(words(a).toString(), words(a).any { it.contains("POPULAR FILMS") && it.contains("2 of 3".uppercase()) })
+            assertTrue(words(a).toString(), words(a).any { it.startsWith("2026 \u00B7 Drama, Heist") && it.endsWith("\u2605 7.9") })
+            assertEquals("the year is said once", 1, words(a).count { "2026" in it })
+            val wide = card(a, "Covered")
+            assertTrue("covers stay wide", wide.width > wide.height)
+            HomeHarness.render(a, "sa-6-cover")
+            assertEquals("a cover's own title never stands beside the same title", View.GONE, art(a).visibility)
+            assertTrue("nothing to fetch", wide.item.screenArt.isEmpty())
+            assertEquals(View.VISIBLE, hero(a).visibility)
+            card(a, "Reds v Blues")
+            assertEquals("a game keeps the headline", View.GONE, hero(a).visibility)
+            assertEquals(View.GONE, art(a).visibility)
+            assertEquals(1f, a.widgetLayer.alpha)
+        }
+    }
+
+    @Test
+    fun appRowsStayAsTheyWereWhenOffOrOnLight() {
+        rowArt(false)
+        rows { a -> val c = card(a, "Far Signal"); assertTrue(c.width > c.height); assertEquals("test://a2", c.item.art); assertEquals(View.GONE, hero(a).visibility); assertNull(c.ringTone) }
+        rowArt(true)
+        Performance.setMode(context, PerfMode.LIGHT)
+        rows { a -> val c = card(a, "Far Signal"); assertTrue(c.width > c.height); assertEquals(View.GONE, hero(a).visibility); assertEquals(View.GONE, art(a).visibility) }
+    }
+
+    @Test
+    fun rowSettingIsKeptAndOffForAnUpdate() {
+        assertFalse(RowStyle.parse("AUTO,true,AUTO,false,0").showArt)
+        assertTrue(RowStyle.parse(RowStyle(showArt = true).stored()).showArt)
+        val f = ShowFacts.ofList(null, listOf("drama", " "), "11", "118 min", null)!!
+        assertEquals(118, f.minutes)
+        assertEquals(listOf(TvContract.Programs.Genres.DRAMA), f.genres)
+        assertNull("out of ten", f.rating)
+    }
+
     @Test
     fun factsKeepOnlyWhatReadsRight() {
         val stars = TvContract.WatchNextPrograms.REVIEW_RATING_STYLE_STARS

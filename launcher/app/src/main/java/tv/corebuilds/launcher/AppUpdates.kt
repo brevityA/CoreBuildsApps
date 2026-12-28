@@ -158,10 +158,15 @@ internal object AppUpdates {
         context.packageManager.getInstallSourceInfo(pkg).installingPackageName
     } catch (_: Exception) { null }
 
+    fun byPlay(context: Context, pkg: String) = installer(context, pkg) == PLAY
+
+    /** Being downloaded or installed, or in line for it. */
+    fun busy(pkg: String) = state(pkg).let { it is State.Downloading || it is State.Confirming } || synchronized(queue) { pkg in queue }
+
     /** Catalog apps on this TV. */
     fun tracked(context: Context): List<Tracked> = AppUpdateRules.CATALOG.mapNotNull { s ->
         val v = versionName(context, s.packageName) ?: return@mapNotNull null
-        Tracked(s, v, installer(context, s.packageName) == PLAY)
+        Tracked(s, v, byPlay(context, s.packageName))
     }
 
     /** The release for [t] when it reads newer than the copy installed. */
@@ -174,7 +179,10 @@ internal object AppUpdates {
     fun checkQuietly(context: Context) {
         val now = System.currentTimeMillis()
         val last = lastChecked(context)
-        if (last > 0 && now - last in 0 until AppUpdateRules.QUIET_EVERY_MS) { if (releases.isEmpty()) loadSaved(context); return }
+        if (last > 0 && now - last in 0 until AppUpdateRules.QUIET_EVERY_MS) {
+            if (releases.isEmpty()) { loadSaved(context); main.post { listener?.invoke() } }
+            return
+        }
         check(context)
     }
 
@@ -298,11 +306,10 @@ internal object AppUpdates {
 
     /** The installer's answer: ask the user, or move on to the next app. */
     fun onInstallerResult(context: Context, pkg: String, intent: Intent) {
+        Updates.answered(pkg)
         when (val code = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                @Suppress("DEPRECATION")
-                val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
-                if (confirm != null) context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                Updates.ask(context, pkg, intent)
                 return
             }
             PackageInstaller.STATUS_SUCCESS -> {

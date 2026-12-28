@@ -111,6 +111,13 @@ internal object Updates {
     @Volatile var addon: Offer? = null
         private set
 
+    /** Core's newer build from the last check, kept when an install of it fails or this Home starts again. */
+    @Volatile private var newest: Offer? = null
+
+    /** The newer Core to offer, unless the user put that version off for good. */
+    fun offer(context: Context): Offer? =
+        newest?.takeIf { UpdateRules.isNewer(it.versionCode, installedCode(context)) && it.versionCode > dismissed(context) }
+
     /** The add-on to offer: not installed, or older than the feed's. */
     fun addonOffer(context: Context): Offer? =
         addon?.takeIf { UpdateRules.isNewer(it.versionCode, Bridge.addonVersion(context) ?: 0L) }
@@ -135,6 +142,35 @@ internal object Updates {
             why?.let { Toast.makeText(app, app.getString(R.string.update_failed, it), Toast.LENGTH_LONG).show() }
             install(app, core)
         }
+    }
+
+    /**
+     * Android's own question about an install, from when it opens until its answer. Leaving it with Home
+     * answers nothing: it waits out of sight, and whatever is in line behind it waits too.
+     */
+    private class Asked(val pkg: String, val confirm: Intent) { var left = false }
+    @Volatile private var asked: Asked? = null
+
+    internal fun ask(context: Context, pkg: String, result: Intent) {
+        @Suppress("DEPRECATION")
+        val confirm = result.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
+        asked = Asked(pkg, confirm)
+        context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    internal fun answered(pkg: String?) { if (asked?.pkg == pkg) asked = null }
+
+    /** Home came back other than by the question closing: it was left open. */
+    fun leftQuestion() { asked?.left = true }
+
+    fun unanswered(pkg: String) = asked?.let { it.pkg == pkg && it.left } == true
+
+    /** Shows the question for [pkg] again; false when it is not waiting for one. */
+    fun askAgain(context: Context, pkg: String): Boolean {
+        val a = asked?.takeIf { it.pkg == pkg && it.left } ?: return false
+        a.left = false
+        return try { context.startActivity(a.confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }
+            catch (e: RuntimeException) { Log.w(TAG, "question not shown again", e); asked = null; false }
     }
 
     /** Told about every change, on the main thread (the open settings page refreshes). */
@@ -174,6 +210,15 @@ internal object Updates {
         val p = prefs(app)
         val now = System.currentTimeMillis()
         if (!UpdateRules.quietCheckDue(p.getLong("last", 0L), now)) {
+            if (newest == null && status is Status.Idle) {
+                // Started again since the last check: what that one said, read back.
+                io.execute {
+                    val saved = try { p.getString("feed", null)?.let { parseFeed(app, JSONObject(it), installedCode(app)) } } catch (e: Exception) { Log.w(TAG, "saved feed unreadable", e); null }
+                    if (saved != null && status is Status.Idle) set(Status.Available(saved)) else main.post { listener?.invoke() }
+                    if (saved != null) main.post { offer(app)?.let(onOffer) }
+                }
+                return
+            }
             (status as? Status.Available)?.offer?.takeIf { it.versionCode > dismissed(app) }?.let(onOffer)
             return
         }
@@ -202,17 +247,24 @@ internal object Updates {
         val feed = UpdateRules.FEED_URL
         require(UpdateRules.isApprovedManifestUrl(feed)) { "update feed is not the suite's" }
         val conn = URL(feed).openConnection() as HttpURLConnection
-        val json = try {
+        val body = try {
             conn.connectTimeout = TIMEOUT_MS
             conn.readTimeout = TIMEOUT_MS
             conn.setRequestProperty("Accept", "application/json")
             conn.setRequestProperty("User-Agent", "CoreLauncher-Updater")
             val code = conn.responseCode
             check(code == 200) { "update feed returned HTTP $code" }
-            JSONObject(String(readBounded(conn, MAX_FEED_BYTES.toLong()), Charsets.UTF_8))
+            String(readBounded(conn, MAX_FEED_BYTES.toLong()), Charsets.UTF_8)
         } finally {
             conn.disconnect()
         }
+        val offer = parseFeed(context, JSONObject(body), installed)
+        prefs(context).edit().putString("feed", body).apply()
+        return offer
+    }
+
+    /** What the feed offers a Core at version [installed], or null; Core Keys' part goes to [addon]. */
+    internal fun parseFeed(context: Context, json: JSONObject, installed: Long): Offer? {
         json.optJSONObject("addon")?.let { a ->
             val url = a.optString("apkUrl")
             val hash = a.optString("apkSha256").takeIf { it.isNotBlank() }
@@ -228,9 +280,9 @@ internal object Updates {
         require(UpdateRules.isApprovedApkUrl(apk)) { "update feed points outside the suite's releases" }
         if (sha != null) require(UpdateRules.isSha256(sha)) { "update feed has a bad SHA-256" }
         Log.i(TAG, "installed=$installed remote=$remote")
-        if (!UpdateRules.isNewer(remote, installed)) return null
+        if (!UpdateRules.isNewer(remote, installed)) { newest = null; return null }
         val (added, fixed) = notesFrom(json)
-        return Offer(json.optString("versionName", "?"), remote, apk, sha, added.map { it.title }.take(6), context.packageName, added, fixed)
+        return Offer(json.optString("versionName", "?"), remote, apk, sha, added.map { it.title }.take(6), context.packageName, added, fixed).also { newest = it }
     }
 
     /**
@@ -468,11 +520,10 @@ internal object Updates {
             val forPkg = intent.getStringExtra(EXTRA_FOR)
             if (forPkg != null && CoreApps.isSuite(forPkg)) { CoreApps.onInstallerResult(context, forPkg, intent); return }
             if (forPkg != null && AppUpdates.handles(forPkg)) { AppUpdates.onInstallerResult(context, forPkg, intent); return }
+            answered(forPkg)
             when (val code = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                    @Suppress("DEPRECATION")
-                    val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
-                    if (confirm != null) context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    ask(context, forPkg ?: context.packageName, intent)
                 }
                 PackageInstaller.STATUS_SUCCESS -> {
                     Log.i(TAG, "updated $forPkg")

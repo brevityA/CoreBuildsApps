@@ -862,6 +862,8 @@
     <string name="watch_show_art">Sendungsbild</string>
     <string name="watch_show_art_meta">Die Sendung, auf der du bist, füllt den Bildschirm, mit Jahr, Länge und Handlung, wenn ihre App sie teilt</string>
     <string name="watch_show_art_light">Aus, solange Leistung auf Leicht steht: stattdessen erscheint der Hero</string>
+    <string name="row_show_art_meta">Der Film oder die Serie, auf der du bist, füllt den Bildschirm, und Posterreihen stehen im Hochformat. Spiele, Sender und Radio bleiben, wie sie sind</string>
+    <string name="row_show_art_light">Aus, solange Leistung auf Leicht steht: stattdessen erscheint die übliche Überschrift</string>
     <string name="genre_movies">Film</string>
     <string name="genre_drama">Drama</string>
     <string name="genre_comedy">Komödie</string>
@@ -1969,4 +1971,15 @@
     <string name="sections_offer_yes_meta">Rückgängig unter Anpassen, oder zurückwechseln unter Reihen auf Home</string>
     <string name="sections_offer_no">Getrennte Reihen behalten</string>
     <string name="sections_offer_no_meta">Home bleibt, wie es ist</string>
+    <string name="bell_eyebrow">Updates</string>
+    <string name="bell_core">Core Builds Launcher</string>
+    <string name="bell_description">%1$s. OK zum Öffnen.</string>
+    <string name="bell_queued">Als Nächstes</string>
+    <string name="bell_body">OK aktualisiert eine App. Android fragt eventuell noch nach.</string>
+    <string name="bell_none">Alles, was Core prüfen kann, ist aktuell.</string>
+    <string name="bell_skipped">%1$s %2$s übersprungen. Die nächste Version wird wieder angezeigt.</string>
+    <string name="bell_play">Google-Play-Apps</string>
+    <string name="bell_play_meta">Ihre Updates stehen im Play Store, der sie keiner anderen App mitteilt</string>
+    <string name="hint_skip">Auslassen</string>
+    <string name="bell_confirm">OK zum Bestätigen</string>
 </resources>

@@ -873,6 +873,8 @@
     <string name="watch_show_art">Arte del programa</string>
     <string name="watch_show_art_meta">El programa en el que estás llena la pantalla, con su año, duración y sinopsis si su app los comparte</string>
     <string name="watch_show_art_light">Desactivado mientras Rendimiento esté en Ligero: se muestra el destacado</string>
+    <string name="row_show_art_meta">La película o serie en la que estás llena la pantalla, y las filas de pósteres se muestran en vertical. Los partidos, canales y radio siguen igual</string>
+    <string name="row_show_art_light">Desactivado mientras Rendimiento esté en Ligero: se muestra el titular de siempre</string>
     <string name="genre_movies">Cine</string>
     <string name="genre_drama">Drama</string>
     <string name="genre_comedy">Comedia</string>
@@ -2002,4 +2004,15 @@
     <string name="sections_offer_yes_meta">Se deshace en Personalizar, o se cambia en las filas de Inicio</string>
     <string name="sections_offer_no">Mantener filas separadas</string>
     <string name="sections_offer_no_meta">Inicio se queda como está</string>
+    <string name="bell_eyebrow">Actualizaciones</string>
+    <string name="bell_core">Core Builds Launcher</string>
+    <string name="bell_description">%1$s. OK para abrir.</string>
+    <string name="bell_queued">La siguiente</string>
+    <string name="bell_body">OK actualiza una app. Puede que Android te pida confirmarlo.</string>
+    <string name="bell_none">Todo lo que Core puede comprobar está al día.</string>
+    <string name="bell_skipped">%1$s %2$s omitida. La próxima versión volverá a aparecer.</string>
+    <string name="bell_play">Apps de Google Play</string>
+    <string name="bell_play_meta">Sus actualizaciones están en Play Store, que no se lo dice a ninguna otra app</string>
+    <string name="hint_skip">Omitir</string>
+    <string name="bell_confirm">OK para confirmar</string>
 </resources>

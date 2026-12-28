@@ -58,6 +58,12 @@ internal object Bridge {
         null
     }
 
+    fun addonVersionName(context: Context): String = try {
+        context.packageManager.getPackageInfo(addonPackage(context), 0).versionName ?: "?"
+    } catch (_: PackageManager.NameNotFoundException) {
+        "?"
+    }
+
     fun addonInstalled(context: Context) = addonVersion(context) != null
 
     /** The add-on's key service is switched on in Accessibility. */

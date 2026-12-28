@@ -17,11 +17,13 @@ import java.util.Locale
 /** What an app shares about a show besides its name: every part is often missing. */
 internal data class ShowFacts(
     val year: String? = null,
-    /** [TvContract.Programs.Genres] names, at most two. */
+    /** At most two: [TvContract.Programs.Genres] names, or a list's own words for a kind Android has no name for. */
     val genres: List<String> = emptyList(),
     /** "★ 8.4" or "84%". */
     val rating: String? = null,
     val story: String? = null,
+    /** How long it runs, from a list; an app's own entries say so in [WatchItem.durationMs]. */
+    val minutes: Int? = null,
 ) {
     companion object {
         private val YEAR = Regex("""(?:18|19|20)\d{2}""")
@@ -32,6 +34,19 @@ internal data class ShowFacts(
             genres = genres?.let { g -> try { TvContract.Programs.Genres.decode(g).filter { it in GENRES }.distinct().take(2) } catch (_: Exception) { null } }.orEmpty(),
             rating = rating(rating, style),
             story = story?.replace(Regex("""\s+"""), " ")?.trim()?.takeIf { it.isNotEmpty() },
+        ).takeIf { it != ShowFacts() }
+
+        /** A Top X list's words for the same things: "118 min", a rating out of ten, kinds in the list's own language. */
+        fun ofList(year: String?, genres: List<String>, rating: String?, runtime: String?, story: String?): ShowFacts? = ShowFacts(
+            year = year,
+            genres = genres.map { it.trim().take(24) }.filter { it.isNotEmpty() }.map { g -> g.uppercase(Locale.ROOT).takeIf { it in GENRES } ?: g }.distinct().take(2),
+            rating = rating?.trim()?.toFloatOrNull()?.takeIf { it > 0f && it <= 10f }?.let { "\u2605 " + String.format(Locale.getDefault(), "%.1f", it) },
+            story = story?.replace(Regex("""\s+"""), " ")?.trim()?.takeIf { it.isNotEmpty() },
+            minutes = runtime?.let { r ->
+                val hours = Regex("""(\d{1,2})\s*h""").find(r)?.groupValues?.get(1)?.toInt() ?: 0
+                val mins = Regex("""(\d{1,3})\s*m""").find(r)?.groupValues?.get(1)?.toInt() ?: 0
+                (hours * 60 + mins).takeIf { it in 1..999 }
+            },
         ).takeIf { it != ShowFacts() }
 
         private fun rating(value: String?, style: Int?): String? {
@@ -67,7 +82,7 @@ internal data class ShowFacts(
 /** "2025 · Drama, Comedy · 52 min · ★ 4.2", or whatever part of it is known; empty when nothing is. */
 internal fun Context.factsLine(item: WatchItem): String {
     val facts = item.facts
-    val minutes = item.durationMs / 60_000
+    val minutes = facts?.minutes?.toLong() ?: (item.durationMs / 60_000)
     val length = if (minutes < 1) null else {
         val f = android.icu.text.MeasureFormat.getInstance(resources.configuration.locales[0], android.icu.text.MeasureFormat.FormatWidth.SHORT)
         val hour = android.icu.util.Measure(minutes / 60, android.icu.util.MeasureUnit.HOUR)
@@ -78,7 +93,7 @@ internal fun Context.factsLine(item: WatchItem): String {
             else -> f.formatMeasures(hour, minute)
         }
     }
-    val genres = facts?.genres?.mapNotNull { ShowFacts.GENRES[it]?.let(::getString) }?.joinToString(", ")?.takeIf { it.isNotEmpty() }
+    val genres = facts?.genres?.map { ShowFacts.GENRES[it]?.let(::getString) ?: it }?.joinToString(", ")?.takeIf { it.isNotEmpty() }
     // The length alone says little beside "31 min left".
     if (facts?.year == null && genres == null && facts?.rating == null) return ""
     return listOfNotNull(facts.year, genres, length, facts.rating).joinToString(" \u00B7 ")

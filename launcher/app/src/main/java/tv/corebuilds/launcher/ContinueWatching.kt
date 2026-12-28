@@ -55,7 +55,20 @@ internal data class WatchItem(
     val wide: String? = null,
     /** Year, kind, rating and story, when the app shares them. */
     val facts: ShowFacts? = null,
+    /** A film or show in an app's row, which Show art can fill the screen with: not a game, a channel or a station. */
+    val scene: Boolean = false,
+    /** Its tall poster, when the app shares one. */
+    val tall: String? = null,
 ) {
+    /** [art] is the tall poster. */
+    val isPoster: Boolean get() = tall != null && art == tall
+    /** The same title on a tall card: the poster on the card, the wide picture kept for the screen. */
+    fun asPoster(): WatchItem = if (tall == null) this else copy(art = tall, wide = wide ?: art?.takeUnless { cover || isPoster }, cover = true)
+    /** The full-screen picture's addresses, best first. A wide cover has its title on it, which would stand beside the same title: never that. */
+    val screenArt: List<String> get() = listOfNotNull(wide, art?.takeUnless { cover && !isPoster }).distinct()
+    /** The card's own picture can fill the screen until the full-size one is in: it is the same picture, or as good. */
+    val cardFillsScreen: Boolean get() = if (wide == null) !cover || isPoster else !cover && !isPoster
+
     val progress: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     /** 0 when unknown: a feed gives a percentage, kept as a [durationMs] of 100, which is no length of time. */
     val remainingMs: Long get() = if (durationMs < 1000) 0 else (durationMs - positionMs).coerceAtLeast(0)
@@ -234,7 +247,7 @@ internal object WatchNext {
     }
 
     /** The item's artwork at most [maxWidth] wide, from a content URI or an https URL. */
-    fun art(context: Context, item: WatchItem, maxWidth: Int = Performance.posterWidth): Bitmap? {
+    fun art(context: Context, item: WatchItem, maxWidth: Int = if (item.cover && item.isPoster) Performance.posterWidth / 2 else Performance.posterWidth): Bitmap? {
         val uri = item.art ?: return null
         artCache.get(uri)?.let { if (!retryDue(uri)) return it }
         val art = fetchArt(context, uri, maxWidth)
@@ -245,16 +258,16 @@ internal object WatchNext {
     }
 
     /** The last few pictures Show art filled the screen with: a full-size one is about 8 MB, so very few. */
-    private val bigCache = object : android.util.LruCache<String, Bitmap>(BIG_CACHE_BYTES) {
+    internal val bigCache = object : android.util.LruCache<String, Bitmap>(BIG_CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap) = maxOf(value.allocationByteCount, value.width * value.height * 4)
     }
     private const val BIG_CACHE_BYTES = 18 * 1024 * 1024
 
-    fun cachedBig(item: WatchItem): Bitmap? = (item.wide ?: item.art)?.let { bigCache.get(it) }
+    fun cachedBig(item: WatchItem): Bitmap? = item.screenArt.firstOrNull()?.let { bigCache.get(it) }
 
     /** The item's picture for the whole screen, [Performance.showArtWidth] wide at most. Slow: call off the main thread. */
     fun big(context: Context, item: WatchItem): Bitmap? {
-        val uris = listOfNotNull(item.wide, item.art).distinct().filterNot { Matchup.isMatchup(it) }
+        val uris = item.screenArt.filterNot { Matchup.isMatchup(it) }
         for (uri in uris) {
             bigCache.get(uri)?.let { return it }
             val picture = decode(context, uri, Performance.showArtWidth, maxHeight = Performance.showArtWidth * 9 / 16) ?: continue
@@ -417,6 +430,8 @@ internal class WatchCard(
 ) : FocusCard(context, kind) {
     private val pill = info.layout == WatchLayout.PILL
     override val showsRing: Boolean get() = !pill
+    private var litTone: Int? = null
+    override val ringTone: Int? get() = litTone
     /** A pill in a hex-cut look is cut like every other card there, its artwork too: no capsule inside the cut. */
     private val cutPill = pill && Look.current.cut
     private val thumb = RoundArt(context, if (info.progress && pill) item.progress else 0f, round = pill && !cutPill, cut = cutPill)
@@ -563,6 +578,7 @@ internal class WatchCard(
     private fun paint(focused: Boolean) {
         paintedFor = Accent.generation
         val tone = tone()
+        litTone = if (info.showArt && !pill && showArt != null && tone != null) ShowTone.lift(tone) else null
         thumb.bar = tone?.let { ShowTone.lift(it) } ?: Accent.primary
         over?.bar = thumb.bar
         if (!pill) {

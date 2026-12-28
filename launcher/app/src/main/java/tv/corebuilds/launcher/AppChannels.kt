@@ -39,6 +39,8 @@ internal object AppChannels {
      */
     private const val MAX_CHANNELS = 24
     private const val MAX_ITEMS = 15
+    /** AndroidX apps say this for a 1:1.44 film poster; the framework has no name for it. */
+    private const val MOVIE_POSTER = 5
 
     /** Channels with at least one programme, the app's own order kept. Disk/binder work: off the main thread. */
     fun load(context: Context, hidden: Set<Long>): List<AppChannel> {
@@ -93,7 +95,29 @@ internal object AppChannels {
     fun backdrop(art: android.graphics.Bitmap, pixels: android.graphics.Bitmap? = null): CardArt = synchronized(backdrops) { backdrops[art] } ?: run {
         val small = android.graphics.Bitmap.createScaledBitmap(pixels ?: GpuBitmaps.readable(art), 48, 27, true)
         val one = android.graphics.Bitmap.createScaledBitmap(small, 1, 1, true)
-        CardArt(null, null, one.getPixel(0, 0), small, ArtSource.APP).also { synchronized(backdrops) { backdrops[art] = it } }
+        CardArt(null, null, one.getPixel(0, 0), soften(small), ArtSource.APP).also { synchronized(backdrops) { backdrops[art] = it } }
+    }
+
+    /** Blurs the tiny copy itself: scaled up as it was, a badge or a word on a poster showed as blocks. */
+    internal fun soften(small: android.graphics.Bitmap): android.graphics.Bitmap {
+        val w = small.width
+        val h = small.height
+        var from = IntArray(w * h).also { small.getPixels(it, 0, w, 0, 0, w, h) }
+        var to = IntArray(w * h)
+        // Two passes each way of a five-wide average come close to a true blur.
+        repeat(4) { pass ->
+            val across = pass % 2 == 0
+            for (y in 0 until h) for (x in 0 until w) {
+                var a = 0; var r = 0; var g = 0; var b = 0
+                for (k in -2..2) {
+                    val c = if (across) from[y * w + (x + k).coerceIn(0, w - 1)] else from[(y + k).coerceIn(0, h - 1) * w + x]
+                    a += c ushr 24; r += c shr 16 and 255; g += c shr 8 and 255; b += c and 255
+                }
+                to[y * w + x] = (a / 5 shl 24) or (r / 5 shl 16) or (g / 5 shl 8) or (b / 5)
+            }
+            val swap = from; from = to; to = swap
+        }
+        return android.graphics.Bitmap.createBitmap(from, w, h, android.graphics.Bitmap.Config.ARGB_8888)
     }
 
     /** Every preview channel, programmes or not, for the settings list. */
@@ -114,9 +138,8 @@ internal object AppChannels {
     private fun programmes(context: Context, channel: Long, pkg: String): List<WatchItem> {
         val out = ArrayList<WatchItem>()
         try {
-            context.contentResolver.query(
-                TvContract.buildPreviewProgramsUriForChannel(channel),
-                arrayOf(
+            val from = TvContract.buildPreviewProgramsUriForChannel(channel)
+            val columns = arrayOf(
                     TvContract.PreviewPrograms._ID,
                     TvContract.PreviewPrograms.COLUMN_TITLE,
                     TvContract.PreviewPrograms.COLUMN_EPISODE_TITLE,
@@ -127,14 +150,29 @@ internal object AppChannels {
                     TvContract.PreviewPrograms.COLUMN_WEIGHT,
                     TvContract.PreviewPrograms.COLUMN_DURATION_MILLIS,
                     TvContract.PreviewPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS,
-                ),
-                null, null, null,
-            )?.use { c ->
+            )
+            // 10 to 15, for Show art.
+            val details = arrayOf(
+                    TvContract.PreviewPrograms.COLUMN_RELEASE_DATE,
+                    TvContract.PreviewPrograms.COLUMN_CANONICAL_GENRE,
+                    TvContract.PreviewPrograms.COLUMN_REVIEW_RATING,
+                    TvContract.PreviewPrograms.COLUMN_REVIEW_RATING_STYLE,
+                    TvContract.PreviewPrograms.COLUMN_SHORT_DESCRIPTION,
+                    TvContract.PreviewPrograms.COLUMN_POSTER_ART_ASPECT_RATIO,
+            )
+            // A TV whose list lacks one of the details still shows the row, without them.
+            val cursor = try { context.contentResolver.query(from, columns + details, null, null, null) }
+                catch (_: IllegalArgumentException) { null } ?: context.contentResolver.query(from, columns, null, null, null)
+            cursor?.use { c ->
+                val detailed = c.columnCount >= columns.size + details.size
                 fun str(i: Int) = if (c.isNull(i)) null else c.getString(i)
                 val weighted = ArrayList<Pair<Int, WatchItem>>()
                 while (c.moveToNext()) {
                     if (!c.isNull(6) && c.getInt(6) == 0) continue
                     val title = str(1)?.takeIf { it.isNotBlank() } ?: continue
+                    val poster = str(3)
+                    val thumb = str(4)
+                    val shape = if (!detailed || c.isNull(15)) -1 else c.getInt(15)
                     weighted += (if (c.isNull(7)) 0 else c.getInt(7)) to WatchItem(
                         id = c.getLong(0),
                         title = title,
@@ -144,8 +182,12 @@ internal object AppChannels {
                         positionMs = if (c.isNull(9)) 0 else c.getLong(9),
                         durationMs = if (c.isNull(8)) 0 else c.getLong(8),
                         packageName = pkg,
-                        art = str(4) ?: str(3),
+                        art = thumb ?: poster,
                         intentUri = str(5),
+                        wide = poster?.takeIf { thumb != null && it != thumb && shape == TvContract.PreviewPrograms.ASPECT_RATIO_16_9 },
+                        facts = if (detailed) ShowFacts.of(str(10), str(11), str(12), if (c.isNull(13)) null else c.getInt(13), str(14)) else null,
+                        scene = true,
+                        tall = poster?.takeIf { shape == TvContract.PreviewPrograms.ASPECT_RATIO_2_3 || shape == MOVIE_POSTER },
                     )
                 }
                 // Heavier weight first, as the provider documents; ties keep the app's order.

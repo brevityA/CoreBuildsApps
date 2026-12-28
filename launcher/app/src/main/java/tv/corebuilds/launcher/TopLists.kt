@@ -35,7 +35,9 @@ internal object TopLists {
     }
 
     /** [cover]: the picture is finished art with the title on it, so the card draws none over it. */
-    data class Title(val type: String, val id: String, val name: String, val year: String?, val art: String?, val cover: Boolean)
+    data class Title(val type: String, val id: String, val name: String, val year: String?, val art: String?, val cover: Boolean,
+        /** The plain picture without a title on it and the tall poster, where they are not [art] already; and what else the list says: for Show art. */
+        val wide: String? = null, val tall: String? = null, val facts: ShowFacts? = null)
 
     data class Saved(val source: String, val at: Long, val shelves: List<Shelf>)
 
@@ -53,6 +55,7 @@ internal object TopLists {
         art = t.art,
         intentUri = open(source.packageName, t),
         cover = t.cover,
+        wide = t.wide, tall = t.tall, facts = t.facts, scene = true,
     )
 
     /** The title's page in the app: the same address its own Continue watching entries carry. */
@@ -161,12 +164,20 @@ internal object TopLists {
             // the title drawn over it. A tall poster is the last resort.
             val poster = m.link("poster")
             val wide = m.link("landscapePoster") ?: poster?.takeIf { m.text("posterShape") == "landscape" }
-            Title(m.text("type") ?: "movie", id, name, m.text("releaseInfo")?.take(12), wide ?: m.link("background") ?: poster, cover = wide != null)
+            val plain = m.link("background")
+            val art = wide ?: plain ?: poster
+            val year = m.text("releaseInfo")?.take(12)
+            Title(m.text("type") ?: "movie", id, name, year, art, cover = wide != null,
+                wide = plain?.takeIf { it != art },
+                // Stremio's own rule: a poster is tall unless its shape says otherwise.
+                tall = poster?.takeIf { (m.text("posterShape") ?: "poster") == "poster" },
+                facts = ShowFacts.ofList(year, m.words("genres"), m.text("imdbRating"), m.text("runtime"), m.text("description", 400)))
         }.distinctBy { it.id }.take(MAX_TITLES)
     }
 
     private fun JSONArray.objects(): List<JSONObject> = (0 until length()).mapNotNull { optJSONObject(it) }
-    private fun JSONObject.text(key: String): String? = if (isNull(key)) null else optString(key).trim().take(200).takeIf { it.isNotEmpty() }
+    private fun JSONObject.text(key: String, most: Int = 200): String? = if (isNull(key)) null else optString(key).trim().take(most).takeIf { it.isNotEmpty() }
+    private fun JSONObject.words(key: String): List<String> = optJSONArray(key)?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotBlank) } }.orEmpty()
     private fun JSONObject.link(key: String): String? =
         if (isNull(key)) null else optString(key).trim().takeIf { it.length < 2000 && (it.startsWith("https://") || it.startsWith("http://")) }
 
@@ -181,7 +192,10 @@ internal object TopLists {
             val o = JSONObject(f.readText())
             Saved(o.getString("source"), o.getLong("at"), o.getJSONArray("shelves").objects().map { s ->
                 Shelf(s.getString("type"), s.getString("id"), s.getString("name"), s.getLong("at"), s.getJSONArray("titles").objects().map { t ->
-                    Title(t.getString("type"), t.getString("id"), t.getString("name"), t.text("year"), t.link("art"), t.getBoolean("cover"))
+                    Title(t.getString("type"), t.getString("id"), t.getString("name"), t.text("year"), t.link("art"), t.getBoolean("cover"),
+                        t.link("wide"), t.link("tall"), t.optJSONObject("facts")?.let { f ->
+                            ShowFacts(f.text("year"), f.words("genres"), f.text("rating"), f.text("story", 400), f.optInt("minutes").takeIf { it > 0 })
+                        })
                 })
             })
         }
@@ -193,6 +207,8 @@ internal object TopLists {
         val o = JSONObject().put("source", s.source).put("at", s.at).put("shelves", JSONArray(s.shelves.map { c ->
             JSONObject().put("type", c.type).put("id", c.id).put("name", c.name).put("at", c.at).put("titles", JSONArray(c.titles.map { t ->
                 JSONObject().put("type", t.type).put("id", t.id).put("name", t.name).put("year", t.year).put("art", t.art).put("cover", t.cover)
+                    .put("wide", t.wide).put("tall", t.tall)
+                    .put("facts", t.facts?.let { f -> JSONObject().put("year", f.year).put("genres", JSONArray(f.genres)).put("rating", f.rating).put("story", f.story).put("minutes", f.minutes) })
             }))
         }))
         val to = file(context, authority)

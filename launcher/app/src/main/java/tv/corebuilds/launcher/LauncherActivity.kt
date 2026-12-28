@@ -118,6 +118,10 @@ class LauncherActivity : Activity() {
     internal var nowPlaying: NowPlaying? = null
     internal lateinit var customiseButton: View
     internal lateinit var quickButton: View
+    internal lateinit var bellButton: BellButton
+    /** The bell opened the panel: closing it goes back there. */
+    internal var bellOpened = false
+    internal var bellAsked = false
     internal lateinit var searchButton: View
     internal lateinit var profileButton: ProfileButton
     internal lateinit var quick: QuickSettings
@@ -139,7 +143,7 @@ class LauncherActivity : Activity() {
     /** The show whose picture is on the way, once focus rests on it. */
     @Volatile private var artFor: WatchItem? = null
     /** The show whose full-size picture is being fetched, so it is asked for once. */
-    private var artLoading: Long? = null
+    private var artLoading: WatchItem? = null
     private lateinit var infoEyebrow: TextView
     private lateinit var infoTitle: TextView
     private lateinit var infoMeta: TextView
@@ -324,9 +328,9 @@ class LauncherActivity : Activity() {
             else registerReceiver(screenGone, f)
             screenReceiverOn = true
         }
-        Updates.listener = { if (panel.isOpen) panel.refresh() }
-        CoreApps.listener = { if (panel.isOpen) panel.refresh() }
-        AppUpdates.listener = { if (panel.isOpen) panel.refresh() }
+        Updates.listener = { updatesChanged() }
+        CoreApps.listener = { updatesChanged() }
+        AppUpdates.listener = { updatesChanged() }
         if (!pluginReceiverOn) {
             // Sent by plugin apps, so exported; it only ever drops a cached list.
             val f = IntentFilter(WallpaperPlugins.ACTION_UPDATED)
@@ -343,6 +347,9 @@ class LauncherActivity : Activity() {
         showUpdatedNotes()
         Updates.checkQuietly(this) { offer -> promptUpdate(offer) }
         AppUpdates.checkQuietly(this)
+        CoreApps.checkQuietly(this)
+        // Android's confirmation was in front, or another app: the next in line starts now.
+        updatesChanged()
         if (state.settings.backdrop == Backdrop.MOTION && !Performance.light) motion.resume()
         perfWatch.start()
         if (!showArt.covers) backdrop.startDrift()
@@ -423,6 +430,8 @@ class LauncherActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        // Android's question sits over Home without stopping it: coming back from further away means it was left open.
+        Updates.leftQuestion()
         if (::widgetHost.isInitialized) try { widgetHost.startListening() } catch (_: RuntimeException) {}
     }
 
@@ -610,7 +619,7 @@ class LauncherActivity : Activity() {
     /** Home pressed while Home is showing: close what is open and go back to the first card. */
     public override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) goToTop()
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) { Updates.leftQuestion(); goToTop() }
         if (intent.getBooleanExtra(EXTRA_OPEN_CUSTOMISE, false)) openCustomiseAt(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_SWITCHER, false)) { intent.removeExtra(EXTRA_OPEN_SWITCHER); openSwitcher() }
         if (intent.getBooleanExtra(EXTRA_OPEN_LIVE, false)) { intent.removeExtra(EXTRA_OPEN_LIVE); openLiveGuide() }
@@ -858,6 +867,19 @@ class LauncherActivity : Activity() {
         capsule.addView(weatherText, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             marginEnd = dp(14)
         })
+        // First of the buttons, so nothing moves under the highlight when it comes or goes.
+        val waiting = if (bellReady) bellButton.waiting else 0
+        bellButton = BellButton(this).apply {
+            show(waiting)
+            setOnClickListener { openUpdates() }
+            // Hold OK: Customise's page of the same apps, with Check now.
+            setOnLongClickListener { openCustomise(); panel.push { appUpdatesPage() }; true }
+            setOnFocusChangeListener { _, focused ->
+                focusChanged(focused)
+                if (focused) showInfoText(getString(R.string.appupdates_title), resources.getQuantityString(R.plurals.appupdates_count, this.waiting, this.waiting), eyebrow = "")
+            }
+        }
+        capsule.addView(bellButton, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(8) })
         profileButton = ProfileButton(this).apply {
             setOnClickListener { openProfiles() }
             // Hold OK: Customise › Profiles, to add, rename or lock one.
@@ -1024,12 +1046,12 @@ class LauncherActivity : Activity() {
 
         panel = SidePanel(this).apply {
             around = { label, action -> recorded(label, action) }
-            returnFocus = { (if (::folderOverlay.isInitialized && folderOverlay.isOpen) folderOverlay.focusTarget() else null) ?: stageEntry() ?: cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton }
+            returnFocus = { bellButton.takeIf { bellOpened && it.visibility == View.VISIBLE }.also { bellOpened = false } ?: (if (::folderOverlay.isInitialized && folderOverlay.isOpen) folderOverlay.focusTarget() else null) ?: stageEntry() ?: cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton }
             onPop = { endPreview(); stopLearning() }
             onPage = { page -> spotlight(spotFor(page)) }
             onItemFocus = { item -> if (staged) showCaption(item.title) }
             // The hero first: it hands back what it had hidden, which the panel's own dimming then takes over.
-            onOpened = { if (::perfWatch.isInitialized) perfWatch.paused = true; hideHero(); if (state.settings.livePreview) stage(true) else recede(true) }
+            onOpened = { if (::perfWatch.isInitialized) perfWatch.paused = true; hideHero(); if (state.settings.livePreview && !bellOpened) stage(true) else recede(true) }
             onClosed = {
                 // Customise may have changed what its pages hold: search reads them afresh next time.
                 dropSettingIndex()
@@ -2386,10 +2408,12 @@ class LauncherActivity : Activity() {
                 for (ch in channels) if (ch.tabs.isNotEmpty()) reuseRow("sec|$look|${ch.hashCode()}|${keyOf(byPackage[ch.packageName])}", nextBuilt) {
                     val (w, h, g) = sizeFor(kind, ch.tabs.maxOf { it.cards.size })
                     addSection(ch, byPackage[ch.packageName], w, h, g)
-                } else reuseRow("ch|$look|${ch.hashCode()}|${keyOf(byPackage[ch.packageName])}", nextBuilt) {
+                } else reuseRow("ch|$look|${rowArtOn()}|${ch.hashCode()}|${keyOf(byPackage[ch.packageName])}", nextBuilt) {
                     val app = byPackage[ch.packageName]
-                    val cards = ch.items.map { channelCard(it, ch, app) }
-                    val (w, h, g) = sizeFor(kind, cards.size)
+                    // Under Show art a row of posters stands them tall, as they were drawn: the wide picture is behind them.
+                    val posters = rowArtOn() && ch.items.isNotEmpty() && ch.items.count { it.tall != null } * 4 >= ch.items.size * 3
+                    val cards = ch.items.map { channelCard(if (posters) it.asPoster() else it, ch, app) }
+                    val (w, h, g) = sizeFor(kind, cards.size).let { (w, h, g) -> if (posters) (h * POSTER_TALLER).toInt().let { Triple(it * 2 / 3, it, g) } else Triple(w, h, g) }
                     addShelf(channelTitle(ch), kind, cards, w, h, g)
                     loadWatchArt(cards)
                 }
@@ -2570,7 +2594,7 @@ class LauncherActivity : Activity() {
 
     /** A card of an app's row; [row] is the row it came from, whose settings a hold opens. */
     private fun channelCard(item: WatchItem, row: AppChannel, app: LaunchableApp?) =
-        WatchCard(this, item, CHANNEL_INFO, app?.art?.banner ?: app?.art?.icon, app?.label, RowKind.CHANNELS).apply {
+        WatchCard(this, item, if (rowArtOn() && item.scene) CHANNEL_ART_INFO else CHANNEL_INFO, app?.art?.banner ?: app?.art?.icon, app?.label, RowKind.CHANNELS).apply {
             tag = row
             setOnClickListener { resume(item) }
             setOnLongClickListener { openRowSettings(this); true }
@@ -2735,8 +2759,11 @@ class LauncherActivity : Activity() {
         syncHero(card)
     }
 
-    private fun heroWanted(card: FocusCard?) =
-        card is WatchCard && card.kind == RowKind.CONTINUE && state.settings.style.watch.hero && state.settings.showHeadline
+    private fun heroWanted(card: FocusCard?) = card is WatchCard && state.settings.showHeadline &&
+        if (card.kind == RowKind.CONTINUE) state.settings.style.watch.hero else artWanted(card)
+
+    /** Show art in the apps' rows, set and allowed. */
+    private fun rowArtOn() = state.settings.style.row(RowKind.CHANNELS).showArt && !Performance.light
 
     /** Where the shelves are scrolling to; the hero is placed against it rather than the mid-animation position. */
     private var shelvesTarget = 0
@@ -2765,15 +2792,26 @@ class LauncherActivity : Activity() {
             }
         }
         val app = apps.firstOrNull { it.packageName == card.item.packageName }
-        watchHero.show(card.item, card.showArt ?: WatchNext.cachedArt(card.item), watchMeta(card.item), card.heroTone(),
-            label = app?.label ?: getString(R.string.info_eyebrow_continue), bare = artWanted())
+        val item = card.item
+        if (card.kind == RowKind.CHANNELS) {
+            // The row and the place in it, as the mark over the title; the year is among the facts already.
+            val name = channelName(card)
+            watchHero.show(item, null, FeedLive.infoLine(item.episodeTitle?.takeUnless { it == item.facts?.year }, app?.label, name,
+                if (state.settings.showHints) getString(R.string.info_channel_hint) else null), card.heroTone(),
+                label = "$name \u00B7 ${getString(R.string.coreapps_count, row.cards.indexOf(card) + 1, row.cards.size)}", bare = true)
+        } else watchHero.show(item, card.showArt ?: WatchNext.cachedArt(item), watchMeta(item), card.heroTone(),
+            label = app?.label ?: getString(R.string.info_eyebrow_continue), bare = artWanted(card))
         syncArt(card)
         infoBox.animate().alpha(0f).setDuration(Motion.ms(160)).start()
         // The glance line under the top bar says the same show and sat on the hero's top edge.
         if (::glanceText.isInitialized) glanceText.animate().alpha(0f).setDuration(Motion.ms(160)).start()
     }
 
-    private fun artWanted() = state.settings.style.watch.showArt && !Performance.light
+    private fun artWanted(card: WatchCard) =
+        if (card.kind == RowKind.CHANNELS) rowArtOn() && card.item.scene else state.settings.style.watch.showArt && !Performance.light
+
+    /** The same title: an id alone is not enough, the shows and each app's rows being numbered separately. */
+    private fun sameShow(a: WatchItem?, b: WatchItem) = a != null && a.id == b.id && a.title == b.title && a.art == b.art
 
     /**
      * Show art for [card], which has the hero. The words change at once; the picture waits until
@@ -2781,7 +2819,7 @@ class LauncherActivity : Activity() {
      * in memory already, and the full-size one takes over when it has arrived.
      */
     private fun syncArt(card: WatchCard) {
-        if (!artWanted()) { hideArt(); return }
+        if (!artWanted(card)) { hideArt(); return }
         if (!artOn) {
             artOn = true
             widgetLayer.alpha = 0f
@@ -2789,7 +2827,7 @@ class LauncherActivity : Activity() {
             updateChrome()
         }
         val item = card.item
-        if (artFor?.id == item.id && (showArt.visibility == View.VISIBLE || card.showArt == null)) return
+        if (sameShow(artFor, item) && (showArt.visibility == View.VISIBLE || card.showArt == null)) return
         artFor = item
         ticker.removeCallbacks(artRest)
         if (Motion.off || showArt.visibility != View.VISIBLE && card.showArt != null) artRest.run() else ticker.postDelayed(artRest, ART_REST_MS)
@@ -2797,21 +2835,21 @@ class LauncherActivity : Activity() {
 
     private val artRest = Runnable {
         val item = artFor ?: return@Runnable
-        val card = window.currentFocus as? WatchCard
-        val tone = card?.takeIf { it.item.id == item.id }?.heroTone() ?: Accent.primary
+        val card = (window.currentFocus as? WatchCard)?.takeIf { sameShow(it.item, item) }
+        val tone = card?.heroTone() ?: Accent.primary
         val big = WatchNext.cachedBig(item)
-        val now = big ?: card?.takeIf { it.item.id == item.id }?.showArt ?: WatchNext.cachedArt(item)
+        val now = big ?: if (item.cardFillsScreen) card?.showArt ?: WatchNext.cachedArt(item) else null
         // No picture from the app: the background shows, never the last show's art under this one's name.
         if (now != null) showArt.show(now, tone) else showArt.hide()
-        if (big != null || artLoading == item.id) return@Runnable
-        artLoading = item.id
+        if (big != null || item.screenArt.isEmpty() || sameShow(artLoading, item)) return@Runnable
+        artLoading = item
         try {
             artLoader.execute {
                 // Moved on while it waited: that show asks for its own.
-                val picture = if (artFor?.id == item.id) WatchNext.big(applicationContext, item) else null
+                val picture = if (sameShow(artFor, item)) WatchNext.big(applicationContext, item) else null
                 runOnUiThread {
-                    if (artLoading == item.id) artLoading = null
-                    if (picture != null && !isDestroyed && artOn && artFor?.id == item.id) showArt.show(picture, tone)
+                    if (sameShow(artLoading, item)) artLoading = null
+                    if (picture != null && !isDestroyed && artOn && sameShow(artFor, item)) showArt.show(picture, tone)
                 }
             }
         } catch (_: RejectedExecutionException) { artLoading = null }
@@ -2992,7 +3030,7 @@ class LauncherActivity : Activity() {
     /** The row's name for the chip over the title, or none when the row already shows that name above its cards. */
     private fun rowChip(kind: RowKind, name: String): String = if (state.settings.style.row(kind).title) "" else name
 
-    private fun showInfoText(title: String, meta: String, eyebrow: String) {
+    internal fun showInfoText(title: String, meta: String, eyebrow: String) {
         val changed = infoTitle.text.toString() != title
         infoEyebrow.text = eyebrow.uppercase(Locale.getDefault())
         railName.text = title
@@ -3204,7 +3242,7 @@ class LauncherActivity : Activity() {
      */
     internal fun navigate(focused: View?, direction: Int) {
         // The status capsule's buttons, left to right; hidden ones are skipped.
-        val bar = listOf(statusIcons.networkButton, statusIcons.bluetoothButton, profileButton, searchButton, quickButton, customiseButton)
+        val bar = listOf(statusIcons.networkButton, statusIcons.bluetoothButton, bellButton, profileButton, searchButton, quickButton, customiseButton)
             .filter { it.visibility == View.VISIBLE && (it.parent as? View)?.visibility != View.GONE }
         val at = bar.indexOfFirst { it === focused }
         homeStage?.takeIf { !rowsPage }?.let { st ->
@@ -3345,7 +3383,10 @@ class LauncherActivity : Activity() {
         val maxScroll = (shelvesContent.height - shelves.height).coerceAtLeast(0)
         // The row's top lands just under the fade band, where the first row sits unscrolled.
         // With the hero, or Glide, the rows above stay where they are: scroll only as far as the row needs.
-        val lined = if (heroWanted(card) || state.settings.scrollMode == ScrollMode.GLIDE) {
+        val lined = if (row.kind == RowKind.CHANNELS && heroWanted(card)) {
+            // Show art: the row stands at the screen's foot whichever way it was reached, the picture over it.
+            (rect.bottom - shelves.height).coerceIn(0, maxScroll)
+        } else if (heroWanted(card) || state.settings.scrollMode == ScrollMode.GLIDE) {
             val current = shelves.scrollY
             when {
                 rect.top - dp(FADE_DP) < current -> rect.top - dp(FADE_DP)
@@ -4116,14 +4157,16 @@ class LauncherActivity : Activity() {
 
     // ---------------------------------------------------------------- panels
 
-    internal fun openPanel(page: () -> PanelPage) {
+    /** [fromBell]: laid over Home at full size, as Quick settings is, and closing it goes back to the bell. */
+    internal fun openPanel(fromBell: Boolean = false, page: () -> PanelPage) {
         if (AppLock.customiseLocked(this) && !AppLock.unlocked) {
-            askPin(getString(R.string.customise_title)) { AppLock.unlocked = true; openPanel(page) }
+            askPin(getString(R.string.customise_title)) { AppLock.unlocked = true; openPanel(fromBell, page) }
             return
         }
         // Nothing behind the panel can take focus while it is open.
         shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        bellOpened = fromBell
         panel.open(page)
     }
 
@@ -5335,6 +5378,7 @@ class LauncherActivity : Activity() {
     internal val panelReady get() = ::panel.isInitialized
     internal val setupReady get() = ::setup.isInitialized
     internal val glanceTextReady get() = ::glanceText.isInitialized
+    internal val bellReady get() = ::bellButton.isInitialized
     internal val profileButtonReady get() = ::profileButton.isInitialized
 
     internal companion object {
@@ -5408,6 +5452,9 @@ class LauncherActivity : Activity() {
         const val HERO_MIN_DP = 150
         /** How long focus rests on a show before Show art changes the picture. */
         const val ART_REST_MS = 220L
+        /** A tall card's height, in wide cards' heights. */
+        const val POSTER_TALLER = 1.6f
+        val CHANNEL_ART_INFO = WatchInfo(layout = WatchLayout.CARD, episode = true, timeLeft = false, doneBy = false, progress = true, appName = false, showArt = true)
         const val INFO_WIDTH_DP = 540
         const val SHELVES_TOP_DP = 292
         const val INFO_TOP_DP = SAFE_Y + TOP_BAR_DP + 8

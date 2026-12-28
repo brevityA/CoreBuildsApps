@@ -873,6 +873,8 @@
     <string name="watch_show_art">Arte do programa</string>
     <string name="watch_show_art_meta">O programa em que você está preenche a tela, com ano, duração e sinopse quando o app os compartilha</string>
     <string name="watch_show_art_light">Desligado enquanto Desempenho estiver em Leve: o destaque aparece no lugar</string>
+    <string name="row_show_art_meta">O filme ou a série em que você está preenche a tela, e as fileiras de pôsteres ficam na vertical. Jogos, canais e rádio continuam iguais</string>
+    <string name="row_show_art_light">Desligado enquanto Desempenho estiver em Leve: o título de sempre aparece no lugar</string>
     <string name="genre_movies">Filme</string>
     <string name="genre_drama">Drama</string>
     <string name="genre_comedy">Comédia</string>
@@ -2002,4 +2004,15 @@
     <string name="sections_offer_yes_meta">Desfaça em Personalizar ou volte atrás nas fileiras da tela inicial</string>
     <string name="sections_offer_no">Manter fileiras separadas</string>
     <string name="sections_offer_no_meta">A tela inicial fica como está</string>
+    <string name="bell_eyebrow">Atualizações</string>
+    <string name="bell_core">Core Builds Launcher</string>
+    <string name="bell_description">%1$s. OK para abrir.</string>
+    <string name="bell_queued">Próximo da fila</string>
+    <string name="bell_body">OK atualiza um app. O Android pode pedir sua confirmação.</string>
+    <string name="bell_none">Tudo o que o Core pode verificar está atualizado.</string>
+    <string name="bell_skipped">%1$s %2$s ignorada. A próxima versão aparecerá de novo.</string>
+    <string name="bell_play">Apps do Google Play</string>
+    <string name="bell_play_meta">As atualizações deles ficam na Play Store, que não avisa nenhum outro app</string>
+    <string name="hint_skip">Pular</string>
+    <string name="bell_confirm">OK para confirmar</string>
 </resources>

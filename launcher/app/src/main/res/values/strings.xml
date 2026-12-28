@@ -893,6 +893,8 @@
     <string name="watch_show_art">Show art</string>
     <string name="watch_show_art_meta">The show you are on fills the screen, with its year, length and story when its app shares them</string>
     <string name="watch_show_art_light">Off while Performance is on Light: the hero is shown instead</string>
+    <string name="row_show_art_meta">The film or show you are on fills the screen, and a row of posters stands them tall. Games, channels and radio stay as they are</string>
+    <string name="row_show_art_light">Off while Performance is on Light: the usual headline is shown instead</string>
     <string name="genre_movies">Film</string>
     <string name="genre_drama">Drama</string>
     <string name="genre_comedy">Comedy</string>
@@ -2015,4 +2017,15 @@
     <string name="sections_offer_yes_meta">Undo in Customise, or switch back under Rows on Home</string>
     <string name="sections_offer_no">Keep separate rows</string>
     <string name="sections_offer_no_meta">Home stays as it is</string>
+    <string name="bell_eyebrow">Updates</string>
+    <string name="bell_core">Core Builds Launcher</string>
+    <string name="bell_description">%1$s. OK to open.</string>
+    <string name="bell_queued">Next in line</string>
+    <string name="bell_body">OK updates one app. Android may ask you to confirm it.</string>
+    <string name="bell_none">Everything Core can check is up to date.</string>
+    <string name="bell_skipped">%1$s %2$s skipped. The next version shows again.</string>
+    <string name="bell_play">Google Play apps</string>
+    <string name="bell_play_meta">Their updates are in the Play Store, which tells no other app about them</string>
+    <string name="hint_skip">Skip</string>
+    <string name="bell_confirm">OK to confirm</string>
 </resources>

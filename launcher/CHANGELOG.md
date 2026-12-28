@@ -10,10 +10,13 @@ first sentence after a lead is its detail line.
 ### New
 
 - **Show art.** The show you are on in Continue watching can fill the whole screen, with its year, kind, length, rating and story when its app shares them. Hold OK on a show to turn it on, or use Customise › Layout › Row settings › Continue watching. Off by default; on the Light performance setting the hero shows instead.
+- **Update bell.** A bell in the top bar says how many apps have an update, and is only there when some do. Press it for a sheet with each app, OK to update one, or Update all. It covers Core, Core Keys, the other Core Builds apps, SmartTube, Jellyfin, Moonlight and Streamyfin, and links to the Play Store for the rest. Hold OK on an app to skip a version.
+- **Show art in your apps' rows.** The film or show you are on in an app's row or a Top X list can fill the screen too, with the row's name and your place in it ("3 of 20"). Rows whose app shares tall posters show them tall. Games, channels and radio stay as they are. Hold OK on a card in the row to turn it on. Off by default.
 
 ### Fixed
 
 - **Background after a show.** Moving from a card with a picture to one without no longer leaves the last picture behind it.
+- **Softer background on game rows.** Team badges and words no longer show as blocks behind the rows.
 - **Hero size after Customise.** Closing Customise while on a show no longer leaves its hero at the live preview's small size.
 - **OK in an empty panel.** The app switcher holds the highlight while it waits for the TV, so OK no longer opens the app behind it.
 - **Search tip code.** The tip in search shows the current Downloader code, 9745273.

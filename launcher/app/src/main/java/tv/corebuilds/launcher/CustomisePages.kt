@@ -217,7 +217,7 @@ internal fun LauncherActivity.editFocused(v: View?) {
 
 /** What Menu on [v] would open, named for This screen's first row; null when it has nothing of its own. */
 internal fun LauncherActivity.focusName(v: View): String? = when {
-    v === customiseButton || v === searchButton || v === quickButton || v === profileButton -> null
+    v === customiseButton || v === searchButton || v === quickButton || v === profileButton || v === bellButton -> null
     v === statusIcons.networkButton || v === statusIcons.bluetoothButton -> null
     v is AppCard -> v.app.label
     v is SourceTile -> v.source.app?.label

@@ -67,11 +67,14 @@ internal object CoreApps {
     }
 
     @Volatile var remote: Map<String, Remote> = emptyMap()
-        private set
+        internal set
     @Volatile var checked = false
         private set
     private val states = HashMap<String, State>()
     fun state(app: App): State = synchronized(states) { states[app.key] } ?: State.Idle
+
+    /** Being downloaded or installed, or in line for it. */
+    fun busy(app: App) = state(app).let { it is State.Downloading || it is State.Confirming } || synchronized(queue) { app in queue }
 
     /** Told about every change, on the main thread. */
     var listener: (() -> Unit)? = null
@@ -118,38 +121,81 @@ internal object CoreApps {
         return (pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg))?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
-    /** Reads the four feeds the suite publishes; apps with no feed are skipped. */
-    fun check(context: Context) {
+    private fun prefs(context: Context) = context.getSharedPreferences("core_apps", Context.MODE_PRIVATE)
+
+    /** For the bell on Home: at most once a day, and only the feeds of the Core Builds apps on this TV. Off with Core's own checks. */
+    fun checkQuietly(context: Context) {
         val app = context.applicationContext
+        if (!Updates.autoCheck(app)) return
+        val now = System.currentTimeMillis()
+        val last = prefs(app).getLong("checked", 0L)
+        if (last > 0 && now - last in 0 until AppUpdateRules.QUIET_EVERY_MS) {
+            if (remote.isEmpty()) { remote = saved(app); main.post { listener?.invoke() } }
+            return
+        }
+        read(app, onlyInstalled = true)
+    }
+
+    /** Reads the four feeds the suite publishes; apps with no feed are skipped. */
+    fun check(context: Context) = read(context.applicationContext, onlyInstalled = false)
+
+    /** What the feeds said last, for a Home that started again since: the read once a day must not leave the bell empty. */
+    private fun saved(context: Context): Map<String, Remote> = APPS.mapNotNull { a ->
+        val body = prefs(context).getString("feed:${a.key}", null) ?: return@mapNotNull null
+        try { parse(JSONObject(body))?.let { a.key to it } } catch (_: org.json.JSONException) { null }
+    }.toMap()
+
+    @Volatile private var reading = false
+    /** When the bell last asked, answered or not: a feed that is down is not asked again each time Home opens. */
+    private var lastQuiet = 0L
+    private const val RETRY_MS = 3_600_000L
+
+    private fun read(app: Context, onlyInstalled: Boolean) {
+        val at = android.os.SystemClock.elapsedRealtime()
+        if (onlyInstalled && (reading || lastQuiet != 0L && at - lastQuiet < RETRY_MS)) return
+        if (onlyInstalled) lastQuiet = at
+        reading = true
         io.execute {
-            val found = HashMap<String, Remote>()
+            // A feed that cannot be had this time keeps what it said before.
+            val found = HashMap(remote.ifEmpty { saved(app) })
+            val edit = prefs(app).edit()
+            var failed = false
             for (a in APPS) {
                 val feed = a.feed ?: continue
+                if (onlyInstalled && installed(app, a)?.first != a.installPackage) continue
                 try {
-                    fetch(FEEDS + feed)?.let { found[a.key] = it }
+                    val body = fetch(FEEDS + feed)
+                    parse(JSONObject(body))?.let { found[a.key] = it; edit.putString("feed:${a.key}", body) }
                 } catch (e: Exception) {
+                    failed = true
                     Log.w(TAG, "feed ${a.key} failed: ${e.message}")
                 }
             }
+            if (!failed) edit.putLong("checked", System.currentTimeMillis())
+            edit.apply()
             remote = found
-            checked = true
+            reading = false
+            if (!onlyInstalled) checked = true
             main.post { listener?.invoke() }
             Log.i(TAG, "feeds: ${found.mapValues { it.value.versionName }} on ${app.packageName}")
         }
     }
 
-    private fun fetch(url: String): Remote? {
+    private fun fetch(url: String): String {
         require(UpdateRules.isApprovedManifestUrl(url)) { "feed is not the suite's" }
         val conn = URL(url).openConnection() as HttpURLConnection
-        val json = try {
+        return try {
             conn.connectTimeout = 10_000
             conn.readTimeout = 10_000
             conn.setRequestProperty("User-Agent", "CoreLauncher-Updater")
             check(conn.responseCode == 200) { "HTTP ${conn.responseCode}" }
-            JSONObject(String(Updates.readBounded(conn, 64 * 1024L), Charsets.UTF_8))
+            String(Updates.readBounded(conn, 64 * 1024L), Charsets.UTF_8)
         } finally {
             conn.disconnect()
         }
+    }
+
+    internal fun parse(json: JSONObject): Remote? {
         val code = json.optLong("versionCode")
         val apk = json.optString("apkUrl")
         val sha = json.optString("apkSha256").takeIf { it.isNotBlank() }
@@ -175,7 +221,10 @@ internal object CoreApps {
         set(app, State.Downloading(0))
         io.execute {
             try {
-                val r = remote[app.key]
+                // What the bell knows can be a day old, and the download's address always gives the newest build.
+                val fresh = try { app.feed?.let { parse(JSONObject(fetch(FEEDS + it))) } } catch (e: Exception) { Log.w(TAG, "feed ${app.key} not read again: ${e.message}"); null }
+                if (fresh != null) remote = remote + (app.key to fresh)
+                val r = fresh ?: remote[app.key]
                 val url = r?.apkUrl ?: (ASSETS + app.apk)
                 var last = -1
                 val file = Updates.download(context, url, "suite-${app.key}.apk") { got, total ->
@@ -221,11 +270,10 @@ internal object CoreApps {
     /** The installer's answer for a Core Builds app: ask the user, or move on to the next one. */
     fun onInstallerResult(context: Context, pkg: String, intent: Intent) {
         val app = APPS.firstOrNull { pkg in it.packages } ?: return
+        Updates.answered(pkg)
         when (val code = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                @Suppress("DEPRECATION")
-                val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
-                if (confirm != null) context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                Updates.ask(context, pkg, intent)
                 return
             }
             PackageInstaller.STATUS_SUCCESS -> {

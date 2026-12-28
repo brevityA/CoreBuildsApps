@@ -236,7 +236,7 @@ class FeedLiveTest {
             {"id":"today-s","type":"series","name":"Top 25 Series"}]}""",
         "https://lists.example/c/secret/catalog/movie/today%20m.json" to """{"metas":[
             {"id":"tmdb:1","type":"movie","name":"First: \"One\" & Co","poster":"https://img.example/1.jpg","posterShape":"landscape","releaseInfo":"2026"},
-            {"id":"tt2","type":"movie","name":"Second","poster":"https://img.example/2.jpg","background":"https://img.example/2b.jpg"},
+            {"id":"tt2","type":"movie","name":"Second","poster":"https://img.example/2.jpg","background":"https://img.example/2b.jpg","genres":["Drama"],"imdbRating":"7.1","runtime":"95 min","description":"A story."},
             {"id":"tt2","type":"movie","name":"Second again"},{"name":"No id"},
             {"id":"tt3","type":"movie","name":"Third","poster":"javascript:alert(1)"}]}""",
     )
@@ -257,6 +257,10 @@ class FeedLiveTest {
         // A wide cover fills the card; a tall poster gives way to the backdrop, with the title over it.
         assertEquals(listOf(true, false, false), row.items.map { it.cover })
         assertEquals(listOf("https://img.example/1.jpg", "https://img.example/2b.jpg", null), row.items.map { it.art })
+        // For Show art, kept with the list: the tall poster where the list has one, and what it says of the title.
+        assertEquals(listOf(null, "https://img.example/2.jpg", null), row.items.map { it.tall })
+        assertEquals(ShowFacts(null, listOf("DRAMA"), "\u2605 7.1", "A story.", 95), row.items[1].facts)
+        assertTrue(row.items.all { it.scene })
     }
 
     @Test

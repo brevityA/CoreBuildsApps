@@ -49,6 +49,8 @@ internal data class PanelItem(
     val changed: Boolean = false,
     /** Puts the default back; holding OK on the row runs it. */
     val reset: (() -> Unit)? = null,
+    /** What holding OK does there, for the strip at the bottom. */
+    val resetHint: Int = R.string.hint_reset,
     val onSelect: () -> Unit,
 )
 
@@ -710,7 +712,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         // Only where it fits: beside a Hold OK hint, Peek would push Back off the line (Left still peeks).
         if (item.reset == null && beside && !railPage && item.onDirection == null && item.kind != ItemKind.CYCLE && item.kind != ItemKind.SLIDER)
             hint("\u25C0", context.getString(R.string.hint_peek))
-        if (item.reset != null) hint(context.getString(R.string.key_hold_ok), context.getString(R.string.hint_reset))
+        if (item.reset != null) hint(context.getString(R.string.key_hold_ok), context.getString(item.resetHint))
         else if (railPage) hint("\u25C0 \u25B6", context.getString(R.string.hint_letter))
         hint(context.getString(R.string.key_back), context.getString(if (stack.size > 1) R.string.hint_back else R.string.hint_close))
     }
