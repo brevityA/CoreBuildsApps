@@ -15,6 +15,7 @@ on:
       - 'tests/test_gradle_envelope.py'
       - 'tests/test_fetch_robolectric.py'
       - 'tests/test_launcher_release_notes.py'
+      - 'tests/test_launcher_walkthrough.py'
       - 'ticker/tests/fixtures/**'
   push:
     # The launcher is written and released from its own branch: without it here,
@@ -31,6 +32,7 @@ on:
       - 'tests/test_gradle_envelope.py'
       - 'tests/test_fetch_robolectric.py'
       - 'tests/test_launcher_release_notes.py'
+      - 'tests/test_launcher_walkthrough.py'
       - 'ticker/tests/fixtures/**'
   workflow_dispatch:
 
@@ -54,6 +56,7 @@ jobs:
         run: |
           python3 tests/test_gradle_envelope.py
           python3 tests/test_launcher_release_notes.py
+          python3 tests/test_launcher_walkthrough.py
           python3 tests/test_fetch_robolectric.py
 
       - uses: actions/setup-java@v6

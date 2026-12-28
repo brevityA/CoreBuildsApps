@@ -349,6 +349,7 @@ jobs:
           python tests/test_monet_handoff.py
           python tests/test_launcher_handoff.py
           python tests/test_launcher_compat.py
+          python tests/test_launcher_walkthrough.py
           python tests/test_presence.py
           python tests/test_render_stack.py
           python tests/test_changelog_contract.py

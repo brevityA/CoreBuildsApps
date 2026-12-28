@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""
+`launcher/tools/walkthrough.py`, without a device.
+
+What this proves: the walk reads focus and rows from real output, presses OK
+only on rows that open a page, says no to system prompts, refuses a real TV
+unless told, and opens screens by names the launcher still has. What it does
+not prove: that the launcher works. Only a walk does, and CI has no emulator.
+
+Run: `python3 tests/test_launcher_walkthrough.py`
+"""
+from __future__ import annotations
+
+import importlib.util
+import re
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOL = ROOT / "launcher/tools/walkthrough.py"
+CODE = ROOT / "launcher/app/src/main/java/tv/corebuilds/launcher"
+
+spec = importlib.util.spec_from_file_location("walkthrough", TOOL)
+walk = importlib.util.module_from_spec(spec)
+sys.modules["walkthrough"] = walk  # dataclasses looks its module up
+spec.loader.exec_module(walk)
+
+DUMP = """
+  ACTIVITY com.other/.Home 1111 pid=1
+      android.widget.Button{aaaaaaa VFED..C.. .F....ID 0,0-10,10}
+  ACTIVITY pkg/tv.corebuilds.launcher.LauncherActivity 2222 pid=2
+      android.widget.LinearLayout{bbbbbbb VFE...C.. ........ 0,8-616,163}
+      android.widget.LinearLayout{ccccccc VFE...C.. .F...... 0,171-616,326}
+"""
+
+
+def row(title: str, y0: int, y1: int, focused: bool = False, arrow: bool = False) -> str:
+    texts = [title] + (["\u203a"] if arrow else [])
+    inner = "".join(f'<node text="{t}" class="android.widget.TextView" focusable="false" focused="false" bounds="[1230,{y0}][1500,{y1}]" />' for t in texts)
+    return (f'<node text="" class="android.widget.LinearLayout" focusable="true" focused="{str(focused).lower()}" '
+            f'bounds="[1208,{y0}][1824,{y1}]">{inner}</node>')
+
+
+def screen(*rows: str) -> str:
+    home = '<node text="" class="android.view.View" focusable="true" focused="false" bounds="[40,300][500,500]" />'
+    return ('junk<?xml version="1.0"?><hierarchy rotation="0"><node class="android.widget.FrameLayout" focusable="false" bounds="[0,0][1920,1080]">'
+            + home + '<node class="android.widget.ScrollView" focusable="true" focused="false" bounds="[1208,247][1824,900]">'
+            + "".join(rows) + "</node></node></hierarchy>UI hierchary dumped to: /dev/tty")
+
+
+class WalkthroughTests(unittest.TestCase):
+    def test_focus_is_read_from_core_only(self) -> None:
+        self.assertEqual(walk.focused_view(DUMP, "pkg"), "ccccccc")
+        self.assertIsNone(walk.focused_view(DUMP, "missing"))
+
+    def test_rows_leave_out_the_list_home_and_cut_rows(self) -> None:
+        rows = walk.panel_rows(screen(row("Cut off", 247, 260), row("Look", 270, 400, arrow=True),
+                                      row("Clock", 410, 540, focused=True), row("Half", 850, 900)))
+        self.assertEqual([(r.title, r.opens, r.focused) for r in rows], [("Look", True, False), ("Clock", False, True)])
+        self.assertEqual(walk.panel_rows(screen(row("Look", 270, 400))), [], "no focus, no rows")
+        self.assertEqual(walk.panel_rows("ERROR: could not get idle state."), [])
+
+    def test_off_screen(self) -> None:
+        self.assertFalse(walk.off_screen(walk.Row("a", False, True, (1208, 270, 1824, 400)), 1920, 1080))
+        self.assertTrue(walk.off_screen(walk.Row("a", False, True, (1208, 1000, 1824, 1100)), 1920, 1080))
+
+    def test_prompts_are_refused(self) -> None:
+        no = walk.refusal("Window{1 u0 com.android.permissioncontroller/.GrantPermissionsActivity}")
+        self.assertRegex("Don\u2019t allow", no)
+        self.assertNotRegex("Allow", no)
+        no = walk.refusal("Window{1 u0 com.android.systemui/com.android.systemui.usb.UsbDebuggingActivity}")
+        self.assertRegex("Cancel", no)
+        self.assertNotRegex("Allow", no)
+        self.assertIsNone(walk.refusal("Window{1 u0 pkg/tv.corebuilds.launcher.LauncherActivity}"))
+
+    def test_only_rows_that_open_a_page_are_pressed(self) -> None:
+        with mock.patch.object(walk, "adb", return_value="Physical size: 1920x1080"):
+            it = walk.ScreenWalk("emulator-1", "pkg", Path("."), 1)
+        rows = walk.panel_rows(screen(row("Look", 270, 400, focused=True, arrow=True), row("Animations", 410, 540),
+                                      row("Apps", 550, 680, arrow=True)))
+        focus = iter(["b", "c", "c"])
+        entered = []
+        with mock.patch.object(it, "focus", return_value="a"), mock.patch.object(it, "press", side_effect=lambda *_: next(focus)), \
+                mock.patch.object(it, "note"), \
+                mock.patch.object(it, "enter", side_effect=lambda parent, titles, at, index, depth: entered.append(titles[index]) or index):
+            it.page("Customise", 0, rows)
+        self.assertEqual(entered, ["Apps", "Look"])
+        self.assertEqual(it.problems, [])
+
+    def test_a_row_down_cannot_reach_is_a_problem(self) -> None:
+        with mock.patch.object(walk, "adb", return_value="Physical size: 1920x1080"):
+            it = walk.ScreenWalk("emulator-1", "pkg", Path("."), 0)
+        rows = walk.panel_rows(screen(row("Look", 270, 400, focused=True), row("Stuck", 410, 540)))
+        with mock.patch.object(it, "focus", return_value="a"), mock.patch.object(it, "press", return_value="a"), mock.patch.object(it, "note"):
+            it.page("Customise", 0, rows)
+        self.assertEqual(it.problems, ["Customise: Down never reaches Stuck"])
+
+    def test_a_screen_behind_something_else_is_a_problem(self) -> None:
+        prompt = "  mCurrentFocus=Window{1 u0 com.android.systemui/com.android.systemui.usb.UsbDebuggingActivity}\n"
+        core = "  mCurrentFocus=Window{1 u0 pkg/tv.corebuilds.launcher.LauncherActivity}\n"
+        recording = "  mCurrentFocus=null\n"  # scrcpy's own display
+        for window, problems in ((prompt, 1), (core, 0), (recording + core, 0), (recording + prompt, 1), (recording, 1)):
+            with mock.patch.object(walk, "adb", side_effect=lambda *a, **k: window if "window" in a else "Physical size: 1920x1080"), \
+                    mock.patch.object(walk, "shot"):
+                it = walk.ScreenWalk("emulator-1", "pkg", Path("."), 1)
+                it.note("App switcher", "1 places reached")
+            self.assertEqual(len(it.problems), problems, it.problems)
+
+    def test_a_real_tv_needs_a_flag(self) -> None:
+        with mock.patch.object(walk, "adb", return_value=""), \
+                mock.patch.object(sys, "argv", ["walkthrough.py", "--serial", "192.168.1.20:5555", "--screens"]):
+            with self.assertRaisesRegex(SystemExit, "real device"):
+                walk.main()
+
+    def test_the_screens_it_opens_exist(self) -> None:
+        code = "".join(p.read_text(encoding="utf-8") for p in CODE.glob("*.kt"))
+        names = set(re.findall(r'"(OPEN_[A-Z]+)"', TOOL.read_text(encoding="utf-8")))
+        self.assertEqual(len(names), 4)
+        for name in sorted(names):
+            self.assertIn(f'"tv.corebuilds.launcher.{name}"', code)
+
+
+if __name__ == "__main__":
+    unittest.main()
