@@ -48,6 +48,13 @@ All notable changes to the Core Builds Icon Pack. Format follows
 - **Fewer apps share a picture.** YouTube TV, X-plore, Total Commander,
   Fox Sports, PBS and PBS Kids each have a drawing of their own.
 
+### Fixed
+
+- **Updates install on Android 9.** The in-app update stopped with "APK
+  signature does not match installed app" there, Fire TV on Fire OS 7
+  included: Android 9 leaves the key out of a downloaded APK unless it is
+  asked the old way too. Up to 2.7.3, update with Downloader `5270601`.
+
 ## [2.7.3] — 2026-12-22
 
 ### Added
