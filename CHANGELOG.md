@@ -6,6 +6,24 @@ All notable changes to the Core Builds Icon Pack. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Stadium Sync is now Stadium Media Player.** The icon and banner show the
+  app's new SMP dome, white with a cyan ring, and its new name. The drawable is
+  still `sync_sports`, so an icon you picked by hand updates by itself.
+- **25 popular icons redrawn to look like their apps.** Netflix has its folded
+  ribbon, PBS its face, ESPN its split E, NFL its shield and Vimeo its curly v;
+  Hulu, CNN, Fubo, TED, Philo, Tubi, Fox Sports, Sky News, DAZN and PBS Kids
+  show their names. Also Amazon Music, Shudder, Google Play, Google Play Games,
+  F1 TV, TuneIn, YouTube TV, X-plore, NBA and Total Commander. All keep the
+  pack's outline style, and their banners match.
+- **No more doubled names.** 81 banners whose logo already is the app's name
+  (Hulu, CNN, HBO Max, Fox News, TNT, Kayo) now show it once, larger, under its
+  category. Single words the square icon breaks in two sit on one line.
+  Joyn, Nettv and ORF ON are brighter, so they read on a dark card.
+- **Fewer apps share a picture.** YouTube TV, X-plore, Total Commander,
+  Fox Sports, PBS and PBS Kids each have a drawing of their own.
+
 ## [2.7.3] — 2026-12-22
 
 ### Added

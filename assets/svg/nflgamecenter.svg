@@ -1,3 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <path d="M 256 88 L 392 146 L 392 268 C 392 356 338 408 256 430 C 174 408 120 356 120 268 L 120 146 Z" fill="none" stroke="#025DC0" stroke-width="32.0" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="256" cy="262" rx="80" ry="52" fill="none" stroke="#025DC0" stroke-width="26.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 256 56 L 296 88 L 432 80 L 432 304 C 432 384 344 408 256 456 C 168 408 80 384 80 304 L 80 80 L 216 88 Z" fill="none" stroke="#025DC0" stroke-width="32.0" stroke-linecap="round" stroke-linejoin="round"/><path d="M 118.0 294.2 L 118.0 185.8 L 189.6 294.2 L 189.6 185.8 M 291.8 185.8 L 237.6 185.8 L 237.6 294.2 M 237.6 240.0 L 280.9 240.0 M 339.8 185.8 L 339.8 294.2 L 394.0 294.2" fill="none" stroke="#E6EDF3" stroke-width="21.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

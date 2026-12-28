@@ -246,17 +246,6 @@
   },
   {
    "glyphs": [
-    "adguard_shield",
-    "nfl_ball"
-   ],
-   "iou": 0.85,
-   "icons": [
-    "AdGuard",
-    "NFL"
-   ]
-  },
-  {
-   "glyphs": [
     "media_wave_play",
     "weyd_mark"
    ],
@@ -499,17 +488,6 @@
   },
   {
    "glyphs": [
-    "globoplay_mark",
-    "gplay_games"
-   ],
-   "iou": 0.818,
-   "icons": [
-    "Globoplay",
-    "Google Play Games"
-   ]
-  },
-  {
-   "glyphs": [
     "tennistv_ball",
     "xbox_orb"
    ],
@@ -671,17 +649,6 @@
    "icons": [
     "Xiaomi Media Player",
     "YouSee Play"
-   ]
-  },
-  {
-   "glyphs": [
-    "ted_mark",
-    "vidio_mono"
-   ],
-   "iou": 0.807,
-   "icons": [
-    "Ted",
-    "Vidio"
    ]
   },
   {

@@ -110,6 +110,7 @@
       "drawable": "androidtv_3",
       "color": "#C95CFF",
       "glyph": "androidtv_3_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.aetn.aetv.watch.androidtv/com.aetn.android.tveapps.app.MainActivity"
       ],
@@ -497,14 +498,20 @@
       "name": "Amazon Music",
       "drawable": "amazon",
       "color": "#25D1DA",
-      "glyph": "amazon_smile",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [2, 3],
+        "source": "the wordmark, set light for the dark card (2026-12-28)"
+      },
+      "glyph": "amazonmusic_smile",
       "components": [
         "com.amazon.music.tv/com.amazon.music.MainActivity"
       ],
       "category": "MUSIC",
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"amazon_music\"",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Watch Free UK",
@@ -526,6 +533,7 @@
       "drawable": "amcandroidtv",
       "color": "#000000",
       "glyph": "amcandroidtv_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.amcplus.amcandroidtv/com.amcplus.tv.MainActivity"
       ],
@@ -892,6 +900,7 @@
       "drawable": "arte",
       "color": "#FC4700",
       "glyph": "arte_wm",
+      "banner_style": "wordmark",
       "components": [
         "tv.arte.plus7/tv.arte.plus7.leanback.MainActivity"
       ],
@@ -1184,6 +1193,7 @@
       "drawable": "bet_plus",
       "color": "#B80898",
       "glyph": "bet_plus_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.viacom.betplus/com.vmn.playplex.tv.ui.splash.TvSplashActivity"
       ],
@@ -1200,6 +1210,7 @@
       "drawable": "shows",
       "color": "#B80898",
       "glyph": "bet_plus_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.bet.shows/com.vmn.playplex.tv.ui.splash.TvSplashActivity"
       ],
@@ -1230,6 +1241,7 @@
       "drawable": "binge",
       "color": "#B80472",
       "glyph": "binge_wm",
+      "banner_style": "wordmark",
       "components": [
         "au.com.streamotion.ares/.MainActivity",
         "au.com.binge.tv/.MainActivity",
@@ -1279,6 +1291,7 @@
       "drawable": "blip",
       "color": "#E00000",
       "glyph": "blip_wm",
+      "banner_style": "wordmark",
       "components": [
         "net.blip.android/net.blip.android.MainActivity"
       ],
@@ -1320,6 +1333,7 @@
       "drawable": "beachbody",
       "color": "#173078",
       "glyph": "beachbody_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.beachbody.bod/com.beachbody.bodfiretv.activities.SplashActivity"
       ],
@@ -1506,6 +1520,7 @@
       "drawable": "byutv",
       "color": "#2880E8",
       "glyph": "byutv_wm",
+      "banner_style": "wordmark",
       "components": [
         "org.byutv.android/org.byutv.android.MainActivity"
       ],
@@ -1888,14 +1903,16 @@
       "name": "CNN",
       "drawable": "cnn",
       "color": "#CC0000",
-      "glyph": "cnn_mark",
+      "glyph": "cnn_word",
+      "banner_style": "wordmark",
       "components": [
         "com.cnn.mobile.android.tv/com.cnn.ctv.MainActivity"
       ],
       "category": "APP",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Coji TV Browser",
@@ -2180,6 +2197,7 @@
       "drawable": "ctvgo",
       "color": "#0058F8",
       "glyph": "ctvgo_wm",
+      "banner_style": "wordmark",
       "components": [
         "ca.ctv.ctvgo/axis.androidtv.sdk.app.MainActivity"
       ],
@@ -2278,6 +2296,7 @@
       "drawable": "digdroid",
       "color": "#90F08A",
       "glyph": "digdroid_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.digdroid.alman.dig/com.digdroid.alman.dig.MainActivity",
         "com.digdroid.alman.dig/com.digdroid.alman.dig.TVActivity"
@@ -2361,14 +2380,16 @@
       "name": "DAZN",
       "drawable": "dazn",
       "color": "#F5F500",
-      "glyph": "dazn_bars",
+      "glyph": "dazn_frame",
+      "banner_style": "wordmark",
       "components": [
         "com.dazn/com.dazn.MainActivity"
       ],
       "category": "SPORT",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "NexTV",
@@ -3198,14 +3219,15 @@
       "name": "ESPN",
       "drawable": "score_center",
       "color": "#CC0000",
-      "glyph": "espn_e",
+      "glyph": "espn_split",
       "components": [
         "com.espn.score_center/com.espn.startup.presentation.StartupActivity"
       ],
       "category": "SPORT",
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"espn\"",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Eternal TV Immortal",
@@ -3313,14 +3335,15 @@
       "name": "F1 TV",
       "drawable": "production",
       "color": "#E10600",
-      "glyph": "f1_wing",
+      "glyph": "f1_speed",
       "components": [
         "com.formulaone.production/com.avs.f1.ui.splash.SplashActivity"
       ],
       "category": "SPORT",
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"formula1\"",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Falcon Cast",
@@ -3445,6 +3468,7 @@
       "drawable": "fifa",
       "color": "#00F858",
       "glyph": "fifa_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.fifa.plus.android/com.fifa.tv.FifaTvSplashActivity"
       ],
@@ -3934,6 +3958,7 @@
       "drawable": "foxnews",
       "color": "#003580",
       "glyph": "foxnews_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.foxnews.android/com.foxnews.androidtv.ui.splash.SplashScreenActivity"
       ],
@@ -3948,6 +3973,7 @@
       "drawable": "foxone",
       "color": "#E6EDF3",
       "glyph": "foxone_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.fox.foxone/com.app.android.MainActivity"
       ],
@@ -3961,7 +3987,13 @@
       "name": "Fox Sports",
       "drawable": "foxsports",
       "color": "#003580",
-      "glyph": "foxsports_mark",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1],
+        "source": "the white SPORTS line; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "foxsports_stack",
+      "banner_style": "wordmark",
       "components": [
         "com.foxsports.android/com.fox.app.MainActivity"
       ],
@@ -3969,7 +4001,7 @@
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"fox_sports\"",
       "color_source": "brand reference (pre-provenance, unverified)",
       "color_reviewed": null,
-      "brand": "fox_sports"
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "FanDuel Sports",
@@ -4134,7 +4166,8 @@
       "name": "Fubo",
       "drawable": "screen",
       "color": "#C83D1E",
-      "glyph": "fubo_mark",
+      "glyph": "fubo_word",
+      "banner_style": "wordmark",
       "components": [
         "com.fubo.firetv.screen/tv.fubo.mobile.presentation.onboarding.dispatch.controller.DispatchActivity"
       ],
@@ -4142,7 +4175,8 @@
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"fubo\"",
       "color_source": "https://simpleicons.org/?q=fubo",
       "color_note": "simple-icons brand accent",
-      "color_reviewed": "2026-09-08"
+      "color_reviewed": "2026-09-08",
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "The CW",
@@ -4178,6 +4212,7 @@
       "drawable": "gain",
       "color": "#E81820",
       "glyph": "gain_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.trgain.mikrogain/com.gain.mikrogain.TVMainActivity"
       ],
@@ -4375,27 +4410,39 @@
       "name": "Google Play Games",
       "drawable": "games",
       "color": "#0F9D58",
-      "glyph": "gplay_games",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1, 2, 3, 4],
+        "source": "the pale gamepad; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "playgames_pad",
       "components": [
         "com.google.android.play.games/com.google.android.apps.play.games.app.atv.features.home.HomeActivity"
       ],
       "category": "GAMING",
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"google_play_games\"",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Google Play Store",
       "drawable": "playstore",
       "color": "#00A0FF",
-      "glyph": "play_store_tri",
+      "secondary": {
+        "color": "#34A853",
+        "parts": [1],
+        "source": "the green facet of Google Play's four-colour triangle (2026-12-28)"
+      },
+      "glyph": "googleplay_facets",
       "components": [
         "com.android.vending/com.google.android.finsky.tvmainactivity.TvMainActivity"
       ],
       "category": "STORE",
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"google_play_store\"",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Google TV",
@@ -4658,6 +4705,7 @@
       "drawable": "watcher",
       "color": "#00A8C0",
       "glyph": "watcher_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.hgtv.watcher/com.discovery.tve.presentation.activities.SplashActivity"
       ],
@@ -4699,6 +4747,7 @@
       "drawable": "hidive",
       "color": "#00A8E8",
       "glyph": "hidive_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.twentyfouri.androidtv.hidive/com.twentyfouri.androidtv.hidive.MainActivity"
       ],
@@ -4848,6 +4897,7 @@
       "drawable": "hrti",
       "color": "#670000",
       "glyph": "hrti_wm",
+      "banner_style": "wordmark",
       "components": [
         "hr.hrt.hrti/hr.cs.aviion.ui.splash.SplashActivity"
       ],
@@ -4903,14 +4953,16 @@
       "name": "Hulu",
       "drawable": "livingroomplus",
       "color": "#1CE783",
-      "glyph": "hulu_mark",
+      "glyph": "hulu_word",
+      "banner_style": "wordmark",
       "components": [
         "com.hulu.livingroomplus/com.hulu.livingroomplus.WKFactivity"
       ],
       "category": "VOD",
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"hulu\"",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Hyperion Grabber",
@@ -5249,6 +5301,7 @@
       "drawable": "intigral",
       "color": "#F86018",
       "glyph": "jawwy_tv_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.intigral.jawwytv/com.intigral.jawwytv.standalone.StandaloneSplashActivity"
       ],
@@ -5265,6 +5318,7 @@
       "drawable": "jawwy_tv",
       "color": "#F86018",
       "glyph": "jawwy_tv_wm",
+      "banner_style": "wordmark",
       "components": [
         "net.intigral.jawwytv/com.intigral.jawwytv.standalone.StandaloneSplashActivity"
       ],
@@ -5304,6 +5358,7 @@
       "drawable": "enhanced",
       "color": "#FF4D4D",
       "glyph": "enhanced_wm",
+      "banner_style": "wordmark",
       "components": [
         "Dune.enhanced.tv/org.jellyfin.androidtv.ui.startup.StartupActivity"
       ],
@@ -5362,8 +5417,10 @@
     {
       "name": "Joyn",
       "drawable": "joyn",
-      "color": "#005766",
+      "color": "#0098B3",
+      "color_note": "brand accent #005766 lightened on its own hue so the name-only banner reads on a dark card (2026-12-28)",
       "glyph": "joyn_wm",
+      "banner_style": "wordmark",
       "components": [
         "de.prosiebensat1digital.seventv/de.joyn.mobile.app.splash.SplashActivity"
       ],
@@ -5490,6 +5547,7 @@
       "drawable": "kayo",
       "color": "#58B068",
       "glyph": "kayo_wm",
+      "banner_style": "wordmark",
       "components": [
         "au.com.kayosports.tv/.MainActivity",
         "au.com.streamotion.hyperion/.MainActivity",
@@ -5614,6 +5672,7 @@
       "drawable": "kika",
       "color": "#F8E818",
       "glyph": "kika_wm",
+      "banner_style": "wordmark",
       "components": [
         "de.kika.player.androidtv/de.kika.player.androidtv.MainActivity",
         "de.kika.player.androidtv/com.mitxp.androidtv.MainActivity"
@@ -5658,6 +5717,7 @@
       "drawable": "kocowa",
       "color": "#FF4D4D",
       "glyph": "kocowa_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.kocowa.android.tv/com.kocowa.base.a_view.launcher.LauncherActivity"
       ],
@@ -6123,6 +6183,7 @@
       "drawable": "loco",
       "color": "#FF5A12",
       "glyph": "loco_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.showtimeapp/com.showtimeapp.MainActivity"
       ],
@@ -6137,6 +6198,7 @@
       "drawable": "lrt",
       "color": "#98A0F0",
       "glyph": "lrt_wm",
+      "banner_style": "wordmark",
       "components": [
         "lt.lrt.androidtv/com.applicaster.ui.activities.MainActivity"
       ],
@@ -6180,6 +6242,7 @@
       "drawable": "m6_plus",
       "color": "#F8E800",
       "glyph": "m6_plus_wm",
+      "banner_style": "wordmark",
       "components": [
         "fr.m6.m6replay/com.bedrockstreaming.shared.tv.activity.SplashActivity"
       ],
@@ -6325,6 +6388,7 @@
       "drawable": "max",
       "color": "#0046FF",
       "glyph": "max_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.wbd.stream/.MainActivity",
         "com.hbo.hbonow/.MainActivity",
@@ -6374,6 +6438,7 @@
       "drawable": "combo3578",
       "color": "#D00000",
       "glyph": "combo3578_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.maz.combo3578/com.maz.activities.ViewerLaunchActivity"
       ],
@@ -6477,6 +6542,7 @@
       "drawable": "application",
       "color": "#22C3B1",
       "glyph": "application_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.megogo.application/net.megogo.tv.main.MainActivity"
       ],
@@ -6491,6 +6557,7 @@
       "drawable": "alticelabs",
       "color": "#00D4FF",
       "glyph": "alticelabs_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.alticelabs.meo.androidtv/com.alticelabs.meo.androidtv.features.splash.ui.SplashActivity"
       ],
@@ -7156,7 +7223,12 @@
       "name": "NBA",
       "drawable": "gametime",
       "color": "#1D428A",
-      "glyph": "nba_ball",
+      "secondary": {
+        "color": "#E8364F",
+        "parts": [1, 2],
+        "source": "the red half of the league's card, lifted to stay readable on the dark card (2026-12-28)"
+      },
+      "glyph": "nba_card",
       "components": [
         "com.nbaimd.gametime.nba2011/com.nba.tv.ui.splash.SplashActivity"
       ],
@@ -7164,7 +7236,8 @@
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"nba\"",
       "color_source": "NBA brand blue #1D428A",
       "color_note": "NBA brand blue #1D428A (simple-icons/official); lightened by display ramp to a legible blue on the dark card",
-      "color_reviewed": "2026-09-08"
+      "color_reviewed": "2026-09-08",
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "NBC News",
@@ -7223,7 +7296,12 @@
       "name": "Netflix",
       "drawable": "netflix",
       "color": "#E50914",
-      "glyph": "netflix_ribbon",
+      "secondary": {
+        "color": "#B81D24",
+        "parts": [0],
+        "source": "the darker red of the ribbon's uprights (2026-12-28)"
+      },
+      "glyph": "netflix_fold",
       "components": [
         "com.netflix.ninja/.MainActivity",
         "com.netflix.mediaclient/.ui.launch.UIWebViewActivity"
@@ -7233,7 +7311,8 @@
       "brand": "netflix",
       "style": "core_monoline",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Netfly",
@@ -7295,8 +7374,10 @@
     {
       "name": "Nettv",
       "drawable": "nettv",
-      "color": "#04518D",
+      "color": "#078DF5",
+      "color_note": "brand accent #04518D lightened on its own hue so the name-only banner reads on a dark card (2026-12-28)",
       "glyph": "nettv_wm",
+      "banner_style": "wordmark",
       "components": [
         "np.com.androidtv.nettv/com.np.androidTV.main.TVMainActivity"
       ],
@@ -7366,14 +7447,20 @@
       "name": "NFL",
       "drawable": "nflgamecenter",
       "color": "#013369",
-      "glyph": "nfl_ball",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1],
+        "source": "the shield's white; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "nfl_shield",
       "components": [
         "com.gotv.nflgamecenter.us.lite/com.nfl.connected.SplashActivity"
       ],
       "category": "GAMING",
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"nfl\"",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Nfolio",
@@ -7394,6 +7481,7 @@
       "drawable": "nhk_plus",
       "color": "#0090F8",
       "glyph": "nhk_plus_wm",
+      "banner_style": "wordmark",
       "components": [
         "jp.nhk.plus/jp.nhk.simul.view.activity.SplashActivity"
       ],
@@ -7498,6 +7586,7 @@
       "drawable": "noovo",
       "color": "#4088E0",
       "glyph": "noovo_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.vmediagroup.noovo/entpay.awl.tv.splash.SplashActivity"
       ],
@@ -7554,6 +7643,7 @@
       "drawable": "nos",
       "color": "#E01810",
       "glyph": "nos_wm",
+      "banner_style": "wordmark",
       "components": [
         "nl.nos.app/tv.mauna.app.MainActivity"
       ],
@@ -7626,6 +7716,7 @@
       "drawable": "nowtv",
       "color": "#086068",
       "glyph": "nowtv_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.bskyb.nowtv.beta/com.peacock.peacocktv.GoogleMainActivity"
       ],
@@ -7992,6 +8083,7 @@
       "drawable": "andevapps",
       "color": "#D61160",
       "glyph": "andevapps_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.andevapps.ontv/limehd.ru.ctv.MainActivity"
       ],
@@ -8061,8 +8153,10 @@
     {
       "name": "ORF ON",
       "drawable": "orftvthek",
-      "color": "#474968",
+      "color": "#8588AC",
+      "color_note": "brand accent #474968 lightened on its own hue so the name-only banner reads on a dark card (2026-12-28)",
       "glyph": "orftvthek_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.nousguide.android.orftvthek/com.nousguide.android.orftvthek.MainActivity"
       ],
@@ -8077,6 +8171,7 @@
       "drawable": "osn",
       "color": "#FF00D6",
       "glyph": "osn_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.osn.go/com.osn.go.MainActivity"
       ],
@@ -8323,7 +8418,12 @@
       "name": "PBS",
       "drawable": "video",
       "color": "#283990",
-      "glyph": "pbs_mark",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1, 2],
+        "source": "the white profile; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "pbs_face",
       "components": [
         "com.pbs.video/com.pbs.video.StartupActivity",
         "com.pbs.video/com.pbs.video.startup.StartupActivity"
@@ -8331,13 +8431,15 @@
       "category": "APP",
       "mapping_source": "Projectivy Icon Pack 1.1.9 (com.pbs.video/com.pbs.video.StartupActivity, as drawable \"pbs\"); issue #402 (device-reported via the pack's Missing icons scanner on BRAVIA 4K AE2, Android 14, pack 2.5.1, Projectivy): com.pbs.video/com.pbs.video.startup.StartupActivity is the reported launcher component; older mappings retained",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "PBS Kids",
       "drawable": "pbs_kids",
       "color": "#A6CE38",
-      "glyph": "pbs_mark",
+      "glyph": "pbskids_stack",
+      "banner_style": "wordmark",
       "components": [
         "org.pbskids.video/org.pbskids.video.ui.root.MainActivity",
         "org.pbskids.video/org.pbskids.video.tv.ui.root.MainActivity"
@@ -8345,7 +8447,8 @@
       "category": "APP",
       "mapping_source": "Projectivy Icon Pack 1.1.9; TV activity org.pbskids.video/org.pbskids.video.tv.ui.root.MainActivity from issue #545 (device-reported via the pack's Missing icons scanner on SHIELD Android TV, Android 11, pack 2.7.1, 2026-12-13, Projectivy Launcher)",
       "color_source": "colour sweep: sampled from the Projectivy Icon Pack 1.1.9 artwork for org.pbskids.video (github.com/SicMundus86/ProjectivyIconPack, used as reference only), the logo's dominant hue #A6CE38, replacing an accent that did not match it (2026-09-28)",
-      "color_reviewed": "2026-09-28"
+      "color_reviewed": "2026-09-28",
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Peacock",
@@ -8421,14 +8524,16 @@
       "name": "Philo",
       "drawable": "philo",
       "color": "#3D8BFF",
-      "glyph": "philo_mark",
+      "glyph": "philo_word",
+      "banner_style": "wordmark",
       "components": [
         "com.philo.philo.google/com.philo.philo.app.activity.MainActivity"
       ],
       "category": "APP",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
       "color_source": "core-builds palette (no published brand colour found)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "TeaTV",
@@ -8965,6 +9070,7 @@
       "drawable": "put_io",
       "color": "#7C74FF",
       "glyph": "put_io_wm",
+      "banner_style": "wordmark",
       "components": [
         "io.put.putio/io.put.putio.MainActivity"
       ],
@@ -10026,14 +10132,15 @@
       "name": "Shudder",
       "drawable": "dramafever",
       "color": "#D40000",
-      "glyph": "shudder_mark",
+      "glyph": "shudder_block",
       "components": [
         "com.dramafever.shudder/amcsvod.shudder.view.activity.LauncherActivity"
       ],
       "category": "VOD",
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"shudder\"",
       "color_source": "colour sweep: sampled from the Projectivy Icon Pack 1.1.9 artwork for com.dramafever.shudder (github.com/SicMundus86/ProjectivyIconPack, used as reference only), the logo's dominant hue #D40000, replacing an accent that did not match it (2026-09-28)",
-      "color_reviewed": "2026-09-28"
+      "color_reviewed": "2026-09-28",
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Sideload Launcher",
@@ -10109,20 +10216,28 @@
       "name": "Sky News",
       "drawable": "sky_news",
       "color": "#9C0000",
-      "glyph": "sky_swoosh",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1],
+        "source": "the sky wordmark, set light for the dark card (2026-12-28)"
+      },
+      "glyph": "skynews_stack",
+      "banner_style": "wordmark",
       "components": [
         "com.sky.news.androidtv/com.easeltv.falconheavy.tv.splash.view.SplashIntroVideoActivity"
       ],
       "category": "APP",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Sky+",
       "drawable": "skymais",
       "color": "#E00010",
       "glyph": "skymais_wm",
+      "banner_style": "wordmark",
       "components": [
         "br.com.skymais/com.directvgo.feature.tv.splash.SplashActivity"
       ],
@@ -10750,6 +10865,7 @@
       "drawable": "strim",
       "color": "#FAED6F",
       "glyph": "strim_wm",
+      "banner_style": "wordmark",
       "components": [
         "no.strim.atv/no.rikstv.atv.MainActivity"
       ],
@@ -10915,9 +11031,14 @@
       "glyph_source": "brand-informed redraw of the official launcher icon (play listing for app.symfonik.music.player); Core monoline geometry, not a trace (2026-09-26)"
     },
     {
-      "name": "Stadium Sync",
+      "name": "Stadium Media Player",
       "drawable": "sync_sports",
-      "color": "#00E0F8",
+      "color": "#35D0F5",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [0, 1, 2],
+        "source": "the app's SMP logo in Stadium Media Player 3.134: white dome and base with a cyan ring; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
       "glyph": "stadiumsync_dome",
       "components": [
         "com.sync.tv/.MainActivity",
@@ -10927,10 +11048,10 @@
       ],
       "mapping_source": "the developer, Streamers86, on Discord (2026-10-03): com.sportio.tv.MainActivity is the Android TV launch activity and com.stadiumsync.mobile.MainActivity the mobile one; package taken as the class's own namespace",
       "category": "SPORT",
-      "color_source": "sampled from Stadium Sync's own dark-background logo, shared by Brevity from the developer Streamers86 (2026-10-03): the cyan #00E0F8 its dome is drawn in on dark",
-      "color_reviewed": "2026-10-03",
-      "name_source": "the developer, Streamers86, on Discord (2026-10-03): the app is Stadium Sync, not SYNC",
-      "glyph_source": "brand-informed redraw of the Stadium Sync logo's domed arena, the shape its developer asked for (2026-10-03): ribbed dome, truss ring, drum, low stands and entrance on one ground line, drawn as Core strokes on the pack grid, not traced"
+      "color_source": "the cyan #35D0F5 of the SMP logo's ring, from the logo artwork made with the developer Streamers86 (2026-12-28)",
+      "color_reviewed": "2026-12-28",
+      "name_source": "the app's own label in com.sportio.tv 3.134 (versionCode 351): Stadium Media Player, formerly Stadium Sync (2026-12-28)",
+      "glyph_source": "brand-informed redraw of the SMP logo's dome (2026-12-28): ribbed dome, ring, stepped base and arched door as rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Syncler",
@@ -11152,6 +11273,7 @@
       "drawable": "tbn_plus",
       "color": "#E6EDF3",
       "glyph": "tbn_plus_wm",
+      "banner_style": "wordmark",
       "components": [
         "tbn_mobile.android/com.applicaster.ui.activities.MainActivity"
       ],
@@ -11166,6 +11288,7 @@
       "drawable": "tbs",
       "color": "#F19A65",
       "glyph": "tbs_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.turner.tbs.android.networkapp/com.wme.app.MainActivityTv"
       ],
@@ -11216,6 +11339,7 @@
       "drawable": "tcn",
       "color": "#F83838",
       "glyph": "tcn_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.tuckercarlson.tv/tv.accedo.one.app.bootstrap.BootstrapActivity"
       ],
@@ -11301,7 +11425,8 @@
       "name": "Ted",
       "drawable": "ted",
       "color": "#E62B1E",
-      "glyph": "ted_mark",
+      "glyph": "ted_word",
+      "banner_style": "wordmark",
       "components": [
         "com.ted.android.tv/com.ted.android.tv.view.MainActivity"
       ],
@@ -11309,7 +11434,8 @@
       "mapping_source": "Projectivy Icon Pack 1.1.9",
       "color_source": "https://simpleicons.org/?q=ted",
       "color_note": "TED brand red",
-      "color_reviewed": "2026-09-08"
+      "color_reviewed": "2026-09-08",
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Télé-Québec",
@@ -11389,6 +11515,7 @@
       "drawable": "telly",
       "color": "#1E1EC8",
       "glyph": "telly_wm",
+      "banner_style": "wordmark",
       "components": [
         "tv.fournetwork.android.box.digi/tv.fournetwork.android.box.MainActivity"
       ],
@@ -11488,6 +11615,7 @@
       "drawable": "tf1",
       "color": "#60A8F0",
       "glyph": "tf1_wm",
+      "banner_style": "wordmark",
       "components": [
         "fr.tf1.mytf1/fr.tf1.mytf1.MainActivity"
       ],
@@ -11654,6 +11782,7 @@
       "drawable": "tivify",
       "color": "#00FFC0",
       "glyph": "tivify_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.tvup.tivify.app.tv/com.tvup.tvapp.view.activity.MainActivityTVup"
       ],
@@ -11700,6 +11829,7 @@
       "drawable": "discovery_2",
       "color": "#F80018",
       "glyph": "discovery_2_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.discovery.tlctve/com.discovery.tve.presentation.activities.SplashActivity"
       ],
@@ -11729,6 +11859,7 @@
       "drawable": "tnt",
       "color": "#C95CFF",
       "glyph": "tnt_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.turner.tnt.android.networkapp/com.wme.app.MainActivityTv"
       ],
@@ -11743,6 +11874,7 @@
       "drawable": "tod",
       "color": "#FFBC00",
       "glyph": "tod_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.todtv.tod/com.todtv.tod.MainActivity"
       ],
@@ -11757,6 +11889,7 @@
       "drawable": "toggo",
       "color": "#FF5500",
       "glyph": "toggo_wm",
+      "banner_style": "wordmark",
       "components": [
         "de.toggo/de.toggo.vod.ui.MainActivityToggo"
       ],
@@ -11840,15 +11973,21 @@
     {
       "name": "Total Commander",
       "drawable": "totalcommander",
-      "color": "#FFB020",
-      "glyph": "folder",
+      "color": "#2F6BD8",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [2],
+        "source": "the white label; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "totalcommander_disk",
       "components": [
         "com.ghisler.android.TotalCommander/com.ghisler.android.TotalCommander.TotalCommander"
       ],
       "category": "FILES",
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"total_commander\"",
-      "color_source": "core-builds palette (no published brand colour found)",
-      "color_reviewed": null
+      "color_source": "the blue floppy disk of the app's Google Play icon (2026-12-28)",
+      "color_reviewed": "2026-12-28",
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Trakt",
@@ -11887,6 +12026,7 @@
       "drawable": "trublu",
       "color": "#0084FF",
       "glyph": "trublu_wm",
+      "banner_style": "wordmark",
       "components": [
         "ott.trublu/tv.vhx.LauncherActivity",
         "ott.trublu/tv.vhx.tv.home.TvHomeActivity"
@@ -11929,14 +12069,16 @@
       "name": "Tubi",
       "drawable": "tubi",
       "color": "#F5E600",
-      "glyph": "tubi_mono",
+      "glyph": "tubi_word",
+      "banner_style": "wordmark",
       "components": [
         "com.tubitv/com.tubitv.activities.MainActivity"
       ],
       "category": "APP",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
       "color_source": "brand reference — Tubi wordmark yellow (sampled 2026-09-14)",
-      "color_reviewed": "2026-09-14"
+      "color_reviewed": "2026-09-14",
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "TubPlayer",
@@ -11961,14 +12103,20 @@
       "name": "Tunein Radio",
       "drawable": "tunein_radio",
       "color": "#14D8CC",
-      "glyph": "tunein_circle",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [2, 3],
+        "source": "the IN box, set light to part it from the T box (2026-12-28)"
+      },
+      "glyph": "tunein_boxes",
       "components": [
         "tunein.player/tunein.ui.leanback.ui.activities.TvHomeActivity"
       ],
       "category": "MUSIC",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "TV 2 Play",
@@ -12114,7 +12262,12 @@
       "name": "YouTube TV",
       "drawable": "tvunplugged",
       "color": "#FF0033",
-      "glyph": "iptv_player",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [2],
+        "source": "the white play arrow; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "youtubetv_set",
       "components": [
         "com.google.android.youtube.tvunplugged/com.google.android.apps.youtube.tvunplugged.activity.MainActivity",
         "com.google.android.youtube.tvunplugged/com.google.android.apps.youtube.tvunplugged.activity.ChrobaltMainActivity"
@@ -12123,7 +12276,8 @@
       "mapping_source": "Projectivy Icon Pack 1.1.9 (com.google.android.youtube.tvunplugged/com.google.android.apps.youtube.tvunplugged.activity.MainActivity, as drawable \"youtube_tv\"); issue #403 (device-reported via the pack's Missing icons scanner on BRAVIA 4K AE2, Android 14, pack 2.5.1, Projectivy): com.google.android.youtube.tvunplugged/com.google.android.apps.youtube.tvunplugged.activity.ChrobaltMainActivity is the reported launcher component; older mappings retained",
       "color_source": "YouTube Red #FF0033, the logo palette's primary red in Google's YouTube brand palette (partnermarketinghub.withgoogle.com, YouTube Kids visual identity), which replaced #FF0000 (2026-10-07)",
       "color_reviewed": "2026-10-07",
-      "name_source": "app name from the Projectivy Icon Pack 1.1.9 artwork for com.google.android.youtube.tvunplugged (github.com/SicMundus86/ProjectivyIconPack, used as reference only), which shows the YouTube TV logo for this package (2026-09-27)"
+      "name_source": "app name from the Projectivy Icon Pack 1.1.9 artwork for com.google.android.youtube.tvunplugged (github.com/SicMundus86/ProjectivyIconPack, used as reference only), which shows the YouTube TV logo for this package (2026-09-27)",
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "TV Vlaanderen",
@@ -12173,6 +12327,7 @@
       "drawable": "tv360",
       "color": "#DB2332",
       "glyph": "tv360_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.viettel.tv360.tv/com.viettel.tv360.tv.screen.splash.SplashActivity"
       ],
@@ -12204,6 +12359,7 @@
       "drawable": "tvaplus",
       "color": "#FFB020",
       "glyph": "tvaplus_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.numeriq.tvaplus/ade.tv.main.ui.splash.SplashActivity"
       ],
@@ -12264,6 +12420,7 @@
       "drawable": "tvo_kids",
       "color": "#F08018",
       "glyph": "tvo_kids_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.tvokids.tvokids/tv.accedo.one.app.bootstrap.BootstrapActivity"
       ],
@@ -12586,6 +12743,7 @@
       "drawable": "vbtv",
       "color": "#C7F300",
       "glyph": "vbtv_wm",
+      "banner_style": "wordmark",
       "components": [
         "dce.fivb.volleyballtv/com.applicaster.ui.activities.MainActivity"
       ],
@@ -12756,6 +12914,7 @@
       "drawable": "viki",
       "color": "#0C9BFF",
       "glyph": "viki_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.viki.android/com.viki.android.ui.splash.SplashActivity"
       ],
@@ -12769,14 +12928,15 @@
       "name": "Vimeo",
       "drawable": "vimeo",
       "color": "#1AB7EA",
-      "glyph": "vimeo_mark",
+      "glyph": "vimeo_v",
       "components": [
         "com.vimeo.android.videoapp/com.vimeo.android.videoapp.launch.LaunchActivity"
       ],
       "category": "APP",
       "mapping_source": "Projectivy Icon Pack 1.1.9",
       "color_source": "brand reference (pre-provenance, unverified)",
-      "color_reviewed": null
+      "color_reviewed": null,
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Vimu Player",
@@ -12851,6 +13011,7 @@
       "drawable": "vix",
       "color": "#F85800",
       "glyph": "vix_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.univision.prendetv/com.univision.descarga.tv.ui.MainActivity"
       ],
@@ -12888,6 +13049,7 @@
       "drawable": "vmx",
       "color": "#F5881F",
       "glyph": "vmx_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.viva.vivamax/com.viva.vivamax.activity.SplashActivity"
       ],
@@ -12973,6 +13135,7 @@
       "drawable": "vrtnu",
       "color": "#FF4D4E",
       "glyph": "vrtnu_wm",
+      "banner_style": "wordmark",
       "components": [
         "be.vrt.vrtnu/be.vrt.vrtnu.MainActivity"
       ],
@@ -13030,6 +13193,7 @@
       "drawable": "vtvgo_tv",
       "color": "#D50808",
       "glyph": "vtvgo_tv_wm",
+      "banner_style": "wordmark",
       "components": [
         "vn.vtv.vtvgotv/com.vtvcab.activities.NewSplashActivity"
       ],
@@ -13108,6 +13272,7 @@
       "drawable": "watcho",
       "color": "#EA3453",
       "glyph": "watcho_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.watcho_multi/com.yupptv.ott.ui.activity.SplashActivity"
       ],
@@ -13250,6 +13415,7 @@
       "drawable": "linkplay",
       "color": "#1982C4",
       "glyph": "linkplay_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.linkplay.wiimtv/com.linkplay.wiimtv.home.SplashActivity"
       ],
@@ -13387,6 +13553,7 @@
       "drawable": "x_tv",
       "color": "#34EB7A",
       "glyph": "x_tv_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.x.xtv/com.x.xtv.MainActivity"
       ],
@@ -13400,14 +13567,20 @@
       "name": "X-plore",
       "drawable": "lonelycatgames",
       "color": "#FFA512",
-      "glyph": "folder",
+      "secondary": {
+        "color": "#E6EDF3",
+        "parts": [1],
+        "source": "the pale wrench; white drawn as the Brand Guide off-white ink (2026-12-28)"
+      },
+      "glyph": "xplore_wrench",
       "components": [
         "com.lonelycatgames.Xplore/com.lonelycatgames.Xplore.Browser"
       ],
       "category": "FILES",
       "mapping_source": "Projectivy Icon Pack 1.1.9, as drawable \"x_plore\"",
       "color_source": "colour sweep: sampled from the Projectivy Icon Pack 1.1.9 artwork for com.lonelycatgames.Xplore (github.com/SicMundus86/ProjectivyIconPack, used as reference only), the logo's dominant hue #FFA512, replacing an accent that did not match it (2026-09-28)",
-      "color_reviewed": "2026-09-28"
+      "color_reviewed": "2026-09-28",
+      "glyph_source": "redraw batch 1 (2026-12-28): checked against the app's published icon as reference only, rounded outlines on the pack grid, not traced"
     },
     {
       "name": "Xbox",
@@ -13791,6 +13964,7 @@
       "drawable": "graymatrix",
       "color": "#FF5CA8",
       "glyph": "graymatrix_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.graymatrix.did/com.zee5.android.launch.presentation.AppStartActivity"
       ],
@@ -14470,6 +14644,7 @@
       "drawable": "animetv",
       "color": "#440066",
       "glyph": "animetv_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.amarullz.androidtv.animetvjmto/com.amarullz.androidtv.animetvjmto.MainActivity"
       ],
@@ -14943,6 +15118,7 @@
       "drawable": "cinobo",
       "color": "#FF7629",
       "glyph": "cinobo_wm",
+      "banner_style": "wordmark",
       "components": [
         "com.mseven.android/com.magine.android.mamo.splash.SplashActivity"
       ],
@@ -14957,6 +15133,7 @@
       "drawable": "la7",
       "color": "#E5B32D",
       "glyph": "la7_wm",
+      "banner_style": "wordmark",
       "components": [
         "it.la7.it/it.la7.it.MainActivity"
       ],
@@ -15273,6 +15450,7 @@
       "drawable": "vypn",
       "color": "#FF4D4D",
       "glyph": "vypn_wm",
+      "banner_style": "wordmark",
       "components": [
         "net.vypn.app/net.vypn.app.MainActivity"
       ],
@@ -15768,7 +15946,7 @@
     }
   ],
   "artwork": {
-    "netflix_ribbon": {
+    "netflix_fold": {
       "file": "tools/brandmarks/netflix.svg",
       "sha256": "67dbc495988bd5667a09ed4f56e14db4070a44c7a74e297b146c229f70fd6f6e",
       "source": "https://brand.netflix.com/en/assets/logos",

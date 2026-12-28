@@ -409,7 +409,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | JellyWatch Player | `jellywatch` | `#7751C9` | `#7751C9` | `com.jellywatch.tv/com.jellywatch.tv.MainActivity` |
 | Jiohotstar | `jiohotstar` | `#C95CFF` | `#C95CFF` | `in.startv.hotstar/com.hotstar.MainActivity` |
 | JioTV+ | `jiotvplus` | `#BE1220` | `#C01220` | `com.jio.media.jiotvplus/com.jio.media.stb.ondemand.patchwall.views.MainActivity` |
-| Joyn | `joyn` | `#005766` | `#006A7C` | `de.prosiebensat1digital.seventv/de.joyn.mobile.app.splash.SplashActivity` |
+| Joyn | `joyn` | `#0098B3` | `#0098B3` | `de.prosiebensat1digital.seventv/de.joyn.mobile.app.splash.SplashActivity` |
 | Jtv Go Server | `jtv_go_server` | `#E6EDF3` | `#E6EDF3` | `com.skylake.skytv.jgorunner/com.skylake.skytv.jgorunner.Default` |
 | Just Player | `justplayer` | `#42DE87` | `#42DE87` | `com.brouken.player/.PlayerActivity`<br>`com.brouken.player/.MainActivity` |
 | JustWatch | `justwatch` | `#FEC500` | `#FEC500` | `com.justwatch.justwatch/com.justwatch.justwatch.MainActivity` |
@@ -544,7 +544,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Netfly Live TV | `netfly_tv` | `#EA2624` | `#EA2624` | `xyz.netfly/com.video_cloud.SplashActivity` |
 | NetMirror | `netmirror` | `#FA0000` | `#FA0000` | `app.netmirror.newtv/app.netmirror.newtv.MainActivity` |
 | NetMirror TV | `netmirrortv` | `#F80000` | `#F80000` | `app.netmirror.netmirrortv/app.netmirror.netmirrortv.MainActivity` |
-| Nettv | `nettv` | `#04518D` | `#0562AA` | `np.com.androidtv.nettv/com.np.androidTV.main.TVMainActivity` |
+| Nettv | `nettv` | `#078DF5` | `#078DF5` | `np.com.androidtv.nettv/com.np.androidTV.main.TVMainActivity` |
 | Netzkino | `netzkino` | `#6AACE8` | `#6AACE8` | `de.netzkino.android.ics/de.netzkino.android.ics.SplashActivity` |
 | Newpipe | `newpipe` | `#CD201F` | `#CD201F` | `org.schabi.newpipe/org.schabi.newpipe.MainActivity` |
 | NextPlayer | `nextplayer` | `#88D0D0` | `#88D0D0` | `dev.anilbeesetti.nextplayer/dev.anilbeesetti.nextplayer.feature.videopicker.MainActivity`<br>`dev.anilbeesetti.nextplayer/.ui.MainActivity` |
@@ -601,7 +601,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Opta / SIC | `impresa` | `#8C4BFF` | `#8C4BFF` | `com.impresa.opta/com.magycal.androidott.ui.tv.TVBaseActivity` |
 | OQEE by Free | `oqee_by_free` | `#C00000` | `#C40000` | `net.oqee.androidmobile/net.oqee.android.ui.splash.SplashActivity` |
 | Orange TV Go | `orange_tv_go` | `#FF7900` | `#FF7900` | `ro.orange.tvlive/tv.solocoo.htmlapp.FullscreenActivity` |
-| ORF ON | `orftvthek` | `#474968` | `#5A5D84` | `com.nousguide.android.orftvthek/com.nousguide.android.orftvthek.MainActivity` |
+| ORF ON | `orftvthek` | `#8588AC` | `#8588AC` | `com.nousguide.android.orftvthek/com.nousguide.android.orftvthek.MainActivity` |
 | OSN+ | `osn` | `#FF00D6` | `#FF00D6` | `com.osn.go/com.osn.go.MainActivity` |
 | OTF TV | `otf_tv` | `#F6473A` | `#F6473A` | `com.t100v.otf/com.t100v.otf.intro` |
 | Ott Navigator | `ott_navigator` | `#4FACFE` | `#4FACFE` | `studio.scillarium.ottnavigator/studio.scillarium.ottnavigator.MainActivity` |
@@ -799,7 +799,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | SRF Play | `srfplayer` | `#AF001E` | `#C30021` | `ch.srf.mobile.srfplayer/ch.srg.srgplayer.tv.MainActivity` |
 | Sstream | `sstream` | `#F04DE0` | `#F04DE0` | `cloud.app.sstream/cloud.app.sstream.MainActivity` |
 | ST TV | `st_tv` | `#FF0000` | `#FF0000` | `com.uniqcast.uniqtv.sattrakttv/com.uniqcast.uniqtv.sattrakttv.UniqTV` |
-| Stadium Sync | `sync_sports` | `#00E0F8` | `#00E0F8` | `com.sync.tv/.MainActivity`<br>`tv.sync.app/.MainActivity`<br>`com.sportio.tv/com.sportio.tv.MainActivity`<br>`com.stadiumsync.mobile/com.stadiumsync.mobile.MainActivity` |
+| Stadium Media Player | `sync_sports` | `#35D0F5` | `#35D0F5` | `com.sync.tv/.MainActivity`<br>`tv.sync.app/.MainActivity`<br>`com.sportio.tv/com.sportio.tv.MainActivity`<br>`com.stadiumsync.mobile/com.stadiumsync.mobile.MainActivity` |
 | Stan | `stan` | `#0091EA` | `#0091EA` | `au.com.stan.and/au.com.stan.presentation.tv.splash.SplashScreenActivity`<br>`au.com.stan.and/.MainActivity`<br>`au.com.stan.and.tv/.MainActivity`<br>`au.com.stan.and/au.com.stan.and.ui.screens.splash.SplashActivity` |
 | Stand-Up Comedy TV | `standupcomedytv` | `#3D8BFF` | `#3D8BFF` | `com.pnm.standupcomedytv/com.tv.playnowmedia.ui.launcher.LauncherActivity` |
 | STARZ | `bydeluxe` | `#000000` | `#E6EDF3` | `com.bydeluxe.d3.android.program.starz/com.starz.amznfiretv.SplashActivity` |
@@ -901,7 +901,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Torguard | `torguard` | `#CC0000` | `#CC0000` | `net.torguard.openvpn.client/net.torguard.openvpn.client.LauncherActivity` |
 | Torrent Search | `torrentsearchengine` | `#22998E` | `#22998E` | `biz.softwareits.torrentsearchengine/com.abc.abc.torrent_search_app_flutter.MainActivity` |
 | TorrServe | `torrserve` | `#FB7C00` | `#FB7C00` | `ru.yourok.torrserve/ru.yourok.torrserve.ui.activities.main.MainActivity` |
-| Total Commander | `totalcommander` | `#FFB020` | `#FFB020` | `com.ghisler.android.TotalCommander/com.ghisler.android.TotalCommander.TotalCommander` |
+| Total Commander | `totalcommander` | `#2F6BD8` | `#2F6BD8` | `com.ghisler.android.TotalCommander/com.ghisler.android.TotalCommander.TotalCommander` |
 | Trakt | `trakt` | `#ED1C24` | `#ED1C24` | `tv.trakt.trakt/.MainActivity`<br>`tv.trakt.trakt/tv.trakt.trakt.app.TvActivity`<br>`tv.trakt.trakt/tv.trakt.trakt.ui.main.MainActivity`<br>`tv.trakt.trakt/tv.trakt.trakt.app.TvSplashActivity` |
 | TrillerTV | `fitetv` | `#E01010` | `#E01010` | `com.flipps.fitetv/com.bianor.ams.androidtv.activity.TvMainActivity` |
 | Trilogy Plus | `trilogy_plus` | `#003748` | `#006887` | `ott.trilogyplus/tv.vhx.LauncherActivity`<br>`ott.trilogyplus/tv.vhx.tv.home.TvHomeActivity` |
