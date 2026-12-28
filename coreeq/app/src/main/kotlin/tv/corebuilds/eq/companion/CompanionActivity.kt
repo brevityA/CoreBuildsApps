@@ -222,7 +222,10 @@ class CompanionActivity : TvActivity() {
                 if (screenVisible && server === candidateServer && !isFinishing && !isDestroyed) {
                     statusLine.text = message
                     refreshPairedState()
-                    if (runningServerPaired()) {
+                    // Paired and the code is spent. While one is open it stays up: every
+                    // message, Start pairing's own included, used to hide it once any
+                    // phone was paired, so a second phone could never replace the first.
+                    if (runningServerPaired() && server?.isPairing() != true) {
                         activeCode = null
                         expiresAt = 0L
                         handler.removeCallbacks(expiryTicker)

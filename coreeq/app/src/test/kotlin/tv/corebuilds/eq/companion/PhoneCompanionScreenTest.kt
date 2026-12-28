@@ -119,7 +119,13 @@ class PhoneCompanionScreenTest {
     }
 
     @Test
-    fun `snapshots select the current mode and do not recreate controls or change correction`() = withPhone { activity ->
+    fun `snapshots select the current mode and do not recreate controls or change correction`() {
+        // Focus is a remote's or a keyboard's: a finger leaves none behind to keep.
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        withPhone(::snapshotsKeepTheControls)
+    }
+
+    private fun snapshotsKeepTheControls(activity: PhoneCompanionActivity) {
         connected(activity)
         activity.findViewById<View>(R.id.phone_tab_control).performClick()
         assertTrue(activity.findViewById<View>(R.id.phone_mode_everyday).isActivated)
@@ -322,6 +328,7 @@ class PhoneCompanionScreenTest {
             }
             activity.findViewById<View>(R.id.phone_pair_another).performClick()
             check("pair another", activity)
+            activity.showDashboard(snapshot().copy(listening = "news", serviceError = true))
             activity.findViewById<View>(R.id.phone_tab_control).performClick()
             call(activity, "markDisconnected")
             check("offline", activity)
@@ -334,5 +341,74 @@ class PhoneCompanionScreenTest {
             check("measuring", activity)
         }
         assertEquals(emptyList<String>(), problems)
+    }
+
+    @Test
+    fun `music and news appear only for a TV that knows them`() = withPhone { activity ->
+        val news = activity.findViewById<Button>(R.id.phone_mode_news)
+        connected(activity)
+        activity.findViewById<View>(R.id.phone_tab_control).performClick()
+        assertFalse("an older TV has no News", news.isShown)
+        assertTrue(activity.findViewById<View>(R.id.phone_mode_everyday).isActivated)
+        activity.showDashboard(snapshot().copy(listening = "news"))
+        assertTrue(news.isShown && news.isActivated && news.isEnabled)
+        assertFalse(activity.findViewById<View>(R.id.phone_mode_everyday).isActivated)
+        activity.showDashboard(snapshot().copy(mode = "gaming", listening = "gaming"))
+        assertTrue(activity.findViewById<View>(R.id.phone_mode_gaming).isActivated)
+        assertFalse(news.isActivated)
+    }
+
+    @Test
+    fun `the TV's technical message shows on Control only when something is wrong`() = withPhone { activity ->
+        connected(activity)
+        activity.findViewById<View>(R.id.phone_tab_control).performClick()
+        assertFalse(activity.findViewById<View>(R.id.phone_service_status).isShown)
+        // How the TV worked out its output is for the TV tab too.
+        activity.showDashboard(snapshot().copy(outputName = "TV speakers"))
+        fun estimateShown() = arrayListOf<View>().also {
+            activity.window.decorView.findViewsWithText(it, "connected-output estimate", View.FIND_VIEWS_WITH_TEXT)
+        }.isNotEmpty()
+        assertFalse(estimateShown())
+        activity.findViewById<View>(R.id.phone_tab_tv).performClick()
+        assertTrue(estimateShown())
+        activity.findViewById<View>(R.id.phone_tab_control).performClick()
+        activity.showDashboard(snapshot().copy(serviceError = true))
+        assertTrue(activity.findViewById<View>(R.id.phone_service_status).isShown)
+        activity.showDashboard(snapshot().copy(serviceRunning = false))
+        assertTrue(activity.findViewById<View>(R.id.phone_service_status).isShown)
+    }
+
+    @Test
+    fun `one tap presses a button, it does not only highlight it`() = withPhone { activity ->
+        val toggle = activity.findViewById<View>(R.id.phone_manual_pair_toggle)
+        assertFalse(toggle.isFocused)
+        val now = android.os.SystemClock.uptimeMillis()
+        for (action in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) {
+            val event = android.view.MotionEvent.obtain(now, now + 40, action, toggle.width / 2f, toggle.height / 2f, 0)
+            toggle.dispatchTouchEvent(event)
+            event.recycle()
+            shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300))
+        }
+        assertTrue("the first tap did nothing", activity.findViewById<View>(R.id.phone_manual_pair_panel).isShown)
+    }
+
+    @Test
+    fun `a message does not move the buttons, and an unreachable TV is said in plain words`() = withPhone { activity ->
+        connected(activity)
+        activity.findViewById<View>(R.id.phone_tab_control).performClick()
+        ScreenHarness.idle()
+        fun top() = IntArray(2).also { activity.findViewById<View>(R.id.phone_mode_gaming).getLocationInWindow(it) }[1]
+        val before = top()
+        val reason = activity.javaClass.declaredMethods.single {
+            it.parameterTypes.size == 1 && Throwable::class.java.isAssignableFrom(it.parameterTypes[0]) && it.returnType == String::class.java
+        }.apply { isAccessible = true }.invoke(activity, java.net.ConnectException("ECONNREFUSED (Connection refused)")) as String
+        activity.javaClass.getDeclaredMethod("setStatus", String::class.java, Boolean::class.javaPrimitiveType)
+            .apply { isAccessible = true }.invoke(activity, activity.getString(R.string.phone_connect_failed, reason), true)
+        ScreenHarness.idle()
+        val message = activity.findViewById<TextView>(R.id.phone_feedback)
+        assertTrue(message.isShown && message.height > 0)
+        assertFalse(message.text.contains("ECONN"))
+        assertEquals(before, top())
+        assertEquals(emptyList<String>(), ScreenHarness.textProblems(activity).map { it.toString() })
     }
 }

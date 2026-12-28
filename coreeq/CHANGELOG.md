@@ -23,6 +23,8 @@ Nothing here has been heard on a TV yet.
   how many bands it really has, instead of always counting the older five-band engine.
 - **Plain words everywhere.** Manual EQ, Extra effects, Profiles and Phone say what each
   setting does without the technical terms. The full figures for a profile are in Details.
+- **The phone app matches the TV.** It has the same five choices as Listening when the TV
+  has 1.15.0 or later, the same plain words, and shorter steps for pairing and measuring.
 - **Set-up check starts with what matters.** The few settings on the TV come first.
   Everything that needs a computer is at the bottom, under its own heading.
 - **Home is simpler.** It says what correction is doing in plain words and
@@ -49,6 +51,12 @@ Nothing here has been heard on a TV yet.
 
 ### Fixed
 
+- **You can pair a new phone.** With one phone already paired, Start pairing hid its own
+  code at once, so a new phone only worked after removing the old one.
+- **Phone buttons stay put.** A message at the top pushed the buttons down while you were
+  tapping, so the next tap could hit the wrong one. Messages now sit above the tabs.
+- **Phone buttons answer the first tap.** The first tap only highlighted a button, so each
+  one needed two.
 - **Checking your TV no longer stops the correction.** Opening Capability while
   correction was running reset it to six flat bands until something reapplied it.
 - **Correction comes back after a restart on Android 15 and later.** Android refused the

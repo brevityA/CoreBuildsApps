@@ -69,6 +69,17 @@ summary** ("Timings since start") or with
 `adb shell dumpsys activity service tv.corebuilds.eq/.apply.EqService`, which
 answers only while correction is on.
 
+## Walking the app first
+
+`tools/core_eq_walk.py` presses the remote on a TV emulator, pairs a phone
+emulator with it and uses the phone's controls. It fails on lost focus, a phone
+command that changes nothing on the TV, or a crash, and leaves pictures (and
+video, when scrcpy is installed). It measures no speed; that is this page's job.
+
+```bash
+python tools/core_eq_walk.py --tv emulator-5556 --phone emulator-5560 --apk <debug apk>
+```
+
 ## Running it
 
 From a computer with `adb` and exactly one TV connected:

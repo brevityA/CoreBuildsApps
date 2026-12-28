@@ -31,6 +31,8 @@ enum class Listening(
     fun covers(other: ContentType): Boolean = other == type || other in alsoCovers
 
     companion object {
+        fun fromKey(key: String?): Listening? = entries.firstOrNull { it.key == key }
+
         fun of(type: ContentType): Listening = entries.first { it.covers(type) }
 
         /** The row for what is applied. A chosen Movies or Gaming sound says more than the content type. */
