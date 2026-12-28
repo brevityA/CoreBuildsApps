@@ -400,17 +400,6 @@
   },
   {
    "glyphs": [
-    "apple_tv",
-    "gt_tv"
-   ],
-   "iou": 0.824,
-   "icons": [
-    "Apple TV",
-    "Locals Google TV"
-   ]
-  },
-  {
-   "glyphs": [
     "ottplay_aperture",
     "play_round"
    ],
@@ -495,17 +484,6 @@
    "icons": [
     "Tennis TV",
     "Xbox"
-   ]
-  },
-  {
-   "glyphs": [
-    "broadcast_K",
-    "broadcast_U"
-   ],
-   "iou": 0.816,
-   "icons": [
-    "K+",
-    "U"
    ]
   },
   {

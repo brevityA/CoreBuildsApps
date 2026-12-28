@@ -17,7 +17,14 @@ All notable changes to the Core Builds Icon Pack. Format follows
   show their names. Also Amazon Music, Shudder, Google Play, Google Play Games,
   F1 TV, TuneIn, YouTube TV, X-plore, NBA and Total Commander. All keep the
   pack's outline style, and their banners match.
-- **No more doubled names.** 81 banners whose logo already is the app's name
+- **25 more icons drawn for their own app.** They used to share a folder, a
+  gamepad, a smile or a play button. New: Apple TV, BritBox, Browkorf TV,
+  Chillio, Curiosity Stream, CX File Explorer, Daijishou, Dream Player TV,
+  Dry Bar Comedy Plus, File Commander, History Hit, K+, MiXplorer, Moonlight,
+  Nextup, Ottplayer, Player, S0undTV, Steam Link, Tasker, Tdtchannels Player,
+  Tg4 Player, TV Bro, TV Quick Actions and Vimu Player. BritBox, Dream Player
+  TV, Moonlight and Tdtchannels Player also take their real colours.
+- **No more doubled names.** 85 banners whose logo already is the app's name
   (Hulu, CNN, HBO Max, Fox News, TNT, Kayo) now show it once, larger, under its
   category. Single words the square icon breaks in two sit on one line.
   Joyn, Nettv and ORF ON are brighter, so they read on a dark card.

@@ -9,16 +9,16 @@
       "structure": "4fc063eec88fdad22293397b1825250bea3564c80ff9ef371b9dc6aab66810ee"
     },
     "app-ui-catalogue-play.png": {
-      "bytes": 124472,
-      "structure": "eaff2c2cf40e99b661d8445da6c31369b70e6a7634c40ca69370ba3dce563c89"
+      "bytes": 124111,
+      "structure": "564db7b345df68c89eea30bc7e20844cd39ad87de6ecf8a8314c6d9236559287"
     },
     "app-ui-catalogue-update.png": {
-      "bytes": 139529,
-      "structure": "1c361dd2e2eb2dbff0ccea291d5970aa6500689088f1a26b18ca292eccd3f29c"
+      "bytes": 139122,
+      "structure": "d5701744da7076dadf58fd7009910df156673c246977f059c0650f10f6a712e8"
     },
     "app-ui-catalogue.png": {
-      "bytes": 127363,
-      "structure": "4fb91d5d0ce15e0854c24ae50165bafb0e85c44f3b8e3b1f8e17a0a1656b019c"
+      "bytes": 126982,
+      "structure": "f3533522648a20f90bddc8cd84375fc4e7250925294a84795d79f1c898c8e81d"
     },
     "app-ui-faq.png": {
       "bytes": 135751,
@@ -139,7 +139,7 @@
     "app/src/main/res/values/banner_aliases.xml": "3a1b4c9979687286cae8fb801ba0c80c657988c6c297c29420bb5f1acb3dd2a4",
     "app/src/main/res/values/colors.xml": "c429b5ca4584d953892209912c20287b4f1c655d5ee6dad35420eb60bcd7ab4d",
     "app/src/main/res/values/dimens.xml": "51e0f1e07e01ed8eda4bd48bd50bc883d588c12027db76e993192c670d854e8d",
-    "app/src/main/res/values/icon_pack.xml": "7bbeeb692eb2bcc6a83715f42b77b61de20c0f05171c4eb9cbb2e52ce19ca34d",
+    "app/src/main/res/values/icon_pack.xml": "e3cf315e026656105a99e957643221da189b7ca89da1c56b2d97761456a0f3ac",
     "app/src/main/res/values/integers.xml": "11f53fa581807ef4bc77de22cd01c3ad55db7e180b0d13a051a1a6cdbf819c6e",
     "app/src/main/res/values/issue_prefill.xml": "fd4289936e2a4f5b8491b14ceb908ba972308003865b750f3c65f1e6a2c7ad57",
     "app/src/main/res/values/strings.xml": "177e702b6cc4dbde3fe3f0b7cedc254ced9263f27c09e7b0796a495442ad0c0a",
@@ -157,13 +157,13 @@
     "glyphs/src/main/res/xml/appfilter.xml": "a2bfc9e5747adbb0ccc6695dcce3428426d1416d94626d6dbc29adc765706fcf",
     "glyphs/src/main/res/xml/drawable.xml": "d2bc65ff72b57830b3ce8e20cb3d40ae5e273ac32e9a841e7e805eaca34c954f",
     "tools/build_app_ui_mockups.py": "d534e71b223ac847f620521933ef03e1827a04236e9ba3d06337ca44bf901f30",
-    "tools/catalog.json": "f8cd1ed82392a9984055df4483e3d080133bc206a00fd0dd348096dd35224275",
+    "tools/catalog.json": "e2bb1e94d8ea09df81f2fb01f0166e59d740f92997ace3b01206f964dc758ef4",
     "tools/fonts/DejaVuSansMono-Bold.ttf": "2964f6dac8e6e9d71613928340f17bf868e9ea51692cca333c79e74962f02233",
     "tools/fonts/DejaVuSansMono.ttf": "0f5db4f1749979d961019838b160bec74abdf7f9eca69553fe1aa856bbff49a4",
     "tools/fonts/Outfit-Bold.ttf": "04f7c9705153927058475d6c5e9f75b0a1036ec5f6f63ffb69df046191ea8933",
     "tools/fonts/Outfit-ExtraBold.ttf": "056e8cd5840cea4cfc355f672292f7de00d95f5a42bf9b7cd96d511ca8e2883e"
   },
-  "inputs_digest": "62cdfa0374bcf22dac9b4bfb936c8476b9cb22fe4e0ac81190003bd6cab7414d",
+  "inputs_digest": "f7068c23cf9a947e355c45de11791e28582b079c5efb57ef057208c70de435e2",
   "metrics": {
     "mono-bold@28": 544.0,
     "mono@20": 384.0,

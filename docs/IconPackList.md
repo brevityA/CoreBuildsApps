@@ -119,7 +119,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | BODi | `beachbody` | `#173078` | `#2855D3` | `com.beachbody.bod/com.beachbody.bodfiretv.activities.SplashActivity` |
 | Boosteroid | `boosteroidtv` | `#FFE14D` | `#FFE14D` | `com.boosteroidtv.streaming/com.boosteroidtv.streaming.UI.tv.StartActivity` |
 | Bravia Core | `bravia_core` | `#5B01A1` | `#8902F2` | `com.sonypicturescore/com.sphe.bravialounge.SplashActivity` |
-| BritBox | `britbox` | `#C41A3B` | `#C41A3B` | `com.britbox.tv/axis.androidtv.sdk.app.MainActivity` |
+| BritBox | `britbox` | `#7FC7E8` | `#7FC7E8` | `com.britbox.tv/axis.androidtv.sdk.app.MainActivity` |
 | Brollie | `brollie` | `#E3A11C` | `#E3A11C` | `com.shift72.brollie/com.sh72apps.MainActivity`<br>`com.shift72.brollie/com.sh72apps.TVMainActivity` |
 | Browkorf TV | `browkorf_tv` | `#BAAA16` | `#BAAA16` | `org.mlm.browkorftv/org.mlm.browkorftv.activity.main.MainActivity` |
 | Browse Here | `browsehere` | `#6880E0` | `#6880E0` | `com.tcl.browser/com.tcl.browser.portal.home.activity.HomePageActivity` |
@@ -219,7 +219,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Drama Live | `drama_live` | `#5963C7` | `#5963C7` | `com.sneig.livedrama/com.sneig.livedrama.activities.StartActivity` |
 | Drama Player | `simpleplayer` | `#F06058` | `#F06058` | `com.drama.simpleplayer/com.drama.simpleplayer.MainActivity` |
 | Dramox | `dramox` | `#D73231` | `#D73231` | `cz.dramox.dramox/com.elevup.panda.MainActivity` |
-| Dream Player TV | `dream_player_tv` | `#01875F` | `#01875F` | `de.cyberdream.dreamepg.tv.player/de.cyberdream.dreamepg.MainActivityTV` |
+| Dream Player TV | `dream_player_tv` | `#5B9BD5` | `#5B9BD5` | `de.cyberdream.dreamepg.tv.player/de.cyberdream.dreamepg.MainActivityTV` |
 | DRM Info | `androidfung` | `#FBD734` | `#FBD734` | `com.androidfung.drminfo/com.androidfung.drminfo.MobileActivity`<br>`com.androidfung.drminfo/com.androidfung.drminfo.TvActivity` |
 | Dropbox | `dropbox` | `#0061FF` | `#0061FF` | `com.dropbox.android/com.dropbox.android.activity.DropboxBrowser` |
 | Dropout | `collegehumor` | `#FFEC3B` | `#FFEC3B` | `com.collegehumor.chdropout/tv.vhx.LauncherActivity`<br>`com.collegehumor.chdropout/tv.vhx.tv.home.TvHomeActivity` |
@@ -505,7 +505,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | Monitor Dot | `omnisoft` | `#F84060` | `#F84060` | `com.omnisoft.vpndot/com.omnisoft.vpndot.main` |
 | Monplayer | `monplayer` | `#4FACFE` | `#4FACFE` | `org.monplayer.mpapp/org.monplayer.mpapp.MainActivity` |
 | Moonfin | `moonfin` | `#B453E6` | `#B453E6` | `org.moonfin.androidtv/org.jellyfin.androidtv.ui.startup.StartupActivity`<br>`org.moonfin.androidtv/org.moonfin.androidtv.MainActivity` |
-| Moonlight | `moonlight` | `#76B900` | `#76B900` | `com.limelight/.PcView` |
+| Moonlight | `moonlight` | `#B8C0C8` | `#B8C0C8` | `com.limelight/.PcView` |
 | Morphe | `morphe` | `#7355F8` | `#7355F8` | `app.morphe.manager/app.morphe.manager.MainActivity_Dark_2` |
 | MotoGP | `officialmotogp` | `#34EB7A` | `#34EB7A` | `com.dorna.officialmotogp/com.dorna.motogpapp.ui.view.tv.splash.SplashTVActivity` |
 | Movie HD | `moviehd` | `#DBA608` | `#DBA608` | `com.ggateam.moviehd.ui/com.ggateam.moviehd.ui.FrmSplash` |
@@ -855,7 +855,7 @@ Source accents are retained in the catalog. **On dark** is the shared square/ban
 | TCL Home | `tcl_home` | `#E24638` | `#E24638` | `com.tcl.tclhome/com.tcl.bmmain.SplashActivity`<br>`com.tcl.dashboard/com.tcl.dashboard.MainActivity` |
 | TCL Home Passive | `tcl_home_passive` | `#A60202` | `#C30202` | `com.tcl.tv.tclhome_passive/com.tcl.tv.tclhome_passive.HomePassiveActivity`<br>`com.tcl.tv.tclhome_passive/com.tcl.tclhome_passive.HomePassiveActivity` |
 | TCN | `tcn` | `#F83838` | `#F83838` | `com.tuckercarlson.tv/tv.accedo.one.app.bootstrap.BootstrapActivity` |
-| Tdtchannels Player | `tdtchannels_player` | `#53FC18` | `#53FC18` | `com.tdtchannels.player/com.tdtchannels.player.SplashScreenActivity` |
+| Tdtchannels Player | `tdtchannels_player` | `#3F7FE0` | `#3F7FE0` | `com.tdtchannels.player/com.tdtchannels.player.SplashScreenActivity` |
 | TDUK APP Cache Cleaner | `tduk_cache_cleaner` | `#98D800` | `#98D800` | `com.tduk.cacheclean/com.tduk.cachecleaner.ShellAutoRunner` |
 | TDUK APP Killer | `tduk_app_killer` | `#90D80C` | `#90D80C` | `com.tduk.appklr/com.tduk.cachecleaner.ShellAutoRunner` |
 | Tduk Screensaver Manager | `tduk_screensaver_manager` | `#7C74FF` | `#7C74FF` | `com.tduk.scrmgr/dev.vodik7.tdukscrmng.MainActivity` |
