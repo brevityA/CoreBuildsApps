@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClient.BillingResponseCode
@@ -43,6 +44,8 @@ object PlusStore {
      */
     const val PRODUCT_ID = "core_builds_plus"
 
+    private const val TAG = "CoreBuilds/Plus"
+    private const val RETRY_MS = 5_000L
     private const val PREFS = "plus"
     private const val KEY_TOKEN = "purchase_token"
 
@@ -125,22 +128,39 @@ object PlusStore {
         @Volatile private var closed = false
         /** Set once the first setup answers OK; [recheck] waits for it. */
         @Volatile private var connected = false
+        /** A setup is under way; a second one must not start beside it. */
+        @Volatile private var connecting = false
+        /** The one retry the screen makes by itself has been used. */
+        @Volatile private var retried = false
         private val turns = PlusTurns()
 
         fun start() {
             emit(PlusState.Loading, turns.next())
+            connect()
+        }
+
+        private fun connect() {
+            connecting = true
             client.startConnection(object : BillingClientStateListener {
                 override fun onBillingSetupFinished(result: BillingResult) {
+                    connecting = false
                     if (result.responseCode == BillingResponseCode.OK) {
                         connected = true
                         refresh()
                     } else {
                         fail(result, turns.next())
+                        // A TV just switched on may reach its network a moment later.
+                        if (!retried) {
+                            retried = true
+                            main.postDelayed({ recheck() }, RETRY_MS)
+                        }
                     }
                 }
 
-                // enableAutoServiceReconnection reconnects on the next call.
-                override fun onBillingServiceDisconnected() = Unit
+                // Once set up, enableAutoServiceReconnection reconnects on the next call.
+                override fun onBillingServiceDisconnected() {
+                    connecting = false
+                }
             })
         }
 
@@ -198,7 +218,7 @@ object PlusStore {
                 val price = product?.oneTimePurchaseOfferDetails?.formattedPrice
                 details = product
                 if (price == null) {
-                    emit(PlusState.Unavailable("Core Premium is not on sale in this country"), turn)
+                    emit(PlusState.Unavailable(notSoldHere = true), turn)
                 } else {
                     emit(PlusState.ForSale(price), turn)
                 }
@@ -206,11 +226,16 @@ object PlusStore {
         }
 
         override fun recheck() {
-            // Before setup answers, start() is still connecting and will ask
-            // anyway. After it, ask even while disconnected: the call itself
-            // is what makes enableAutoServiceReconnection reconnect, so
-            // waiting for client.isReady would wait for ever.
-            if (!closed && connected) refresh()
+            // While a setup is under way it will ask anyway. After one, ask
+            // even while disconnected: the call itself is what makes
+            // enableAutoServiceReconnection reconnect, so waiting for
+            // client.isReady would wait for ever. If none has worked yet there
+            // is nothing to reconnect: set it up again.
+            when {
+                closed || connecting -> Unit
+                connected -> refresh()
+                else -> connect()
+            }
         }
 
         override fun buy() {
@@ -221,7 +246,11 @@ object PlusStore {
                         .setProductDetails(product).build()))
                 .build()
             val result = client.launchBillingFlow(activity, params)
-            if (result.responseCode != BillingResponseCode.OK) fail(result, turns.next())
+            when (result.responseCode) {
+                BillingResponseCode.OK -> Unit
+                BillingResponseCode.ITEM_ALREADY_OWNED -> refresh()
+                else -> fail(result, turns.next())
+            }
         }
 
         override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
@@ -238,9 +267,9 @@ object PlusStore {
         }
 
         private fun fail(result: BillingResult, turn: Int) {
-            val reason = result.debugMessage.takeIf { it.isNotBlank() }
-                ?: "Google Play answered ${result.responseCode}"
-            emit(PlusState.Unavailable(reason), turn)
+            // Google's own text is written for developers: it goes to the log.
+            Log.w(TAG, "Google Play answered ${result.responseCode}: ${result.debugMessage}")
+            emit(Plus.failed(result.responseCode), turn)
         }
 
         /**
@@ -254,6 +283,7 @@ object PlusStore {
 
         override fun close() {
             closed = true
+            main.removeCallbacksAndMessages(null)
             client.endConnection()
         }
     }

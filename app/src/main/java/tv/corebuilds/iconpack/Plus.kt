@@ -54,14 +54,60 @@ object Plus {
 
     /**
      * A Plus control was pressed. True when the caller may go ahead; otherwise
-     * the Plus card opens, so a locked control explains itself instead of
-     * doing nothing. [purchase] asks for the purchase itself, not the trial.
+     * the Premium page opens on the [extra] pressed, so a locked control
+     * explains itself instead of doing nothing. [purchase] asks for the
+     * purchase itself, not the trial.
      */
-    fun unlocked(activity: Activity, purchase: Boolean = false): Boolean {
+    fun unlocked(activity: Activity, extra: Extra, purchase: Boolean = false): Boolean {
         if (if (purchase) owned(activity) else active(activity)) return true
-        activity.startActivity(Intent(activity, SupportActivity::class.java))
+        // CLEAR_TOP: a wall pressed in the browser the page itself opened goes
+        // back to that page, not to a second copy of it.
+        activity.startActivity(Intent(activity, SupportActivity::class.java)
+            .putExtra(SupportActivity.EXTRA_FOR, extra.key)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
         return false
     }
+
+    /**
+     * The six extras. [purchase] is true for what the trial leaves out. [key]
+     * names an extra in an Intent and its picture in assets/premium.
+     */
+    enum class Extra(val key: String, val purchase: Boolean = false) {
+        WALLS("walls"),
+        LOOP("loop"),
+        NIGHT("night"),
+        PROJECTIVY("projectivy"),
+        PRIORITY("priority", purchase = true),
+        REQUESTS("requests");
+
+        companion object {
+            fun byKey(key: String?): Extra? = values().firstOrNull { it.key == key }
+        }
+    }
+
+    // ---- What Google Play's answer means ------------------------------------
+
+    /**
+     * What the Premium page shows for [answer]. This TV's own word that Premium
+     * is owned stands until Google Play says otherwise: a check that has not
+     * finished, or that failed, is not a refund. (A refund clears the token
+     * first, so [owned] is already false by the time the price arrives.)
+     */
+    fun settled(answer: PlusState?, owned: Boolean): PlusState? = when (answer) {
+        null, PlusState.Loading, PlusState.Away, is PlusState.Unavailable ->
+            if (owned) PlusState.Owned else answer
+        else -> answer
+    }
+
+    /**
+     * Google Play Billing's response codes that pass by themselves: timeout,
+     * disconnected, service unavailable, its catch-all error, and no network.
+     */
+    private val PASSING = setOf(-3, -1, 2, 6, 12)
+
+    /** A failed answer's state: worth asking again, or a TV that cannot buy. */
+    fun failed(code: Int): PlusState =
+        if (code in PASSING) PlusState.Away else PlusState.Unavailable()
 
     // ---- Asking Google Play again -------------------------------------------
 
@@ -150,8 +196,11 @@ sealed class PlusState {
     /** Owned and confirmed: the extras are unlocked on this TV. */
     object Owned : PlusState()
 
-    /** Billing cannot run here; [reason] says why, for the screen. */
-    data class Unavailable(val reason: String) : PlusState()
+    /** Google Play did not answer; asking again may work. */
+    object Away : PlusState()
+
+    /** Not for sale: to this account's country ([notSoldHere]), or on this TV at all. */
+    data class Unavailable(val notSoldHere: Boolean = false) : PlusState()
 }
 
 /** One screen's connection to the store; [close] it with the screen. */
@@ -160,8 +209,8 @@ interface PlusSession {
 
     /**
      * Ask the store again what this account owns, when the screen comes back:
-     * a code redeemed on a phone meanwhile shows as owned. A no-op until the
-     * connection has first been set up.
+     * a code redeemed on a phone meanwhile shows as owned. Connects again if
+     * the first try failed; a no-op while one is under way.
      */
     fun recheck()
     fun close()

@@ -504,38 +504,72 @@
          build's one-time unlock. The GitHub builds never show these: their
          PlusStore is not AVAILABLE. -->
     <string name="plus_name">Core Premium</string>
-    <!-- The Core Premium screen's list (2.6.0): the six extras, one row each,
-         the same six plus_for_sale named in one sentence before 2.6.0. -->
+    <!-- The Premium page's six extras: a card's name and second line, the
+         sentence shown while it is under the cursor, and the page's title when
+         that extra's locked control opened it. -->
     <string name="plus_feature_priority_title">Priority requests</string>
-    <string name="plus_feature_priority_sub">Filed and drawn first: one app, or up to 10 missing apps at once.</string>
+    <string name="plus_feature_priority_sub">Your icons drawn first</string>
+    <string name="plus_feature_priority_about">Ask for one missing icon, or up to 10 at once, and yours are filed and drawn first.</string>
+    <string name="plus_feature_priority_locked">Priority requests come with Premium</string>
     <string name="plus_feature_tracker_title">My requests</string>
-    <string name="plus_feature_tracker_sub">How far each request you filed has got.</string>
+    <string name="plus_feature_tracker_sub">How far each has got</string>
+    <string name="plus_feature_tracker_about">Every icon you have asked for on this TV, and how far each one has got.</string>
+    <string name="plus_feature_tracker_locked">My requests comes with Premium</string>
     <string name="plus_feature_rotation_title">Loop rotation</string>
-    <string name="plus_feature_rotation_sub">The live wallpaper rotates through your loops.</string>
+    <string name="plus_feature_rotation_sub">Live loops take turns</string>
+    <string name="plus_feature_rotation_about">Your live wallpaper moves to the next loop every hour, every 6 hours or once a day.</string>
+    <string name="plus_feature_rotation_locked">Loop rotation comes with Premium</string>
     <string name="plus_feature_night_title">Night loop</string>
-    <string name="plus_feature_night_sub">A second loop plays during night hours.</string>
-    <string name="plus_feature_projectivy_title">Projectivy by day and night</string>
-    <string name="plus_feature_projectivy_sub">You pick what it rotates: favourites, one series, Spectra or Aurum.</string>
+    <string name="plus_feature_night_sub">Changes after dark</string>
+    <string name="plus_feature_night_about">Pick a second loop for the evening. It takes over at the hours you set and hands back in the morning.</string>
+    <string name="plus_feature_night_locked">The night loop comes with Premium</string>
+    <string name="plus_feature_projectivy_title">Projectivy walls</string>
+    <string name="plus_feature_projectivy_sub">Pick what it rotates</string>
+    <string name="plus_feature_projectivy_about">Choose what Projectivy shows by day and by night: your favourites, one series, Spectra or Aurum.</string>
+    <string name="plus_feature_projectivy_locked">Projectivy walls come with Premium</string>
     <string name="plus_feature_walls_title">Spectra and Aurum</string>
-    <string name="plus_feature_walls_sub">24 Premium wallpapers, yours to set and to save.</string>
+    <string name="plus_feature_walls_sub">24 more wallpapers</string>
+    <string name="plus_feature_walls_about">Twelve walls made of light and twelve in gold. Set any of them on your launcher, or save them to Pictures.</string>
+    <string name="plus_feature_walls_locked">These walls come with Premium</string>
+    <!-- A card's second line once the extra is on. -->
+    <string name="premium_walls_open">Open the 24 walls</string>
+    <string name="premium_priority_open">Ask for an icon</string>
+    <string name="premium_with_purchase">With the purchase</string>
+    <string name="premium_requests_none">None yet</string>
+    <plurals name="premium_requests_fmt">
+        <item quantity="one">%1$d request</item>
+        <item quantity="other">%1$d requests</item>
+    </plurals>
+    <!-- The page's own words, one title and sentence for each state. -->
+    <string name="plus_offer_title">24 wallpapers, five extras</string>
+    <string name="plus_offer_body">For the icon pack on this TV. Every icon stays free.</string>
     <string name="plus_loading">Asking Google Play\u2026</string>
-    <string name="plus_loading_button">Premium</string>
     <string name="plus_buy_fmt">Get Premium \u00b7 %1$s</string>
     <string name="plus_for_sale">One purchase, no subscription.</string>
     <!-- Promo codes (Play Console > Promotions) are redeemed in Google Play, on the TV or a
          phone; Home and this screen ask Play again when they come back, so no button is needed. -->
     <string name="plus_code_note">Have a code? Redeem it in Google Play, then come back here.</string>
-    <string name="plus_owned">Core Premium is active on this Google account: priority requests, Request all under Missing icons, and in Settings My requests, loop rotation, the night loop and Projectivy walls; Spectra and Aurum are under Premium in Wallpapers. Thank you.</string>
-    <string name="plus_owned_button">Premium is active</string>
-    <string name="plus_pending">Payment pending. Premium switches on when Google Play confirms it.</string>
-    <string name="plus_pending_button">Pending</string>
-    <string name="plus_unavailable_fmt">Google Play can\'t sell Premium here: %1$s.</string>
-    <string name="plus_unavailable_button">Unavailable</string>
-    <string name="plus_not_yet">Core Premium goes on sale when one-press icon requests are live, since priority is part of it. There is nothing to buy yet.</string>
+    <string name="plus_owned_title">Premium is on</string>
+    <string name="plus_owned">All six extras are yours on this TV.</string>
+    <string name="plus_owned_note">Thank you. Press OK on an extra to open it.</string>
+    <string name="plus_pending_title">Payment pending</string>
+    <string name="plus_pending">Premium switches on when Google Play confirms it.</string>
+    <string name="plus_away_title">Google Play isn\'t answering</string>
+    <string name="plus_away">The price can\'t be shown yet. Check this TV\'s internet connection, then try again.</string>
+    <string name="plus_away_note">Already bought it? Premium switches on here once Google Play answers.</string>
+    <string name="plus_retry_button">Try again</string>
+    <string name="plus_unavailable_title">Premium can\'t be bought here</string>
+    <string name="plus_unavailable_here">Google Play isn\'t selling Core Premium in your country. Every icon stays free.</string>
+    <string name="plus_unavailable_tv">Google Play can\'t take purchases on this TV. Check that you are signed in to the Play Store and that it is up to date.</string>
+    <string name="plus_not_yet_title">Core Premium isn\'t on sale yet</string>
+    <string name="plus_not_yet">It goes on sale when one-press icon requests are live, since priority is part of it. There is nothing to buy yet.</string>
     <!-- The 24-hour trial (Plus.startTrial): once per TV, kept on the TV. -->
     <string name="plus_trial_button">Try free for 24 hours</string>
     <string name="plus_trial_started_fmt">Core Premium is on for %1$s. Priority requests and saving Premium walls to Pictures come with the purchase.</string>
-    <string name="plus_trial_running_fmt">Free trial: %1$s left. Loop rotation, the night loop, Projectivy walls, My requests, Spectra and Aurum are on until then. Priority requests, Request all and saving Premium walls to Pictures come with the purchase.</string>
+    <string name="plus_trial_title">Your free trial is on</string>
+    <string name="plus_trial_body">Pick an extra to open it.</string>
+    <string name="plus_trial_running_fmt">%1$s left. Priority requests, Request all and saving Premium walls to Pictures come with the purchase.</string>
+    <string name="plus_trial_without">The trial leaves out priority requests and saving walls to Pictures.</string>
     <string name="plus_trial_ended">Your free trial has ended.</string>
     <string name="plus_trial_hours_fmt">%1$d h</string>
     <string name="plus_trial_minutes_fmt">%1$d min</string>

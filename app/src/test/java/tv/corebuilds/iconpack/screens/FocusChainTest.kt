@@ -6,27 +6,23 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.view.KeyEvent
 import android.view.View
-import android.widget.ScrollView
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import tv.corebuilds.iconpack.Distribution
 import tv.corebuilds.iconpack.MainActivity
-import tv.corebuilds.iconpack.PlusStore
 import tv.corebuilds.iconpack.R
-import tv.corebuilds.iconpack.SupportActivity
 import tv.corebuilds.iconpack.WallpapersActivity
 
 /**
@@ -135,24 +131,8 @@ class FocusChainTest {
     }
 
     @Test
-    fun `at the largest text size a remote scrolls Premium's list to its last extra`() {
-        assumeTrue("Google Play build only", PlusStore.AVAILABLE) // the list is the Play build's
-        // Android TV's largest system text size.
-        RuntimeEnvironment.setFontScale(1.3f)
-        on(SupportActivity::class.java) { a ->
-            val scroll = a.findViewById<ScrollView>(R.id.support_scroll)
-            val list = a.findViewById<View>(R.id.support_features)
-            val last = a.findViewById<View>(R.id.plus_feature_walls)
-            assertTrue("at 1.3x the column overflows, or this test proves nothing",
-                scroll.getChildAt(0).height > scroll.height)
-            assertTrue("the list takes focus", list.requestFocus())
-            ScreenHarness.idle()
-            // Each DOWN scrolls the focused list until its end is in view.
-            repeat(12) { if (a.focusedId() == R.id.support_features) a.press(KeyEvent.KEYCODE_DPAD_DOWN) }
-            val shown = android.graphics.Rect()
-            assertTrue("the last extra (${a.name(R.id.plus_feature_walls)}) is on screen after scrolling",
-                last.getGlobalVisibleRect(shown) && shown.height() == last.height)
-        }
+    fun `the rail itself never takes the cursor`() = on(MainActivity::class.java) { a ->
+        assertFalse(a.findViewById<View>(R.id.rail).isFocusable)
     }
 
     @Test

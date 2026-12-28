@@ -83,7 +83,7 @@ class WallpapersActivity : TvActivity() {
         count.text = getString(R.string.wp_count_fmt, all.size)
 
         adapter = WallpaperAdapter(all) { item ->
-            if (item.plus && !Plus.unlocked(this)) return@WallpaperAdapter
+            if (item.plus && !Plus.unlocked(this, Plus.Extra.WALLS)) return@WallpaperAdapter
             // The preview pages through its list, so it gets only what opens.
             val on = Plus.active(this)
             val visible = adapter.currentItems().filter { !it.plus || on }
@@ -140,7 +140,12 @@ class WallpapersActivity : TvActivity() {
         WallpaperCatalog.newestSince(mainWalls())?.let { Prefs.setWallpapersNewSeen(this, it) }
         favourites = Prefs.wallpaperFavourites(this)
         adapter.setFavourites(favourites)
+        // The Premium page's Spectra and Aurum card: straight to those walls.
+        val premium = savedInstanceState == null && plusWalls.isNotEmpty() &&
+            intent.getBooleanExtra(EXTRA_PREMIUM, false)
+        if (premium) series = PLUS_KEY
         bindChips()
+        if (premium) applyFilter()
         bindBackNavigation()
 
         // Deterministic starting point, same contract as the main screen:
@@ -150,7 +155,8 @@ class WallpapersActivity : TvActivity() {
         findViewById<RecyclerView>(R.id.wp_chips).post {
             if (currentFocus == null || currentFocus === window.decorView) {
                 val chips = findViewById<RecyclerView>(R.id.wp_chips)
-                val firstChip = chips.layoutManager?.findViewByPosition(0)
+                // The Premium chip sits straight after All (bindChips).
+                val firstChip = chips.layoutManager?.findViewByPosition(if (premium) 1 else 0)
                 (firstChip ?: chips).requestFocus()
             }
         }
@@ -356,6 +362,8 @@ class WallpapersActivity : TvActivity() {
         android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show()
 
     companion object {
+        /** Opens on the Core Premium walls. */
+        const val EXTRA_PREMIUM = "premium"
         /** Chip key for "every live loop"; never a real series folder name. */
         private const val LIVE_KEY = "__live__"
         /** Chip key for "new in the latest release"; never a series folder name. */

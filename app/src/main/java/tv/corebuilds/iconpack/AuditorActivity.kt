@@ -309,7 +309,7 @@ class AuditorActivity : TvActivity() {
      * public issues is not something a stray press of the remote should file.
      */
     private fun requestAll() {
-        if (!Plus.unlocked(this, purchase = true) || requestInFlight) return
+        if (!Plus.unlocked(this, Plus.Extra.PRIORITY, purchase = true) || requestInFlight) return
         val pending = pendingBatch()
         val token = PlusStore.purchaseToken(this)
         if (pending.isEmpty() || token == null) {

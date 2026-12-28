@@ -110,8 +110,7 @@ class PlayBuild(unittest.TestCase):
         names = set(re.findall(r'<string name="([^"]+)"', play))
         self.assertEqual(names, {"about_network_one", "about_network_two",
                                  "about_update_label", "about_update_sub",
-                                 "support_label", "support_title",
-                                 "support_body", "support_mode", "support_footer"})
+                                 "support_label", "support_title"})
         self.assertIn("Google Play", play)
         # The Plus token is part of what the Play build sends, so it is on the
         # list: About's item 4, shown wherever Plus is.
@@ -367,12 +366,40 @@ class Plus(unittest.TestCase):
         self.assertIn("render(null)", support)
 
     def test_a_button_that_stops_being_a_control_hands_focus_to_back_first(self):
-        render = read(KT / "SupportActivity.kt").split("private fun render(", 1)[1]
-        handoff = render.index("if (!buyable && button.hasFocus()) back.requestFocus()")
-        self.assertLess(handoff, render.index("button.isFocusable = buyable"))
-        # The trial button too: Back takes the cursor before it is hidden.
-        trial = render.index("if (!offer && tryIt.hasFocus()) back.requestFocus()")
-        self.assertLess(trial, render.index("tryIt.visibility ="))
+        show = read(KT / "PremiumPage.kt").split("private fun show()", 1)[1]
+        self.assertLess(show.index("if (lost) back.requestFocus()"), show.index("apply(first, one)"))
+
+    def test_the_page_never_shows_googles_own_error_text(self):
+        # debugMessage is written for developers: the log gets it, the state does not.
+        play = read(self.PLAY)
+        lines = [l for l in play.splitlines() if "debugMessage" in l]
+        self.assertEqual(len(lines), 1, lines)
+        self.assertIn("Log.w(", lines[0])
+        self.assertIn("emit(Plus.failed(result.responseCode), turn)", play)
+
+    def test_a_failed_first_connection_is_made_again(self):
+        recheck = read(self.PLAY).split("override fun recheck()", 1)[1].split("\n        }\n", 1)[0]
+        self.assertIn("closed || connecting -> Unit", recheck)
+        self.assertIn("else -> connect()", recheck)
+        # Try again and coming back to the screen both ask.
+        support = read(KT / "SupportActivity.kt")
+        self.assertEqual(support.count("plus?.recheck()"), 2)
+
+    def test_the_page_has_its_pictures_and_only_the_play_build_ships_them(self):
+        heroes = APP / "src/play/assets/premium"
+        keys = re.findall(r'^        [A-Z]+\("([a-z]+)"', read(KT / "Plus.kt"), re.M)
+        self.assertEqual(len(keys), 6)
+        self.assertEqual({p.stem for p in heroes.glob("*.jpg")}, set(keys) | {"offer", "away"})
+        self.assertFalse((APP / "src/main/assets/premium").exists())
+        self.assertLess(sum(p.stat().st_size for p in heroes.iterdir()), 600_000)
+        # The slices on the cards come from thumbs the build already has.
+        page = read(KT / "PremiumPage.kt")
+        for prefix, folder, stem in (("PLUS", "src/play/assets/plus_thumbs", "corebuilds-"),
+                                     ("LIVE", "src/main/assets/live_thumbs", "coremotion-live-")):
+            names = re.findall(prefix + r' \+ "([^"]+)"', page)
+            self.assertTrue(names, prefix)
+            for name in names:
+                self.assertTrue((APP / folder / f"{stem}{name}.jpg").exists(), name)
 
     def test_the_token_rides_with_requests_and_nowhere_else(self):
         sender = read(KT / "IconRequestSender.kt")
@@ -417,9 +444,9 @@ class PlusExtras(unittest.TestCase):
         settings = read(KT / "SettingsActivity.kt")
         # Rotation, night loop, night hours, Projectivy walls by day and at
         # night, My requests.
-        self.assertEqual(settings.count("if (Plus.unlocked(this))"), 6)
+        self.assertEqual(settings.count("if (Plus.unlocked(this, Plus.Extra."), 6)
         browser = read(KT / "WallpapersActivity.kt")
-        self.assertIn("if (item.plus && !Plus.unlocked(this)) return@WallpaperAdapter", browser)
+        self.assertIn("if (item.plus && !Plus.unlocked(this, Plus.Extra.WALLS)) return@WallpaperAdapter", browser)
         # The preview pages through its list: locked walls never go in it.
         self.assertIn("val on = Plus.active(this)", browser)
         self.assertIn("adapter.currentItems().filter { !it.plus || on }", browser)
@@ -549,7 +576,7 @@ class PlusTrial(unittest.TestCase):
             self.assertIn(call, read(KT / name), name)
         # What Google must confirm, or what outlasts the trial, reads owned().
         auditor = read(KT / "AuditorActivity.kt")
-        self.assertIn("Plus.unlocked(this, purchase = true)", auditor)
+        self.assertIn("Plus.unlocked(this, Plus.Extra.PRIORITY, purchase = true)", auditor)
         self.assertIn("!Plus.owned(this) -> getString(R.string.audit_request_all_locked)", auditor)
         preview = read(KT / "WallpaperPreviewActivity.kt")
         save = preview.split("private fun onSaveClicked()", 1)[1].split("\n    }\n", 1)[0]
@@ -559,12 +586,15 @@ class PlusTrial(unittest.TestCase):
         self.assertEqual(re.findall(r"purchaseToken\([^)]*\)[^\n]*", self.plus),
                          ["purchaseToken(context) != null"])
 
-    def test_the_card_offers_it_once_and_only_beside_a_price(self):
-        support = read(KT / "SupportActivity.kt")
-        self.assertIn("val offer = buyable && trial is Plus.Trial.Unused", support)
-        self.assertIn("tryIt.visibility = if (offer) View.VISIBLE else View.GONE", support)
-        layout = read(APP / "src/main/res/layout/activity_support.xml")
-        button = layout.split('android:id="@+id/support_plus_trial"', 1)[1].split("/>", 1)[0]
+    def test_the_page_offers_it_once_and_only_where_there_is_something_to_buy(self):
+        page = read(KT / "PremiumPage.kt")
+        actions = page.split("private fun actions()", 1)[1].split("\n    }\n", 1)[0]
+        self.assertIn("val tryIt = if (trial is Plus.Trial.Unused)", actions)
+        # Beside the price, or while Google Play is away; never where Premium cannot be sold.
+        self.assertIn("else -> null to null", actions)
+        self.assertNotIn("Unavailable", actions)
+        layout = read(APP / "src/main/res/layout/activity_premium.xml")
+        button = layout.split('android:id="@+id/premium_second"', 1)[1].split("/>", 1)[0]
         self.assertIn('android:visibility="gone"', button)
         # Settings shows the time left on the Core Premium row.
         self.assertIn("R.string.settings_plus_trial_fmt", read(KT / "SettingsActivity.kt"))

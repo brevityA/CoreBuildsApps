@@ -354,7 +354,7 @@ upload built after this change: versionCode 62 on main after 2.5.4 (if 62 is
 already on a Play track, raise the version code first). Steps 5 and 6 are
 done; the rest are Console's and the test on a TV.
 
-Each TV can try it free for 24 hours, once, from the Premium card. The trial
+Each TV can try it free for 24 hours, once, from the Premium page. The trial
 is the app's own clock, not a Play offer (Play offers trials on subscriptions
 only), so Console has nothing to set up for it. It switches on everything the
 TV decides for itself; priority requests, *Request all* and saving a Premium
@@ -402,7 +402,7 @@ app's data offers the trial again.
    description, set Content rating → purchases to yes, and copy the
    `collected` types into Data safety, from the regenerated `listing.json`.
 8. **Internal test before anyone pays.** On a TV, as a license tester: each
-   extra opens the Premium card before buying. Press *Try free for 24
+   extra opens the Premium page, named after what was pressed, before buying. Press *Try free for 24
    hours*: the extras below unlock, Settings reads *Trial · 24 h*, while
    *Request all* and Save on a Spectra or Aurum wall still ask for the purchase. Buy. Then a missing-icon press,
    confirmed with *Send*, files an issue labelled `priority`; *My requests* lists it; *Request all*,
@@ -413,7 +413,10 @@ app's data offers the trial again.
    wallpaper source, *Projectivy walls* set to Aurum rotates only Aurum
    (`adb logcat -s CoreBuilds/Walls` shows each fetch and its count); the
    Premium chip lists Spectra then Aurum, 24 walls, and they open and
-   download.
+   download. Each card on the page opens its extra. Then unplug the network
+   and reopen the page: it still says *Premium is on*. On a TV that has not
+   bought it, the same shows *Google Play isn't answering*, and *Try again*
+   brings the price back once the network is.
 
 None of this has run on a TV yet: no device has bought Core Premium or run
 its trial. Step 8 is the

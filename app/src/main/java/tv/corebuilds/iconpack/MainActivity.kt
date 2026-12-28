@@ -256,6 +256,10 @@ class MainActivity : TvActivity() {
      */
     private fun bindRailScroll() {
         val rail = findViewById<ScrollView>(R.id.rail)
+        // A ScrollView makes itself focusable, whatever its layout says. When the
+        // app scan answered before the first layout, the rail took the cursor
+        // meant for Apply: nothing was highlighted and a press did nothing.
+        rail.isFocusable = false
         rail.viewTreeObserver.addOnGlobalFocusChangeListener { _, newFocus ->
             if (newFocus == null || rail.scrollY == 0 || isInside(newFocus, rail)) {
                 return@addOnGlobalFocusChangeListener

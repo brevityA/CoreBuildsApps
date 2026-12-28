@@ -121,12 +121,15 @@ class HomeFilterTest {
     @Test
     fun `search answers to old names, accents and symbols`() = home { a ->
         fun found(text: String): List<String> { a.search(text); return a.shown().map { it.drawable } }
+        // The Google Play build leaves some icons out (tools/play_excluded.json).
+        val pack = found("").toSet()
+        assertTrue(pack.size > 1000)
         mapOf(
             "vudu" to "fandango_at_home", "all 4" to "ondemand", "CBS All Access" to "ott",
             "epix" to "epix", "hbo" to "max", "disney plus" to "disneyplus", "Disney+" to "disneyplus",
             "tele quebec" to "tele_quebec", "inat box" to "box", "you tube" to "youtube",
             "a and e" to "androidtv_3", "at&t tv" to "att", "stadium sync" to "sync_sports"
-        ).forEach { (typed, icon) ->
+        ).filterValues { it in pack }.also { assertTrue(it.size >= 12) }.forEach { (typed, icon) ->
             assertTrue("$typed finds $icon, got ${found(typed).take(5)}", icon in found(typed))
         }
         // Narrow enough to be an answer, not a list.

@@ -160,13 +160,13 @@ class SettingsActivity : TvActivity() {
                 startActivity(Intent(this, SupportActivity::class.java))
             }
             row(R.id.set_rotate_row) {
-                if (Plus.unlocked(this)) {
+                if (Plus.unlocked(this, Plus.Extra.LOOP)) {
                     Prefs.setLiveRotateHours(this, LoopRotation.nextHours(Prefs.liveRotateHours(this)))
                     showPlusRows()
                 }
             }
             row(R.id.set_night_row) {
-                if (Plus.unlocked(this)) {
+                if (Plus.unlocked(this, Plus.Extra.NIGHT)) {
                     // Only loops already on the TV: the engine never downloads.
                     val onTv = LiveLoop.LOOPS
                         .filter { LiveLoopDownloader.playable(this, it) != null }
@@ -177,36 +177,43 @@ class SettingsActivity : TvActivity() {
                 }
             }
             row(R.id.set_hours_row) {
-                if (Plus.unlocked(this)) {
+                if (Plus.unlocked(this, Plus.Extra.NIGHT)) {
                     Prefs.setNightWindow(this, (Prefs.nightWindow(this) + 1) % DayNight.WINDOWS.size)
                     // The hours also decide Projectivy's night walls.
                     wallsChanged()
                 }
             }
             row(R.id.set_walls_row) {
-                if (Plus.unlocked(this)) {
+                if (Plus.unlocked(this, Plus.Extra.PROJECTIVY)) {
                     Prefs.setWallsSource(this, ProjectivyWalls.nextSource(Prefs.wallsSource(this), wallsSources()))
                     wallsChanged()
                 }
             }
             row(R.id.set_walls_night_row) {
-                if (Plus.unlocked(this)) {
+                if (Plus.unlocked(this, Plus.Extra.PROJECTIVY)) {
                     // Off, then each source: the night loop row's cycle.
                     Prefs.setWallsNight(this, DayNight.nextNightLoop(Prefs.wallsNight(this), wallsSources()))
                     wallsChanged()
                 }
             }
             row(R.id.set_requests_row) {
-                if (Plus.unlocked(this)) startActivity(Intent(this, RequestsActivity::class.java))
+                if (Plus.unlocked(this, Plus.Extra.REQUESTS)) startActivity(Intent(this, RequestsActivity::class.java))
             }
-            // Opened from Projectivy's settings button for the wallpaper source.
-            if (intent.component?.className?.endsWith(".WallsProviderSettings") == true &&
-                savedInstanceState == null
-            ) {
-                showGroup(R.id.set_menu_plus)
-                findViewById<View>(R.id.set_walls_row).post {
-                    findViewById<View>(R.id.set_walls_row).requestFocus()
+            // Opened on one row: from Projectivy's settings button for the
+            // wallpaper source, or from an extra's card on the Premium page.
+            val asked = when {
+                savedInstanceState != null -> null
+                intent.component?.className?.endsWith(".WallsProviderSettings") == true -> R.id.set_walls_row
+                else -> when (Plus.Extra.byKey(intent.getStringExtra(EXTRA_PLUS_ROW))) {
+                    Plus.Extra.LOOP -> R.id.set_rotate_row
+                    Plus.Extra.NIGHT -> R.id.set_night_row
+                    Plus.Extra.PROJECTIVY -> R.id.set_walls_row
+                    else -> null
                 }
+            }
+            if (asked != null) {
+                showGroup(R.id.set_menu_plus)
+                findViewById<View>(asked).let { it.post { it.requestFocus() } }
             }
         }
 
@@ -506,10 +513,13 @@ class SettingsActivity : TvActivity() {
     companion object {
         private const val STATE_GROUP = "group"
 
-        /** Each entry on the left and the rows it shows. */
         /** Refresh the launcher's icons on opening. */
         const val EXTRA_REFRESH = "refresh"
 
+        /** The [Plus.Extra.key] whose row to open on. */
+        const val EXTRA_PLUS_ROW = "plus_row"
+
+        /** Each entry on the left and the rows it shows. */
         private val GROUPS = listOf(
             R.id.set_menu_icons to R.id.set_group_icons,
             R.id.set_menu_look to R.id.set_group_look,

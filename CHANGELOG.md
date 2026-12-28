@@ -30,6 +30,11 @@ All notable changes to the Core Builds Icon Pack. Format follows
 
 ### Fixed
 
+- **Premium stays on when Google Play is away.** The page told people who had
+  bought it that it could not be sold here. It now keeps their extras, tries
+  again after a failed connection, and has a Try again button.
+- **Home always starts with a button highlighted.** On a slow TV the first press
+  of the remote could seem to do nothing.
 - **Hard line across the wallpaper preview.** The fade behind the buttons was
   upside down.
 - **Open works for every version of an app.** The icon page only looked for the

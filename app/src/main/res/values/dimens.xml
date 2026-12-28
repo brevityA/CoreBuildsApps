@@ -149,9 +149,17 @@
     <dimen name="cb_lift_z">6dp</dimen>
     <dimen name="cb_text_button">15sp</dimen>
     <dimen name="cb_text_stage_title">28sp</dimen>
-    <!-- Core Premium's feature list: one row per extra, icon then two lines. -->
-    <dimen name="cb_feature_icon">22dp</dimen>
-    <dimen name="cb_support_plus_card">340dp</dimen>
+    <!-- The Core Premium page. Its picture is behind the right of the screen
+         (tools/build_premium_heroes.py cuts them to this shape), the words are
+         on the left, and bg_premium_fade is sized for both. -->
+    <dimen name="cb_premium_hero_width">660dp</dimen>
+    <dimen name="cb_premium_hero_height">372dp</dimen>
+    <dimen name="cb_premium_words_width">440dp</dimen>
+    <dimen name="cb_premium_title">34sp</dimen>
+    <dimen name="cb_premium_title_large_text">24sp</dimen>
+    <dimen name="cb_premium_card_art">72dp</dimen>
+    <!-- Support's footer line, under the two codes. -->
+    <dimen name="cb_support_footer_width">340dp</dimen>
     <!-- About's links column. A fixed width, not wrap_content: a two-line row
          in a wrap_content column was measured at one line and cut. -->
     <dimen name="cb_about_links_width">300dp</dimen>
