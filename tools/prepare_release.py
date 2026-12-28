@@ -66,6 +66,8 @@ BUILDERS = [
     # them. Without it a release that adds an icon fails its own validate gate
     # ("component was not emitted", "banner not listed") - 1.9.8 did.
     "tools/build_banners_pack.py",
+    # The Play build's copies of those lists, without the icons it leaves out.
+    "tools/build_play_overlay.py",
     "tools/build_branding.py",
     "tools/build_brand_preview.py",
     "tools/build_icon_review.py",

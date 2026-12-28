@@ -89,7 +89,7 @@ Play Console → **Grow → Store presence → Main store listing**.
 
 - **App name**: `Core Builds Icon Pack`
 - **Short description**: paste `copy.short_description` from `listing.json`
-  (80-character limit; currently 71)
+  (80-character limit; currently 67)
 - **Full description**: paste `copy.full_description` (4000 limit; currently
   2588)
 - **App icon**: `docs/play/icon-512.png`
@@ -300,7 +300,7 @@ it runs, not on the last day:
 | Closed test | Tester engagement: *"whether testers used all available app features"* and *"whether tester usage matched expected production user behavior"* | Every tester had Core Premium through a code, so all six extras were open to them; the feature checklist below; what they actually used, from their reports. |
 | Closed test | *"Summarize the feedback received from testers and describe how feedback was collected"* | About → **Send feedback** (Play build) files a GitHub issue labelled `feedback` with the build and TV filled in; count and summarise those issues, plus Discord and Reddit threads. |
 | Your app | Target audience, *"as specific as possible"* | Android TV and Google TV owners who use Projectivy Launcher (or another launcher that reads icon packs) and want every app's icon and banner in one consistent style. |
-| Your app | How the app provides value | 1064 icons and banners applied in one press, a Missing icons scan that files requests, 132 wallpapers and live loops; Core Premium optional. |
+| Your app | How the app provides value | 1021 icons and banners applied in one press, a Missing icons scan that files requests, 132 wallpapers and live loops; Core Premium optional. |
 | Your app | Estimated installs in the first year | A realistic range. |
 | Readiness | *"Describe any changes made … based on what you learned from your closed test"* | The changelog entries made during the test: 2.7.0 is the first. Name the issue numbers they answer. |
 | Readiness | *"Describe how you determined that your app … was ready for production"* | Feedback issues closed or answered, CI green on the release, no crashes in Play's Android vitals for the test period, and the §8 step 8 purchase test done on a TV. |
@@ -422,8 +422,8 @@ label.
 
 ## 9. Core Builds Glyphs Pack: the second app
 
-The Glyphs Pack (`glyphs/`) is the square companion: the same 2087 launcher
-components, drawn as 1064 square glyphs. On Play, the icon pack's **Art
+The Glyphs Pack (`glyphs/`) is the square companion: the same 1998 launcher
+components, drawn as 1021 square glyphs. On Play, the icon pack's **Art
 style** switch opens this app's listing when the pack is missing
 (`GlyphsCompanion.ensure`), so it has to exist before anyone can pick Square.
 In Console it is a separate app, with its own package, listing, forms and
@@ -450,7 +450,7 @@ tester clock. §1–§7 apply again; only the values below differ.
    library. `listing.json` leaves encryption and deletion `null` because
    nothing is sent.
 3. **Store listing.** Paste `copy.short_description` (80-character limit;
-   currently 69) and `copy.full_description` (4000 limit; currently 1222).
+   currently 61) and `copy.full_description` (4000 limit; currently 1222).
    - **App icon**: `docs/play/glyphs/icon-512.png`
    - **Feature graphic**: `docs/play/glyphs/feature-graphic-1024x500.png`
    - **TV banner**: `docs/play/glyphs/tv-banner-1280x720.png`

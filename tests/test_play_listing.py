@@ -328,7 +328,7 @@ class CountsAreDerived(unittest.TestCase):
         self.assertEqual(SPEC["counts"], listing.counts())
 
     def test_icon_count_matches_the_generated_resource(self):
-        root = ET.parse(ROOT / "app/src/main/res/values/icon_pack.xml").getroot()
+        root = ET.parse(ROOT / "app/src/play/res/values/icon_pack.xml").getroot()
         declared = int(root.find("integer[@name='icon_count']").text)
         self.assertEqual(SPEC["counts"]["icons"], declared)
 
@@ -642,7 +642,7 @@ class GlyphsPackListing(unittest.TestCase):
         self.assertIn(f"Choose {label}", GLYPHS_SPEC["copy"]["full_description"])
 
     def test_counts_are_the_ones_its_resources_carry(self):
-        res = ROOT / "glyphs/src/main/res/xml"
+        res = ROOT / "glyphs/src/play/res/xml"
 
         def items(name, attribute):
             return [el.get(attribute) for el in ET.parse(res / name).getroot().iter("item")
@@ -667,8 +667,8 @@ class GlyphsPackListing(unittest.TestCase):
             return {el.get("component") for el in ET.parse(path).getroot().iter("item")
                     if el.get("component")}
 
-        pack = components(ROOT / "app/src/main/res/xml/appfilter.xml")
-        glyphs = components(ROOT / "glyphs/src/main/res/xml/appfilter.xml")
+        pack = components(ROOT / "app/src/play/res/xml/appfilter.xml")
+        glyphs = components(ROOT / "glyphs/src/play/res/xml/appfilter.xml")
         self.assertEqual(glyphs, pack)
         self.assertEqual(GLYPHS_SPEC["counts"]["components"], len(pack))
 

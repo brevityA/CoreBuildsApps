@@ -32,7 +32,7 @@ import java.time.Duration
 class ConfirmRequestTest {
 
     private val app = ApplicationProvider.getApplicationContext<Application>()
-    private val note = "Scanned on Example TV 4K, Android 14, pack 2.7.4, Projectivy Launcher"
+    private val note = "Scanned on Example TV 4K, Android 14, pack 2.7.5, Projectivy Launcher"
 
     @Before
     fun tv() = ScreenHarness.prepareTv()

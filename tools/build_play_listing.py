@@ -72,6 +72,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 PLAY = DOCS / "play"
 RES = ROOT / "app/src/main/res"
+# What the Play build ships: main minus tools/play_excluded.json.
+PLAY_RES = ROOT / "app/src/play/res"
 ASSETS = ROOT / "app/src/main/assets"
 
 # Play's limits, quoted as constants so the test and the generator cannot
@@ -123,7 +125,7 @@ CAPTION_H = 64  # build_app_ui_mockups.py: panel is 1920x1080, band below it
 
 def icon_count() -> int:
     """Icons the pack actually maps, from the generated resource the app reads."""
-    root = ET.parse(RES / "values/icon_pack.xml").getroot()
+    root = ET.parse(PLAY_RES / "values/icon_pack.xml").getroot()
     node = root.find("integer[@name='icon_count']")
     if node is None:
         raise SystemExit("icon_pack.xml has no icon_count; run tools/build_icons.py")
@@ -221,8 +223,8 @@ def digest(path: Path) -> str:
 COPY = {
     "title": "Core Builds Icon Pack",
     "short_description": (
-        "{icons} icons and {walls} wallpapers built for Android TV. "
-        "No ads, no account."
+        # Play warns about promotional words here ("No ads" was one).
+        "{icons} icons and {walls} wallpapers made for your Android TV home screen."
     ),
     "full_description": (
         "An icon and wallpaper pack made for the television, not a phone app "
@@ -571,7 +573,7 @@ def render_all() -> dict:
         "sources": {
             "generator": digest(Path(__file__)),
             "branding": digest(Path(branding.__file__)),
-            "icon_pack_xml": digest(RES / "values/icon_pack.xml"),
+            "icon_pack_xml": digest(PLAY_RES / "values/icon_pack.xml"),
             "wallpapers_json": digest(ASSETS / "manifest/wallpapers.json"),
             "live_loop_kt": digest(
                 ROOT / "app/src/main/java/tv/corebuilds/iconpack/LiveLoop.kt"),
@@ -622,7 +624,7 @@ def check() -> int:
     fresh = {
         "generator": digest(Path(__file__)),
         "branding": digest(Path(branding.__file__)),
-        "icon_pack_xml": digest(RES / "values/icon_pack.xml"),
+        "icon_pack_xml": digest(PLAY_RES / "values/icon_pack.xml"),
         "wallpapers_json": digest(ASSETS / "manifest/wallpapers.json"),
         "live_loop_kt": digest(
             ROOT / "app/src/main/java/tv/corebuilds/iconpack/LiveLoop.kt"),
@@ -707,7 +709,7 @@ def check() -> int:
 # as for the pack. Its one screenshot is its one screen, the glyphs-home frame
 # of tools/build_app_ui_mockups.py with the caption band cropped off.
 
-GLYPHS_RES = ROOT / "glyphs/src/main/res"
+GLYPHS_RES = ROOT / "glyphs/src/play/res"
 GLYPHS_PACKAGE = "tv.corebuilds.iconpack.glyphs.play"
 GLYPHS_SIDELOAD = "tv.corebuilds.iconpack.glyphs"
 GLYPHS_SCREENSHOTS = [
@@ -738,7 +740,7 @@ def glyph_counts() -> dict:
 GLYPHS_COPY = {
     "title": "Core Builds Glyphs Pack",
     "short_description": (
-        "{icons} square glyph icons for Android TV launchers. No ads, no account."
+        "{icons} square glyph icons made for your Android TV home screen."
     ),
     "full_description": (
         "The square half of Core Builds Icon Pack: {icons} icons drawn as "

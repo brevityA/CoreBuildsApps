@@ -14,6 +14,8 @@ Run: `python3 tests/test_play_build.py`
 """
 import json
 import re
+import subprocess
+import sys
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -635,6 +637,53 @@ class PlayPolicy(unittest.TestCase):
         self.assertTrue(all(c.startswith("com.example.") for c in components), components)
         self.assertIn('picked = "CORE" if play else "ALL"', mockups)
         self.assertIn('PACK.index("coreline")', mockups)
+
+
+class PlayLeavesSomeIconsOut(unittest.TestCase):
+    """tools/play_excluded.json: gone from every list, the art and the count of
+    the Play build, and all still in the GitHub build."""
+
+    def setUp(self):
+        self.names = json.loads(read(ROOT / "tools/play_excluded.json"))["icons"]
+        self.art = {a for d in self.names for a in (d, f"{d}_banner")}
+
+    def test_overlay_is_current(self):
+        run = subprocess.run([sys.executable, str(ROOT / "tools/build_play_overlay.py"), "--check"],
+                             capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+    def test_no_list_names_them_and_nothing_else_is_lost(self):
+        for module in ("app", "glyphs"):
+            for rel in ("res/xml/appfilter.xml", "res/xml/drawable.xml",
+                        "assets/appfilter.xml", "assets/drawable.xml"):
+                def drawables(kind):
+                    root = ET.parse(ROOT / module / "src" / kind / rel).getroot()
+                    return [i.get("drawable") for i in root.iter("item")]
+                main, play = drawables("main"), drawables("play")
+                self.assertTrue(self.art & set(main), rel)
+                self.assertEqual(play, [d for d in main if d not in self.art], rel)
+
+    def test_grid_arrays_stay_parallel_and_the_count_follows(self):
+        def arrays(kind):
+            root = ET.parse(APP / "src" / kind / "res/values/icon_pack.xml").getroot()
+            rows = {n.get("name"): [i.text for i in n] for n in root if n.tag.endswith("-array")}
+            return rows, int(root.find("integer[@name='icon_count']").text)
+        (main, n_main), (play, n_play) = arrays("main"), arrays("play")
+        self.assertEqual(n_play, n_main - len(self.names))
+        want = [r for r in zip(*main.values()) if r[0] not in self.names]
+        self.assertEqual(list(main), list(play))
+        self.assertEqual(list(zip(*play.values())), want)
+        self.assertEqual({len(v) for v in play.values()}, {len(want)})
+
+    def test_the_art_leaves_too(self):
+        root = ET.parse(APP / "src/play/res/raw/keep.xml").getroot()
+        tools = "{http://schemas.android.com/tools}"
+        keep, discard = (set(root.get(tools + k).split(",")) for k in ("keep", "discard"))
+        self.assertEqual(discard, {f"@drawable/{a}" for a in self.art})
+        self.assertFalse(keep & discard)
+        gradle = read(ROOT / "glyphs/build.gradle.kts")
+        self.assertIn('getByName("play").res.srcDir(playGeneratedRes', gradle)
+        self.assertNotIn('getByName("main") {', gradle)
 
 
 if __name__ == "__main__":

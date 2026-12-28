@@ -6,14 +6,22 @@ All notable changes to the Core Builds Icon Pack. Format follows
 
 ## [Unreleased]
 
+## [2.7.5] — 2026-12-28
+
 ### Added
 
-- **See what an icon request sends.** On the Google Play version, Missing icons
-  now shows the app, its component and the TV details first, says the request
-  becomes public, and sends it only when you press Send. Request all does the
-  same for every app at once.
 - **Privacy policy in the app.** About opens it, and Core Builds Glyphs Pack
   shows its address.
+- **On Google Play, see a request before it is sent.** Missing icons now shows
+  the app, its component and the TV details first, says the request becomes
+  public, and sends it only when you press Send. Request all does the same for
+  every app at once.
+
+### Changed
+
+- **The Google Play version carries 1021 icons.** 43 icons for unofficial
+  streaming apps and outside app stores are left out there to fit Google Play's
+  rules. The version from GitHub and Downloader keeps all 1064.
 
 ## [2.7.4] — 2026-12-28
 

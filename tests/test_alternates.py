@@ -229,10 +229,12 @@ class CountsAreApps(unittest.TestCase):
 
     def test_listing_counts_leave_alternates_out(self):
         import build_play_listing as listing
-        glyph_rows = ITEM.findall(read(GLYPHS / "res/xml/drawable.xml"))
+        # The listing counts what Play ships: the catalog minus play_excluded.json.
+        out = json.loads(read(ROOT / "tools/play_excluded.json"))["icons"]
+        glyph_rows = ITEM.findall(read(ROOT / "glyphs/src/play/res/xml/drawable.xml"))
         self.assertEqual(listing.glyph_counts()["icons"],
                          len(glyph_rows) - len(ALTS))
-        self.assertEqual(listing.glyph_counts()["icons"], len(CATALOG["icons"]))
+        self.assertEqual(listing.glyph_counts()["icons"], len(CATALOG["icons"]) - len(out))
 
 
 if __name__ == "__main__":

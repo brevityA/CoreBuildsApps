@@ -4,8 +4,8 @@
   "apps": {
     "iconpack": {
       "name": "Core Builds Icon Pack",
-      "versionName": "2.7.4",
-      "versionCode": 68,
+      "versionName": "2.7.5",
+      "versionCode": 69,
       "tagPrefix": "v",
       "floatingTag": "iconpack",
       "downloader": "5270601",

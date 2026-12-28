@@ -1,3 +1,5 @@
+import groovy.json.JsonSlurper
+
 plugins {
     id("com.android.application")
 }
@@ -35,6 +37,14 @@ val packVersionName = Regex("""versionName\s*=\s*"([^"]+)"""").find(appGradle)
     ?: error("versionName not found in app/build.gradle.kts")
 
 val generatedRes = layout.buildDirectory.dir("generated/glyph-art/res")
+val playGeneratedRes = layout.buildDirectory.dir("generated/glyph-art-play/res")
+
+// Icons the Google Play build leaves out: tools/build_play_overlay.py filters
+// the lists in src/play, and copyGlyphArtPlay below leaves their art behind.
+// Nothing shrinks this module, so art that is copied is art that ships.
+@Suppress("UNCHECKED_CAST")
+val playExcluded = (JsonSlurper().parse(rootProject.file("tools/play_excluded.json"))
+    as Map<String, Map<String, String>>).getValue("icons").keys.toSet()
 
 // The art this package ships, copied rather than committed twice. Glyphs
 // are what the appfilter maps to; cb_back_*/cb_mask/cb_upon are the fallback
@@ -57,6 +67,19 @@ val copyGlyphArt = tasks.register<Sync>("copyGlyphArt") {
         into("values")
     }
     into(generatedRes)
+}
+
+val copyGlyphArtPlay = tasks.register<Sync>("copyGlyphArtPlay") {
+    from(copyGlyphArt) {
+        exclude(playExcluded.map { "drawable-nodpi/$it.webp" })
+        // An excluded name can also be an alias of another excluded icon.
+        filesMatching("values/aliases.xml") {
+            filter { line: String ->
+                if (playExcluded.any { "name=\"$it\"" in line }) "" else line
+            }
+        }
+    }
+    into(playGeneratedRes)
 }
 
 android {
@@ -129,13 +152,16 @@ android {
     }
 
     sourceSets {
-        getByName("main") {
+        // Per build type, not in main: a build type can add to main but never
+        // take a file away from it.
+        listOf("debug", "release").forEach {
             // AGP 9 refuses a Provider here: "You cannot add Provider instances
             // to the Android SourceSet API". Resolving it eagerly costs only
             // the laziness, not correctness - copyGlyphArt already writes this
             // directory and preBuild depends on it either way.
-            res.srcDir(generatedRes.get().asFile)
+            getByName(it).res.srcDir(generatedRes.get().asFile)
         }
+        getByName("play").res.srcDir(playGeneratedRes.get().asFile)
     }
 
     compileOptions {
@@ -148,4 +174,4 @@ android {
     }
 }
 
-tasks.named("preBuild") { dependsOn(copyGlyphArt) }
+tasks.named("preBuild") { dependsOn(copyGlyphArt, copyGlyphArtPlay) }

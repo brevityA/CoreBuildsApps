@@ -15,8 +15,8 @@ android {
         applicationId = "tv.corebuilds.iconpack"
         minSdk = 21
         targetSdk = 37
-        versionCode = 68
-        versionName = "2.7.4"
+        versionCode = 69
+        versionName = "2.7.5"
 
         // Read by the updater code: where to check for a newer release and
         // which FileProvider authority serves the downloaded APK.

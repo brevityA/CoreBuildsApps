@@ -878,6 +878,24 @@ def category_counts() -> list[tuple[str, str, int]]:
     return out
 
 
+def play_catalogue_frame() -> tuple[Image.Image, str]:
+    """catalogue_frame on the icons the Play build ships: its own arrays, which
+    build_play_overlay.py writes without the ones it leaves out."""
+    names = ("PACK", "NAMES", "CATS", "BESPOKE", "APPS", "ICON_COUNT")
+    saved = {n: globals()[n] for n in names}
+    pack = load_arrays(ROOT / "app/src/play/res/values/icon_pack.xml",
+                       ["icon_pack", "icon_names", "icon_categories", "icon_bespoke"])
+    apps = [not is_alternate(d) for d in pack["icon_pack"]]
+    globals().update(PACK=pack["icon_pack"], NAMES=pack["icon_names"],
+                     CATS=pack["icon_categories"],
+                     BESPOKE=[b == "1" for b in pack["icon_bespoke"]],
+                     APPS=apps, ICON_COUNT=sum(apps))
+    try:
+        return catalogue_frame(False, play=True)
+    finally:
+        globals().update(saved)
+
+
 def catalogue_frame(with_update_bar: bool, play: bool = False) -> tuple[Image.Image, str]:
     """Home as built since 2.6.0: activity_main.xml's rail and stage at
     960x540dp with the real strings, dimens, colours, icons and bundled art.
@@ -1753,7 +1771,8 @@ def _glyphs_values(file: str, tag: str) -> dict[str, str]:
 def _glyphs_count(xml_file: str, attribute: str) -> int:
     """GlyphsHomeActivity.countItems: <item> rows carrying the attribute,
     alternates left out."""
-    return sum(1 for el in _xml(GLYPHS_RES / "xml" / xml_file).iter("item")
+    # The frame is the Play listing's screenshot, so it counts the Play lists.
+    return sum(1 for el in _xml(ROOT / "glyphs/src/play/res/xml" / xml_file).iter("item")
                if el.get(attribute) is not None
                and not is_alternate(el.get(attribute)))
 
@@ -1818,7 +1837,7 @@ def glyphs_home_frame() -> tuple[Image.Image, str]:
 FRAMES = [
     ("app-ui-catalogue.png", lambda: catalogue_frame(False)),
     ("app-ui-catalogue-update.png", lambda: catalogue_frame(True)),
-    ("app-ui-catalogue-play.png", lambda: catalogue_frame(False, play=True)),
+    ("app-ui-catalogue-play.png", play_catalogue_frame),
     ("app-ui-wallpapers.png", wallpapers_frame),
     ("app-ui-settings.png", settings_frame),
     ("app-ui-settings-display.png", settings_display_frame),
