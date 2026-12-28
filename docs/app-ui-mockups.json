@@ -57,7 +57,7 @@
   "inputs": {
     "app/src/main/assets/appfilter.xml": "aace687e97da32913f86be4f08a9e725639fe3832ac7c2fed1566a055034f129",
     "app/src/main/assets/manifest/wallpapers.json": "0bc4f85d2ff7d2e2c646088cd450957c5e7a58c0519be85923207356dafb3490",
-    "app/src/main/assets/version.json": "be55927a8618b1054083c7afa661b4dfb47b81d1fc74123d3f451650321252ff",
+    "app/src/main/assets/version.json": "d5e67d893f473e7c6b13dee0227da5f3b1ea3f60cd994f5bd3f921609b7cc613",
     "app/src/main/res/color/cb_chip_text.xml": "6dde35ecabae9189ea8eb025cb08cc480d1fb05b50450a76c0d8d018e8043313",
     "app/src/main/res/color/cta_text.xml": "467d742e872e40ef1e6933371a3534b75a316fd56d8ab305dcf7941c3b47f70e",
     "app/src/main/res/color/ghost_text.xml": "2c8ce26eef3163a20191781f5eb4f4c326fa6bb45e254ae1ec78b2792fb2f6c6",
@@ -163,7 +163,7 @@
     "tools/fonts/Outfit-Bold.ttf": "04f7c9705153927058475d6c5e9f75b0a1036ec5f6f63ffb69df046191ea8933",
     "tools/fonts/Outfit-ExtraBold.ttf": "056e8cd5840cea4cfc355f672292f7de00d95f5a42bf9b7cd96d511ca8e2883e"
   },
-  "inputs_digest": "f27a23f12babf41bbb57d12e9fad4a6713381de4117e28f6d507ea87ae8fb0a2",
+  "inputs_digest": "04c2a1be23ac47c92690c24bdd62cf093d13849bdb6f2f607cbffab5e6f969ae",
   "metrics": {
     "mono-bold@28": 544.0,
     "mono@20": 384.0,
