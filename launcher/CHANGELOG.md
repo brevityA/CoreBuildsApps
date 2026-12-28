@@ -7,6 +7,11 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### Fixed
+
+- **OK in an empty panel.** The app switcher holds the highlight while it waits for the TV, so OK no longer opens the app behind it.
+- **Search tip code.** The tip in search shows the current Downloader code, 9745273.
+
 ## [0.14.0] — 2026-12-27
 
 ### New

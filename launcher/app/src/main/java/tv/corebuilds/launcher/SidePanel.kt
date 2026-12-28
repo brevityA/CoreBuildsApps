@@ -171,6 +171,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
         sheet.orientation = LinearLayout.VERTICAL
+        sheet.defaultFocusHighlightEnabled = false
         sheet.setPadding(context.dp(32), context.dp(36), context.dp(32), context.dp(27))
         restyle()
         eyebrow = context.eyebrow("", Accent.primary, sizeSp = 11f)
@@ -520,7 +521,16 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             rows += row
         }
         val target = rows.getOrNull(focus.coerceAtMost(rows.lastIndex)) ?: rows.firstOrNull()
-        target?.requestFocus()
+        if (target == null) {
+            // No rows yet (the app switcher while it asks the TV): the sheet holds focus itself, or OK
+            // would press the Home tile behind it.
+            sheet.isFocusable = true
+            sheet.isFocusableInTouchMode = true
+            sheet.requestFocus()
+        } else {
+            target.requestFocus()
+            sheet.isFocusable = false
+        }
     }
 
     private fun buildRail(page: PanelPage) {
