@@ -6,6 +6,8 @@ All notable changes to the Core Builds Icon Pack. Format follows
 
 ## [Unreleased]
 
+## [2.8.0] — 2026-12-29
+
 ### Added
 
 - **Home opens on your own apps.** On this TV comes first and shows the icons
@@ -17,6 +19,8 @@ All notable changes to the Core Builds Icon Pack. Format follows
 - **New icons for your apps, after an update.** What's new shows which of your
   apps got a new or redrawn icon, with a button to refresh your launcher.
 - **Jump by letter.** All has an A to Z strip down its side.
+- **On Google Play, a page for Core Premium.** It shows each of the six extras with
+  a picture and a sentence. Once you have Premium, each card opens its extra.
 
 ### Changed
 

@@ -1,6 +1,6 @@
 {
   "frames": {
-    "app-ui-auditor-qr.png": "3a76cd072b1534e43dd158ce26657df19e1e15323a48e6e58bfccaee2ca099e3",
+    "app-ui-auditor-qr.png": "14aab5cb7513a691aeeac4097b1cef7cf94b94963aa08244f73f4d09ded714dc",
     "app-ui-auditor.png": "1bf910aa171288942eb50d0ead2a52e2ce4916df50bfdc76b0275334696849ba",
     "app-ui-catalogue-play.png": "9f313e91c3e02356e818d009765038011b49c49410ad95b0803e7f78a2b04b39",
     "app-ui-catalogue-update.png": "549427dd9f4310e8c9c25515170cffc3a24f6a756974c902b8da3d6aa319f16f",
@@ -19,7 +19,7 @@
   "inputs": {
     "app/src/main/assets/appfilter.xml": "93e33bca2c76ea0de0eabb3379811e3dce023deebc9ad865a03a642fd5a7dd90",
     "app/src/main/assets/manifest/wallpapers.json": "0bc4f85d2ff7d2e2c646088cd450957c5e7a58c0519be85923207356dafb3490",
-    "app/src/main/assets/version.json": "c6087ef03bd9be47f7ec167ae5810166a1ceef791210fd4e617c3f3b06de2656",
+    "app/src/main/assets/version.json": "f267e2530d7f095343ae48ae3e5ad485d301fb0c68de0ebde5d0a186d1123f8d",
     "app/src/main/res/color/cb_chip_text.xml": "6dde35ecabae9189ea8eb025cb08cc480d1fb05b50450a76c0d8d018e8043313",
     "app/src/main/res/color/cta_text.xml": "467d742e872e40ef1e6933371a3534b75a316fd56d8ab305dcf7941c3b47f70e",
     "app/src/main/res/color/ghost_text.xml": "2c8ce26eef3163a20191781f5eb4f4c326fa6bb45e254ae1ec78b2792fb2f6c6",
@@ -123,7 +123,7 @@
     "glyphs/src/play/res/xml/appfilter.xml": "9ed5356b9e1a785dcf967cda2effdd8393054855ca4f5ab108fefe9e75d2a1d2",
     "glyphs/src/play/res/xml/drawable.xml": "7388f6190027724fbdb0513432aeccb40ca329107d78d5402dcd2f48c1f5721a",
     "tools/build_app_ui_mockups.py": "f3ef34b101a0b9c879419708c0e32d3e67c97c99c8d56e0d4ed421ed4408b78e",
-    "tools/catalog.json": "4cd46c1091053203e8ebc36fb76c914105c66b37e6f56cf658e544293e116b02",
+    "tools/catalog.json": "f675d200fcd0930de219e2cd860cc2948a4e5aa1aba06f768a7e67d858de0325",
     "tools/fonts/DejaVuSansMono-Bold.ttf": "2964f6dac8e6e9d71613928340f17bf868e9ea51692cca333c79e74962f02233",
     "tools/fonts/DejaVuSansMono.ttf": "0f5db4f1749979d961019838b160bec74abdf7f9eca69553fe1aa856bbff49a4",
     "tools/fonts/Outfit-Bold.ttf": "04f7c9705153927058475d6c5e9f75b0a1036ec5f6f63ffb69df046191ea8933",
