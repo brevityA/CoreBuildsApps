@@ -1,36 +1,53 @@
 {
-  "versionCode": 30,
-  "versionName": "0.14.1-test1",
-  "releaseDate": "2026-12-27",
-  "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher-test/core-builds-launcher.apk",
-  "apkSha256": "4be635415ddb58dcf33d1f4be8a2ada525007ebd8cd6c8933d1348649778b926",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.14.1-test1",
+  "versionCode": 32,
+  "versionName": "0.15.0",
+  "releaseDate": "2026-12-29",
+  "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
+  "apkSha256": "ffb559b2d056432ede61348646ccd691f855c9380aaf395587107d5a18ddfd97",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.15.0",
   "minSdk": 28,
   "addon": {
-    "versionCode": 30,
-    "versionName": "0.14.1-test1",
-    "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher-test/core-keys.apk",
-    "apkSha256": "9ef6cdc400b70a40ac1800397e322fe104623496698577b9228e0ec0bcdc3d04"
+    "versionCode": 32,
+    "versionName": "0.15.0",
+    "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
+    "apkSha256": "b576c9fef9959fcd0ac25c420786e669fd1f16453dbcd6149850f84fb95e4f3a"
   },
   "highlights": [
-    "Core installs on Android 9 and 10.",
-    "Home on older Android.",
-    "Core Keys knows more Home screens."
+    "Show art.",
+    "A screensaver on Home.",
+    "Make each layout yours.",
+    "Update bell.",
+    "OLED protection.",
+    "Four animations.",
+    "Restart Core.",
+    "Works on Android 9 and up."
   ],
   "new": [
     {
-      "title": "Core installs on Android 9 and 10",
-      "detail": "That includes Fire TV on Fire OS 7."
+      "title": "Show art",
+      "detail": "The show you are on in Continue watching can fill the whole screen, with its year, kind, length, rating and story when its app shares them."
     },
     {
-      "title": "Home on older Android",
-      "detail": "With Core Keys on, Core opens when the TV's own Home screen comes up."
+      "title": "A screensaver on Home",
+      "detail": "Leave Home alone for 5 minutes and Core shows the shows you are watching, with the time and what is next up for you."
+    },
+    {
+      "title": "Make each layout yours",
+      "detail": "Customise \u203a Layout now has a page for the layout you use."
     }
   ],
   "fixed": [
     {
-      "title": "Core Keys knows more Home screens",
-      "detail": "It missed a TV's Home when that was a second name for another screen, as on Android TV's own launcher."
+      "title": "Layouts stay put",
+      "detail": "Pressing Down at the bottom of Control Room, Now Line or Hive no longer drops you into the old rows."
+    },
+    {
+      "title": "Inputs have their icons",
+      "detail": "Control Room, Now Line and Hive showed a plain square for an HDMI input."
+    },
+    {
+      "title": "Game pictures on Control Room",
+      "detail": "With a long title, the app's name sat on top of the teams' letters."
     }
   ]
 }
