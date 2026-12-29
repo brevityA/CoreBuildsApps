@@ -1199,6 +1199,7 @@
     <string name="pair_failed">Koppeln hat nicht geklappt: %1$s</string>
     <string name="setup_adb">Für mich einrichten</string>
     <string name="setup_adb_meta">Kopple Core einmal mit diesem TV, ohne Computer: Core schaltet dann Core Keys, Läuft gerade und Startbildschirm selbst ein</string>
+    <string name="adb_turn_on">Schalte ADB-Debugging in den Entwickleroptionen des TVs ein und wähle Zulassen, wenn der TV fragt</string>
     <string name="watch_age">Serien behalten</string>
     <string name="watch_age_meta">Eine länger nicht gesehene Serie verlässt die Reihe. Spiele aus einem Feed bleiben</string>
     <string name="watch_age_any">Immer</string>
@@ -2019,4 +2020,7 @@
     <string name="stage_numbers">Nummern auf Kacheln</string>
     <string name="stage_reset">Dieses Layout zurücksetzen</string>
     <string name="stage_reset_meta">Alles auf dieser Seite außer der Kachelgröße</string>
+    <string name="coreapps_needs">Braucht Android %1$s</string>
+    <string name="coreapps_too_new">%1$s: %2$s. Dieser TV hat Android %3$s.</string>
+    <string name="update_out_of_reach">Core %1$s braucht Android %2$s. Dieser TV hat Android %3$s und behält daher sein Core.</string>
 </resources>

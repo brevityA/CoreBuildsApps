@@ -367,7 +367,7 @@ internal fun LauncherActivity.appsPage(): PanelPage {
         AppUpdates.updates(this).size.let { n ->
             PanelItem(getString(R.string.appupdates_title), meta = getString(R.string.appupdates_meta), kind = ItemKind.NAV,
                 value = if (n == 0) getString(R.string.appupdates_count_none) else resources.getQuantityString(R.plurals.appupdates_count, n, n)) {
-                if (!panel.crawling) sideloaded = null; panel.push { appUpdatesPage() }
+                openAppUpdates()
             }
         },
         PanelItem(getString(R.string.setting_artwork), value = artworkLabel(), kind = ItemKind.NAV) { panel.push { artworkPage() } },
@@ -649,7 +649,7 @@ internal fun LauncherActivity.systemPage(): PanelPage = page(getString(R.string.
 ) + updateItems() + listOf(
     CoreApps.APPS.count { CoreApps.installed(this, it) != null }.let { have ->
         PanelItem(getString(R.string.coreapps_title), kind = ItemKind.NAV, meta = getString(R.string.coreapps_meta),
-            value = getString(R.string.coreapps_count, have, CoreApps.APPS.size)) { panel.push { coreAppsPage() } }
+            value = getString(R.string.coreapps_count, have, CoreApps.APPS.count { CoreApps.installed(this, it) != null || CoreApps.runsHere(it) })) { panel.push { coreAppsPage() } }
     },
 ) + languageItems() + listOf(
     PanelItem(getString(R.string.tidy_title), value = if (IdleTidy.on(this)) tidyWaitLabel(IdleTidy.waitMinutes(this)) else getString(R.string.value_off),
@@ -765,6 +765,9 @@ internal fun LauncherActivity.updateItems(): List<PanelItem> {
         else -> PanelItem(
             getString(R.string.update_check),
             meta = (st as? Updates.Status.Failed)?.let { getString(R.string.update_failed, it.reason) }
+                ?: Updates.outOfReach?.takeIf { st is Updates.Status.UpToDate }?.let { (version, sdk) ->
+                    getString(R.string.update_out_of_reach, version, UpdateRules.androidName(sdk), UpdateRules.androidName(android.os.Build.VERSION.SDK_INT))
+                }
                 ?: getString(R.string.update_check_meta, installed),
             value = when (st) {
                 is Updates.Status.Checking -> getString(R.string.update_checking)
@@ -790,10 +793,22 @@ internal fun LauncherActivity.updateItems(): List<PanelItem> {
     return items
 }
 
+/**
+ * Opens App updates, and asks for the releases the first time. Asked here, once, and not as the page is
+ * drawn: every answer draws it again, so one with nothing in it (none of the apps here, or no network)
+ * asked again at once, for as long as the page was open.
+ */
+internal fun LauncherActivity.openAppUpdates() {
+    // Settings search reads this page too: only a page someone opens asks the network.
+    if (!panel.crawling) {
+        sideloaded = null
+        if (AppUpdates.releases.isEmpty() && !AppUpdates.checking && AppUpdates.lastChecked(this) == 0L) AppUpdates.check(this)
+    }
+    panel.push { appUpdatesPage() }
+}
+
 /** Apps › App updates: catalog apps with their version and an Update, then the rest installed from a file. */
 internal fun LauncherActivity.appUpdatesPage(): PanelPage {
-    // Settings search reads this page too: only a page someone opens asks the network.
-    if (!panel.crawling && AppUpdates.releases.isEmpty() && !AppUpdates.checking && AppUpdates.lastChecked(this) == 0L) AppUpdates.check(this)
     val tracked = AppUpdates.tracked(this)
     val pending = tracked.filter { AppUpdates.update(it) != null }
     val items = buildList {
@@ -861,7 +876,8 @@ internal fun LauncherActivity.appUpdatesPage(): PanelPage {
         eyebrow = getString(R.string.customise_eyebrow),
         title = getString(R.string.appupdates_title),
         // The page's text holds 5 lines: with none of the four apps here, say that, not the rules.
-        body = getString(if (tracked.isEmpty()) R.string.appupdates_none else R.string.appupdates_body),
+        // A page with no rows says it in their place, once.
+        body = if (items.isEmpty()) null else getString(if (tracked.isEmpty()) R.string.appupdates_none else R.string.appupdates_body),
         items = items,
         empty = getString(R.string.appupdates_none),
     )
@@ -896,7 +912,11 @@ internal fun LauncherActivity.coreAppsPage(): PanelPage {
             }
             val failed = (CoreApps.state(app) as? CoreApps.State.Failed)?.reason
             val meta = listOfNotNull(getString(app.blurb), failed?.let { getString(R.string.coreapps_failed, it) }).joinToString("\n")
+            val needs = getString(R.string.coreapps_needs, UpdateRules.androidName(CoreApps.needs(app)))
             add(when {
+                have == null && !CoreApps.runsHere(app) -> PanelItem(app.name, meta = meta, value = needs) {
+                    toast(getString(R.string.coreapps_too_new, app.name, needs, UpdateRules.androidName(android.os.Build.VERSION.SDK_INT)))
+                }
                 have == null -> PanelItem(app.name, meta = meta, value = busy ?: getString(R.string.coreapps_install)) { startCoreApps(listOf(app)) }
                 update != null -> PanelItem(app.name, meta = meta,
                     value = busy ?: getString(R.string.coreapps_update, have.second, update.versionName)) { startCoreApps(listOf(app)) }

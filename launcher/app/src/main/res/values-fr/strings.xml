@@ -1215,6 +1215,7 @@
     <string name="pair_failed">L\'association n\'a pas fonctionné : %1$s</string>
     <string name="setup_adb">Tout configurer pour moi</string>
     <string name="setup_adb_meta">Associez Core à ce téléviseur une fois, sans ordinateur : Core active ensuite lui-même Core Keys, En cours de lecture et l\'écran d\'accueil</string>
+    <string name="adb_turn_on">Activez le débogage ADB dans les Options pour les développeurs du téléviseur, puis choisissez Autoriser quand il le demande</string>
     <string name="watch_age">Garder les séries</string>
     <string name="watch_age_meta">Une série non regardée depuis plus longtemps quitte la rangée. Les matchs d\'un flux restent</string>
     <string name="watch_age_any">Toujours</string>
@@ -2052,4 +2053,7 @@
     <string name="stage_numbers">Numéros sur les tuiles</string>
     <string name="stage_reset">Réinitialiser cette disposition</string>
     <string name="stage_reset_meta">Tout sur cette page sauf la taille des tuiles</string>
+    <string name="coreapps_needs">Nécessite Android %1$s</string>
+    <string name="coreapps_too_new">%1$s : %2$s. Cette TV a Android %3$s.</string>
+    <string name="update_out_of_reach">Core %1$s nécessite Android %2$s. Cette TV a Android %3$s et garde donc son Core.</string>
 </resources>

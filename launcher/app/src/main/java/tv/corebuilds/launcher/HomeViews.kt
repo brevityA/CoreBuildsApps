@@ -87,7 +87,7 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
             override fun getOutline(view: View, outline: android.graphics.Outline) {
                 if (view.width == 0 || view.height == 0) return
                 outlinePath(outlineShape, 0f)
-                outline.setPath(outlineShape)
+                outline.setShape(outlineShape)
             }
         } else ViewOutlineProvider.BACKGROUND
         // A hex-cut card already clips everything it draws to the cut in draw(); clipping to the

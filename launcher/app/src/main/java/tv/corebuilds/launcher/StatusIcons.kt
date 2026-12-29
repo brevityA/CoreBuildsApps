@@ -1,5 +1,6 @@
 package tv.corebuilds.launcher
 
+import android.os.Build
 import android.content.Context
 import android.content.res.ColorStateList
 import android.database.ContentObserver
@@ -142,6 +143,8 @@ internal class StatusIcons(context: Context) : LinearLayout(context) {
             val wifi = context.applicationContext.getSystemService(WifiManager::class.java)
             fun read(caps: NetworkCapabilities?): Pair<NetState, Int> {
                 val state = StatusRules.state(caps)
+                // Android 9 gives the strength only with a Wi-Fi permission Core does not ask for: full bars.
+                if (Build.VERSION.SDK_INT < 30) return state to 3
                 val rssi = caps?.signalStrength ?: NetworkCapabilities.SIGNAL_STRENGTH_UNSPECIFIED
                 val b = if (state == NetState.WIFI && rssi != NetworkCapabilities.SIGNAL_STRENGTH_UNSPECIFIED && wifi != null)
                     StatusRules.bars(wifi.calculateSignalLevel(rssi), wifi.maxSignalLevel) else 3

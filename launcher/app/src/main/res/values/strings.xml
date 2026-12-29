@@ -1243,6 +1243,7 @@
     <string name="pair_failed">Pairing didn\'t work: %1$s</string>
     <string name="setup_adb">Set these up for me</string>
     <string name="setup_adb_meta">Pair Core with this TV once, no computer needed: Core then switches on Core Keys, Now playing and Home itself</string>
+    <string name="adb_turn_on">Turn on ADB debugging in the TV\'s Developer options, then choose Allow when the TV asks</string>
     <string name="watch_age">Keep shows for</string>
     <string name="watch_age_meta">A show not watched for longer leaves the row. A feed\'s games stay</string>
     <string name="watch_age_any">Always</string>
@@ -2065,4 +2066,7 @@
     <string name="stage_numbers">Numbers on tiles</string>
     <string name="stage_reset">Reset this layout</string>
     <string name="stage_reset_meta">Everything on this page but the tile size</string>
+    <string name="coreapps_needs">Needs Android %1$s</string>
+    <string name="coreapps_too_new">%1$s: %2$s. This TV has Android %3$s.</string>
+    <string name="update_out_of_reach">Core %1$s needs Android %2$s. This TV has Android %3$s, so it keeps the Core it has.</string>
 </resources>

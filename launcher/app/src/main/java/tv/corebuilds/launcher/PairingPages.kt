@@ -12,6 +12,9 @@ import tv.corebuilds.launcher.LauncherActivity.Companion.REQUEST_RESTORE
 // Pair Core with this TV, no computer needed.
 // Part of [LauncherActivity], which holds the state these pages show and change.
 
+/** The debug port is closed: pair from Android 11 on, switch ADB debugging on before it. */
+internal fun noPortText() = if (android.os.Build.VERSION.SDK_INT >= 30) R.string.adb_no_port else R.string.adb_turn_on
+
 /**
  * Pair Core with this TV's Wireless debugging, one step at a time: Developer options, then
  * the pairing screen. Core Keys puts the code box over that screen; without it, Core asks
@@ -121,7 +124,7 @@ internal fun LauncherActivity.runOnTv(command: String, then: ((Boolean) -> Unit)
             val ok = r is SelfAdb.Result.Ok && !r.output.contains("Exception") && !r.output.startsWith("Error")
             toast(when (r) {
                 is SelfAdb.Result.Ok -> if (ok) getString(R.string.adb_done) else getString(R.string.adb_failed, r.output.lineSequence().firstOrNull().orEmpty())
-                SelfAdb.Result.NoPort -> getString(R.string.adb_no_port)
+                SelfAdb.Result.NoPort -> getString(noPortText())
                 SelfAdb.Result.NotAllowed -> getString(R.string.adb_not_allowed)
                 SelfAdb.Result.NeedsTls -> getString(R.string.adb_needs_tls)
                 SelfAdb.Result.WirelessOff -> getString(R.string.adb_wireless_off)

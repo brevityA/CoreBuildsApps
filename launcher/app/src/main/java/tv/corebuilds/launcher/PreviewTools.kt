@@ -277,7 +277,7 @@ internal class HexCutDrawable(
     override fun getOutline(outline: android.graphics.Outline) {
         val b = bounds
         cutPath(path, b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(), cutPx)
-        outline.setPath(path)
+        outline.setShape(path)
         outline.alpha = alpha / 255f
     }
 

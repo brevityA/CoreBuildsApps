@@ -26,6 +26,13 @@ import android.widget.TextView
  * controller is asked instead; reading window.decorView creates the decor.
  */
 internal fun Activity.enterImmersiveMode() {
+    if (Build.VERSION.SDK_INT < 30) {
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        return
+    }
     window.setDecorFitsSystemWindows(false)
     window.decorView.windowInsetsController?.apply {
         systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -36,7 +43,13 @@ internal fun Activity.enterImmersiveMode() {
 internal fun Context.dp(value: Float): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 internal fun Context.dp(value: Int): Int = dp(value.toFloat())
 
-// PackageManager's *Flags overloads are API 33; the floor is API 30.
+/** An outline along [path]. Before Android 11 only a convex one is allowed; any other shape casts no shadow. */
+internal fun android.graphics.Outline.setShape(path: android.graphics.Path) {
+    if (Build.VERSION.SDK_INT >= 30) setPath(path)
+    else @Suppress("DEPRECATION") if (path.isConvex) setConvexPath(path) else setEmpty()
+}
+
+// PackageManager's *Flags overloads are API 33; the floor is API 28.
 
 @Suppress("DEPRECATION")
 internal fun PackageManager.queryActivities(intent: Intent): List<ResolveInfo> =

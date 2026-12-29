@@ -36,6 +36,9 @@ internal object GameCards {
     /** The score in a subtitle, when one of its parts is just that: "NCAAF · MINN 3 – 17 UCF · 4TH" has one, "Week 3-4 preview" and "2:50 - 4TH" do not. */
     fun score(subtitle: String?): String? = subtitle?.split("\u00B7")?.firstNotNullOfOrNull { SCORE.matchEntire(it.trim()) }?.let { "${it.groupValues[1]}\u2013${it.groupValues[2]}" }
 
+    /** A subtitle for a game that has not started, without the "0 - 0" some feeds give it. Null when that was all it said. */
+    fun unplayed(subtitle: String): String? = subtitle.split("\u00B7").map { it.trim() }.filterNot { SCORE.matches(it) }.joinToString(" \u00B7 ").ifEmpty { null }
+
     /** Any part with two numbers and a dash between them may tell the result: "Final 88 \u2013 79 (OT)". A time ("2:50 - 4TH") is not one. */
     private val TELLS = Regex("(?<![\\d:/.])\\d{1,3}\\s*[-\u2013\u2014]\\s*\\d{1,3}(?![\\d:/.\\p{L}])")
     private val IN_TITLE = Regex("\\s+\\d{1,3}\\s*[-\u2013\u2014]\\s*\\d{1,3}\\s+")

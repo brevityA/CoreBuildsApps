@@ -155,7 +155,8 @@ internal object AppUpdates {
 
     /** Which app installed [pkg]: the Play Store keeps its own apps current, so Core leaves those alone. */
     fun installer(context: Context, pkg: String): String? = try {
-        context.packageManager.getInstallSourceInfo(pkg).installingPackageName
+        if (android.os.Build.VERSION.SDK_INT >= 30) context.packageManager.getInstallSourceInfo(pkg).installingPackageName
+        else @Suppress("DEPRECATION") context.packageManager.getInstallerPackageName(pkg)
     } catch (_: Exception) { null }
 
     fun byPlay(context: Context, pkg: String) = installer(context, pkg) == PLAY
@@ -292,8 +293,8 @@ internal object AppUpdates {
     /** Same package, a higher versionCode, and a key the installed copy is signed with. Nothing else installs. */
     private fun verify(context: Context, file: java.io.File, pkg: String) {
         val pm = context.packageManager
-        val archive = pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
-            ?: error("download is not an installable APK")
+        val archive = Updates.archiveInfo(pm, file)
+            ?: error(Updates.UNREADABLE)
         check(archive.packageName == pkg) { "APK is for ${archive.packageName}, not $pkg" }
         val have = versionCode(context, pkg) ?: error("$pkg is no longer installed")
         check(archive.longVersionCode > have) { "that is the version already installed" }

@@ -1,5 +1,6 @@
 package tv.corebuilds.launcher
 
+import android.os.Build
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -122,7 +123,7 @@ internal object LookShare {
     }
 
     /** Writes the look to Downloads, replacing this app's earlier one. Returns where, or null. */
-    fun saveToDownloads(context: Context, name: String): String? = try {
+    fun saveToDownloads(context: Context, name: String): String? = if (Build.VERSION.SDK_INT < 29) OwnFiles.save(context, FILE_NAME, toJson(context, name)) else try {
         val resolver = context.contentResolver
         own(context)?.let { resolver.delete(it, null, null) }
         val values = ContentValues().apply {
@@ -135,6 +136,7 @@ internal object LookShare {
         null
     }
 
+    @android.annotation.TargetApi(29)
     private fun own(context: Context): Uri? = try {
         context.contentResolver.query(
             MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Downloads._ID),

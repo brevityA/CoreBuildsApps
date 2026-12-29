@@ -189,8 +189,10 @@ class LauncherActivity : Activity() {
             // Disk and network on the main thread show in logcat under StrictMode (P8). Log only: never a crash.
             android.os.StrictMode.setThreadPolicy(android.os.StrictMode.ThreadPolicy.Builder()
                 .detectDiskReads().detectDiskWrites().detectNetwork().penaltyLog().build())
-            android.os.Trace.beginAsyncSection("Core.firstFrame", traceCookie)
-            firstFrameTraced = true
+            if (Build.VERSION.SDK_INT >= 29) {
+                android.os.Trace.beginAsyncSection("Core.firstFrame", traceCookie)
+                firstFrameTraced = true
+            }
         }
         super.onCreate(savedInstanceState)
         createdAt = android.os.SystemClock.elapsedRealtime()
@@ -250,7 +252,7 @@ class LauncherActivity : Activity() {
         window.decorView.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener {
             override fun onDraw() {
                 android.util.Log.i("CoreStart", "first frame at ${since()}ms")
-                if (firstFrameTraced) { firstFrameTraced = false; android.os.Trace.endAsyncSection("Core.firstFrame", traceCookie) }
+                if (Build.VERSION.SDK_INT >= 29 && firstFrameTraced) { firstFrameTraced = false; android.os.Trace.endAsyncSection("Core.firstFrame", traceCookie) }
                 val observer = window.decorView.viewTreeObserver
                 window.decorView.post { if (observer.isAlive) observer.removeOnDrawListener(this) }
             }
@@ -873,7 +875,7 @@ class LauncherActivity : Activity() {
             show(waiting)
             setOnClickListener { openUpdates() }
             // Hold OK: Customise's page of the same apps, with Check now.
-            setOnLongClickListener { openCustomise(); panel.push { appUpdatesPage() }; true }
+            setOnLongClickListener { openCustomise(); openAppUpdates(); true }
             setOnFocusChangeListener { _, focused ->
                 focusChanged(focused)
                 if (focused) showInfoText(getString(R.string.appupdates_title), resources.getQuantityString(R.plurals.appupdates_count, this.waiting, this.waiting), eyebrow = "")
@@ -4506,7 +4508,7 @@ class LauncherActivity : Activity() {
         SelfAdb.Result.NeedsTls -> R.string.adb_needs_tls
         SelfAdb.Result.WirelessOff -> R.string.adb_wireless_off
         SelfAdb.Result.NotPaired -> R.string.adb_unpaired
-        else -> R.string.adb_no_port
+        else -> noPortText()
     })
 
     private fun stopOne(app: LaunchableApp) {
@@ -5194,19 +5196,11 @@ class LauncherActivity : Activity() {
         val tools = buildList {
             add(PanelItem(getString(R.string.adb_test), value = adbTest ?: "", meta = getString(R.string.adb_test_meta)) { testAdb() })
             if (local && missing > 0) add(PanelItem(getString(R.string.adb_run_all), meta = resources.getQuantityString(R.plurals.adb_run_all_meta, missing, missing)) {
-                toast(getString(R.string.adb_running))
-                runNet {
-                    val (done, of) = AdbCommands.runMissing(applicationContext)
-                    // Refused or unreachable: say why, not "Done" over commands that never ran.
-                    val problem = AdbCommands.lastProblem
-                    runOnUiThread {
-                        toast(if (problem != null) adbProblem(problem) else getString(R.string.pair_done, done, of))
-                        if (panel.isOpen) panel.refresh()
-                    }
-                }
+                runMissingCommands()
             })
         }
-        val items = listOf(pairItem) + tools + commands.mapIndexed { i, (title, cmd, done) ->
+        // Wireless debugging came with Android 11; before it, ADB over the network (port 5555) needs no pairing.
+        val items = listOfNotNull(pairItem.takeIf { Build.VERSION.SDK_INT >= 30 }) + tools + commands.mapIndexed { i, (title, cmd, done) ->
             PanelItem(title, value = if (done) on else off, meta = cmd, section = getString(R.string.adb_section_commands).takeIf { i == 0 }) {
                 // With this TV's own debug port open, or Core paired, Core runs the command itself; otherwise it shows it.
                 if (local && !done) runOnTv(cmd.removePrefix("adb shell ")) else toast(cmd)
@@ -5225,6 +5219,21 @@ class LauncherActivity : Activity() {
         return page(getString(R.string.adb_title), items, body = body)
     }
 
+    /** Every adb command not in effect yet, run by Core on this TV. */
+    internal fun runMissingCommands() {
+        toast(getString(R.string.adb_running))
+        runNet {
+            val (done, of) = AdbCommands.runMissing(applicationContext)
+            // Refused or unreachable: say why, not "Done" over commands that never ran.
+            val problem = AdbCommands.lastProblem
+            runOnUiThread {
+                toast(if (problem != null) adbProblem(problem) else getString(R.string.pair_done, done, of))
+                if (panel.isOpen) panel.refresh()
+                if (setup.isOpen) setup.refresh()
+            }
+        }
+    }
+
     /** The last connection test's answer, shown on its row. */
     private var adbTest: String? = null
 
@@ -5240,7 +5249,7 @@ class LauncherActivity : Activity() {
                 adbTest = if (r is SelfAdb.Result.Ok && r.output == "ok") {
                     getString(if (SelfAdb.lastPath == SelfAdb.Path.WIRELESS) R.string.adb_test_wireless else R.string.adb_test_port, ms)
                 } else when (r) {
-                    SelfAdb.Result.NoPort -> getString(R.string.adb_no_port)
+                    SelfAdb.Result.NoPort -> getString(noPortText())
                     is SelfAdb.Result.Failed -> getString(R.string.adb_failed, r.why)
                     is SelfAdb.Result.Ok -> getString(R.string.adb_failed, r.output.take(60))
                     else -> adbProblem(r)

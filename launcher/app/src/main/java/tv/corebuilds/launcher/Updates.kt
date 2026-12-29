@@ -31,6 +31,10 @@ import java.util.zip.ZipFile
  */
 internal object UpdateRules {
     const val FEED_URL = "https://raw.githubusercontent.com/brevityA/CoreBuildsApps/main/Latestrelease/launcher-version.json"
+
+    /** Test builds (`0.14.1-test1`) follow their own feed: their Core Keys, and the next test. A full release goes into both. */
+    const val TEST_FEED_URL = "https://raw.githubusercontent.com/brevityA/CoreBuildsApps/main/Latestrelease/launcher-test-version.json"
+    fun feedFor(versionName: String) = if ("-test" in versionName) TEST_FEED_URL else FEED_URL
     const val MANIFEST_PREFIX = "https://raw.githubusercontent.com/brevityA/CoreBuildsApps/"
     const val APK_PREFIX = "https://github.com/brevityA/CoreBuildsApps/releases/download/"
 
@@ -54,6 +58,18 @@ internal object UpdateRules {
     fun isSha256(value: String) = value.matches(Regex("^[0-9a-fA-F]{64}$"))
     fun isNewer(remote: Long, installed: Long) = remote > installed
 
+    /** Whether an app whose lowest Android is [minSdk] installs on this TV. A feed that names none (0) is not held back. */
+    fun runsHere(minSdk: Int, sdk: Int = Build.VERSION.SDK_INT) = minSdk <= sdk
+
+    /** The name people know an Android version by: 28 is Android 9. */
+    fun androidName(sdk: Int): String = when {
+        sdk >= 33 -> sdk - 20
+        sdk >= 31 -> 12
+        sdk >= 28 -> sdk - 19
+        sdk >= 26 -> 8
+        else -> 7
+    }.toString()
+
     /** Twelve hours between quiet checks on Home; a check the user asks for always runs. */
     const val QUIET_EVERY_MS = 12 * 3_600_000L
     fun quietCheckDue(lastMs: Long, nowMs: Long) = lastMs <= 0L || nowMs - lastMs >= QUIET_EVERY_MS || nowMs < lastMs
@@ -75,6 +91,8 @@ internal object Updates {
     private const val TIMEOUT_MS = 10_000
     private const val MAX_FEED_BYTES = 64 * 1024
     private const val MAX_NOTES = 6
+    /** Android will not open an APK made for a newer version than its own, and does not say why. */
+    internal const val UNREADABLE = "this TV cannot open the download: it may need a newer Android"
     internal const val PROMPT_AGAIN_MS = 3L * 24 * 60 * 60 * 1000
     private const val MIN_APK_BYTES = 200_000L
     private const val MAX_APK_BYTES = 120L * 1024 * 1024
@@ -117,6 +135,10 @@ internal object Updates {
     /** The newer Core to offer, unless the user put that version off for good. */
     fun offer(context: Context): Offer? =
         newest?.takeIf { UpdateRules.isNewer(it.versionCode, installedCode(context)) && it.versionCode > dismissed(context) }
+
+    /** A newer Core this TV's Android is too old for: its version, and the lowest Android it needs. */
+    @Volatile var outOfReach: Pair<String, Int>? = null
+        private set
 
     /** The add-on to offer: not installed, or older than the feed's. */
     fun addonOffer(context: Context): Offer? =
@@ -244,7 +266,7 @@ internal object Updates {
     }
 
     private fun fetchOffer(context: Context, installed: Long): Offer? {
-        val feed = UpdateRules.FEED_URL
+        val feed = UpdateRules.feedFor(installedName(context))
         require(UpdateRules.isApprovedManifestUrl(feed)) { "update feed is not the suite's" }
         val conn = URL(feed).openConnection() as HttpURLConnection
         val body = try {
@@ -269,7 +291,8 @@ internal object Updates {
             val url = a.optString("apkUrl")
             val hash = a.optString("apkSha256").takeIf { it.isNotBlank() }
             val code = a.optLong("versionCode")
-            addon = if (code > 0 && UpdateRules.isApprovedApkUrl(url) && (hash == null || UpdateRules.isSha256(hash))) {
+            // The add-on goes with the Core of the same release, so it needs what that one needs.
+            addon = if (code > 0 && UpdateRules.runsHere(json.optInt("minSdk")) && UpdateRules.isApprovedApkUrl(url) && (hash == null || UpdateRules.isSha256(hash))) {
                 Offer(a.optString("versionName", json.optString("versionName", "?")), code, url, hash, emptyList(), Bridge.addonPackage(context))
             } else null
         }
@@ -280,7 +303,16 @@ internal object Updates {
         require(UpdateRules.isApprovedApkUrl(apk)) { "update feed points outside the suite's releases" }
         if (sha != null) require(UpdateRules.isSha256(sha)) { "update feed has a bad SHA-256" }
         Log.i(TAG, "installed=$installed remote=$remote")
+        outOfReach = null
         if (!UpdateRules.isNewer(remote, installed)) { newest = null; return null }
+        val needs = json.optInt("minSdk")
+        if (!UpdateRules.runsHere(needs)) {
+            // Android would only refuse it after the download: say so on the Updates page, and never prompt.
+            Log.i(TAG, "remote needs API $needs")
+            outOfReach = json.optString("versionName", "?") to needs
+            newest = null
+            return null
+        }
         val (added, fixed) = notesFrom(json)
         return Offer(json.optString("versionName", "?"), remote, apk, sha, added.map { it.title }.take(6), context.packageName, added, fixed).also { newest = it }
     }
@@ -452,8 +484,8 @@ internal object Updates {
             if (sha256(file) != want.lowercase(Locale.US)) { file.delete(); error("APK checksum does not match the feed") }
         }
         val pm = context.packageManager
-        val archive = pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
-            ?: run { file.delete(); error("download is not an installable APK") }
+        val archive = archiveInfo(pm, file)
+            ?: run { file.delete(); error(UNREADABLE) }
         if (archive.packageName != offer.packageName) { file.delete(); error("APK is for ${archive.packageName}") }
         val have = if (offer.packageName == context.packageName) installedCode(context) else Bridge.addonVersion(context) ?: 0L
         if (archive.longVersionCode != offer.versionCode || archive.longVersionCode <= have) {
@@ -466,6 +498,14 @@ internal object Updates {
             error("the update is signed with another key: uninstall this build and install the new one from GitHub")
         }
     }
+
+    /**
+     * A downloaded APK's details with its signing key. Android 9 (Fire OS 7) leaves the key out of an
+     * APK file unless it is asked the old way too, and then every update looks signed by someone else.
+     */
+    @Suppress("DEPRECATION", "PackageManagerGetSignatures")
+    internal fun archiveInfo(pm: PackageManager, file: File): PackageInfo? =
+        pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES)
 
     internal fun certs(info: PackageInfo): Set<String> {
         val signing = info.signingInfo ?: return emptySet()

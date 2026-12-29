@@ -156,7 +156,7 @@ internal object AdbCommands {
             add(Command(GRANT, R.string.adb_grant_launcher, "pm grant $launcher android.permission.WRITE_SECURE_SETTINGS", Bridge.canWriteSecure(context)))
             if (keys) add(Command(KEYS, R.string.adb_keys_service, "settings put secure enabled_accessibility_services ${keysServices(context)}", Bridge.keysOn(context)))
             if (keys) add(Command(MEDIA, R.string.adb_media, "cmd notification allow_listener $addon/${MediaListener::class.java.name}", Bridge.mediaOn(context)))
-            add(Command(HOME, R.string.adb_home_role, "cmd role add-role-holder android.app.role.HOME $launcher", holdsHomeRole(context)))
+            add(Command(HOME, R.string.adb_home_role, homeShell(launcher), holdsHomeRole(context)))
             // Off the TV's battery and memory saving list, so it does not stop Core Keys or Core's refreshes.
             val keep = listOfNotNull(launcher, addon.takeIf { keys })
             add(Command(KEEP, R.string.adb_keep_running, keepShell(keep, android.os.Build.MANUFACTURER), keep.all { exempt(context, it) }))
@@ -199,8 +199,29 @@ internal object AdbCommands {
         context.getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(pkg) == true
     } catch (_: Exception) { false }
 
+    /** Roles came with Android 10; before it, the package manager names the Home activity. */
+    internal fun homeShell(launcher: String): String =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) "cmd role add-role-holder android.app.role.HOME $launcher"
+        else "cmd package set-home-activity $launcher/${LauncherActivity::class.java.name}"
+
+    /**
+     * Before Android 10, Android holds any app's switch for 5 seconds after its own Home came up;
+     * the shell is not held. So where the owner already let Core use adb, Home is opened through it.
+     * False when it could not be: the caller then opens Home itself and waits the 5 seconds.
+     */
+    fun openHomeNow(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q || !SelfAdb.trusted(context)) return false
+        val home = "${context.packageName}/${LauncherActivity::class.java.name}"
+        val r = SelfAdb.shell(context, "am start -a android.intent.action.MAIN -c android.intent.category.HOME -f 0x10200000 -n $home", allowWaitMs = 3_000)
+        return r is SelfAdb.Result.Ok && !r.output.contains("Error")
+    }
+
     fun holdsHomeRole(context: Context): Boolean = try {
-        context.getSystemService(android.app.role.RoleManager::class.java)?.isRoleHeld(android.app.role.RoleManager.ROLE_HOME) == true
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) context.packageManager.resolveActivity(
+            android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME),
+            android.content.pm.PackageManager.MATCH_DEFAULT_ONLY,
+        )?.activityInfo?.packageName == Bridge.launcherPackage(context)
+        else context.getSystemService(android.app.role.RoleManager::class.java)?.isRoleHeld(android.app.role.RoleManager.ROLE_HOME) == true
     } catch (_: Exception) { false }
 
     /** What stopped the last [runMissing] before adb let it in; null when it got through or had nothing to do. */
@@ -282,7 +303,7 @@ internal object AdbCommands {
     fun otherHomeChosen(context: Context): Boolean = try {
         val home = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
         val pkg = context.packageManager.resolveActivity(home, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-        pkg != null && pkg != "android" && pkg != context.packageName && pkg !in OnlyHome.STOCK
+        pkg != null && pkg != "android" && pkg != context.packageName && pkg !in OnlyHome.STOCK && pkg != OnlyHome.FIRE_TV
     } catch (_: Exception) { false }
 
     /** After a restart or update: puts back what [toRepair] names, in one adb session. Null when nothing was missing. */

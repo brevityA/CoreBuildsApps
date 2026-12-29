@@ -21,10 +21,10 @@ android {
 
     defaultConfig {
         applicationId = "tv.corebuilds.launcher.prototype"
-        minSdk = 30
+        minSdk = 28
         targetSdk = 37
         // Always the launcher's version (tests/test_gradle_envelope.py holds them together).
-        versionCode = 29
+        versionCode = 31
         versionName = "0.14.0"
     }
 

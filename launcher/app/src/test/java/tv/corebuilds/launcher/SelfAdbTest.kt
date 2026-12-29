@@ -8,6 +8,8 @@ import java.security.Signature
 import java.security.interfaces.RSAPublicKey
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,5 +62,31 @@ class SelfAdbTest {
         verify.update(byteArrayOf(0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14) + token)
         assertTrue(verify.verify(sig))
         assertArrayEquals(sig, SelfAdb.sign(kp.private, token))
+    }
+
+    /** Fire TV's launcher comes with the TV: Core may take Home from it, but never offers to switch it off. */
+    @Test
+    fun fireTvsLauncherIsTheTvsOwnButNeverSwitchedOff() {
+        assertFalse(OnlyHome.FIRE_TV in OnlyHome.STOCK)
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        fun home(pkg: String) {
+            val home = android.content.ComponentName(pkg, "$pkg.Home")
+            val shadow = org.robolectric.Shadows.shadowOf(app.packageManager)
+            shadow.addActivityIfNotPresent(home)
+            shadow.addIntentFilterForActivity(home, android.content.IntentFilter(android.content.Intent.ACTION_MAIN).apply {
+                addCategory(android.content.Intent.CATEGORY_HOME); addCategory(android.content.Intent.CATEGORY_DEFAULT)
+            })
+        }
+        home(OnlyHome.FIRE_TV)
+        assertNull(OnlyHome.otherHome(app, "tv.corebuilds.launcher"))
+        assertFalse(AdbCommands.otherHomeChosen(app))
+    }
+
+    /** Only Android 9 needs adb to open Home; newer Android never sends a command for it. */
+    @Test
+    fun homeThroughAdbIsForAndroid9Only() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        assertFalse(AdbCommands.openHomeNow(app))
+        assertEquals("cmd role add-role-holder android.app.role.HOME x", AdbCommands.homeShell("x"))
     }
 }

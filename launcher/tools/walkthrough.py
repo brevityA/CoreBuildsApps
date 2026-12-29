@@ -106,8 +106,13 @@ def is_emulator(serial: str) -> bool:
 
 def front_window(serial: str) -> str:
     """The window that gets the keys. scrcpy adds a display of its own, whose focus is null: that one is skipped."""
-    dump = adb(serial, "shell", "dumpsys", "window", "displays", check=False)
-    return next((w for w in re.findall(r"mCurrentFocus=(.*)", dump) if not w.startswith("null")), "nothing")
+    # Android 9 names it in the list of windows, later versions with the displays.
+    for part in ("displays", "windows"):
+        dump = adb(serial, "shell", "dumpsys", "window", part, check=False)
+        for window in re.findall(r"mCurrentFocus=(.*)", dump):
+            if not window.startswith("null"):
+                return window
+    return "nothing"
 
 
 def refusal(window: str) -> str | None:
@@ -217,7 +222,8 @@ def panel_rows(xml: str) -> list[Row]:
             continue
         words = [c.get("text", "") for c in n.iter("node") if c.get("text")]
         title = next((w for w in words if w != "›"), n.get("content-desc", ""))
-        rows.append(Row(title, "›" in words, n is held, box))
+        # ‹ value › is a setting that OK steps on: it opens nothing.
+        rows.append(Row(title, "›" in words and "‹" not in words, n is held, box))
     return sorted(rows, key=lambda row: row.box[1])
 
 
@@ -359,7 +365,8 @@ class ScreenWalk:
         if decline_permission(self.serial):
             time.sleep(1)
         rows = self.read()
-        if [row.title for row in rows] == [row.title for row in before]:
+        # Whole rows, not titles: a page can start with a switch named like the row that opened it.
+        if rows == before:
             self.problems.append(f"{parent}: OK on {title} opened nothing")
             return index
         self.page(f"{parent} / {title}", depth + 1, rows)

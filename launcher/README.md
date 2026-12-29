@@ -2,7 +2,7 @@
 
 An installable, **private-use** Android TV / Google TV HOME launcher experiment. This is not a suite release: it has no `suite.json` entry or store listing. The only distribution lane is a dispatch-only GitHub **pre-release** that attaches the public test APK (the `beta` build: not debuggable, signed with the suite release key) for a `launcher-v*` tag, plus a floating `launcher` release whose [`core-builds-launcher.apk`](https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk) is always the newest beta and which installed betas update from; see [Private pre-release lane](#private-pre-release-lane).
 
-**Supported Android: 11 (API 30) to the latest.** `minSdk` is 30 and `targetSdk` 37. Home opens with a focused card on API 30, 31, 32, 33, 34 and 35 under Robolectric. The private build runs on the owner's XGIMI projector, but the device checklist below has not been run against it; see [the device checklist](#required-physical-device-validation-merge-gate).
+**Supported Android: 9 (API 28, Fire OS 7) to the latest.** `minSdk` is 28 and `targetSdk` 37. Home opens with a focused card on API 30, 31, 32, 33, 34 and 35 under Robolectric; API 28 has been run on an emulator only. The private build runs on the owner's XGIMI projector, but the device checklist below has not been run against it; see [the device checklist](#required-physical-device-validation-merge-gate).
 
 ## What 0.4 to 0.6 add
 
@@ -111,7 +111,7 @@ The launcher CI job runs `:app:testDebugUnitTest` before lint and assemble. Thes
   - the HOME and launcher entry points;
   - exactly two permissions (INTERNET, READ_TV_LISTINGS), narrow queries, and two system-bound services;
   - HTTPS to three named hosts only, from three named files; no uninstall or kill code, and no forced Home role;
-  - the Android 11 floor, the coalesced off-main-thread scan, the icon-pack contract, branding, and the release lane.
+  - the Android 9 floor, the coalesced off-main-thread scan, the icon-pack contract, branding, and the release lane.
 
 The 1920×1080 design illustrations and the [single-file offline HTML preview](../docs/mockups/core-launcher-offline.html) in [`docs/mockups`](../docs/mockups/README.md) are 0.1-era concepts, clearly labelled as such; the renders from `HomeScreenTest` show 0.2 itself.
 

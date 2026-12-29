@@ -9,10 +9,13 @@ first sentence after a lead is its detail line.
 
 ### New
 
+- **Works on Android 9 and up.** Core now installs on Android 9 and 10 as well, Fire TV on Fire OS 7 included, from the same download code as everyone else. Checked on an Android 9 emulator, not yet on a Fire TV.
 - **Show art.** The show you are on in Continue watching can fill the whole screen, with its year, kind, length, rating and story when its app shares them. Hold OK on a show to turn it on, or use Customise › Layout › Row settings › Continue watching. Off by default; on the Light performance setting the hero shows instead.
 - **Make each layout yours.** Customise › Layout now has a page for the layout you use. Control Room's picture can sit left, right, run wide or fill the whole screen, with none to three shows beside it. Choose which apps and inputs show, put the apps at the top or bottom, and pick the tile shape. Now Line and Hive have pages of their own, and each has a reset.
 - **Update bell.** A bell in the top bar says how many apps have an update, and is only there when some do. Press it for a sheet with each app, OK to update one, or Update all. It covers Core, Core Keys, the other Core Builds apps, SmartTube, Jellyfin, Moonlight and Streamyfin, and links to the Play Store for the rest. Hold OK on an app to skip a version.
 - **Show art in your apps' rows.** The film or show you are on in an app's row or a Top X list can fill the screen too, with the row's name and your place in it ("3 of 20"). Rows whose app shares tall posters show them tall. Games, channels and radio stay as they are. Hold OK on a card in the row to turn it on. Off by default.
+- **Home on older Android.** With Core Keys on, Core opens when the TV's own Home screen comes up. Android 9 makes an app wait 5 seconds for that; where you have let Core use ADB on this TV, it asks through ADB instead.
+- **Knows what your TV can run.** Core only offers an update, or another Core Builds app, that your version of Android can install, and says which Android the others need.
 
 ### Changed
 
@@ -32,7 +35,11 @@ first sentence after a lead is its detail line.
 - **Softer background on game rows.** Team badges and words no longer show as blocks behind the rows.
 - **Hero size after Customise.** Closing Customise while on a show no longer leaves its hero at the live preview's small size.
 - **OK in an empty panel.** The app switcher holds the highlight while it waits for the TV, so OK no longer opens the app behind it.
+- **App updates page.** With none of the apps it covers on the TV, or no internet, it kept redrawing itself and used a processor core for as long as it was open.
 - **Search tip code.** The tip in search shows the current Downloader code, 9745273.
+- **No score before a game starts.** Games still to come from Stadium Sync showed "0 - 0". The score now appears once the game is on.
+- **Updates install on Android 9.** Core, and the apps it updates for you, refused every download there as signed with a different key, because Android 9 leaves the key out unless it is asked the old way too. That includes Fire TV on Fire OS 7.
+- **Core Keys knows more Home screens.** It missed a TV's Home when that was a second name for another screen, as on Android TV's own launcher.
 
 ## [0.14.0] — 2026-12-27
 

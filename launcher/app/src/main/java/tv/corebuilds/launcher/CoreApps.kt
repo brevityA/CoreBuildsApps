@@ -40,24 +40,26 @@ internal object CoreApps {
         val packages: List<String>,
         val feed: String?,
         val apk: String,
+        /** The lowest Android it installs on, until its feed says otherwise; tests hold it to the app's build file. */
+        val minSdk: Int,
     ) {
         val installPackage get() = packages.first()
     }
 
     val APPS = listOf(
         App("iconpack", "Core Builds Icon Pack", R.string.coreapp_iconpack, IconPacks.CORE_BUILDS_BANNERS + IconPacks.CORE_BUILDS_GLYPHS.take(1),
-            "version.json", "iconpack/iconpack-release.apk"),
-        App("eq", "Core EQ", R.string.coreapp_eq, listOf("tv.corebuilds.eq"), "coreeq-version.json", "coreeq/coreeq-release.apk"),
-        App("line", "Core Line", R.string.coreapp_line, listOf("dev.corebuilds.line"), "coreline-version.json", "coreline/coreline-release.apk"),
-        App("shift", "Core Shift", R.string.coreapp_shift, listOf("dev.corebuilds.shift"), "shift-version.json", "shift/coreshift-release.apk"),
-        App("doctor", "Core Doctor", R.string.coreapp_doctor, listOf("dev.corebuilds.doctor"), null, "doctor/coredoctor-release.apk"),
-        App("motion", "Core Motion", R.string.coreapp_motion, listOf("tv.corebuilds.motion"), null, "motion/coremotion-release.apk"),
+            "version.json", "iconpack/iconpack-release.apk", 21),
+        App("eq", "Core EQ", R.string.coreapp_eq, listOf("tv.corebuilds.eq"), "coreeq-version.json", "coreeq/coreeq-release.apk", 30),
+        App("line", "Core Line", R.string.coreapp_line, listOf("dev.corebuilds.line"), "coreline-version.json", "coreline/coreline-release.apk", 24),
+        App("shift", "Core Shift", R.string.coreapp_shift, listOf("dev.corebuilds.shift"), "shift-version.json", "shift/coreshift-release.apk", 26),
+        App("doctor", "Core Doctor", R.string.coreapp_doctor, listOf("dev.corebuilds.doctor"), null, "doctor/coredoctor-release.apk", 26),
+        App("motion", "Core Motion", R.string.coreapp_motion, listOf("tv.corebuilds.motion"), null, "motion/coremotion-release.apk", 26),
     )
 
     fun isSuite(pkg: String) = APPS.any { pkg in it.packages }
 
     /** What a feed names. An app with no feed has a version only once installed. */
-    data class Remote(val versionName: String, val versionCode: Long, val apkUrl: String, val sha256: String?)
+    data class Remote(val versionName: String, val versionCode: Long, val apkUrl: String, val sha256: String?, val minSdk: Int = 0)
 
     sealed class State {
         object Idle : State()
@@ -110,10 +112,16 @@ internal object CoreApps {
         val r = remote[app.key] ?: return null
         // A feed speaks for the package Core installs, not for a Play twin.
         if (pkg != app.installPackage) return null
-        return r.takeIf { UpdateRules.isNewer(it.versionCode, installedCode(context, pkg) ?: 0L) }
+        return r.takeIf { UpdateRules.runsHere(it.minSdk) && UpdateRules.isNewer(it.versionCode, installedCode(context, pkg) ?: 0L) }
     }
 
-    fun missing(context: Context) = APPS.filter { installed(context, it) == null }
+    /** The lowest Android [app]'s newest build needs. */
+    fun needs(app: App): Int = remote[app.key]?.minSdk?.takeIf { it > 0 } ?: app.minSdk
+
+    fun runsHere(app: App) = UpdateRules.runsHere(needs(app))
+
+    /** Not on this TV, and able to be. */
+    fun missing(context: Context) = APPS.filter { installed(context, it) == null && runsHere(it) }
 
     fun launchIntent(context: Context, app: App): Intent? {
         val pm = context.packageManager
@@ -200,7 +208,7 @@ internal object CoreApps {
         val apk = json.optString("apkUrl")
         val sha = json.optString("apkSha256").takeIf { it.isNotBlank() }
         if (code <= 0 || !UpdateRules.isApprovedApkUrl(apk) || (sha != null && !UpdateRules.isSha256(sha))) return null
-        return Remote(json.optString("versionName", "?"), code, apk, sha)
+        return Remote(json.optString("versionName", "?"), code, apk, sha, json.optInt("minSdk"))
     }
 
     /** Install or update one app. */
@@ -251,8 +259,8 @@ internal object CoreApps {
             check(Updates.sha256(file) == want.lowercase(Locale.US)) { "checksum does not match the feed" }
         }
         val pm = context.packageManager
-        val archive = pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
-            ?: error("download is not an installable APK")
+        val archive = Updates.archiveInfo(pm, file)
+            ?: error(Updates.UNREADABLE)
         check(archive.packageName == app.installPackage) { "APK is for ${archive.packageName}" }
         installedCode(context, app.installPackage)?.let { have ->
             check(archive.longVersionCode > have) { "that is the version already installed" }

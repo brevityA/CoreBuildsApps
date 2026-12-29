@@ -219,6 +219,7 @@ class CoreKeysService : AccessibilityService() {
 
     override fun onDestroy() {
         dropBootCover()
+        homeWorker.shutdown()
         try { unregisterReceiver(wake) } catch (_: Exception) {}
         try { unregisterReceiver(coreReplaced) } catch (_: Exception) {}
         pairPrefs?.unregisterOnSharedPreferenceChangeListener(pairWatch)
@@ -323,7 +324,7 @@ class CoreKeysService : AccessibilityService() {
                 val enabled = homeButtonEnabled()
                 val answer = VoiceGrace.holdBack(System.currentTimeMillis(), voiceKeyAt, assistantAt)
                 if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "stock Home came up; Home button kept: $enabled; voice answer: $answer")
-                if (enabled && !answer) goHome()
+                if (enabled && !answer) replaceStockHome()
             }
         }
     }
@@ -347,7 +348,8 @@ class CoreKeysService : AccessibilityService() {
             android.content.pm.PackageManager.MATCH_DEFAULT_ONLY,
         )?.activityInfo
         info?.takeIf { it.packageName != Bridge.launcherPackage(this) && it.packageName != "android" }
-            ?.let { android.content.ComponentName(it.packageName, it.name) }
+            // A window event names the activity itself; Home can be an alias for it (Android TV's launcher).
+            ?.let { android.content.ComponentName(it.packageName, it.targetActivity ?: it.name) }
     } catch (_: RuntimeException) {
         null
     }
@@ -621,6 +623,26 @@ class CoreKeysService : AccessibilityService() {
     }
 
     /** Opens Core as Home. False when Android refused (Core mid-update, or not installed). */
+    /** Its own thread: a slow adb answer must not hold up scenes. */
+    private val homeWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var replacing = false
+
+    /** The TV's own Home came up: Core instead. Android 9 makes an app wait 5 seconds, so Core tries adb first. */
+    private fun replaceStockHome() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) { goHome(); return }
+        // One press sends this window twice.
+        if (replacing) return
+        replacing = true
+        homeWorker.execute {
+            val opened = Bridge.homeNow(this)
+            handler.post {
+                // Something else may have come up while adb answered.
+                if (!opened && front == stockHome?.packageName) goHome()
+                replacing = false
+            }
+        }
+    }
+
     private fun goHome(): Boolean {
         quick?.takeIf { it.isOpen }?.close()
         return try {

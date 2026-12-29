@@ -62,6 +62,28 @@ class WalkthroughTests(unittest.TestCase):
         self.assertEqual(walk.panel_rows(screen(row("Look", 270, 400))), [], "no focus, no rows")
         self.assertEqual(walk.panel_rows("ERROR: could not get idle state."), [])
 
+    def test_a_setting_that_steps_is_not_a_page(self) -> None:
+        # Pressing OK on one changed it, and the Back after it left the page it was on.
+        cycle = row("Run", 270, 400, focused=True, arrow=True).replace('<node text="\u203a"', '<node text="\u2039" bounds="[0,0][1,1]" /><node text="\u203a"')
+        self.assertEqual([(r.title, r.opens) for r in walk.panel_rows(screen(cycle, row("Open", 410, 540, arrow=True)))],
+                         [("Run", False), ("Open", True)])
+
+    def test_a_page_may_start_with_the_name_of_its_row(self) -> None:
+        with mock.patch.object(walk, "adb", return_value="Physical size: 1920x1080"):
+            it = walk.ScreenWalk("emulator-1", "pkg", Path("."), 1)
+        shown = [[walk.Row("Free memory", True, True, (1208, 270, 1824, 400))], [walk.Row("Free memory", False, True, (1208, 540, 1824, 727))]]
+        with mock.patch.object(it, "read", side_effect=shown), mock.patch.object(it, "press"), mock.patch.object(it, "page") as page, \
+                mock.patch.object(walk, "decline_permission", return_value=False):
+            it.enter("System", ["Free memory"], 0, 0, 0)
+        page.assert_called_once()
+        self.assertEqual(it.problems, [])
+
+    def test_the_front_window_is_found_on_android_9(self) -> None:
+        # There the displays list has no focus line, and the windows list does.
+        answers = {"displays": "Display: mDisplayId=0", "windows": "  mCurrentFocus=Window{1 u0 pkg/.Home}"}
+        with mock.patch.object(walk, "adb", side_effect=lambda *a, **k: answers[a[-1]]):
+            self.assertIn("pkg/", walk.front_window("emulator-1"))
+
     def test_off_screen(self) -> None:
         self.assertFalse(walk.off_screen(walk.Row("a", False, True, (1208, 270, 1824, 400)), 1920, 1080))
         self.assertTrue(walk.off_screen(walk.Row("a", False, True, (1208, 1000, 1824, 1100)), 1920, 1080))

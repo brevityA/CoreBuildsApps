@@ -279,6 +279,15 @@ internal object Bridge {
         false
     }
 
+    /** Add-on side: the launcher opens Home through adb. Blocks: off the main thread. */
+    fun homeNow(context: Context): Boolean = try {
+        val app = context.applicationContext
+        app.contentResolver.call(uri(app, PREFS), BridgeProvider.HOME_NOW, null, null)?.getBoolean("ok") == true
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "home not delivered", e)
+        false
+    }
+
     /** Add-on side: follow the launcher's learning flag; a captured press goes back over the bridge. */
     fun syncLearning(context: Context) {
         if (!isAddon(context)) return
@@ -509,6 +518,8 @@ class BridgeProvider : ContentProvider() {
                 null
             }
             PAIR_CANCEL -> { AdbSetup.cancel(ctx); null }
+            // One fixed command, Core's own Home: the add-on cannot choose what runs.
+            HOME_NOW -> Bundle().apply { putBoolean("ok", AdbCommands.openHomeNow(ctx)) }
             else -> null
         }
     }
@@ -529,6 +540,8 @@ class BridgeProvider : ContentProvider() {
         /** The code typed in Core Keys' box over the TV's pairing screen; the launcher pairs. */
         const val PAIR = "pair"
         const val PAIR_CANCEL = "pair_cancel"
+        /** Open Core's Home without Android 9's wait ([AdbCommands.openHomeNow]). */
+        const val HOME_NOW = "home_now"
         /** The only settings a scene may change through the launcher. */
         val SCENE_KEYS = setOf("sleep_timeout", "match_content_frame_rate")
 

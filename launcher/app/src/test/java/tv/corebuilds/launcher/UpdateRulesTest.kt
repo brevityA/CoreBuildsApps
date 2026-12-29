@@ -1,5 +1,6 @@
 package tv.corebuilds.launcher
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,6 +18,10 @@ class UpdateRulesTest {
     @Test
     fun feedAndApkComeOnlyFromTheSuiteRepository() {
         assertTrue(UpdateRules.isApprovedManifestUrl(UpdateRules.FEED_URL))
+        assertTrue(UpdateRules.isApprovedManifestUrl(UpdateRules.TEST_FEED_URL))
+        // Only a test build leaves the feed everyone reads.
+        assertEquals(UpdateRules.TEST_FEED_URL, UpdateRules.feedFor("0.14.1-test1-beta"))
+        assertEquals(UpdateRules.FEED_URL, UpdateRules.feedFor("0.14.0-beta"))
         assertFalse(UpdateRules.isApprovedManifestUrl("https://raw.githubusercontent.com/someone/else/main/launcher-version.json"))
         assertFalse(UpdateRules.isApprovedManifestUrl("http://raw.githubusercontent.com/brevityA/CoreBuildsApps/main/x.json"))
         assertTrue(UpdateRules.isApprovedApkUrl("https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk"))
@@ -31,6 +36,16 @@ class UpdateRulesTest {
         assertFalse(UpdateRules.isNewer(4, 5))
         assertTrue(UpdateRules.isSha256("a".repeat(64)))
         assertFalse(UpdateRules.isSha256("a".repeat(63)))
+    }
+
+    @Test
+    fun aBuildThisAndroidCannotInstallIsHeldBack() {
+        assertTrue(UpdateRules.runsHere(28, 28))
+        assertFalse(UpdateRules.runsHere(30, 28))
+        // Feeds from before the field are not held back.
+        assertTrue(UpdateRules.runsHere(0, 28))
+        assertEquals(listOf("7", "8", "9", "10", "11", "12", "12", "13", "14", "15", "16", "17"),
+            listOf(24, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37).map { UpdateRules.androidName(it) })
     }
 
     @Test
