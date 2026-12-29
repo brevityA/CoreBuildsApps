@@ -3,14 +3,14 @@
   "versionName": "0.15.0",
   "releaseDate": "2026-12-29",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "ffb559b2d056432ede61348646ccd691f855c9380aaf395587107d5a18ddfd97",
+  "apkSha256": "f2fe4e53005c789aa9470f35e3d2e5c5e461c5504f0a45aca03a214b66f76059",
   "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.15.0",
   "minSdk": 28,
   "addon": {
     "versionCode": 32,
     "versionName": "0.15.0",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "b576c9fef9959fcd0ac25c420786e669fd1f16453dbcd6149850f84fb95e4f3a"
+    "apkSha256": "305ca9f12f60019dc9ddf315e7066b43c5c683621b6d47cb14f8f6aeebf7e3b5"
   },
   "highlights": [
     "Show art.",
