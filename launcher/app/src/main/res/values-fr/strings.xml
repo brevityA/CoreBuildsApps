@@ -2090,4 +2090,17 @@
     <string name="saver_section_apps">Par-dessus les autres applis</string>
     <string name="saver_tv">Utiliser comme économiseur de la TV</string>
     <string name="saver_next">À suivre pour vous</string>
+    <string name="escape_now">Core n\'a pas pu s\'ouvrir %1$d fois, donc Accueil ouvre l\'accueil du téléviseur. Ouvrez Core depuis vos applis pour réessayer</string>
+    <string name="escape_still">Accueil ouvre toujours l\'accueil du téléviseur. Pour retrouver Core : Personnaliser › Système › Core sur ce téléviseur</string>
+    <string name="status_home_escaped">Core ne s\'est pas ouvert %1$d fois : Accueil ouvre la TV. OK le rend à Core</string>
+    <string name="status_home_resumed">Accueil ouvre de nouveau Core</string>
+    <string name="closed_title">Pourquoi Core s\'est fermé</string>
+    <string name="closed_never">Core ne s\'est pas fermé tout seul</string>
+    <string name="closed_error">Une erreur dans Core l\'a fermé</string>
+    <string name="closed_froze">Core ne répondait plus, Android l\'a donc fermé</string>
+    <string name="closed_memory">Le téléviseur a manqué de mémoire pendant que Core était ouvert</string>
+    <string name="closed_other">Android a fermé Core car il sollicitait trop le téléviseur</string>
+    <string name="closed_copy">Copier les détails</string>
+    <string name="closed_copy_meta">L\'erreur, la version de Core et le modèle de votre téléviseur. Ils restent sur ce téléviseur tant que vous ne les collez pas ailleurs</string>
+    <string name="closed_copied">Copié</string>
 </resources>

@@ -2090,4 +2090,17 @@
     <string name="saver_section_apps">Sobre otras apps</string>
     <string name="saver_tv">Usar como salvapantallas de la TV</string>
     <string name="saver_next">A continuación para ti</string>
+    <string name="escape_now">Core no pudo abrirse %1$d veces, así que Inicio abre la pantalla de inicio propia de la TV. Abre Core desde tus apps para probar otra vez</string>
+    <string name="escape_still">Inicio sigue abriendo la pantalla propia de la TV. Para recuperar Core: Personalizar › Sistema › Core en esta TV</string>
+    <string name="status_home_escaped">Core falló al abrirse %1$d veces: Inicio abre la TV. OK se lo devuelve a Core</string>
+    <string name="status_home_resumed">Inicio vuelve a abrir Core</string>
+    <string name="closed_title">Por qué se cerró Core la última vez</string>
+    <string name="closed_never">Core no se ha cerrado solo</string>
+    <string name="closed_error">Un error en Core lo cerró</string>
+    <string name="closed_froze">Core dejó de responder y Android lo cerró</string>
+    <string name="closed_memory">La TV se quedó sin memoria con Core abierto</string>
+    <string name="closed_other">Android cerró Core por usar demasiados recursos de la TV</string>
+    <string name="closed_copy">Copiar los detalles</string>
+    <string name="closed_copy_meta">El error, la versión de Core y el modelo de tu TV. Se quedan en esta TV hasta que los pegues en algún sitio</string>
+    <string name="closed_copied">Copiado</string>
 </resources>

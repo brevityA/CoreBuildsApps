@@ -48,6 +48,7 @@ class CoreKeysService : AccessibilityService() {
         // Boot: Google TV's own Home is already starting. Open Core now, from Core Keys' own
         // copy of the setting: reading Core's settings starts Core's whole app first, which on
         // a busy TV kept Google TV on screen for seconds. A dark cover hides it until Core draws.
+        escape.load()
         if (android.os.SystemClock.elapsedRealtime() < BOOT_HOME_MS) fastBootHome()
         Bridge.syncLearning(this)
         stockHome = findStockHome()
@@ -69,7 +70,7 @@ class CoreKeysService : AccessibilityService() {
             else if (android.os.SystemClock.elapsedRealtime() < BOOT_HOME_MS) handler.postDelayed({ bootHome() }, 800)
         }
         rememberForBoot()
-        registerReceiver(wake, android.content.IntentFilter(Intent.ACTION_SCREEN_ON))
+        registerReceiver(wake, android.content.IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) })
         registerReceiver(coreReplaced, android.content.IntentFilter(Intent.ACTION_PACKAGE_REPLACED).apply { addDataScheme("package") })
         pairPrefs = getSharedPreferences(Bridge.PREFS, MODE_PRIVATE).also { it.registerOnSharedPreferenceChangeListener(pairWatch) }
         updatingSince = pairPrefs?.let(Bridge::updatingSince) ?: 0L
@@ -138,6 +139,11 @@ class CoreKeysService : AccessibilityService() {
         // Over: cancelled or did not take (Core is still the old one, and there), or done.
         handler.post {
             updatingSince = pairPrefs?.let(Bridge::updatingSince) ?: 0L
+            // Core on this TV › Core opens on Home: the user turned it back on.
+            if (escape.escaped && (pairPrefs?.getLong(HomeEscape.RESUMED_AT, 0L) ?: 0L) > escape.since) {
+                Log.i(TAG, "Home opens Core again")
+                escape.resume()
+            }
             if (coverUpdating && !Bridge.isUpdating(updatingSince)) {
                 // Updated: the new Core says so before its Home is up, whose window then drops the cover.
                 val there = front == Bridge.launcherPackage(this)
@@ -201,6 +207,12 @@ class CoreKeysService : AccessibilityService() {
     /** The TV woke from standby: run the start-up action if it is set for waking. */
     private val wake = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                // Holding Home was for this sitting; and a TV going to sleep shows no Home.
+                onTvHome = false
+                escape.dropped()
+                return
+            }
             Startup.forWake(context)?.let { action -> handler.postDelayed({ perform(action) }, 1500) }
         }
     }
@@ -214,6 +226,8 @@ class CoreKeysService : AccessibilityService() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.data?.schemeSpecificPart != Bridge.launcherPackage(context)) return
             Log.i(TAG, "Core updated; front is $front")
+            // Core put in again gets a fresh start; Android ending the old one for it was no failure.
+            escape.resume()
             reopenAfterUpdate(0)
         }
     }
@@ -257,7 +271,7 @@ class CoreKeysService : AccessibilityService() {
             val home = stockHome
             val now = front
             val onStock = now == null || now == home?.packageName || now == Bridge.launcherPackage(this)
-            if (!onStock || !homeButtonEnabled()) return@postDelayed
+            if (!onStock || escape.escaped || !homeButtonEnabled()) return@postDelayed
             if (!goHome() && attempt < UPDATE_RETRIES) reopenAfterUpdate(attempt + 1)
         }, if (attempt == 0) 200L else 700L)
     }
@@ -265,6 +279,10 @@ class CoreKeysService : AccessibilityService() {
     override fun onDestroy() {
         dropBootCover()
         homeWorker.shutdown()
+        coreWatch?.let { try { it.unlinkToDeath(coreEnded, 0) } catch (_: RuntimeException) {} }
+        coreWatch = null
+        watchWorker.shutdown()
+        handler.removeCallbacksAndMessages(null)
         try { unregisterReceiver(wake) } catch (_: Exception) {}
         try { unregisterReceiver(coreReplaced) } catch (_: Exception) {}
         pairPrefs?.unregisterOnSharedPreferenceChangeListener(pairWatch)
@@ -304,7 +322,14 @@ class CoreKeysService : AccessibilityService() {
                 return true
             }
         }
+        if (homeHold(event)) return true
         if (remapped(event)) return true
+        if (escape.escaped && HomeKeys.isHome(event.keyCode, android.os.Build.MANUFACTURER)) {
+            // The TV's own Home answers, unless Core is what the TV opens for Home.
+            if (stockHome != null) return false
+            if (event.action == KeyEvent.ACTION_UP) openTvHome()
+            return true
+        }
         if (HomeKeys.isHome(event.keyCode, android.os.Build.MANUFACTURER) && homeButtonEnabled()) {
             // Home always lands on Core, from any app; the system launcher never sees it.
             if (event.action == KeyEvent.ACTION_UP) goHome()
@@ -359,7 +384,13 @@ class CoreKeysService : AccessibilityService() {
                     try { scenes.onFront(pkg, Scenes.all(this)[pkg]) } catch (e: RuntimeException) { Log.w(TAG, "scene failed", e) }
                 }
                 coverUpdate(front, pkg)
+                val core = Bridge.launcherPackage(this)
+                if (front == core && pkg != core) { leftCoreAt = System.currentTimeMillis(); coreUp = false }
                 front = pkg
+                // Core's own screen: the splash Android puts up first is a window of Core's too, and shows even when Core is stuck.
+                if (pkg == core) { if (event.className == LauncherActivity::class.java.name) { coreUp = true; coreShowed() } }
+                // An app was opened from the TV's Home: from here on Home is Core again.
+                else if (where() == HomeEscape.Where.ELSEWHERE) { onTvHome = false; escape.dropped() }
                 if (pkg == assistant) assistantAt = System.currentTimeMillis()
             }
             // Google TV keeps its own launcher as Home even when Core holds the Home role
@@ -368,7 +399,7 @@ class CoreKeysService : AccessibilityService() {
             // standby) Core opens instead. Only that screen: its other activities stay.
             val home = stockHome
             if (home != null && event.packageName == home.packageName && event.className == home.className) {
-                val enabled = homeButtonEnabled()
+                val enabled = !escape.escaped && !onTvHome && homeButtonEnabled()
                 val answer = VoiceGrace.holdBack(System.currentTimeMillis(), voiceKeyAt, assistantAt)
                 if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "stock Home came up; Home button kept: $enabled; voice answer: $answer")
                 if (enabled && !answer) replaceStockHome()
@@ -500,7 +531,7 @@ class CoreKeysService : AccessibilityService() {
         fun single() = when {
             short != null -> perform(short)
             code == KeyEvent.KEYCODE_BACK -> { performGlobalAction(GLOBAL_ACTION_BACK); Unit }
-            code == KeyEvent.KEYCODE_HOME -> if (homeButtonEnabled()) goHome() else { performGlobalAction(GLOBAL_ACTION_HOME); Unit }
+            code == KeyEvent.KEYCODE_HOME -> if (escape.escaped) openTvHome() else if (homeButtonEnabled()) goHome() else { performGlobalAction(GLOBAL_ACTION_HOME); Unit }
             settings -> toggle()
             else -> Unit
         }
@@ -586,6 +617,7 @@ class CoreKeysService : AccessibilityService() {
      */
     private fun bootHome() {
         val home = stockHome ?: return
+        if (escape.escaped || onTvHome) return
         val now = front
         if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "boot: front is $now")
         if (!homeButtonEnabled()) return
@@ -630,6 +662,7 @@ class CoreKeysService : AccessibilityService() {
         }
         if (!p.getBoolean(KEY_BOOT_HOME, false) || p.getBoolean(KEY_BOOT_STARTUP, true)) return
         if (boot != -1 && p.getInt(KEY_BOOT_DONE, -2) == boot) return
+        if (escape.escaped) return
         p.edit().putInt(KEY_BOOT_DONE, boot).apply()
         showBootCover()
         Log.i(TAG, "boot: opening Core straight away")
@@ -693,6 +726,7 @@ class CoreKeysService : AccessibilityService() {
         homeWorker.execute {
             val opened = Bridge.homeNow(this)
             handler.post {
+                if (opened) coreOpening()
                 // Something else may have come up while adb answered.
                 if (!opened && front == stockHome?.packageName) goHome()
                 replacing = false
@@ -707,12 +741,184 @@ class CoreKeysService : AccessibilityService() {
                 .setAction(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_HOME)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
+            onTvHome = false
+            coreOpening()
             true
         } catch (e: RuntimeException) {
             Log.w(TAG, "home refused", e)
             false
         }
     }
+
+    // ------------------------------------------------ the way out when Core cannot start
+
+    /** Its own store: Core cannot be asked while it is failing. */
+    private val escape by lazy { HomeEscape(bootLocal()) { HomeEscape.version(this, Bridge.launcherPackage(this)) } }
+    /** The user asked for the TV's own Home by holding Home: left alone until an app opens, Home is pressed or the TV sleeps. */
+    private var onTvHome = false
+    /** The app whose Home [openTvHome] opens. */
+    private var tvHome: String? = null
+    private var leftCoreAt = 0L
+    /** Core's Home itself is in front, not only its splash. */
+    private var coreUp = false
+    /** Core on this TV has been told that Home is the TV's for now, and the user with it. */
+    private var escapeTold = false
+
+    private var homeHeld = false
+    private val homeHeldLong = Runnable {
+        Log.i(TAG, "Home held: opening the TV's own Home")
+        homeHeld = true
+        handler.removeCallbacks(hold)
+        openTvHome()
+    }
+
+    /**
+     * Holding Home for [HomeEscape.HOLD_MS] opens the TV's own Home, also when a hold action is
+     * mapped to it (that one ran long before). True for the rest of a press that did.
+     */
+    private fun homeHold(event: KeyEvent): Boolean {
+        if (!HomeKeys.isHome(event.keyCode, android.os.Build.MANUFACTURER)) return false
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            homeHeld = false
+            handler.removeCallbacks(homeHeldLong)
+            // Only where Core keeps the button; elsewhere it already goes to the TV.
+            if (!escape.escaped && homeButtonEnabled()) handler.postDelayed(homeHeldLong, HomeEscape.HOLD_MS)
+            return false
+        }
+        if (event.action == KeyEvent.ACTION_UP) handler.removeCallbacks(homeHeldLong)
+        val rest = homeHeld
+        if (event.action == KeyEvent.ACTION_UP) homeHeld = false
+        return rest
+    }
+
+    /** The TV's own Home, without asking Core for anything. With none left on the TV, its settings. */
+    private fun openTvHome() {
+        quick?.takeIf { it.isOpen }?.close()
+        dropBootCover()
+        escape.dropped()
+        val home = stockHome ?: otherHomeScreen()
+        onTvHome = true
+        tvHome = home?.packageName
+        if (stockHome != null && performGlobalAction(GLOBAL_ACTION_HOME)) return
+        try {
+            startActivity((home?.let { Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setComponent(it) } ?: Intent(Settings.ACTION_SETTINGS))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "the TV's Home refused", e)
+        }
+    }
+
+    /** Where Core is what the TV opens for Home: another Home screen that is still switched on. */
+    private fun otherHomeScreen(): android.content.ComponentName? = try {
+        packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
+            // Android's stand-in while a TV starts has a priority far below zero.
+            .filter { it.priority >= 0 && it.activityInfo.packageName != Bridge.launcherPackage(this) }
+            .sortedByDescending { it.activityInfo.packageName in OnlyHome.STOCK || it.activityInfo.packageName == OnlyHome.FIRE_TV }
+            .firstOrNull()?.activityInfo?.let { android.content.ComponentName(it.packageName, it.name) }
+    } catch (_: RuntimeException) {
+        null
+    }
+
+    private val watchWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    /** Core's process, while it runs ([Bridge.alive]). */
+    private var coreWatch: android.os.IBinder? = null
+    private var linking = false
+    private var coreLeaving = false
+    private val leaving = android.os.Messenger(android.os.Handler(android.os.Looper.getMainLooper()) { coreLeaving = true; true })
+    private val coreEnded = android.os.IBinder.DeathRecipient { handler.post { coreDied() } }
+
+    private val lateCheck = Runnable {
+        val awake = getSystemService(android.os.PowerManager::class.java)?.isInteractive != false
+        if (!awake || Bridge.isUpdating(updatingSince) || !homeButtonEnabled()) { escape.dropped(); return@Runnable }
+        // Its window can have come up unheard: Core Keys only started after it, or a keyboard closed over it.
+        var decided = false
+        fun decide(there: Boolean) {
+            if (decided) return
+            decided = true
+            if (there) { coreUp = true; coreShowed() }
+            else if (escape.late(System.currentTimeMillis())) giveUp("it did not come up")
+        }
+        watchWorker.execute { val there = Bridge.inFront(this); handler.post { decide(there) } }
+        // A Core that is stuck may not answer that either.
+        handler.postDelayed({ decide(false) }, ANSWER_MS)
+    }
+
+    private fun where(): HomeEscape.Where = when (front) {
+        Bridge.launcherPackage(this) -> HomeEscape.Where.CORE
+        // [ANDROID]: "Core keeps stopping" is a window of the system's own.
+        null, ANDROID, stockHome?.packageName, tvHome -> HomeEscape.Where.TV_HOME
+        else -> HomeEscape.Where.ELSEWHERE
+    }
+
+    /** Core has just been asked to open. */
+    private fun coreOpening() {
+        if (!coreUp && escape.opened(System.currentTimeMillis())) {
+            handler.removeCallbacks(lateCheck)
+            handler.postDelayed(lateCheck, if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) HomeEscape.SHOW_MS else HomeEscape.SHOW_OLD_MS)
+        }
+        watchCore()
+    }
+
+    private fun coreShowed() {
+        handler.removeCallbacks(lateCheck)
+        if (escape.showed()) Log.i(TAG, "Core was only slow: Home opens it again")
+        watchCore()
+        if (!escape.escaped) { escapeTold = false; return }
+        if (escapeTold) return
+        escapeTold = true
+        // Once its screen has drawn, like [Bridge.KEY_HEARD].
+        handler.postDelayed({
+            if (!escape.escaped || front != Bridge.launcherPackage(this)) { escapeTold = false; return@postDelayed }
+            pairPrefs?.edit()?.putLong(HomeEscape.TOLD_AT, escape.since)
+                ?.putLong(HomeEscape.TOLD_VERSION, HomeEscape.version(this, Bridge.launcherPackage(this)))?.apply()
+            say(R.string.escape_still)
+        }, HEARD_DELAY_MS)
+    }
+
+    private fun watchCore() {
+        if (coreWatch != null || linking || escape.escaped) return
+        linking = true
+        watchWorker.execute {
+            // Asked again after a moment: the first call can reach a process that is just ending.
+            val core = Bridge.alive(this, leaving.binder)
+                ?: try { Thread.sleep(ASK_AGAIN_MS); Bridge.alive(this, leaving.binder) } catch (_: InterruptedException) { null }
+            val linked = try { core?.linkToDeath(coreEnded, 0); core != null } catch (_: android.os.RemoteException) { false }
+            handler.post {
+                linking = false
+                coreLeaving = false
+                if (linked) coreWatch = core
+                // It ended between answering and being watched, or as it opened, before it could answer.
+                else if (core != null || escape.waiting) coreDied()
+            }
+        }
+    }
+
+    private fun coreDied() {
+        coreWatch = null
+        coreUp = false
+        val meant = coreLeaving || Bridge.isUpdating(updatingSince)
+        coreLeaving = false
+        if (meant) return
+        Log.w(TAG, "Core ended by itself; front is $front")
+        handler.removeCallbacks(lateCheck)
+        if (!homeButtonEnabled()) { escape.dropped(); return }
+        if (escape.died(System.currentTimeMillis(), where(), leftCoreAt)) giveUp("its process ended")
+    }
+
+    /** Core failed [HomeEscape.LIMIT] times: Home is the TV's until the user or an update says otherwise. */
+    private fun giveUp(why: String) {
+        Log.w(TAG, "Core failed ${HomeEscape.LIMIT} times, last because $why: Home goes to the TV")
+        escapeTold = false
+        // Home stays put from here on. The words wait: Android also ends Core to put a new one in,
+        // which only shows once it is there ([coreReplaced]) and takes this back.
+        handler.postDelayed({
+            if (escape.escaped && front != null && where() != HomeEscape.Where.ELSEWHERE) openTvHome()
+            if (escape.escaped) say(R.string.escape_now)
+        }, SETTLE_MS)
+    }
+
+    private fun say(text: Int) =
+        android.widget.Toast.makeText(applicationContext, getString(text, HomeEscape.LIMIT), android.widget.Toast.LENGTH_LONG).show()
 
     private fun toggle() {
         val sheet = quick
@@ -806,6 +1012,11 @@ class CoreKeysService : AccessibilityService() {
         /** Tries to open Core after its update, while Android finishes the install. */
         private const val UPDATE_RETRIES = 8
         private const val TAG = "CoreKeys"
+        private const val ASK_AGAIN_MS = 400L
+        private const val SETTLE_MS = 2_000L
+        private const val ANSWER_MS = 2_000L
+        /** Android itself: its "keeps stopping" question is a window too. */
+        private const val ANDROID = "android"
         /** How long after boot the service still puts Core over the TV's own Home. */
         private const val BOOT_HOME_MS = 3 * 60_000L
         private const val BOOT_LOCAL = "keys_boot"

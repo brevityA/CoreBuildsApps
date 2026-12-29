@@ -1,6 +1,6 @@
 # Every server Core Launcher contacts
 
-Core Launcher has no account, no analytics, no crash reporting and no remote configuration. Nothing on Home is decided by a server. The list below is every host the app's own code connects to. The contract test `tests/test_gradle_envelope.py` checks it: a build that adds a host to the code without changing that test fails.
+Core Launcher has no account, no analytics, no crash reporting and no remote configuration. When Core crashes it writes the error to its own storage, for **Core on this TV › Why Core last closed**; it is never sent. Nothing on Home is decided by a server. The list below is every host the app's own code connects to. The contract test `tests/test_gradle_envelope.py` checks it: a build that adds a host to the code without changing that test fails.
 
 | Host | What for | When | What Core sends | How to stop it |
 |---|---|---|---|---|

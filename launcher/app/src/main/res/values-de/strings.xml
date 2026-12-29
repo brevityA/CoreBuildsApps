@@ -2057,4 +2057,17 @@
     <string name="saver_section_apps">Über anderen Apps</string>
     <string name="saver_tv">Als Bildschirmschoner des TVs nutzen</string>
     <string name="saver_next">Als Nächstes für dich</string>
+    <string name="escape_now">Core ließ sich %1$d-mal nicht öffnen, daher öffnet Start jetzt den eigenen Startbildschirm des TV. Öffne Core über deine Apps, um es erneut zu versuchen</string>
+    <string name="escape_still">Start öffnet noch den eigenen Startbildschirm des TV. Core zurückholen: Anpassen › System › Core auf diesem TV</string>
+    <string name="status_home_escaped">Core öffnete %1$d-mal nicht, Start führt daher zum TV. OK gibt Start an Core zurück</string>
+    <string name="status_home_resumed">Start öffnet wieder Core</string>
+    <string name="closed_title">Warum Core zuletzt geschlossen wurde</string>
+    <string name="closed_never">Core hat sich nicht von selbst geschlossen</string>
+    <string name="closed_error">Ein Fehler in Core hat es geschlossen</string>
+    <string name="closed_froze">Core hat nicht mehr reagiert, daher hat Android es geschlossen</string>
+    <string name="closed_memory">Dem TV ging der Speicher aus, während Core offen war</string>
+    <string name="closed_other">Android hat Core geschlossen, weil es den TV zu stark belastet hat</string>
+    <string name="closed_copy">Details kopieren</string>
+    <string name="closed_copy_meta">Der Fehler, die Version von Core und dein TV-Modell. Sie bleiben auf diesem TV, bis du sie irgendwo einfügst</string>
+    <string name="closed_copied">Kopiert</string>
 </resources>

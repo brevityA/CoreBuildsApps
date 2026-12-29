@@ -437,8 +437,40 @@ internal fun LauncherActivity.tierLabel(tier: PerfTier): String = getString(when
 /** How many of the things that make Core the TV's Home are not working. */
 internal fun LauncherActivity.statusProblems(): Int {
     val keys = Bridge.keys(this)
-    val home = isHomeApp() || (keys == Bridge.Keys.ON && state.settings.homeButton && OnlyHome.otherHome(this, packageName) == null)
+    val home = opensOnHome(keys)
     return listOf(!home, keys == Bridge.Keys.STOPPED || keys == Bridge.Keys.STALLED || keys == Bridge.Keys.RESTRICTED).count { it } + TvStatus.otherKeyListeners(this).size
+}
+
+/** Home opens Core, by itself or through Core Keys, and Core Keys has not stopped doing it ([HomeEscape]). */
+internal fun LauncherActivity.opensOnHome(keys: Bridge.Keys = Bridge.keys(this)): Boolean = !HomeEscape.told(this) &&
+    (isHomeApp() || keys == Bridge.Keys.ON && state.settings.homeButton && OnlyHome.otherHome(this, packageName) == null)
+
+/** Why Core last closed by itself ([LastClosed]); opens the details. */
+internal fun LauncherActivity.lastClosedItem(): PanelItem {
+    val last = LastClosed.read(this) ?: return PanelItem(getString(R.string.closed_title), meta = getString(R.string.closed_never)) {}
+    return PanelItem(getString(R.string.closed_title), value = ago(last.at), meta = closedWhy(last), kind = ItemKind.NAV) { panel.push { lastClosedPage() } }
+}
+
+private fun LauncherActivity.closedWhy(r: LastClosed.Record): String = getString(when (r.why) {
+    LastClosed.Why.ERROR -> R.string.closed_error
+    LastClosed.Why.FROZE -> R.string.closed_froze
+    LastClosed.Why.MEMORY -> R.string.closed_memory
+    LastClosed.Why.OTHER -> R.string.closed_other
+})
+
+internal fun LauncherActivity.lastClosedPage(): PanelPage {
+    val last = LastClosed.read(this)
+    return page(getString(R.string.closed_title), listOfNotNull(last?.let { r ->
+        PanelItem(getString(R.string.closed_copy), meta = getString(R.string.closed_copy_meta)) {
+            val clip = getSystemService(android.content.ClipboardManager::class.java)
+            val done = try {
+                clip?.setPrimaryClip(android.content.ClipData.newPlainText("Core", LastClosed.report(applicationContext, r)))
+                clip != null
+            } catch (_: RuntimeException) { false }
+            toast(getString(if (done) R.string.closed_copied else R.string.qs_unavailable))
+        }
+    }), body = last?.let { r -> listOf("${ago(r.at)}. ${closedWhy(r)}", LastClosed.short(r.error)).filter { it.isNotBlank() }.joinToString("\n") }
+        ?: getString(R.string.closed_never))
 }
 
 internal fun LauncherActivity.openAccessibilitySettings() =
@@ -555,16 +587,21 @@ internal fun LauncherActivity.statusPage(): PanelPage {
     val off = getString(R.string.setup_status_off)
     val keys = Bridge.keys(this)
     val homeApp = isHomeApp()
+    val escaped = HomeEscape.told(this)
     val redirect = keys == Bridge.Keys.ON && state.settings.homeButton && OnlyHome.otherHome(this, packageName) == null
     val items = buildList {
-        add(PanelItem(getString(R.string.status_home), value = if (homeApp || redirect) on else off, section = getString(R.string.status_section_home),
-            meta = getString(when {
+        add(PanelItem(getString(R.string.status_home), value = if (!escaped && (homeApp || redirect)) on else off, section = getString(R.string.status_section_home),
+            meta = if (escaped) getString(R.string.status_home_escaped, HomeEscape.LIMIT) else getString(when {
                 homeApp -> R.string.status_home_app
                 redirect -> R.string.status_home_redirect
                 keys == Bridge.Keys.ON -> R.string.status_home_switch_off
                 else -> R.string.status_home_needs_keys
             })) {
-            if (!homeApp && keys == Bridge.Keys.ON) panel.push { remotePage() } else openHomeSettings()
+            if (escaped) {
+                HomeEscape.turnBackOn(this@statusPage)
+                toast(getString(R.string.status_home_resumed))
+                panel.refresh()
+            } else if (!homeApp && keys == Bridge.Keys.ON) panel.push { remotePage() } else openHomeSettings()
         })
         add(PanelItem(getString(R.string.access_label), value = when (keys) {
             Bridge.Keys.MISSING -> getString(R.string.addon_not_installed)
@@ -607,6 +644,7 @@ internal fun LauncherActivity.statusPage(): PanelPage {
             add(PanelItem(getString(R.string.status_keys_taken), value = taken.size.toString(),
                 meta = getString(R.string.status_keys_taken_meta, taken.joinToString(", "))) { panel.push { remotePage() } })
         }
+        add(lastClosedItem())
         optimisedItem()?.let { add(it) }
         add(speedUpItem())
         if (keys != Bridge.Keys.MISSING) {

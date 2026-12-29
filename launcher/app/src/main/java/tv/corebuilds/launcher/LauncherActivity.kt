@@ -295,6 +295,7 @@ class LauncherActivity : Activity() {
     override fun onResume() {
         super.onResume()
         paused = false
+        inFront = true
         // Back from an app, or it never came up: Home is uncovered again.
         dropCover()
         android.util.Log.i("CoreStart", "resume at ${since()}ms")
@@ -559,6 +560,7 @@ class LauncherActivity : Activity() {
 
     override fun onPause() {
         paused = true
+        inFront = false
         saver.end(now = true)
         saver.disarm()
         LiveReminders.onDue = null
@@ -5580,6 +5582,9 @@ class LauncherActivity : Activity() {
     internal val profileButtonReady get() = ::profileButton.isInitialized
 
     internal companion object {
+        /** Home is on screen: read on another thread when Core Keys asks ([BridgeProvider.IN_FRONT]). */
+        @Volatile var inFront = false
+
         /** What Undo puts back: one person's settings and the list of profiles. */
         val UNDO_FILES = SettingsSnapshot.FILES + Profiles.FILE + IdleTidy.FILE
         /** Cover comes away by itself after this, in case the app never shows. */

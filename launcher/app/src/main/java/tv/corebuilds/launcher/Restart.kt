@@ -2,6 +2,8 @@ package tv.corebuilds.launcher
 
 import android.content.Context
 import android.content.Intent
+import android.os.Message
+import android.os.Messenger
 import android.os.Process
 import android.util.Log
 import java.io.File
@@ -24,6 +26,8 @@ internal object Restart {
     fun end(context: Context, kill: () -> Unit = { Process.killProcess(Process.myPid()) }) {
         val app = context.applicationContext
         Log.i("CoreRestart", "restarting")
+        // Core Keys counts a Core that ends by itself as a failed start ([HomeEscape]); this is not one.
+        try { keys?.send(Message.obtain(null, LEAVING)) } catch (_: Exception) { /* Core Keys is not there */ }
         val save = thread(name = "restart-save") { save(app) }
         thread(name = "restart") {
             // Long enough for the caller over the bridge to have its answer.
@@ -39,6 +43,10 @@ internal object Restart {
         val files = File(app.applicationInfo.dataDir, "shared_prefs").list().orEmpty()
         files.filter { it.endsWith(".xml") }.forEach { app.getSharedPreferences(it.removeSuffix(".xml"), Context.MODE_PRIVATE).edit().commit() }
     }
+
+    /** Core Keys, while it watches this process ([BridgeProvider.ALIVE]). */
+    @Volatile var keys: Messenger? = null
+    const val LEAVING = 1
 
     private const val SETTLE_MS = 150L
     private const val WAIT_MS = 1_500L

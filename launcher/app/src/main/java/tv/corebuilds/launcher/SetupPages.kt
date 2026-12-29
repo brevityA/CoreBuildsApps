@@ -329,7 +329,7 @@ internal fun LauncherActivity.setupConnect(): SetupStep {
     val keys = keysState == Bridge.Keys.ON
     // Google TV can keep its own launcher even after Core is chosen as Home; then
     // Core Keys opening Core in its place is what makes Core the Home screen.
-    val home = isHomeApp() || (keys && state.settings.homeButton && OnlyHome.otherHome(this, packageName) == null)
+    val home = opensOnHome(keysState)
     val watch = WatchNext.granted(this)
     val media = notificationAccess()
     val addon = Bridge.addonInstalled(this)

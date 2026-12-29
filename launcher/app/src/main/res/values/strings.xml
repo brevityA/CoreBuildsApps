@@ -2103,4 +2103,17 @@
     <string name="saver_section_apps">Over other apps</string>
     <string name="saver_tv">Use as the TV\'s screensaver</string>
     <string name="saver_next">Next up for you</string>
+    <string name="escape_now">Core failed to open %1$d times, so Home opens the TV’s own Home. Open Core from your apps to try again</string>
+    <string name="escape_still">Home still opens the TV’s own Home. To have Core back: Customise › System › Core on this TV</string>
+    <string name="status_home_escaped">Core failed to open %1$d times, so Home goes to the TV. OK gives it back to Core</string>
+    <string name="status_home_resumed">Home opens Core again</string>
+    <string name="closed_title">Why Core last closed</string>
+    <string name="closed_never">Core has not closed by itself</string>
+    <string name="closed_error">An error in Core closed it</string>
+    <string name="closed_froze">Core stopped answering, so Android closed it</string>
+    <string name="closed_memory">The TV ran out of memory while Core was open</string>
+    <string name="closed_other">Android closed Core for using too much of the TV</string>
+    <string name="closed_copy">Copy the details</string>
+    <string name="closed_copy_meta">The error, Core’s version and your TV’s model. They stay on this TV until you paste them somewhere</string>
+    <string name="closed_copied">Copied</string>
 </resources>

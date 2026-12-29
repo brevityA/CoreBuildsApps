@@ -501,7 +501,7 @@ internal object FeedFilters {
     fun isFavourite(text: String, teams: List<String>): Boolean {
         if (teams.isEmpty()) return false
         val t = LiveTv.fold(text)
-        return teams.any { team -> Regex("(^|[^\\p{L}\\p{N}])" + Regex.escape(LiveTv.fold(team)) + "($|[^\\p{L}\\p{N}])").containsMatchIn(t) }
+        return teams.any { team -> LiveTv.fold(team) in t && Regex("(^|[^\\p{L}\\p{N}])" + Regex.escape(LiveTv.fold(team)) + "($|[^\\p{L}\\p{N}])").containsMatchIn(t) }
     }
 
     /**

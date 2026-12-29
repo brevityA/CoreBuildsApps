@@ -244,7 +244,7 @@ class ScreenWalk:
         self.width, self.height = int(size[0]), int(size[1])
 
     def focus(self) -> str | None:
-        return focused_view(adb(self.serial, "shell", "dumpsys", "activity", "top", check=False), self.package)
+        return focused_view(adb(self.serial, "shell", "dumpsys", "activity", f"{self.package}/{ACTIVITY}", check=False), self.package)
 
     def press(self, key: str, wait: float = 0.15) -> str | None:
         """One key, then what has focus. One round trip, so a long list is quick."""

@@ -371,8 +371,13 @@ internal object LiveTv {
     }
 
     /** Lower case without accents: "Fútbol" finds "futbol". */
-    internal fun fold(s: String): String =
-        java.text.Normalizer.normalize(s.trim(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase(java.util.Locale.ROOT)
+    internal fun fold(s: String): String {
+        val t = s.trim()
+        // Plain letters, as most names are, have nothing to take off: Home compares every pair of games this way.
+        if (t.all { it.code < 128 }) return t.lowercase(java.util.Locale.ROOT)
+        return java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD).replace(ACCENTS, "").lowercase(java.util.Locale.ROOT)
+    }
+    private val ACCENTS = Regex("\\p{Mn}+")
 
     // ------------------------------------------------------------ locked groups
 

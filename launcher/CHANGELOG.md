@@ -7,12 +7,18 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### New
+
+- **Always a way back to the TV's own Home.** Hold Home for 3 seconds and the TV's own Home opens, even when Core has stopped answering. If Core fails to open 3 times within 5 minutes, Home goes to the TV's own Home by itself until you turn Core back on in Customise › System › Core on this TV, or the next update comes. A slow start does not count. Needs Core Keys.
+- **Why Core last closed.** Core on this TV says whether an error, a freeze or a full memory closed Core, and when. You can copy the details to show someone. They stay on your TV: nothing is sent, and web addresses are left out.
+
 ### Fixed
 
 - **Finished games no longer say Live.** Some apps, Stadium included, leave a game marked live for hours after it ends, so it took a live game's place on Home. Core now shows it as Ended once the app has it under Results, or two hours past its end time, so extra time still counts as live.
 - **The screensaver dims on time.** When the TV's own screensaver took over from the one on Home, the dim, black and off times started again and the screen lit back up. They now count from when nobody was there.
 - **Updates that can't install are offered once.** An app that came from another store is signed with a different key, so GitHub's version can't go over it. Core now says so and stops offering it, in the bell and in App updates.
 - **One slow scroll no longer costs you the effects.** Automatic performance switched to lighter effects after a single slow stretch, often just the first scroll after an update. It now takes two in a row.
+- **Home redraws faster with many games.** Core compared every pair of games the slow way each time Home was drawn. It now takes a fraction of the work.
 - **Input icons fit in Hive.** HDMI and console icons filled their cells; they are now the size of the icons around them.
 
 ## [0.15.0] — 2026-12-29

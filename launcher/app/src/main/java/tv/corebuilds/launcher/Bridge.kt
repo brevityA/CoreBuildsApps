@@ -12,9 +12,12 @@ import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
 import android.os.Build
+import android.os.Binder
 import android.os.Bundle
 import android.os.Handler
+import android.os.IBinder
 import android.os.Looper
+import android.os.Messenger
 import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
@@ -279,7 +282,7 @@ internal object Bridge {
     fun pairCall(context: Context, method: String, code: String? = null) {
         val app = context.applicationContext
         try {
-            app.contentResolver.call(uri(app, PREFS), method, code, null)
+            call(app, method, code, null)
         } catch (e: RuntimeException) {
             Log.w(TAG, "pairing call refused", e)
         }
@@ -287,7 +290,7 @@ internal object Bridge {
 
     fun writeSceneSetting(context: Context, key: String, value: String): Boolean = try {
         val app = context.applicationContext
-        app.contentResolver.call(uri(app, PREFS), BridgeProvider.SCENE, key, Bundle().apply { putString("value", value) })
+        call(app, BridgeProvider.SCENE, key, Bundle().apply { putString("value", value) })
             ?.getBoolean("ok") == true
     } catch (e: RuntimeException) {
         Log.w(TAG, "scene setting not delivered", e)
@@ -297,10 +300,45 @@ internal object Bridge {
     /** Add-on side: the launcher opens Home through adb. Blocks: off the main thread. */
     fun homeNow(context: Context): Boolean = try {
         val app = context.applicationContext
-        app.contentResolver.call(uri(app, PREFS), BridgeProvider.HOME_NOW, null, null)?.getBoolean("ok") == true
+        call(app, BridgeProvider.HOME_NOW, null, null)?.getBoolean("ok") == true
     } catch (e: RuntimeException) {
         Log.w(TAG, "home not delivered", e)
         false
+    }
+
+    /**
+     * Add-on side: something of Core's process to watch, which Android reports on when that
+     * process ends; [leaving] hears first when Core ends it on purpose. Null when Core did not
+     * answer. Blocks while Core starts: off the main thread.
+     */
+    fun alive(context: Context, leaving: IBinder): IBinder? = try {
+        call(context, BridgeProvider.ALIVE, null, Bundle().apply { putBinder("leaving", leaving) })?.getBinder("core")
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Core did not answer", e)
+        null
+    }
+
+    /** Add-on side: Core says its Home is on screen. False when it did not answer. Blocks: off the main thread. */
+    fun inFront(context: Context): Boolean = try {
+        call(context, BridgeProvider.IN_FRONT, null, null)?.getBoolean("ok") == true
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Core did not answer", e)
+        false
+    }
+
+    /**
+     * One call to Core that Core Keys survives. Through the resolver itself, Android ends an app
+     * whose call is under way when the other side crashes, and Core Keys is what notices that
+     * Core crashes. A dead Core is a RuntimeException here, like any other refusal.
+     */
+    fun call(context: Context, method: String, arg: String?, extras: Bundle?, file: String = PREFS): Bundle? {
+        val app = context.applicationContext
+        val client = app.contentResolver.acquireUnstableContentProviderClient(uri(app, file)) ?: throw IllegalStateException("Core is not there")
+        return try {
+            client.use { it.call(method, arg, extras) }
+        } catch (e: android.os.RemoteException) {
+            throw IllegalStateException("Core ended", e)
+        }
     }
 
     /** Add-on side: Core ends its own process. The caller opens it again. Blocks: off the main thread. */
@@ -391,7 +429,7 @@ internal class RemotePrefs private constructor(private val app: Context, private
     /** The whole file from the launcher, or null when it cannot be read (not cached). */
     @Suppress("DEPRECATION")
     private fun fetch(): Map<String, Any?>? = try {
-        val b = app.contentResolver.call(uri, BridgeProvider.GET, name, null) ?: Bundle()
+        val b = Bridge.call(app, BridgeProvider.GET, name, null, name) ?: Bundle()
         b.keySet().associateWith { k ->
             when (val v = b.get(k)) {
                 is ArrayList<*> -> v.filterIsInstance<String>().toSet()
@@ -444,7 +482,7 @@ internal class RemotePrefs private constructor(private val app: Context, private
             next.putAll(puts)
             map = next
             return try {
-                app.contentResolver.call(uri, BridgeProvider.PUT, name, extras)
+                Bridge.call(app, BridgeProvider.PUT, name, extras, name)
                 true
             } catch (e: RuntimeException) {
                 Log.w("CoreBridge", "cannot write $name", e)
@@ -476,6 +514,8 @@ class BridgeProvider : ContentProvider() {
     private val watching = HashMap<String, SharedPreferences.OnSharedPreferenceChangeListener>()
 
     override fun onCreate(): Boolean {
+        // The first of Core to run in its process: a screen that crashes as it opens is noted too.
+        context?.let(LastClosed::install)
         // The files the add-on reads from its first press, watched from the start.
         listOf(LauncherPreferences.FILE, KeyRemap.FILE, QuickSettings.PREFS, Bridge.PREFS).forEach(::watch)
         return true
@@ -548,9 +588,17 @@ class BridgeProvider : ContentProvider() {
             HOME_NOW -> Bundle().apply { putBoolean("ok", AdbCommands.openHomeNow(ctx)) }
             // Core ends its own process, never another's; answered on a binder thread, so a stuck screen cannot stop it.
             RESTART -> { Restart.end(ctx); null }
+            IN_FRONT -> Bundle().apply { putBoolean("ok", LauncherActivity.inFront) }
+            ALIVE -> {
+                Restart.keys = extras?.getBinder("leaving")?.let(::Messenger)
+                Bundle().apply { putBinder("core", alive) }
+            }
             else -> null
         }
     }
+
+    /** Lives as long as this process, which is all it says. */
+    private val alive = Binder()
 
     private fun checkName(file: String) = require(file.matches(Regex("^[A-Za-z0-9_.-]{1,64}$"))) { "bad file name" }
 
@@ -572,6 +620,10 @@ class BridgeProvider : ContentProvider() {
         const val HOME_NOW = "home_now"
         /** End Core's process so it starts afresh ([Restart]). */
         const val RESTART = "restart"
+        /** Something to watch, to know when Core's process ends ([HomeEscape]). */
+        const val ALIVE = "alive"
+        /** Whether Core's Home is on screen. */
+        const val IN_FRONT = "in_front"
         /** The only settings a scene may change through the launcher. */
         val SCENE_KEYS = setOf("sleep_timeout", "match_content_frame_rate")
 
