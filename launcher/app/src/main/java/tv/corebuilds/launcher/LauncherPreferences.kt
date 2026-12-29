@@ -184,6 +184,8 @@ internal data class HomeSettings(
      * Off unless asked for: a layout is the whole of Home, and Down stops at its bottom.
      */
     val rowsBelow: Boolean = false,
+    /** Control Room's, Now Line's and Hive's own settings. */
+    val layoutLooks: LayoutLooks = LayoutLooks(),
     /** Simple: a plain Home and only the essential Customise items, with Show all settings below them ([Simple]). */
     val simple: Boolean = false,
     val widgets: List<WidgetKind> = WidgetKind.DEFAULTS,
@@ -280,6 +282,7 @@ internal object LauncherPreferences {
     private const val KEY_HOME_LAYOUT = "home_layout"
     /** Not "rows_below": 0.13 and 0.14 saved that as on for everyone, chosen or not. */
     private const val KEY_ROWS_BELOW = "rows_below_chosen"
+    private const val KEY_LAYOUT_LOOKS = "layout_looks"
     private const val KEY_SIMPLE = "simple"
     private const val KEY_WIDGETS = "widgets"
     private const val KEY_WIDGET_PLACE = "widget_place"
@@ -510,6 +513,7 @@ internal object LauncherPreferences {
             showWidgets = preferences.getBoolean(KEY_SHOW_WIDGETS, defaults.showWidgets),
             homeLayout = homeLayout(preferences),
             rowsBelow = preferences.getBoolean(KEY_ROWS_BELOW, defaults.rowsBelow),
+            layoutLooks = LayoutLooks.parse(preferences.getString(KEY_LAYOUT_LOOKS, null)),
             simple = preferences.getBoolean(KEY_SIMPLE, defaults.simple),
             widgets = preferences.getString(KEY_WIDGETS, null)?.let(WidgetKind::parse) ?: defaults.widgets,
             radioApp = preferences.getString(KEY_RADIO_APP, null),
@@ -615,6 +619,7 @@ internal object LauncherPreferences {
             .putBoolean(KEY_SHOW_WIDGETS, settings.showWidgets)
             .putString(KEY_HOME_LAYOUT, settings.homeLayout.name)
             .putBoolean(KEY_ROWS_BELOW, settings.rowsBelow)
+            .putString(KEY_LAYOUT_LOOKS, settings.layoutLooks.stored())
             .putBoolean(KEY_SIMPLE, settings.simple)
             .putString(KEY_WIDGETS, WidgetKind.stored(settings.widgets))
             .putString(KEY_WIDGET_PLACE, settings.widgetPlace.name)

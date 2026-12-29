@@ -37,6 +37,7 @@ internal fun LauncherActivity.rowsPage(): PanelPage {
         PanelItem(getString(R.string.home_layout), value = homeLayoutLabel(s.homeLayout), meta = getString(R.string.home_layout_meta), kind = ItemKind.NAV) {
             panel.push { homeLayoutPage() }
         },
+        stageLookItem(),
         PanelItem(getString(R.string.rows_shown), value = resources.getQuantityString(R.plurals.rows_count, rowsOn, rowsOn), meta = getString(R.string.rows_shown_meta), kind = ItemKind.NAV) {
             panel.push { rowsShownPage() }
         },

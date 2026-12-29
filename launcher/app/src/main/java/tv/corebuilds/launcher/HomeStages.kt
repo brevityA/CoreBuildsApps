@@ -152,6 +152,10 @@ internal interface StageHost {
     val sideInset: Int
     /** Card size, for the layouts' app tiles: 1 is Standard. */
     val tileScale: Float
+    /** The layout's own settings. */
+    val look: StageLook
+    /** The show to have a large picture of, behind everything when [full], else through [HomeStage.bigArrived]; null for none. */
+    fun bigPicture(program: StageProgram?, full: Boolean) {}
 }
 
 /** A layout that takes the place of the rows. */
@@ -173,6 +177,7 @@ internal abstract class HomeStage(context: Context, protected val host: StageHos
     open fun bind(m: StageModel) {
         val focusedKey = (findFocus() as? Keyed)?.key
         model = m
+        shape = host.look.shape
         build(m)
         focusedKey?.let { key -> findKeyed(key)?.requestFocus() }
     }
@@ -196,6 +201,9 @@ internal abstract class HomeStage(context: Context, protected val host: StageHos
         }
         walk(this)
     }
+
+    /** The large picture [StageHost.bigPicture] was asked for. */
+    open fun bigArrived(item: WatchItem, bitmap: Bitmap) {}
 
     /** Asks again for pictures still missing: a request is dropped when Home is rebuilt while it waits, or the network is down. */
     fun askForArt() {
@@ -276,6 +284,16 @@ internal abstract class HomeStage(context: Context, protected val host: StageHos
         /** A child [arrange] left out: measured and laid out at nothing. */
         private val NOWHERE = Rect()
         const val SLATE = 0xFF141B24.toInt()
+
+        /** The layout's own Tile shape, set as it is built. */
+        var shape = TileShape.CUT
+
+        /** The outline of a tile, card or picture in the layout's shape; [cut] is the corner's size. */
+        fun outline(p: Path, l: Float, t: Float, r: Float, b: Float, cut: Float) = when (shape) {
+            TileShape.CUT -> cutPath(p, l, t, r, b, cut)
+            TileShape.ROUND -> { p.reset(); p.addRoundRect(l, t, r, b, cut * 1.1f, cut * 1.1f, Path.Direction.CW) }
+            TileShape.SQUARE -> { p.reset(); p.addRect(l, t, r, b, Path.Direction.CW) }
+        }
 
         /** Customise › Look › Behind icons, as the layouts' app tiles and cells draw it. */
         var plate = IconPlate.SOLID
@@ -588,7 +606,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         val art = source.art
         // Clear pack art: no tile, frame or ground, only the art; focus is the lift and a glow.
         val clear = IconFx.floats(art, HomeStage.plate)
-        cutPath(path, 0f, 0f, w, h, min(10 * d, w * 0.08f))
+        HomeStage.outline(path, 0f, 0f, w, h, min(10 * d, w * 0.08f))
         if (!clear) (if (focused) Accent.primary else HomeStage.restFill())?.let { fill.color = it; canvas.drawPath(path, fill) }
         val ink = when {
             clear -> if (focused) Accent.primary else 0xFFC9D1D9.toInt()
@@ -599,7 +617,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         val labelH = BannerBus.LABEL_DP * d
         artRect.set(frame, frame, w - frame, h - labelH)
         val saved = canvas.save()
-        cutPath(clip, artRect.left, artRect.top, artRect.right, artRect.bottom, min(8 * d, artRect.width() * 0.07f))
+        HomeStage.outline(clip, artRect.left, artRect.top, artRect.right, artRect.bottom, min(8 * d, artRect.width() * 0.07f))
         canvas.clipPath(clip)
         // Transparent and Logo + glow leave a resting tile clear, here as in the frame.
         if (!clear && (focused || HomeStage.restFill() != null)) {
@@ -675,7 +693,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         val h = height.toFloat()
         val focused = isFocused
         val clear = IconFx.floats(source.art, HomeStage.plate)
-        cutPath(path, 0f, 0f, w, h, min(context.dp(10).toFloat(), w * 0.12f))
+        HomeStage.outline(path, 0f, 0f, w, h, min(context.dp(10).toFloat(), w * 0.12f))
         if (!clear) (if (focused) Accent.primary else HomeStage.restFill())?.let { fill.color = it; canvas.drawPath(path, fill) }
         val ink = when {
             clear -> if (focused) Accent.primary else 0xFFC9D1D9.toInt()
@@ -740,6 +758,8 @@ internal object BannerBus {
     const val MIN_DP = 120
     /** Four tiles fill a 960 dp screen between its margins. */
     const val MAX_DP = 210
+    /** Under Control Room's Wide picture, where the cards need a row of their own. */
+    const val WIDE_MAX_DP = 170
     const val GAP_DP = 10
     /** The name's strip under the art. */
     const val LABEL_DP = 26
@@ -870,7 +890,10 @@ internal class ProgramCard(context: Context, val program: StageProgram, cue: Str
             } else if (pictured && w >= context.dp(180)) {
                 val ph = h - inset * 2
                 val pw = min(ph * 16 / 9, (w * 0.4f).roundToInt())
-                picture.set(inset.toFloat(), inset.toFloat(), (inset + pw).toFloat(), (inset + ph).toFloat())
+                // Two cards to the column are tall: the picture stays a picture, not a strip.
+                val shownH = min(ph, pw * 3 / 4)
+                val y = (h - shownH) / 2
+                picture.set(inset.toFloat(), y.toFloat(), (inset + pw).toFloat(), (y + shownH).toFloat())
                 left = inset + pw + side
             }
             val room = h - top - context.dp(4)
@@ -895,7 +918,7 @@ internal class ProgramCard(context: Context, val program: StageProgram, cue: Str
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
-        cutPath(path, 0f, 0f, w, h, min(context.dp(10).toFloat(), h * 0.2f))
+        HomeStage.outline(path, 0f, 0f, w, h, min(context.dp(10).toFloat(), h * 0.2f))
         paint.color = if (isFocused) Accent.primary else HomeStage.SLATE
         canvas.drawPath(path, paint)
         if (picture.isEmpty) return
@@ -981,15 +1004,22 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
     /** The bus's tile height: banner tiles, sized by how many sources share the width. */
     private var tileH = BannerBus.height(dpi(BannerBus.MAX_DP), dpi(BannerBus.FRAME_DP), dpi(BannerBus.LABEL_DP))
 
+    private var look = StageLook()
+    /** Nothing to go on with from any app, whatever Up next is set to. */
+    private var nothing = false
+
     override fun build(m: StageModel) {
+        look = host.look
+        monitor.full = look.arrange == Arrange.FULL
         bus.strip.removeAllViews()
         // Few sources get wider tiles; many get narrower ones before they have to scroll.
         val screenW = if (width > 0) width else resources.displayMetrics.widthPixels
-        val tileW = TileFit.width(m.sources.size, screenW - host.sideInset * 2, dpi(BannerBus.GAP_DP), dpi(BannerBus.MIN_DP), dpi(BannerBus.MAX_DP))
+        val tileW = TileFit.width(m.sources.size, screenW - host.sideInset * 2, dpi(BannerBus.GAP_DP), dpi(BannerBus.MIN_DP),
+            dpi(if (look.arrange == Arrange.WIDE) BannerBus.WIDE_MAX_DP else BannerBus.MAX_DP))
             .let { (it * host.tileScale).roundToInt() }
         tileH = BannerBus.height(tileW, dpi(BannerBus.FRAME_DP), dpi(BannerBus.LABEL_DP))
         m.sources.forEachIndexed { i, s ->
-            val tile = SourceTile(context, s, i + 1, banner = true)
+            val tile = SourceTile(context, s, if (look.numbers) i + 1 else null, banner = true)
             tile.setOnClickListener { host.openSource(s) }
             tile.setOnLongClickListener { host.sourceOptions(s); true }
             tile.setOnFocusChangeListener { v, has ->
@@ -1003,11 +1033,18 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
             bus.add(tile, tileW, tileH, dpi(BannerBus.GAP_DP))
         }
         preview.removeAllViews()
-        val programmes = (listOfNotNull(m.next.firstOrNull()) + m.past.takeLast(1).reversed() + m.next.drop(1)).take(MAX_NEXT)
+        val programmes = listOfNotNull(m.next.firstOrNull()) + m.past.takeLast(1).reversed() + m.next.drop(1)
         // Room left over: the apps last opened from Home, so the column is never empty on a TV whose apps share nothing.
-        val shown = (programmes + m.opened.filter { o -> programmes.none { it.packageName == o.packageName } }).take(MAX_NEXT)
+        val all = programmes + (if (look.opened) m.opened.filter { o -> programmes.none { it.packageName == o.packageName } } else emptyList())
+        nothing = all.isEmpty()
+        // Over a full picture the lines share the height with the title: large app tiles leave room for fewer.
+        val screenH = if (height > 0) height else resources.displayMetrics.heightPixels
+        val lines = (screenH - host.topInset - dpi(56) - tileH - dpi(WORDS_DP)) / dpi(NextLine.HEIGHT_DP)
+        val shown = all.take(if (look.arrange == Arrange.FULL) min(look.next, max(0, lines)) else look.next)
+        preview.orientation = if (look.arrange == Arrange.WIDE) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         for (p in shown) {
-            val card = ProgramCard(context, p, StageWords.cue(context, p, m.nowMs), StageWords.detail(p, m.nowMs))
+            val cue = StageWords.cue(context, p, m.nowMs)
+            val card = if (look.arrange == Arrange.FULL) NextLine(context, p, cue) else ProgramCard(context, p, cue, StageWords.detail(p, m.nowMs))
             card.setOnClickListener { host.openProgram(p) }
             card.onFocusChangeListener.let { inner ->
                 card.setOnFocusChangeListener { v, has -> inner?.onFocusChange(v, has); if (has) show(p) }
@@ -1105,21 +1142,31 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
     private fun show(s: StageSource) {
         livePreview(s.input)
         val now = System.currentTimeMillis()
-        val p = host.programFor(s)
+        val p = if (look.art) host.programFor(s) else null
         val mark = s.art?.banner ?: s.art?.icon ?: s.glyph?.let { InputMarks.tinted(it, Accent.primary) }
         monitor.show(when {
             p != null -> { host.loadArt(p); face(p, now, mark, s.art?.tint) }
             s.input != null -> ProgramMonitor.Face(TvInputs.portLabel(s.input).takeIf { it != s.label } ?: context.getString(R.string.stage_input), s.label,
                 context.getString(R.string.stage_ok_to_switch), mark = mark, tint = s.art?.tint)
             // Nothing to go on with anywhere: a greeting, with the logo of the app in focus.
-            previewCards.isEmpty() -> ProgramMonitor.Face(null, StageWords.greeting(context, now), context.getString(R.string.stage_pick_an_app), mark = mark, tint = s.art?.tint)
+            nothing && s.input == null && !s.allApps -> ProgramMonitor.Face(null, StageWords.greeting(context, now), context.getString(R.string.stage_pick_an_app), mark = mark, tint = s.art?.tint)
             else -> ProgramMonitor.Face(null, s.label, context.getString(R.string.stage_ok_to_open), mark = mark, tint = s.art?.tint)
         })
+        large(p)
         host.sourceFocused(s)
     }
 
+    /** Wide and Full picture are too big for a card's artwork: the show's large one is asked for. */
+    private fun large(p: StageProgram?) =
+        host.bigPicture(p.takeIf { look.arrange == Arrange.FULL || look.arrange == Arrange.WIDE && !Performance.light }, look.arrange == Arrange.FULL)
+
+    override fun bigArrived(item: WatchItem, bitmap: Bitmap) = monitor.bigArrived(item, bitmap)
+
     /** A card beside the picture has focus: the picture shows its programme. */
-    private fun show(p: StageProgram) = monitor.show(face(p, System.currentTimeMillis(), p.mark?.let { it.banner ?: it.icon }, p.mark?.tint))
+    private fun show(p: StageProgram) {
+        monitor.show(face(p, System.currentTimeMillis(), p.mark?.let { it.banner ?: it.icon }, p.mark?.tint))
+        large(p)
+    }
 
     private fun face(p: StageProgram, now: Long, mark: Bitmap?, tint: Int?) =
         ProgramMonitor.Face(p.eyebrow, p.title, StageWords.line(context, p, now), p, mark, tint, p.live)
@@ -1128,58 +1175,133 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
 
     override fun entry(): View? = bus.tiles.firstOrNull { it.isFocused } ?: lastTile?.takeIf { it.parent != null } ?: bus.tiles.firstOrNull()
 
-    private val previewCards: List<ProgramCard> get() = (0 until preview.childCount).mapNotNull { preview.getChildAt(it) as? ProgramCard }
+    private val previewCards: List<View> get() = (0 until preview.childCount).map { preview.getChildAt(it) }
 
     override fun move(from: View?, direction: Int): Boolean {
         val tiles = bus.tiles
         val cards = previewCards
         val t = tiles.at(from)
         val c = cards.at(from)
-        when {
-            t >= 0 -> {
-                when (direction) {
-                    View.FOCUS_LEFT -> tiles.getOrNull(t - 1)?.requestFocus()
-                    View.FOCUS_RIGHT -> tiles.getOrNull(t + 1)?.requestFocus()
-                    View.FOCUS_UP -> cards.lastOrNull()?.requestFocus() ?: return false
-                    // Off the bottom of the bus: Home goes on to the rows below, when they are on.
-                    View.FOCUS_DOWN -> return false
-                }
-            }
-            c >= 0 -> when (direction) {
-                View.FOCUS_UP -> cards.getOrNull(c - 1)?.requestFocus() ?: return false
-                View.FOCUS_DOWN -> (cards.getOrNull(c + 1) ?: entry())?.requestFocus()
-                View.FOCUS_LEFT -> entry()?.requestFocus()
-            }
-            else -> entry()?.requestFocus()
+        if (t < 0 && c < 0) { entry()?.requestFocus(); return true }
+        val column = look.arrange != Arrange.WIDE
+        val to = if (t >= 0) StageMoves.fromBar(direction, look.barTop, cards.isNotEmpty())
+        else StageMoves.fromCard(direction, look.barTop, column, c, cards.size, when (look.arrange) {
+            Arrange.LEFT -> View.FOCUS_LEFT
+            Arrange.RIGHT -> View.FOCUS_RIGHT
+            else -> null
+        })
+        when (to) {
+            StageMoves.To.PREVIOUS -> (if (t >= 0) tiles.getOrNull(t - 1) else cards.getOrNull(c - 1))?.requestFocus()
+            StageMoves.To.NEXT -> (if (t >= 0) tiles.getOrNull(t + 1) else cards.getOrNull(c + 1))?.requestFocus()
+            StageMoves.To.BAR -> entry()?.requestFocus()
+            // Into a column by its nearer end, into a row by the card above or below.
+            StageMoves.To.CARDS -> (if (!column) nearestX(tiles[t], cards) else if (look.barTop) cards.first() else cards.last())?.requestFocus()
+            StageMoves.To.STAY -> Unit
+            StageMoves.To.LEAVE -> return false
         }
         return true
     }
 
     override fun arrange(w: Int, h: Int) {
         val side = host.sideInset
-        val top = host.topInset
-        val busTop = h - dpi(28) - tileH - dpi(6)
-        place(bus, side - dpi(6), busTop, w - side * 2 + dpi(12), tileH + dpi(12))
-        val monH = busTop - dpi(22) - top
+        val room = w - side * 2
+        val barY = if (look.barTop) host.topInset else h - dpi(28) - tileH
+        place(bus, side - dpi(6), barY - dpi(6), room + dpi(12), tileH + dpi(12))
+        val top = if (look.barTop) barY + tileH + dpi(16) else host.topInset
+        val bottom = if (look.barTop) h - dpi(28) else barY - dpi(28)
+        val tall = bottom - top
         val cards = previewCards
-        val gap = dpi(13)
-        val monW = if (cards.isEmpty()) w - side * 2 else ((w - side * 2) * 0.63f).roundToInt()
-        place(monitor, side, top, monW, monH)
-        // The live input sits in the picture area, above the words.
-        live?.let { place(it, side + dpi(2), top + dpi(2), monW - dpi(4), (monH * ProgramMonitor.WORDS_FROM).roundToInt()) }
-        val px = side + monW + gap
-        place(preview, px, top, w - side - px, monH)
-        // Three to the column's height; one or two keep that size rather than stretch.
         val between = dpi(9)
-        val cardH = (monH - between * (MAX_NEXT - 1)) / MAX_NEXT
-        cards.forEachIndexed { i, c ->
-            c.layoutParams = (c.layoutParams as LinearLayout.LayoutParams).apply {
-                width = LinearLayout.LayoutParams.MATCH_PARENT; height = cardH; topMargin = if (i > 0) between else 0
+        fun size(card: View, wide: Int, high: Int, i: Int) {
+            card.layoutParams = (card.layoutParams as LinearLayout.LayoutParams).apply {
+                width = wide; height = high
+                topMargin = if (i > 0 && preview.orientation == LinearLayout.VERTICAL) between else 0
+                marginStart = if (i > 0 && preview.orientation == LinearLayout.HORIZONTAL) between else 0
             }
+        }
+        val picture = Rect(side, top, w - side, bottom)
+        when (look.arrange) {
+            Arrange.LEFT, Arrange.RIGHT -> if (cards.isNotEmpty()) {
+                val monW = (room * 0.63f).roundToInt()
+                val colW = room - monW - dpi(13)
+                if (look.arrange == Arrange.LEFT) picture.right = side + monW else picture.left = w - side - monW
+                place(preview, if (look.arrange == Arrange.LEFT) w - side - colW else side, top, colW, tall)
+                // As many to the height as were asked for, at least two; fewer keep that size rather than stretch.
+                val per = look.next.coerceIn(2, StageLook.NEXT_MAX)
+                val cardH = (tall - between * (per - 1)) / per
+                cards.forEachIndexed { i, c -> size(c, LinearLayout.LayoutParams.MATCH_PARENT, cardH, i) }
+            }
+            Arrange.WIDE -> if (cards.isNotEmpty()) {
+                val cardH = min(dpi(WIDE_CARD_DP), tall * 2 / 5)
+                picture.bottom = bottom - cardH - dpi(12)
+                place(preview, side, bottom - cardH, room, cardH)
+                val per = look.next.coerceIn(2, StageLook.NEXT_MAX)
+                val cardW = (room - between * (per - 1)) / per
+                cards.forEachIndexed { i, c -> size(c, cardW, cardH, i) }
+            }
+            Arrange.FULL -> if (cards.isNotEmpty()) {
+                val lineH = dpi(NextLine.HEIGHT_DP)
+                val linesH = lineH * cards.size
+                picture.bottom = bottom - linesH - dpi(8)
+                place(preview, side - dpi(NextLine.PAD_DP), bottom - linesH, (room * 0.62f).roundToInt(), linesH)
+                cards.forEachIndexed { i, c -> size(c, LinearLayout.LayoutParams.WRAP_CONTENT, lineH, 0); if (i > 0) (c.layoutParams as LinearLayout.LayoutParams).topMargin = 0 }
+            }
+        }
+        place(monitor, picture.left, picture.top, picture.width(), picture.height())
+        live?.let { v ->
+            if (look.arrange == Arrange.FULL) {
+                // Beside the words, in the input's own shape.
+                val lw = min(room / 2, tall * 16 / 9)
+                place(v, w - side - lw, top, lw, lw * 9 / 16)
+            } else place(v, picture.left + dpi(2), picture.top + dpi(2), picture.width() - dpi(4), (picture.height() * ProgramMonitor.WORDS_FROM).roundToInt())
         }
     }
 
-    private companion object { const val MAX_NEXT = 3 }
+    private companion object { const val WIDE_CARD_DP = 78; const val WORDS_DP = 128 }
+}
+
+/** Up next over Control Room's Full picture: one line, when and what, so the picture stays clear. */
+@SuppressLint("ViewConstructor")
+internal class NextLine(context: Context, val program: StageProgram, cue: String?) : LinearLayout(context), HomeStage.Keyed {
+    override val key get() = "p:" + program.title + ":" + program.packageName
+    private val path = Path()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val cueText = context.text(cue.orEmpty(), 13f, HomeStage.AMBER, weight = 500, maxLines = 1)
+    private val title = context.text(program.title, 14f, HomeStage.TEXT, weight = 500, maxLines = 1)
+
+    init {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        isFocusable = true
+        isClickable = true
+        setWillNotDraw(false)
+        setPadding(context.dp(PAD_DP), 0, context.dp(PAD_DP), 0)
+        title.ellipsize = android.text.TextUtils.TruncateAt.END
+        soften(true)
+        if (!cue.isNullOrBlank()) addView(cueText, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginEnd = context.dp(10) })
+        addView(title, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, 1f))
+        contentDescription = listOfNotNull(cue, program.title).filter { it.isNotBlank() }.joinToString(". ")
+        setOnFocusChangeListener { _, has ->
+            cueText.setTextColor(if (has) inkOnAccent() else HomeStage.AMBER)
+            title.setTextColor(if (has) inkOnAccent() else HomeStage.TEXT)
+            soften(!has)
+            invalidate()
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        if (!isFocused) return
+        HomeStage.outline(path, 0f, 0f, width.toFloat(), height.toFloat(), context.dp(8).toFloat())
+        paint.color = Accent.primary
+        canvas.drawPath(path, paint)
+    }
+
+    /** A shadow to read by over a picture; on the accent it would only smudge the words. */
+    private fun soften(on: Boolean) {
+        for (t in listOf(cueText, title)) if (on) t.setShadowLayer(context.dp(3).toFloat(), 0f, context.dp(1).toFloat(), 0xB3000000.toInt()) else t.setShadowLayer(0f, 0f, 0f, 0)
+    }
+
+    companion object { const val HEIGHT_DP = 30; const val PAD_DP = 10 }
 }
 
 /** Control Room's large picture: what the app in focus has on, with its name, title and one line over it. */
@@ -1189,6 +1311,11 @@ internal class ProgramMonitor(context: Context) : View(context) {
         val mark: Bitmap? = null, val tint: Int? = null, val live: Boolean = false)
 
     private var face = Face(null, "", "")
+    /** The show's large picture, for the show it belongs to. */
+    private var large: Pair<WatchItem, Bitmap>? = null
+    /** Over the whole screen: only the words are drawn here, the picture being the background. */
+    var full = false
+        set(v) { if (field != v) { field = v; titleLayout = null; invalidate() } }
     private val logoBox = RectF()
     /** The change from one app to the next: 0 to 1 as the new picture wipes in from the left. */
     private var wipe = 1f
@@ -1226,6 +1353,8 @@ internal class ProgramMonitor(context: Context) : View(context) {
         val changed = next.title != face.title || next.eyebrow != face.eyebrow
         if (changed) cut()
         face = next
+        // Held only while its show is up: a large picture is several megabytes.
+        if (large?.first?.let { sameShow(it, next.program?.item) } != true) large = null
         titleLayout = null
         invalidate()
     }
@@ -1236,10 +1365,18 @@ internal class ProgramMonitor(context: Context) : View(context) {
         if (p.item?.art == uri && p.art == null) { p.art = bitmap; invalidate() }
     }
 
+    private fun sameShow(a: WatchItem, b: WatchItem?) = b != null && a.id == b.id && a.title == b.title && a.art == b.art
+
+    fun bigArrived(item: WatchItem, bitmap: Bitmap) {
+        if (!sameShow(item, face.program?.item)) return
+        large = item to bitmap
+        invalidate()
+    }
+
     /** A quick wipe to the next app's picture; none on Light or with animations off. */
     private fun cut() {
         wiper?.cancel()
-        if (Motion.off || Performance.light || !isAttachedToWindow || face.title.isEmpty()) { wipe = 1f; return }
+        if (Motion.off || Performance.light || full || !isAttachedToWindow || face.title.isEmpty()) { wipe = 1f; return }
         wiper = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 200
             interpolator = Motion.EASE
@@ -1269,22 +1406,23 @@ internal class ProgramMonitor(context: Context) : View(context) {
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
+        if (full) { overPicture(canvas, w, h); return }
         val cut = min(context.dp(17).toFloat(), w * 0.04f)
         val stroke = context.dp(1.5f).toFloat()
         // The accent frame as a ring, not a whole-panel fill the picture then covers. Its hole has
         // the clip's corner cut a pixel further in, so the accent still meets the picture's edge.
-        cutPath(path, 0f, 0f, w, h, cut)
+        HomeStage.outline(path, 0f, 0f, w, h, cut)
         val under = stroke + 1f
-        cutPath(ringHole, under, under, w - under, h - under, cut - stroke * 0.6f)
+        HomeStage.outline(ringHole, under, under, w - under, h - under, cut - stroke * 0.6f)
         path.addPath(ringHole)
         path.fillType = Path.FillType.EVEN_ODD
         paint.shader = null
         paint.color = Accent.primary
         canvas.drawPath(path, paint)
-        cutPath(inner, stroke, stroke, w - stroke, h - stroke, cut - stroke * 0.6f)
+        HomeStage.outline(inner, stroke, stroke, w - stroke, h - stroke, cut - stroke * 0.6f)
         canvas.save()
         canvas.clipPath(inner)
-        val art = face.program?.art
+        val art = large?.second ?: face.program?.art
         val pad = min(context.dp(24).toFloat(), h * 0.1f)
         whole.set(0f, 0f, w, h)
         if (art != null && fills(art.width, art.height, w)) {
@@ -1326,10 +1464,43 @@ internal class ProgramMonitor(context: Context) : View(context) {
         canvas.restore()
     }
 
+    /** Full picture: the words straight on the background, and the app's logo when there is no show to fill it. */
+    private fun overPicture(canvas: Canvas, w: Float, h: Float) {
+        if (face.program?.item == null) face.mark?.let { m ->
+            paint.shader = null
+            paint.color = -1
+            val bh = min(h * 0.5f, context.dp(110).toFloat())
+            logoBox.set(w - bh * 16f / 9f, h * 0.45f - bh / 2f, w, h * 0.45f + bh / 2f)
+            canvas.drawFit(m, logoBox, paint)
+        }
+        cardArt()?.let { art ->
+            val scale = min(w * 0.34f / art.width, h * 0.9f / art.height)
+            val aw = art.width * scale
+            val ah = art.height * scale
+            logoBox.set(w - aw, (h - ah) / 2f, w, (h + ah) / 2f)
+            canvas.save()
+            HomeStage.outline(path, logoBox.left, logoBox.top, logoBox.right, logoBox.bottom, context.dp(10).toFloat())
+            canvas.clipPath(path)
+            paint.shader = null
+            paint.color = -1
+            canvas.drawBitmap(art, null, logoBox, paint)
+            canvas.restore()
+        }
+        words(canvas, w, h, 0f)
+    }
+
+    /** The card's own picture, for a show with none that suits a whole screen: a game's badges, a tall poster. */
+    fun cardArt(): Bitmap? = face.program?.takeIf { full }?.let { p ->
+        p.art.takeIf { p.item?.let { it.screenArt.isEmpty() && !it.cardFillsScreen } == true }
+    }
+
     /** From the bottom up: the progress bar, the line, the title on one or two lines, the app's name. */
     private fun words(canvas: Canvas, w: Float, h: Float, pad: Float) {
-        val room = w - pad * 2
+        val room = if (full) w * 0.54f else w - pad * 2
         var y = h - pad
+        // On a wallpaper of any brightness the words need an edge of their own.
+        val soft = if (full) context.dp(4).toFloat() else 0f
+        for (t in arrayOf(small, big)) if (soft > 0f) t.setShadowLayer(soft, 0f, context.dp(1).toFloat(), 0xB3000000.toInt()) else t.clearShadowLayer()
         val progress = face.program?.progress ?: -1f
         if (progress in 0f..1f) {
             val bar = min(room, context.dp(260).toFloat())
@@ -1345,7 +1516,7 @@ internal class ProgramMonitor(context: Context) : View(context) {
             canvas.drawText(cutShort(face.line, small, room), pad, y - small.fontMetrics.descent, small)
             y -= small.fontSpacing + context.dp(2)
         }
-        big.textSize = min(h * 0.125f, context.dp(33).toFloat())
+        big.textSize = if (full) context.dp(40).toFloat() else min(h * 0.14f, context.dp(33).toFloat()).coerceAtLeast(context.dp(20).toFloat())
         big.color = HomeStage.TEXT
         val t = titleLayout?.takeIf { titleWidth == room.toInt() } ?: android.text.StaticLayout.Builder
             .obtain(face.title, 0, face.title.length, big, max(1, room.toInt())).setMaxLines(2)
@@ -1355,10 +1526,13 @@ internal class ProgramMonitor(context: Context) : View(context) {
         canvas.translate(pad, y)
         t.draw(canvas)
         canvas.restore()
+        var after = pad
         face.eyebrow?.let {
             small.textSize = context.dp(13).toFloat()
             small.color = Accent.primary
-            canvas.drawText(cutShort(it, small, room), pad, y - context.dp(3) - small.fontMetrics.descent, small)
+            val name = cutShort(it, small, if (full) room * 0.7f else room)
+            canvas.drawText(name, pad, y - context.dp(3) - small.fontMetrics.descent, small)
+            after += small.measureText(name) + context.dp(10)
         }
         if (face.live) {
             val word = context.getString(R.string.stage_live)
@@ -1366,6 +1540,8 @@ internal class ProgramMonitor(context: Context) : View(context) {
             small.color = -1
             val bw = small.measureText(word) + context.dp(16)
             badge.set(w - pad - bw, pad * 0.75f, w - pad, pad * 0.75f + context.dp(22))
+            // With no frame to sit in a corner of, it follows the app's name.
+            if (full) badge.offsetTo(after, y - context.dp(24))
             paint.color = HomeStage.EMBER
             canvas.drawRoundRect(badge, context.dp(3).toFloat(), context.dp(3).toFloat(), paint)
             canvas.drawText(word, badge.left + context.dp(8), badge.centerY() - (small.ascent() + small.descent()) / 2f, small)
@@ -1416,7 +1592,11 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
         nextHead.text = context.getString(R.string.stage_coming_up)
     }
 
+    private var look = StageLook()
+
     override fun build(m: StageModel) {
+        look = host.look
+        for (v in listOf(heroEyebrow, heroTitle, heroMeta)) v.visibility = if (look.headline) VISIBLE else GONE
         cards.forEach { removeView(it.first) }
         val list = ArrayList<Pair<ProgramCard, Long>>()
         fun add(p: StageProgram, t: Long, dim: Boolean) {
@@ -1432,12 +1612,12 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
         }
         // Two a side: a 960 dp screen holds two cards between now and each edge.
         // What was watched; with less than two, the apps last opened from Home fill the left.
-        val before = (m.past + m.opened.filter { o -> m.past.none { it.packageName == o.packageName } }).take(2)
+        val before = (m.past + (if (look.opened) m.opened.filter { o -> m.past.none { it.packageName == o.packageName } } else emptyList())).take(look.sides)
         // Kept clear of NOW: something opened a minute ago still sits on the left, not on the line.
         for (p in before.reversed()) add(p, min(p.timeMs, m.nowMs - PAST_GAP_MS), true)
         nowCard = null
         m.now?.let { p -> add(p, m.nowMs, false); nowCard = list.last().first }
-        for (p in m.next.take(2)) add(p, p.timeMs, false)
+        for (p in m.next.take(look.sides)) add(p, p.timeMs, false)
         cards = list
         pastHead.visibility = if (before.isEmpty()) View.GONE else View.VISIBLE
         nextHead.visibility = if (m.next.isEmpty()) View.GONE else View.VISIBLE
@@ -1512,38 +1692,39 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
         val tiles = dock.tiles
         val c = line.at(from)
         val t = tiles.at(from)
-        when {
-            c >= 0 -> when (direction) {
-                View.FOCUS_LEFT -> line.getOrNull(c - 1)?.requestFocus()
-                View.FOCUS_RIGHT -> line.getOrNull(c + 1)?.requestFocus()
-                View.FOCUS_DOWN -> (nearestX(line[c], tiles) ?: tiles.firstOrNull())?.requestFocus()
-                View.FOCUS_UP -> return false
-            }
-            t >= 0 -> when (direction) {
-                View.FOCUS_LEFT -> tiles.getOrNull(t - 1)?.requestFocus()
-                View.FOCUS_RIGHT -> tiles.getOrNull(t + 1)?.requestFocus()
-                View.FOCUS_UP -> (nearestX(tiles[t], line) ?: return false).requestFocus()
-                View.FOCUS_DOWN -> return false
-            }
-            else -> entry()?.requestFocus()
+        if (c < 0 && t < 0) { entry()?.requestFocus(); return true }
+        when (if (t >= 0) StageMoves.fromBar(direction, look.barTop, line.isNotEmpty())
+            else StageMoves.fromCard(direction, look.barTop, column = false, c, line.size, null)) {
+            StageMoves.To.PREVIOUS -> (if (t >= 0) tiles.getOrNull(t - 1) else line.getOrNull(c - 1))?.requestFocus()
+            StageMoves.To.NEXT -> (if (t >= 0) tiles.getOrNull(t + 1) else line.getOrNull(c + 1))?.requestFocus()
+            StageMoves.To.BAR -> (nearestX(line[c], tiles) ?: tiles.firstOrNull())?.requestFocus()
+            StageMoves.To.CARDS -> nearestX(tiles[t], line)?.requestFocus()
+            StageMoves.To.STAY -> Unit
+            StageMoves.To.LEAVE -> return false
         }
         return true
     }
 
     override fun arrange(w: Int, h: Int) {
         val side = host.sideInset
-        val top = host.topInset
+        val dockTop = if (look.barTop) host.topInset else h - dpi(24) - dockH
+        val top = if (look.barTop) dockTop + dockH + dpi(14) else host.topInset
         // Sized for a 960 × 540 dp screen (1080p at xhdpi): the headline, the cards over the axis, the dock.
         place(heroEyebrow, side, top, w - side * 2, dpi(18))
         place(heroTitle, side, top + dpi(18), w - side * 2, dpi(48))
         place(heroMeta, side, top + dpi(66), w - side * 2, dpi(22))
-        val dockTop = h - dpi(24) - dockH
+        val under = top + dpi(if (look.headline) 96 else 6)
         // The line keeps clear of the apps, so large app tiles make the cards shorter, not the two overlap.
-        val axisY = min(top + dpi(96) + dpi(NOW_H_DP) + dpi(14), dockTop - dpi(44))
-        val nowH = axisY - dpi(14) - top - dpi(96)
-        val nowW = dpi(184)
-        val cardW = dpi(152)
-        val cardH = min(nowH, dpi(CARD_H_DP))
+        val lowest = if (look.barTop) h - dpi(56) else dockTop - dpi(44)
+        // One show a side leaves the width for larger cards.
+        val roomy = look.sides == 1
+        var axisY = min(under + dpi(if (roomy) NOW_H_DP + 26 else NOW_H_DP) + dpi(14), lowest)
+        val nowH = axisY - dpi(14) - under
+        // With no headline over it, the line sits in the middle of the room rather than up against the top bar.
+        if (!look.headline) axisY += (lowest - axisY) / 2
+        val nowW = dpi(if (roomy) 236 else 184)
+        val cardW = dpi(if (roomy) 200 else 152)
+        val cardH = min(nowH, dpi(if (roomy) CARD_H_DP + 22 else CARD_H_DP))
         place(emptyNote, w / 2 + dpi(36), axisY - dpi(70), w / 2 - side - dpi(36), dpi(50))
         place(axis, 0, 0, w, h)
         axis.axisY = axisY.toFloat()
@@ -1690,11 +1871,13 @@ internal class HiveStage(context: Context, host: StageHost) : HomeStage(context,
     override fun build(m: StageModel) {
         cells.forEach { removeView(it) }
         cells.clear()
+        val look = host.look
+        for (v in listOf(capEyebrow, capTitle)) v.visibility = if (look.headline) VISIBLE else GONE
         val widgets = listOfNotNull(m.clock?.let { HexCell.Widget(it.headline, it.eyebrow, 0xFF0E2233.toInt(), WidgetKind.CLOCK) },
             m.stats?.let { HexCell.Widget(it.gaugeLine?.let { _ -> it.meters.firstOrNull()?.let { mt -> "${(mt.fraction * 100).roundToInt()}%" } } ?: it.headline, it.meters.firstOrNull()?.label ?: it.eyebrow, SLATE, WidgetKind.STATS) },
             // Up next's figure is its eyebrow's when ("Up next · LIVE", "Up next · 4:22 PM").
             m.upNext?.let { HexCell.Widget(it.eyebrow.substringAfter(" · ", "—"), Widgets.name(context, WidgetKind.UP_NEXT), 0xFF2A1D08.toInt(), WidgetKind.UP_NEXT) },
-            m.scores?.let { HexCell.Widget(it.short ?: "—", Widgets.name(context, WidgetKind.SCORES), 0xFF2A0E12.toInt(), WidgetKind.SCORES) })
+            m.scores?.let { HexCell.Widget(it.short ?: "—", Widgets.name(context, WidgetKind.SCORES), 0xFF2A0E12.toInt(), WidgetKind.SCORES) }).filter { it.kind !in look.off }
         // Widgets take the first cell, the end of the middle row and the last cell; apps fill the rest.
         val total = m.sources.size + widgets.size
         val slots = MutableList<Any?>(total) { null }
@@ -1735,7 +1918,7 @@ internal class HiveStage(context: Context, host: StageHost) : HomeStage(context,
             host.sourceFocused(s)
             val p = host.programFor(s)
             if (p != null) host.loadArt(p)
-            cell.program = p
+            cell.program = p.takeIf { host.look.art }
             val on = when {
                 p != null -> StageWords.line(context, p, System.currentTimeMillis()).takeIf { it.isNotBlank() }?.let { "${s.label} · $it" } ?: s.label
                 s.input != null -> context.getString(R.string.stage_ok_to_switch)
@@ -1793,7 +1976,7 @@ internal class HiveStage(context: Context, host: StageHost) : HomeStage(context,
         place(capEyebrow, side, top, w - side * 2, dpi(18))
         place(capTitle, side, top + dpi(22), w - side * 2, dpi(44))
         val rows = HiveGeometry.rows(cells.size)
-        val areaTop = top + dpi(78)
+        val areaTop = top + dpi(if (host.look.headline) 78 else 12)
         val areaH = h - areaTop - dpi(24)
         val r0 = HiveGeometry.radius(rows, w - side * 2, areaH)
         val centres = HiveGeometry.centres(rows, w / 2f, areaTop + areaH / 2f, r0)

@@ -165,7 +165,12 @@ internal class ShowArtView(context: Context) : View(context) {
     /** The picture on screen, for tests and for telling a repeat from a change. */
     val showing: Bitmap? get() = current?.bitmap
 
-    fun show(bitmap: Bitmap, tone: Int) {
+    /** A layout's large words reach further over the picture than a row's do, so the shade behind them does too. */
+    private var wide = false
+
+    /** [wideWords]: see [wide]. */
+    fun show(bitmap: Bitmap, tone: Int, wideWords: Boolean = false) {
+        if (wide != wideWords) { wide = wideWords; shade(width, height); invalidate() }
         if (visibility == VISIBLE && current?.bitmap === bitmap) return
         val arriving = visibility != VISIBLE
         animator?.cancel()
@@ -243,16 +248,21 @@ internal class ShowArtView(context: Context) : View(context) {
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        shade(w, h)
+        lattice(w.toFloat(), h.toFloat())
+    }
+
+    private fun shade(w: Int, h: Int) {
+        if (w <= 0 || h <= 0) return
         fun void(alpha: Int) = CardArtFactory.VOID and 0x00FFFFFF or (alpha shl 24)
         val fw = w.toFloat()
         val fh = h.toFloat()
         // The words' side, the rows' end, and a little for the top bar: readable over a white picture too.
         scrims = listOf(
-            LinearGradient(0f, 0f, fw * 0.7f, 0f, intArrayOf(void(236), void(184), void(0)), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP),
+            LinearGradient(0f, 0f, fw * (if (wide) 0.95f else 0.7f), 0f, intArrayOf(void(236), void(184), void(0)), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP),
             LinearGradient(0f, fh, 0f, fh * 0.42f, intArrayOf(void(246), void(214), void(0)), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP),
             LinearGradient(0f, 0f, 0f, fh * 0.2f, void(150), void(0), Shader.TileMode.CLAMP),
         )
-        lattice(fw, fh)
     }
 
     /** Core's hexes over the picture's open side, one path built per size. */

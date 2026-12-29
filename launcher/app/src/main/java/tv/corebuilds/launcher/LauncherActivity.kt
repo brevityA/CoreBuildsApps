@@ -1234,9 +1234,12 @@ class LauncherActivity : Activity() {
                     apps = loadedApps
                     packs = installedPacks
                     activePack = chosenPack.takeIf { pack != null }
-                    state = snapshot
+                    // Something was changed while this scan ran, so its settings may be from before it: taking
+                    // them would undo the change on screen, and the next press would save over it. The scan
+                    // that follows reads them again.
+                    if (!loaded || !rescanRequested) state = snapshot
                     loaded = true
-                    applySettings(snapshot.settings)
+                    applySettings(state.settings)
                     val key = renderKey()
                     val rebuilt = key != renderedKey
                     if (rebuilt) {
@@ -1827,6 +1830,8 @@ class LauncherActivity : Activity() {
         if (on == rowsPage) return
         if (on && !rowsBelowOn()) return
         rowsPage = on
+        // The rows have the background to themselves; the layout asks again as it takes focus back.
+        if (on) stagePicture(null, false)
         val root = panel.parent as? ViewGroup
         val h = (root?.height?.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels).toFloat()
         val layers = listOf(shelves, widgetLayer)
@@ -1945,6 +1950,8 @@ class LauncherActivity : Activity() {
         override val topInset: Int get() = dp(SAFE_Y + TOP_BAR_DP + 14)
         override val sideInset: Int get() = sidePx()
         override val tileScale: Float get() = stageTileScale()
+        override val look: StageLook get() = state.settings.layoutLooks.of(state.settings.homeLayout)
+        override fun bigPicture(program: StageProgram?, full: Boolean) = stagePicture(program, full)
     }
 
     /** A Watch Next or feed entry as a programme: its app, title, episode or start time, progress. */
@@ -1980,6 +1987,7 @@ class LauncherActivity : Activity() {
         if (homeStage?.layout != want.takeIf { it != HomeLayout.ROWS }) {
             val root = panel.parent as ViewGroup
             homeStage?.let { root.removeView(it) }
+            stagePicture(null, false)
             stageKey = null
             rowsPage = false
             rowsPageFrom = null
@@ -2013,10 +2021,11 @@ class LauncherActivity : Activity() {
         // With no favourites yet (a new TV without Core's apps), the first apps A to Z stand in.
         val favourites = favouritesShown().mapNotNull { byPackage[it] }.filterNot { it.packageName in state.hidden }
             .ifEmpty { allAppsShown().take(8) }
+        val look = s.layoutLooks.of(s.homeLayout)
         val sources = ArrayList<StageSource>()
         val playing = nowPlaying?.takeIf { it.playing }?.packageName
-        favourites.forEach { sources += StageSource(it.packageName, it.label, it.art, app = it, playing = it.packageName == playing) }
-        if (s.showInputs) {
+        (if (look.apps > 0) favourites.take(look.apps) else favourites).forEach { sources += StageSource(it.packageName, it.label, it.art, app = it, playing = it.packageName == playing) }
+        if (s.showInputs && look.inputs) {
             val ports = try { TvInputs.hdmi(this) } catch (_: RuntimeException) { emptyList() }
             ports.forEach { input ->
                 val own = state.customArt[inputArtKey(input)]
@@ -2062,7 +2071,7 @@ class LauncherActivity : Activity() {
         val key = listOf(m.sources.joinToString { it.key + it.playing + (it.app?.renderKey ?: (it.label + System.identityHashCode(it.art ?: it.glyph))) },
             m.now?.title, m.now?.playing, m.past.joinToString { it.title + it.progress }, m.next.joinToString { it.title + it.timeMs + it.live },
             m.opened.joinToString { it.packageName + it.timeMs }, m.scores != null,
-            state.settings.iconPlate, state.settings.cardOpacity, stageTileScale(),
+            state.settings.iconPlate, state.settings.cardOpacity, stageTileScale(), state.settings.layoutLooks.of(state.settings.homeLayout),
             state.settings.style.iconEffect, state.settings.style.effectColour, state.settings.style.effectStrength).joinToString("|")
         if (key != stageKey) {
             stageKey = key
@@ -2095,7 +2104,7 @@ class LauncherActivity : Activity() {
                 updateSettings { it.copy(homeLayout = l) }
                 panel.refresh()
             }
-        } + toggle(getString(R.string.setting_rows_below), state.settings.rowsBelow, getString(R.string.setting_rows_below_meta),
+        } + listOfNotNull(stageLookItem()) + toggle(getString(R.string.setting_rows_below), state.settings.rowsBelow, getString(R.string.setting_rows_below_meta),
             default = HomeSettings().rowsBelow) { v -> updateSettings { it.copy(rowsBelow = v) } })
     }
 
@@ -2867,6 +2876,50 @@ class LauncherActivity : Activity() {
                 }
             }
         } catch (_: RejectedExecutionException) { artLoading = null }
+    }
+
+    /** The show a layout wants a large picture of, and whether it is for the whole screen. */
+    private var stageArt: WatchItem? = null
+    private var stageArtFull = false
+
+    /**
+     * A layout's large picture: Control Room's Full picture has it behind everything, through the
+     * view Show art uses; its Wide one is handed the picture itself. Fetched once focus rests, so
+     * running along the apps loads nothing. Null when the app has nothing on, or the layout is gone.
+     */
+    private fun stagePicture(program: StageProgram?, full: Boolean) {
+        if (!::showArt.isInitialized) return
+        val item = program?.item
+        if (stageArtFull && (!full || item == null) && !artOn) showArt.hide()
+        val same = item != null && sameShow(stageArt, item) && full == stageArtFull
+        stageArt = item
+        stageArtFull = full
+        if (same) {
+            // A feed read again brings the same show as a new item: the picture is in memory, so it goes straight back.
+            if (!full && item != null) WatchNext.cachedBig(item)?.let { homeStage?.bigArrived(item, it) }
+            return
+        }
+        ticker.removeCallbacks(stageRest)
+        if (item != null) if (Motion.off) stageRest.run() else ticker.postDelayed(stageRest, ART_REST_MS)
+    }
+
+    private val stageRest = Runnable {
+        val item = stageArt ?: return@Runnable
+        val full = stageArtFull
+        fun put(picture: Bitmap?) {
+            if (!full) picture?.let { homeStage?.bigArrived(item, it) }
+            else if (picture != null) showArt.show(picture, Accent.primary, wideWords = true) else showArt.hide()
+        }
+        val big = WatchNext.cachedBig(item)
+        if (big != null) { put(big); return@Runnable }
+        if (full) put(if (item.cardFillsScreen) WatchNext.cachedArt(item) else null)
+        if (item.screenArt.isEmpty()) return@Runnable
+        try {
+            artLoader.execute {
+                val picture = if (sameShow(stageArt, item)) WatchNext.big(applicationContext, item) else null
+                runOnUiThread { if (picture != null && !isDestroyed && sameShow(stageArt, item) && stageArtFull == full) put(picture) }
+            }
+        } catch (_: RejectedExecutionException) { }
     }
 
     private fun hideArt() {
@@ -3974,6 +4027,8 @@ class LauncherActivity : Activity() {
         if (label != null && before != null) undo.record(before, SettingsSnapshot.take(applicationContext, UNDO_FILES), label)
         state = state.copy(settings = next)
         applySettings(next)
+        // A layout shows its own settings at once; the scan below draws it again only if the apps changed too.
+        if (homeStage != null && loaded) renderStage()
         panel.refresh()
         refreshApps()
         if (staged) panel.post { showPreviewChange() }
