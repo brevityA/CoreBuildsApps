@@ -72,6 +72,7 @@ class CoreKeysService : AccessibilityService() {
         registerReceiver(wake, android.content.IntentFilter(Intent.ACTION_SCREEN_ON))
         registerReceiver(coreReplaced, android.content.IntentFilter(Intent.ACTION_PACKAGE_REPLACED).apply { addDataScheme("package") })
         pairPrefs = getSharedPreferences(Bridge.PREFS, MODE_PRIVATE).also { it.registerOnSharedPreferenceChangeListener(pairWatch) }
+        updatingSince = pairPrefs?.let(Bridge::updatingSince) ?: 0L
         pairChanged()
         // Switched on (or back on): not parked. A connect at boot keeps the day counted so far;
         // one mid-session is someone switching it on, who gets a fresh day to set up a remap.
@@ -134,6 +135,16 @@ class CoreKeysService : AccessibilityService() {
             return@OnSharedPreferenceChangeListener
         }
         if (key != KeysPark.KEY_SETTINGS_SEEN && key != KeysPark.KEY_ON_SINCE && key != KeysPark.KEY_SWITCHED && key != Bridge.KEY_HEARD) pairChanged()
+        // Over: cancelled or did not take (Core is still the old one, and there), or done.
+        handler.post {
+            updatingSince = pairPrefs?.let(Bridge::updatingSince) ?: 0L
+            if (coverUpdating && !Bridge.isUpdating(updatingSince)) {
+                // Updated: the new Core says so before its Home is up, whose window then drops the cover.
+                val there = front == Bridge.launcherPackage(this)
+                handler.removeCallbacks(dropCover)
+                handler.postDelayed(dropCover, if (there) COVER_AFTER_CORE_MS else COVER_MAX_MS)
+            }
+        }
     }
     private val pairClose = Runnable { removePairBox() }
 
@@ -207,6 +218,40 @@ class CoreKeysService : AccessibilityService() {
         }
     }
 
+    /** Quick settings › Restart Core: a dark cover while Core ends its process and comes back. */
+    private fun restartCore() {
+        showBootCover()
+        homeWorker.execute {
+            Bridge.restart(this)
+            // Core has gone by now ([Restart.end] settles first): opening it sooner would reach the old one.
+            Thread.sleep(RESTART_GAP_MS)
+            handler.post { if (!goHome()) dropBootCover() }
+        }
+    }
+
+    /** Kept here: Core cannot be asked anything while it is being replaced, and asking holds this service up for seconds. */
+    private var updatingSince = 0L
+
+    /**
+     * Core is being updated: Android ends it, and the TV's own Home would show until the new one
+     * is in. From the moment Android's question closes a cover says what is happening instead.
+     * [from] was in front before [pkg].
+     */
+    private fun coverUpdate(from: String?, pkg: String) {
+        if (!Bridge.isUpdating(updatingSince) || !bootLocal().getBoolean(KEY_BOOT_HOME, false)) return
+        val core = Bridge.launcherPackage(this)
+        val stock = stockHome?.packageName
+        when {
+            // Back to Core from the question, or already on the TV's Home.
+            pkg == stock -> showBootCover(updating = true)
+            // A moment later: Core says at once when it was Home that brought it back, not an answer.
+            pkg == core && from != null && from != core -> handler.postDelayed({
+                if (Bridge.isUpdating(updatingSince) && (front == core || front == stock)) showBootCover(updating = true)
+            }, COVER_AFTER_ANSWER_MS)
+            pkg != core -> if (coverUpdating) dropBootCover()
+        }
+    }
+
     private fun reopenAfterUpdate(attempt: Int) {
         handler.postDelayed({
             val home = stockHome
@@ -214,7 +259,7 @@ class CoreKeysService : AccessibilityService() {
             val onStock = now == null || now == home?.packageName || now == Bridge.launcherPackage(this)
             if (!onStock || !homeButtonEnabled()) return@postDelayed
             if (!goHome() && attempt < UPDATE_RETRIES) reopenAfterUpdate(attempt + 1)
-        }, if (attempt == 0) 600L else 1500L)
+        }, if (attempt == 0) 200L else 700L)
     }
 
     override fun onDestroy() {
@@ -291,7 +336,7 @@ class CoreKeysService : AccessibilityService() {
         // events. Android can keep a crashed service bound but deaf, with no keys and no events.
         if (event != null && event.packageName == Bridge.launcherPackage(this)) {
             val now = System.currentTimeMillis()
-            if (now - heardWritten > HEARD_EVERY_MS) {
+            if (now - heardWritten > HEARD_EVERY_MS && !Bridge.isUpdating(updatingSince)) {
                 heardWritten = now
                 // Home's window: written once Home has drawn, as the write is a call into Core's
                 // process. A pane change is Core asking for proof after a repair: written at once.
@@ -301,7 +346,8 @@ class CoreKeysService : AccessibilityService() {
         }
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             // Core's Home is up: the boot cover has done its job.
-            if (bootCover != null && event.packageName == Bridge.launcherPackage(this)) handler.postDelayed(dropCover, COVER_AFTER_CORE_MS)
+            // Not while it is being updated: that is the old one, about to go.
+            if (bootCover != null && event.packageName == Bridge.launcherPackage(this) && !(coverUpdating && Bridge.isUpdating(updatingSince))) handler.postDelayed(dropCover, COVER_AFTER_CORE_MS)
             if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "window ${event.packageName} ${event.className} change=${event.contentChangeTypes}")
             // Only a window coming forward says which app is in front. A pane event (a panel
             // closing in Core while it goes to the background) arrives after the next app's
@@ -312,6 +358,7 @@ class CoreKeysService : AccessibilityService() {
                 if (pkg != front && sceneApp(pkg)) sceneWorker.execute {
                     try { scenes.onFront(pkg, Scenes.all(this)[pkg]) } catch (e: RuntimeException) { Log.w(TAG, "scene failed", e) }
                 }
+                coverUpdate(front, pkg)
                 front = pkg
                 if (pkg == assistant) assistantAt = System.currentTimeMillis()
             }
@@ -590,13 +637,21 @@ class CoreKeysService : AccessibilityService() {
     }
 
     private var bootCover: View? = null
+    /** The cover is up for an update, and says so. */
+    private var coverUpdating = false
     private val dropCover = Runnable { dropBootCover() }
 
     /** A plain dark screen over everything, taking no keys or touches, gone within [COVER_MAX_MS]. */
-    private fun showBootCover() {
+    private fun showBootCover(updating: Boolean = false) {
         if (bootCover != null) return
         val wm = getSystemService(WindowManager::class.java) ?: return
-        val cover = View(this).apply { setBackgroundColor(getColor(R.color.cb_night)) }
+        val cover = android.widget.TextView(this).apply {
+            setBackgroundColor(getColor(R.color.cb_night))
+            gravity = android.view.Gravity.CENTER
+            setTextColor(0xFFD0D7DE.toInt())
+            textSize = 22f
+            if (updating) text = getString(R.string.update_cover)
+        }
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -612,13 +667,15 @@ class CoreKeysService : AccessibilityService() {
             return
         }
         bootCover = cover
-        handler.postDelayed(dropCover, COVER_MAX_MS)
+        coverUpdating = updating
+        handler.postDelayed(dropCover, if (updating) COVER_UPDATE_MS else COVER_MAX_MS)
     }
 
     private fun dropBootCover() {
         handler.removeCallbacks(dropCover)
         val cover = bootCover ?: return
         bootCover = null
+        coverUpdating = false
         try { getSystemService(WindowManager::class.java)?.removeViewImmediate(cover) } catch (_: RuntimeException) {}
     }
 
@@ -674,6 +731,7 @@ class CoreKeysService : AccessibilityService() {
         val sheet = QuickSettings(Screen.fit(this)).apply {
             returnFocus = { null }
             onHidden = { removeOverlay() }
+            onRestart = { restartCore() }
             onCustomise = {
                 startActivity(Bridge.launcherIntent(this@CoreKeysService)
                     .putExtra(LauncherActivity.EXTRA_OPEN_CUSTOMISE, true)
@@ -746,7 +804,7 @@ class CoreKeysService : AccessibilityService() {
 
     companion object {
         /** Tries to open Core after its update, while Android finishes the install. */
-        private const val UPDATE_RETRIES = 4
+        private const val UPDATE_RETRIES = 8
         private const val TAG = "CoreKeys"
         /** How long after boot the service still puts Core over the TV's own Home. */
         private const val BOOT_HOME_MS = 3 * 60_000L
@@ -760,6 +818,10 @@ class CoreKeysService : AccessibilityService() {
         private const val KEY_BOOT_DONE = "boot_done"
         /** The cover never stays longer than this, whatever happens to Core. */
         private const val COVER_MAX_MS = 10_000L
+        /** An update on a slow TV; the reopen that follows it drops the cover long before. */
+        private const val COVER_UPDATE_MS = 60_000L
+        private const val COVER_AFTER_ANSWER_MS = 300L
+        private const val RESTART_GAP_MS = 700L
         /** Core's window is up; its first frame follows. */
         private const val COVER_AFTER_CORE_MS = 400L
 

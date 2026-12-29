@@ -38,6 +38,7 @@ internal fun LauncherActivity.qsTileName(tile: QsTile) = getString(when (tile) {
     QsTile.THEME -> R.string.qs_theme
     QsTile.SWITCHER -> R.string.switcher_tile
     QsTile.ASSISTANT -> R.string.shortcut_gemini
+    QsTile.RESTART -> R.string.restart_core
 })
 
 internal fun LauncherActivity.qsPage(): PanelPage {

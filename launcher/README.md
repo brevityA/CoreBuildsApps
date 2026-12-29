@@ -6,8 +6,9 @@ An installable, **private-use** Android TV / Google TV HOME launcher experiment.
 
 ## What 0.4 to 0.6 add
 
-The current beta is **0.14.0** (versionCode `29`). [CHANGELOG.md](CHANGELOG.md) has every change; the main ones since 0.3:
+The current beta is **0.15.0** (versionCode `32`). [CHANGELOG.md](CHANGELOG.md) has every change; the main ones since 0.3:
 
+- **Show art, layouts of your own and an update bell (0.15.0):** the show you are on can fill the screen; Control Room, Now Line and Hive are redrawn, each with a Customise page; a bell lists apps with an update; a screensaver with OLED protection comes on when Home is left alone. Core now runs on Android 9 and up from the same download, and offers a TV only what its Android can install.
 - **Make Home yours (0.4 to 0.5):** colour themes, your own colours and clear themes for colour-blind viewers; rows of your own (up to 3); move or remove any row from Home; Motion feel; share a look as a file; name an input after what is plugged in; PIN lock, App stacks, a Glance line and Core search.
 - **Folders, widgets and more rows (0.10.1):** folders in All apps, Android widgets on Home, six My rows, On TV now and media app library rows, Core's own screensaver, Core in its own language, a background refresh about every half hour, and a self-repairing built-in adb.
 - **Live TV and Scores (0.9.0):** Live TV inside Core from an Xtream Codes login or an M3U playlist with XMLTV, with a guide, favourites and up to 4 Home rows (Customise › Live TV); Scores from ESPN's public scoreboard as a widget and Home rows, off by default (Customise › Scores). Both are listed in [docs/NETWORK.md](docs/NETWORK.md).

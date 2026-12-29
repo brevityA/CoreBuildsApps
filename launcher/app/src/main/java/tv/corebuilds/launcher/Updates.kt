@@ -177,13 +177,24 @@ internal object Updates {
         @Suppress("DEPRECATION")
         val confirm = result.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
         asked = Asked(pkg, confirm)
+        if (pkg == context.packageName) Bridge.updating(context, true)
         context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     internal fun answered(pkg: String?) { if (asked?.pkg == pkg) asked = null }
 
     /** Home came back other than by the question closing: it was left open. */
-    fun leftQuestion() { asked?.left = true }
+    fun leftQuestion(context: Context, home: Boolean = true) {
+        val a = asked ?: return
+        a.left = true
+        if (a.pkg != context.packageName) return
+        val app = context.applicationContext
+        if (home) Bridge.updating(app, false)
+        // Android 9's question fills the screen, so answering it looks like this too: Core is ended
+        // within seconds of a yes, and still here after a question left open.
+        else main.postDelayed({ if (asked === a && a.left) Bridge.updating(app, false) }, ANSWERED_MS)
+    }
+    private const val ANSWERED_MS = 8_000L
 
     fun unanswered(pkg: String) = asked?.let { it.pkg == pkg && it.left } == true
 
@@ -191,6 +202,7 @@ internal object Updates {
     fun askAgain(context: Context, pkg: String): Boolean {
         val a = asked?.takeIf { it.pkg == pkg && it.left } ?: return false
         a.left = false
+        if (pkg == context.packageName) Bridge.updating(context, true)
         return try { context.startActivity(a.confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }
             catch (e: RuntimeException) { Log.w(TAG, "question not shown again", e); asked = null; false }
     }
@@ -570,13 +582,16 @@ internal object Updates {
                     if (forPkg == Bridge.addonPackage(context)) continueCore(context)
                 }
                 else -> {
-                    val why = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $code"
-                    Log.w(TAG, "install failed: $why")
+                    Bridge.updating(context, false)
+                    val said = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $code"
+                    Log.w(TAG, "install failed: $said")
+                    // Someone pressed Cancel: Android's own words for that are not for people.
+                    val why = if (code == PackageInstaller.STATUS_FAILURE_ABORTED) context.getString(R.string.coreapps_cancelled) else said
                     if (forPkg == Bridge.addonPackage(context) && pendingCore != null) {
                         continueCore(context, why)
                         return
                     }
-                    set(Status.Failed(if (code == PackageInstaller.STATUS_FAILURE_ABORTED) "update cancelled" else why))
+                    set(Status.Failed(why))
                     Toast.makeText(context, context.getString(R.string.update_failed, why), Toast.LENGTH_LONG).show()
                 }
             }

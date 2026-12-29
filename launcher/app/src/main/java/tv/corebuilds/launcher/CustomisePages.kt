@@ -548,6 +548,7 @@ internal fun LauncherActivity.spotFor(page: PanelPage): Spot? {
     fun t(id: Int) = getString(id)
     return when (page.title) {
         t(R.string.group_top) -> Spot.TOP_BAR
+        t(R.string.dream_setting) -> Spot.SAVER
         t(R.string.group_background), t(R.string.background_title), t(R.string.wallpaper_title), t(R.string.motion_title),
         t(R.string.artwork_title), t(R.string.wallpaper_core), t(R.string.dim_title) -> Spot.BACKGROUND
         t(R.string.row_settings), t(R.string.rows_shown), t(R.string.rows_order), t(R.string.rows_spacing), t(R.string.card_size_title),
@@ -588,6 +589,7 @@ internal fun LauncherActivity.spotlight(spot: Spot?) {
         listOf<View>(topBar, shelves, widgetLayer, infoBox).forEach { it.animate().alpha(fade).setDuration(Motion.ms(220)).start() }
     }
     if (!panel.peeking) currentSpot = spot
+    saverPreview(target == Spot.SAVER)
     val hole = when (target) {
         Spot.TOP_BAR -> root?.let { previewRectOf(topBar, it) }
         Spot.ROWS -> root?.let { previewRectOf(shelves, it) }

@@ -110,6 +110,12 @@ class LauncherActivity : Activity() {
     private var placing: Placing? = null
     private lateinit var statusCapsule: LinearLayout
     internal var weatherShown: Weather? = null
+    /** Core's screensaver over Home. */
+    internal val saver = SaverHost(this)
+    /** The small screensaver in Customise's live preview, while its page is open. */
+    internal var saverPreview: SaverView? = null
+    internal var homeRoot: HomeRoot? = null
+    internal val onScreen get() = !paused
     private lateinit var nowText: TextView
     internal lateinit var statusIcons: StatusIcons
     internal lateinit var motion: MotionView
@@ -323,6 +329,7 @@ class LauncherActivity : Activity() {
         ticker.removeCallbacks(tidyAfterApp)
         if (returningFromApp) ticker.postDelayed(tidyAfterApp, IdleTidy.AFTER_APP_MS)
         armIdleTidy()
+        saver.arm()
         if (!screenReceiverOn) {
             val f = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_DREAMING_STARTED); addAction(Intent.ACTION_SCREEN_ON) }
             // Sent only by the system; not exported.
@@ -433,7 +440,7 @@ class LauncherActivity : Activity() {
     override fun onStart() {
         super.onStart()
         // Android's question sits over Home without stopping it: coming back from further away means it was left open.
-        Updates.leftQuestion()
+        Updates.leftQuestion(this, home = false)
         if (::widgetHost.isInitialized) try { widgetHost.startListening() } catch (_: RuntimeException) {}
     }
 
@@ -550,6 +557,8 @@ class LauncherActivity : Activity() {
 
     override fun onPause() {
         paused = true
+        saver.end(now = true)
+        saver.disarm()
         LiveReminders.onDue = null
         Updates.listener = null
         CoreApps.listener = null
@@ -621,7 +630,7 @@ class LauncherActivity : Activity() {
     /** Home pressed while Home is showing: close what is open and go back to the first card. */
     public override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) { Updates.leftQuestion(); goToTop() }
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) { Updates.leftQuestion(this); if (!saver.end()) goToTop() }
         if (intent.getBooleanExtra(EXTRA_OPEN_CUSTOMISE, false)) openCustomiseAt(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_SWITCHER, false)) { intent.removeExtra(EXTRA_OPEN_SWITCHER); openSwitcher() }
         if (intent.getBooleanExtra(EXTRA_OPEN_LIVE, false)) { intent.removeExtra(EXTRA_OPEN_LIVE); openLiveGuide() }
@@ -738,7 +747,10 @@ class LauncherActivity : Activity() {
     }
 
     private fun buildHome(): View {
+        saver.end(now = true)
+        saverPreview = null
         val root = HomeRoot(this)
+        homeRoot = root
         root.setBackgroundColor(CardArtFactory.VOID)
         if (!FirstDraw.done) root.firstDraw = FirstDraw(::firstScene)
         motion = MotionView(this)
@@ -1090,6 +1102,7 @@ class LauncherActivity : Activity() {
                 topBar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             }
             onCustomise = { openCustomise() }
+            onRestart = { Restart.now(this@LauncherActivity) }
             onSwitcher = { openSwitcher() }
         }
         root.addView(quick, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
@@ -3150,6 +3163,7 @@ class LauncherActivity : Activity() {
             userInteracted = true
             lastKeyAt = SystemClock.uptimeMillis()
             armIdleTidy()
+            saver.arm()
             if (::perfWatch.isInitialized) perfWatch.moved()
             // A press may bring the Widgets row on screen: refresh once things settle, so a Stats
             // widget scrolled into view starts ticking at once rather than at the next minute.
@@ -3161,6 +3175,7 @@ class LauncherActivity : Activity() {
                 return true
             }
         }
+        if (saver.key(event)) return true
         val direction = direction(event.keyCode)
         // The update card is on top of everything: it takes keys first.
         if (::updatePrompt.isInitialized && updatePrompt.isOpen) {
@@ -3657,6 +3672,30 @@ class LauncherActivity : Activity() {
             // Waking: the TV's cleaner or standby may have stopped Core Keys while it slept.
             if (intent.action == Intent.ACTION_SCREEN_ON) { HomeHold.checkAsync(context, "screen on"); return }
             tidyNow(if (intent.action == Intent.ACTION_DREAMING_STARTED) IdleTidy.Reason.SCREENSAVER else IdleTidy.Reason.SCREEN_OFF)
+        }
+    }
+
+    /** An air mouse or a touch screen: someone is there. */
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        saver.arm()
+    }
+
+    /** Whether the screensaver may come up now: Home in front, and nothing on it that is being watched or waits for an answer. */
+    internal fun saverMayStart(): Boolean = !paused && hasWindowFocus() && intro?.isPlaying != true && KeyRemap.learner == null &&
+        !(::setup.isInitialized && setup.isOpen) && !(::updatePrompt.isInitialized && updatePrompt.isOpen) && homeStage?.livePlaying != true
+
+    /** Under the screensaver Home's own motion stops; it picks up where it was after. */
+    internal fun homeRests(on: Boolean) {
+        if (!::backdrop.isInitialized) return
+        if (on) {
+            motion.suspend()
+            backdrop.stopDrift()
+            if (::perfWatch.isInitialized) perfWatch.paused = true
+        } else if (!paused) {
+            if (state.settings.backdrop == Backdrop.MOTION && !Performance.light) motion.resume()
+            if (!showArt.covers) backdrop.startDrift()
+            if (::perfWatch.isInitialized && !panel.isOpen) perfWatch.paused = false
         }
     }
 

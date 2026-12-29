@@ -86,13 +86,13 @@ internal fun LauncherActivity.watchPairResult() {
 internal fun LauncherActivity.screensaverItem(): PanelItem {
     if (Bridge.canWriteSecure(this)) {
         val on = DreamChoice.isCore(this)
-        return PanelItem(getString(R.string.dream_setting), value = getString(if (on) R.string.value_on else R.string.value_off),
+        return PanelItem(getString(R.string.saver_tv), value = getString(if (on) R.string.value_on else R.string.value_off),
             meta = getString(R.string.dream_switch_meta)) {
             if (!DreamChoice.set(applicationContext, !on)) toast(getString(R.string.dream_no_settings))
             panel.refresh()
         }
     }
-    return PanelItem(getString(R.string.dream_setting), meta = getString(R.string.dream_setting_meta), kind = ItemKind.NAV) {
+    return PanelItem(getString(R.string.saver_tv), meta = getString(R.string.dream_setting_meta), kind = ItemKind.NAV) {
         if (!openSettingsAction(Settings.ACTION_DREAM_SETTINGS)) toast(getString(R.string.dream_no_settings))
     }
 }

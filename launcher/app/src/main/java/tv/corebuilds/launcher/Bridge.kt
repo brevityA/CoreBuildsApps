@@ -93,6 +93,21 @@ internal object Bridge {
     /** When Core Keys last saw one of Core's windows: written by Core Keys, read by [HomeHold]. */
     const val KEY_HEARD = "keys_heard_at"
 
+    /** When Android was last asked to replace Core with its update; 0 once that is over. Written by Core, read by Core Keys. */
+    private const val KEY_UPDATING = "core_updating_at"
+    /** An update nobody answered is not one any more. */
+    private const val UPDATING_MS = 5 * 60_000L
+
+    @android.annotation.SuppressLint("ApplySharedPref")
+    fun updating(context: Context, on: Boolean) {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (on || p.contains(KEY_UPDATING)) p.edit().apply { if (on) putLong(KEY_UPDATING, System.currentTimeMillis()) else remove(KEY_UPDATING) }.commit()
+    }
+
+    /** Core is being replaced right now, or Android is asking whether it may be. */
+    fun isUpdating(since: Long): Boolean = since > 0L && System.currentTimeMillis() - since in 0..UPDATING_MS
+    fun updatingSince(prefs: SharedPreferences): Long = prefs.getLong(KEY_UPDATING, 0L)
+
     fun heardAt(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_HEARD, 0L)
     /** This TV's accessibility manager has once listed Core Keys as running: its "not running" can be believed. */
     private const val KEY_SEEN_BOUND = "keys_seen_bound"
@@ -286,6 +301,17 @@ internal object Bridge {
     } catch (e: RuntimeException) {
         Log.w(TAG, "home not delivered", e)
         false
+    }
+
+    /** Add-on side: Core ends its own process. The caller opens it again. Blocks: off the main thread. */
+    fun restart(context: Context) {
+        val app = context.applicationContext
+        try {
+            // Unstable: Android ends an app that holds a dying one's provider the usual way, and Core Keys must live to open Core again.
+            app.contentResolver.acquireUnstableContentProviderClient(uri(app, PREFS))?.use { it.call(BridgeProvider.RESTART, null, null) }
+        } catch (e: Exception) {
+            Log.w(TAG, "restart not delivered", e)
+        }
     }
 
     /** Add-on side: follow the launcher's learning flag; a captured press goes back over the bridge. */
@@ -520,6 +546,8 @@ class BridgeProvider : ContentProvider() {
             PAIR_CANCEL -> { AdbSetup.cancel(ctx); null }
             // One fixed command, Core's own Home: the add-on cannot choose what runs.
             HOME_NOW -> Bundle().apply { putBoolean("ok", AdbCommands.openHomeNow(ctx)) }
+            // Core ends its own process, never another's; answered on a binder thread, so a stuck screen cannot stop it.
+            RESTART -> { Restart.end(ctx); null }
             else -> null
         }
     }
@@ -542,6 +570,8 @@ class BridgeProvider : ContentProvider() {
         const val PAIR_CANCEL = "pair_cancel"
         /** Open Core's Home without Android 9's wait ([AdbCommands.openHomeNow]). */
         const val HOME_NOW = "home_now"
+        /** End Core's process so it starts afresh ([Restart]). */
+        const val RESTART = "restart"
         /** The only settings a scene may change through the launcher. */
         val SCENE_KEYS = setOf("sleep_timeout", "match_content_frame_rate")
 

@@ -67,6 +67,9 @@ internal class FirstDraw(private val scene: () -> Scene) {
 /** The view everything on Home sits in. It draws Home's parts as [firstDraw] lets them in. */
 internal class HomeRoot(context: Context) : FrameLayout(context) {
     var firstDraw: FirstDraw? = null
+    /** Something that hides all of Home (the screensaver): only it is drawn. */
+    var cover: View? = null
+        set(value) { field = value; invalidate() }
     private var held: Set<View> = emptySet()
     private var waiting = false
 
@@ -143,7 +146,7 @@ internal class HomeRoot(context: Context) : FrameLayout(context) {
 
     override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean =
         // Only on screen: a copy of Home drawn into a bitmap has every part.
-        if (canvas.isHardwareAccelerated && child in held) false else super.drawChild(canvas, child, drawingTime)
+        if (canvas.isHardwareAccelerated && (child in held || cover != null && child !== cover)) false else super.drawChild(canvas, child, drawingTime)
 
     private companion object {
         /** Longest wait for Android to say a frame is on screen. */

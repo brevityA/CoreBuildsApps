@@ -179,11 +179,13 @@ class Row:
 
 
 def focused_view(dump: str, package: str) -> str | None:
-    """From `dumpsys activity top`: Core's focused view. The second group of flags starts P (pressed), F (focused)."""
+    """From `dumpsys activity <Core's activity>` (every app's takes seconds when one is slow to answer): Core's focused view. The second group of flags starts P (pressed), F (focused)."""
     for part in dump.split("  ACTIVITY ")[1:]:
         if part.startswith(package + "/"):
+            # Android can list a second, closed Core first ("pid=(not running)"): it has no views to read.
             hits = re.findall(r"\S+\{(\w+) [A-Za-z.]{9} \.F", part)
-            return hits[-1] if hits else None
+            if hits:
+                return hits[-1]
     return None
 
 
@@ -246,7 +248,7 @@ class ScreenWalk:
 
     def press(self, key: str, wait: float = 0.15) -> str | None:
         """One key, then what has focus. One round trip, so a long list is quick."""
-        return focused_view(adb(self.serial, "shell", f"input keyevent {key}; sleep {wait}; dumpsys activity top", check=False), self.package)
+        return focused_view(adb(self.serial, "shell", f"input keyevent {key}; sleep {wait}; dumpsys activity {self.package}/{ACTIVITY}", check=False), self.package)
 
     def settle(self) -> str | None:
         """The focus once a screen is up; a busy PC draws it late."""

@@ -55,6 +55,12 @@ class WalkthroughTests(unittest.TestCase):
         self.assertEqual(walk.focused_view(DUMP, "pkg"), "ccccccc")
         self.assertIsNone(walk.focused_view(DUMP, "missing"))
 
+    def test_a_closed_core_listed_first_is_passed_over(self) -> None:
+        # Android 14 kept an old task of Core's: every screen was reported as having no focus.
+        closed = "  ACTIVITY pkg/pkg.Main 1 pid=(not running)\n"
+        self.assertEqual(walk.focused_view(closed + DUMP, "pkg"), "ccccccc")
+        self.assertIsNone(walk.focused_view(closed, "pkg"))
+
     def test_rows_leave_out_the_list_home_and_cut_rows(self) -> None:
         rows = walk.panel_rows(screen(row("Cut off", 247, 260), row("Look", 270, 400, arrow=True),
                                       row("Clock", 410, 540, focused=True), row("Half", 850, 900)))

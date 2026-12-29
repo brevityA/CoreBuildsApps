@@ -328,7 +328,7 @@ internal fun LauncherActivity.backgroundGroupPage(): PanelPage {
             else -> Unit
         }
         add(PanelItem(getString(R.string.setting_dim), value = dimLabel(s.dim), kind = ItemKind.NAV) { panel.push { dimPage() } })
-        add(screensaverItem())
+        add(PanelItem(getString(R.string.dream_setting), value = saverStartLabel(s.saver.start), kind = ItemKind.NAV) { panel.push { saverPage() } })
         if (Look.current.pattern) add(toggle(getString(R.string.setting_honeycomb), s.honeycomb, getString(R.string.setting_honeycomb_meta), default = HomeSettings().honeycomb) { v -> updateSettings { it.copy(honeycomb = v) } })
         if (s.backdrop == Backdrop.WALLPAPER) {
             add(cycle(getString(R.string.setting_blur), listOf(0, 1, 2, 3), s.wallBlur, this@backgroundGroupPage::blurLabel, getString(R.string.setting_blur_meta), default = HomeSettings().wallBlur) { v -> updateSettings { it.copy(wallBlur = v) } })
@@ -654,6 +654,7 @@ internal fun LauncherActivity.systemPage(): PanelPage = page(getString(R.string.
 ) + languageItems() + listOf(
     PanelItem(getString(R.string.tidy_title), value = if (IdleTidy.on(this)) tidyWaitLabel(IdleTidy.waitMinutes(this)) else getString(R.string.value_off),
         meta = getString(R.string.tidy_meta), kind = ItemKind.NAV, icon = R.drawable.set_advanced) { panel.push { tidyPage() } },
+    PanelItem(getString(R.string.restart_core), meta = getString(R.string.restart_core_meta)) { Restart.now(this) },
     PanelItem(getString(R.string.setup_again), meta = getString(R.string.setup_again_meta), section = getString(R.string.section_setup)) {
         panel.close(); openSetup()
     },

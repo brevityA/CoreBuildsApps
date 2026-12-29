@@ -272,6 +272,7 @@ internal fun LauncherActivity.playLive(id: String) {
 
 /** A reminder while Home is in front: Watch starts the channel. */
 internal fun LauncherActivity.showReminder(r: LiveReminders.Reminder) {
+    saver.end()
     showCut(android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
         .setTitle(R.string.live_reminder_title)
         .setMessage(getString(R.string.live_reminder_now, r.title, r.channelName))

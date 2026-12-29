@@ -1,14 +1,7 @@
 package tv.corebuilds.launcher
 
 import android.content.Context
-import android.graphics.drawable.GradientDrawable
-import android.os.Handler
-import android.os.Looper
 import android.service.dreams.DreamService
-import android.view.Gravity
-import android.widget.FrameLayout
-import android.widget.ImageView
-import android.widget.LinearLayout
 
 /**
  * Choosing Core's screensaver. Google TV leaves the screensaver list out of its settings, so with
@@ -68,71 +61,47 @@ internal object DreamChoice {
 }
 
 /**
- * Core's screensaver: Home's own background (the Core Motion scene, or the wallpaper drifting
- * slowly, or Core's glow) with the time and date. Chosen in the TV's Screensaver settings.
+ * Core's screensaver as the TV's own: the same one Core shows over an idle Home ([SaverView]),
+ * over any app, when the TV starts it. Chosen in the TV's Screensaver settings or by [DreamChoice].
  */
 class CoreDream : DreamService() {
-    private val ui = Handler(Looper.getMainLooper())
-    private var motion: MotionView? = null
-    private lateinit var time: android.widget.TextView
-    private lateinit var date: android.widget.TextView
-    private val tick = object : Runnable {
-        override fun run() {
-            val now = java.util.Date()
-            time.text = android.text.format.DateFormat.getTimeFormat(this@CoreDream).format(now)
-            date.text = android.text.format.DateFormat.format("EEEE d MMMM", now)
-            ui.postDelayed(this, 60_000L - System.currentTimeMillis() % 60_000L)
-        }
-    }
+    private var view: SaverView? = null
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         isInteractive = false
         isFullscreen = true
-        val root = FrameLayout(this).apply { setBackgroundColor(CardArtFactory.VOID) }
-        val settings = LauncherPreferences.readSettings(this)
-        val motionPath = if (settings.backdrop == Backdrop.MOTION && !Performance.light) CoreMotion.path(this) else null
-        if (motionPath != null) {
-            motion = MotionView(this).also { root.addView(it, FrameLayout.LayoutParams(-1, -1)); it.play(motionPath) }
-        } else {
-            val picture = if (settings.backdrop == Backdrop.WALLPAPER) WallpaperStore.load(this) else null
-            if (picture != null) {
-                val image = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setImageBitmap(picture) }
-                root.addView(image, FrameLayout.LayoutParams(-1, -1))
-                // A slow drift so no part of the screen holds one picture for hours.
-                image.animate().scaleX(1.12f).scaleY(1.12f).translationX(dp(30).toFloat()).setDuration(120_000L).start()
-            } else {
-                root.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF0B1A24.toInt(), CardArtFactory.VOID, 0xFF1A0F24.toInt()))
-            }
-        }
-        // A soft shade under the clock, wherever the picture is bright.
-        root.addView(android.view.View(this).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0x99000000.toInt(), 0x00000000))
-        }, FrameLayout.LayoutParams(-1, dp(260), Gravity.BOTTOM))
-        val clock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        time = text("", 72f, 0xFFFFFFFF.toInt(), 300)
-        date = text("", 20f, 0xCCFFFFFF.toInt(), 400)
-        clock.addView(time); clock.addView(date)
-        root.addView(clock, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(64), 0, 0, dp(56)) })
-        root.addView(CoreMark(this), FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(64), dp(64)) })
-        setContentView(root)
+        view = SaverView(this).also { setContentView(it) }
     }
 
     override fun onDreamingStarted() {
         super.onDreamingStarted()
-        tick.run()
+        val settings = LauncherPreferences.readSettings(this)
+        view?.start(settings.saver, saverSource(settings) {
+            WatchNext.load(applicationContext).filter { it.packageName !in settings.hiddenWatchApps }
+        })
     }
 
     override fun onDreamingStopped() {
-        ui.removeCallbacks(tick)
-        motion?.suspend()
+        view?.stop()
         super.onDreamingStopped()
     }
 
     override fun onDetachedFromWindow() {
-        ui.removeCallbacks(tick)
-        motion?.suspend()
-        motion = null
+        view?.stop()
+        view = null
         super.onDetachedFromWindow()
     }
+}
+
+/** What the screensaver draws from, by Home's settings; [shows] is asked for off the main thread. */
+internal fun Context.saverSource(s: HomeSettings, shows: () -> List<WatchItem>): SaverSource {
+    val app = applicationContext
+    return SaverSource(
+        shows = { s.style.watch.keep(shows(), System.currentTimeMillis()) },
+        wallpaper = { WallpaperStore.load(app) },
+        motion = if (s.backdrop == Backdrop.MOTION && !Performance.light) CoreMotion.path(app) else null,
+        unit = s.tempUnit,
+        weather = s.weather,
+    )
 }

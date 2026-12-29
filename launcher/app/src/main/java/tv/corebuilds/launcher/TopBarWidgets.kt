@@ -79,6 +79,7 @@ internal data class WeatherSpot(val label: String, val lat: Float, val lon: Floa
 internal object WeatherStore {
     private const val PREFS = "weather"
     private const val FRESH_MS = 30 * 60_000L
+    private const val RECENT_MS = 3 * 3_600_000L
 
     fun cached(context: Context): Weather? {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -89,6 +90,11 @@ internal object WeatherStore {
 
     fun fresh(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains("tc") &&
         System.currentTimeMillis() - context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("at", 0) < FRESH_MS
+
+    /** The last reading, unless it is too old to call the weather now. */
+    fun recent(context: Context): Weather? = cached(context)?.takeIf {
+        System.currentTimeMillis() - context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("at", 0) < RECENT_MS
+    }
 
     fun regionFahrenheit() = Locale.getDefault().country in setOf("US", "LR", "MM", "BS", "BZ", "KY", "PW")
 

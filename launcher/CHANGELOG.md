@@ -7,12 +7,18 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-12-29
+
 ### New
 
-- **Works on Android 9 and up.** Core now installs on Android 9 and 10 as well, Fire TV on Fire OS 7 included, from the same download code as everyone else. Checked on an Android 9 emulator, not yet on a Fire TV.
 - **Show art.** The show you are on in Continue watching can fill the whole screen, with its year, kind, length, rating and story when its app shares them. Hold OK on a show to turn it on, or use Customise › Layout › Row settings › Continue watching. Off by default; on the Light performance setting the hero shows instead.
+- **A screensaver on Home.** Leave Home alone for 5 minutes and Core shows the shows you are watching, with the time and what is next up for you. Any button brings Home straight back. It needs no permission. Choose what it shows, when it starts, or turn it off, in Customise › Background › Screensaver.
 - **Make each layout yours.** Customise › Layout now has a page for the layout you use. Control Room's picture can sit left, right, run wide or fill the whole screen, with none to three shows beside it. Choose which apps and inputs show, put the apps at the top or bottom, and pick the tile shape. Now Line and Hive have pages of their own, and each has a reset.
 - **Update bell.** A bell in the top bar says how many apps have an update, and is only there when some do. Press it for a sheet with each app, OK to update one, or Update all. It covers Core, Core Keys, the other Core Builds apps, SmartTube, Jellyfin, Moonlight and Streamyfin, and links to the Play Store for the rest. Hold OK on an app to skip a version.
+- **OLED protection.** On from the start. The clock moves every minute and is never bright white. The screen dims after 5 minutes, goes black with only a dim clock after 10, and is completely dark after 30. You can change each time or turn it off.
+- **Four animations.** Flowing lines, Honeycomb, Drifting dots and Soft glow: calm, in your accent colour, mostly black and light on the TV. Flowing lines also shows when there is nothing to watch yet and no wallpaper.
+- **Restart Core.** A button in Customise › System and a Quick settings tile close Core and open it again. With Core Keys on, the tile works over any app, even when Core has stopped answering.
+- **Works on Android 9 and up.** Core now installs on Android 9 and 10 as well, Fire TV on Fire OS 7 included, from the same download code as everyone else. Checked on an Android 9 emulator, not yet on a Fire TV.
 - **Show art in your apps' rows.** The film or show you are on in an app's row or a Top X list can fill the screen too, with the row's name and your place in it ("3 of 20"). Rows whose app shares tall posters show them tall. Games, channels and radio stay as they are. Hold OK on a card in the row to turn it on. Off by default.
 - **Home on older Android.** With Core Keys on, Core opens when the TV's own Home screen comes up. Android 9 makes an app wait 5 seconds for that; where you have let Core use ADB on this TV, it asks through ADB instead.
 - **Knows what your TV can run.** Core only offers an update, or another Core Builds app, that your version of Android can install, and says which Android the others need.
@@ -22,11 +28,14 @@ first sentence after a lead is its detail line.
 - **Control Room, Now Line and Hive redrawn.** Bigger pictures and larger words in all three. Control Room's Up next cards have pictures, its app tiles are bigger, and long titles take two lines. Now Line's cards show the show. In Hive, the app you are on shows what it has on.
 - **Plain words on the layouts.** "Program", "On air" and "OK to take" are gone: a card says Live, Starts 9:15 or 31 min left. An app that is playing has a small play mark, and music no longer says LIVE.
 - **Something to look at from the start.** With nothing to watch yet, Control Room greets you with a wide picture instead of an empty column.
+- **No other Home during an update.** With Core Keys on, a screen saying "Updating Core…" stays up while Core replaces itself, and the new version opens by itself, in place of the TV's own Home. It starts with the update after this one.
+- **The TV's screensaver.** Core's own entry in the TV's screensaver settings now looks the same as the one on Home, with the same settings. Seen on emulators only, which cannot start a TV screensaver, so not yet on a real TV.
 
 ### Fixed
 
 - **Layouts stay put.** Pressing Down at the bottom of Control Room, Now Line or Hive no longer drops you into the old rows. If you want them there, turn on Customise › Layout › Home layout › Rows below the layout.
 - **Inputs have their icons.** Control Room, Now Line and Hive showed a plain square for an HDMI input. They now show the icon or picture you chose, or a console or plug, and the name you gave it. Hold OK on one to change either.
+- **Game pictures on Control Room.** With a long title, the app's name sat on top of the teams' letters. It now sits in the corner.
 - **The line marks the app you are on.** Control Room drew a green line under the next app along, which looked like the highlight. It is gone, and with see-through icons the app you are on now has a line under it in your accent colour.
 - **Quick changes in Customise.** Changing several settings in a row could lose one of them if Home was still reading your apps.
 - **Pictures on the layouts.** Artwork that arrived after Home was drawn did not reach Control Room or Now Line until something else changed.

@@ -160,6 +160,8 @@ internal interface StageHost {
 
 /** A layout that takes the place of the rows. */
 internal abstract class HomeStage(context: Context, protected val host: StageHost) : FrameLayout(context) {
+    /** An HDMI input's picture is playing on Home: someone may be watching it. */
+    open val livePlaying: Boolean get() = false
     protected var model: StageModel? = null
 
     init {
@@ -1068,6 +1070,7 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
      * switched off: a tuned view keeps the TV's input busy for as long as it lives.
      */
     private var live: android.media.tv.TvView? = null
+    override val livePlaying get() = live != null
     private val tuneLater = Runnable { tune() }
     private var tuning: HdmiInput? = null
 
@@ -1531,7 +1534,9 @@ internal class ProgramMonitor(context: Context) : View(context) {
             small.textSize = context.dp(13).toFloat()
             small.color = Accent.primary
             val name = cutShort(it, small, if (full) room * 0.7f else room)
-            canvas.drawText(name, pad, y - context.dp(3) - small.fontMetrics.descent, small)
+            // A drawn match-up has its teams' letters where the name would go above a title on two lines: the corner is free.
+            val corner = !full && t.lineCount > 1 && face.program?.item?.let { it.standIn != null || it.art?.let(Matchup::isMatchup) == true } == true
+            canvas.drawText(name, pad, if (corner) pad * 0.75f + context.dp(11) - (small.ascent() + small.descent()) / 2f else y - context.dp(3) - small.fontMetrics.descent, small)
             after += small.measureText(name) + context.dp(10)
         }
         if (face.live) {

@@ -15,6 +15,7 @@ import android.util.Log
 class BootRepair : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        Bridge.updating(context, false)
         CoreRefresh.schedule(context)
         CoreRefresh.scheduleHold(context)
         // Updated: compiled for this TV within minutes, when Core may run adb on itself.
