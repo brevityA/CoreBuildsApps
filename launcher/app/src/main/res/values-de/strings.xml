@@ -202,6 +202,8 @@
     <string name="appupdates_none">Funktioniert mit SmartTube, Jellyfin, Moonlight und Streamyfin. Keine davon ist auf diesem TV.</string>
     <string name="appupdates_failed_check">Letzte Prüfung: %1$s</string>
     <string name="appupdates_other">Aus einer Datei installiert, keine Update-Quelle</string>
+    <string name="appupdates_other_key">Anderer Schlüssel. Aktualisiere sie dort, wo du sie herhast.</string>
+    <string name="appupdates_other_key_toast">%1$s stammt aus einer anderen Quelle und lässt sich nicht über GitHub aktualisieren. Core bietet es nicht mehr an.</string>
     <string name="appupdates_count_none">Aktuell</string>
     <plurals name="appupdates_count">
         <item quantity="one">%d Update</item>

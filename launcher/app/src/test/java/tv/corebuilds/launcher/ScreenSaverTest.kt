@@ -246,4 +246,43 @@ class ScreenSaverTest {
         assertTrue(a.saver.showing)
         assertNotEquals(0, a.saver.view!!.width)
     }
+
+    // ------------------------------------------------------------ handed to the TV's own
+
+    @Test fun theTvsScreensaverCarriesOnFromHomes(): Unit = home { a ->
+        a.saver.start()
+        val began = android.os.SystemClock.elapsedRealtime()
+        minutes(7)
+        assertEquals(SaverStage.DIM, a.saver.view!!.stage)
+        a.saver.end(now = true)
+        main.idleFor(2, TimeUnit.SECONDS)
+        assertEquals(began, SaverSpell.ongoing())
+        val v = SaverView(app)
+        v.start(SaverLook(), SaverSource({ emptyList() }, { null }, null, TempUnit.AUTO, false), since = SaverSpell.ongoing())
+        assertEquals("no brighter than Home's was", SaverStage.DIM, v.stage)
+        minutes(4)
+        assertEquals("ten minutes from the first of the two", SaverStage.BLACK, v.stage)
+        v.stop()
+    }
+
+    @Test fun takingOverInTheDarkStaysDark() {
+        val v = SaverView(app)
+        v.start(SaverLook(), SaverSource({ emptyList() }, { null }, null, TempUnit.AUTO, false), since = android.os.SystemClock.elapsedRealtime() - 31 * 60_000L)
+        assertEquals(SaverStage.OFF, v.stage)
+        assertEquals(0, lit(draw(v)))
+        v.stop()
+    }
+
+    @Test fun aButtonOrALongGapIsANewSpell(): Unit = home { a ->
+        a.saver.start()
+        a.saver.end()
+        assertNull("someone was there", SaverSpell.ongoing())
+        a.saver.start()
+        a.saver.end(now = true)
+        main.idleFor(16, TimeUnit.SECONDS)
+        assertNull("too long after", SaverSpell.ongoing())
+        a.saver.start(preview = true)
+        a.saver.end(now = true)
+        assertNull("a preview is not one", SaverSpell.ongoing())
+    }
 }

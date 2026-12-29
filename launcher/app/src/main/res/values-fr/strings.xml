@@ -207,6 +207,8 @@
     <string name="appupdates_none">Fonctionne avec SmartTube, Jellyfin, Moonlight et Streamyfin. Aucune n\'est encore sur ce téléviseur.</string>
     <string name="appupdates_failed_check">Dernière vérification : %1$s</string>
     <string name="appupdates_other">Installées depuis un fichier, sans source de mise à jour</string>
+    <string name="appupdates_other_key">Signée avec une autre clé. Mettez-la à jour à sa source.</string>
+    <string name="appupdates_other_key_toast">%1$s vient d\'ailleurs et ne peut pas être mise à jour depuis GitHub. Core ne la proposera plus.</string>
     <string name="appupdates_count_none">À jour</string>
     <plurals name="appupdates_count">
         <item quantity="one">%d mise à jour</item>

@@ -10,6 +10,10 @@ first sentence after a lead is its detail line.
 ### Fixed
 
 - **Finished games no longer say Live.** Some apps, Stadium included, leave a game marked live for hours after it ends, so it took a live game's place on Home. Core now shows it as Ended once the app has it under Results, or two hours past its end time, so extra time still counts as live.
+- **The screensaver dims on time.** When the TV's own screensaver took over from the one on Home, the dim, black and off times started again and the screen lit back up. They now count from when nobody was there.
+- **Updates that can't install are offered once.** An app that came from another store is signed with a different key, so GitHub's version can't go over it. Core now says so and stops offering it, in the bell and in App updates.
+- **One slow scroll no longer costs you the effects.** Automatic performance switched to lighter effects after a single slow stretch, often just the first scroll after an update. It now takes two in a row.
+- **Input icons fit in Hive.** HDMI and console icons filled their cells; they are now the size of the icons around them.
 
 ## [0.15.0] — 2026-12-29
 

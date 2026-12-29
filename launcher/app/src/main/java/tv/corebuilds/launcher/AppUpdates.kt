@@ -114,7 +114,13 @@ internal object AppUpdates {
     }
 
     /** An installed app the catalog has a source for. */
-    data class Tracked(val source: AppUpdateRules.Source, val versionName: String, val byPlay: Boolean)
+    data class Tracked(
+        val source: AppUpdateRules.Source,
+        val versionName: String,
+        val byPlay: Boolean,
+        /** A copy from somewhere else (F-Droid, another store): Android will not put GitHub's over it. */
+        val otherKey: Boolean = false,
+    )
 
     @Volatile var releases: Map<String, AppUpdateRules.Release> = emptyMap()
         private set
@@ -167,12 +173,27 @@ internal object AppUpdates {
     /** Catalog apps on this TV. */
     fun tracked(context: Context): List<Tracked> = AppUpdateRules.CATALOG.mapNotNull { s ->
         val v = versionName(context, s.packageName) ?: return@mapNotNull null
-        Tracked(s, v, byPlay(context, s.packageName))
+        Tracked(s, v, byPlay(context, s.packageName), refused(context, s.packageName))
     }
 
     /** The release for [t] when it reads newer than the copy installed. */
     fun update(t: Tracked): AppUpdateRules.Release? =
-        if (t.byPlay) null else releases[t.source.packageName]?.takeIf { AppUpdateRules.isNewer(it.tag, t.versionName) }
+        if (t.byPlay || t.otherKey) null else releases[t.source.packageName]?.takeIf { AppUpdateRules.isNewer(it.tag, t.versionName) }
+
+    /** The key of the copy on this TV, as one string; empty when Android does not say. */
+    private fun keyOf(context: Context, pkg: String): String = try {
+        Updates.certs(context.packageManager.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES)).sorted().joinToString(",")
+    } catch (_: PackageManager.NameNotFoundException) { "" }
+
+    /**
+     * True when a download for this very copy turned out to be signed with another key. No later
+     * release would install over it either, so none is offered until a copy with another key is here.
+     */
+    private fun refused(context: Context, pkg: String): Boolean =
+        prefs(context).getString("refused:$pkg", null)?.let { it.isNotEmpty() && it == keyOf(context, pkg) } ?: false
+
+    internal fun refuse(context: Context, pkg: String) =
+        prefs(context).edit().putString("refused:$pkg", keyOf(context, pkg)).apply()
 
     fun updates(context: Context) = tracked(context).filter { update(it) != null }
 
@@ -282,6 +303,14 @@ internal object AppUpdates {
                 }
                 set(pkg, State.Confirming)
                 Updates.commit(context, file, pkg, quiet = true)
+            } catch (e: OtherKey) {
+                Log.w(TAG, "$pkg: ${e.message}; not offered again for this copy")
+                refuse(context, pkg)
+                set(pkg, State.Idle)
+                main.post {
+                    Toast.makeText(context, context.getString(R.string.appupdates_other_key_toast, source.name), Toast.LENGTH_LONG).show()
+                    next(context)
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "update of $pkg failed", e)
                 set(pkg, State.Failed(e.message ?: e.javaClass.simpleName))
@@ -300,10 +329,12 @@ internal object AppUpdates {
         check(archive.longVersionCode > have) { "that is the version already installed" }
         val mine = Updates.certs(pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES))
         val theirs = Updates.certs(archive)
-        check(mine.isNotEmpty() && theirs.intersect(mine).isNotEmpty()) {
-            "signed with a different key from the copy on this TV"
-        }
+        check(mine.isNotEmpty() && theirs.isNotEmpty()) { Updates.UNREADABLE }
+        val sameKey = theirs.intersect(mine).isNotEmpty()
+        if (!sameKey) throw OtherKey()
     }
+
+    private class OtherKey : Exception("signed with a different key from the copy on this TV")
 
     /** The installer's answer: ask the user, or move on to the next app. */
     fun onInstallerResult(context: Context, pkg: String, intent: Intent) {

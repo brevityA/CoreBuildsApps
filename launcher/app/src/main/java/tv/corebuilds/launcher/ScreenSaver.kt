@@ -184,17 +184,20 @@ internal class SaverView(context: Context) : FrameLayout(context) {
         addView(wordsView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
-    /** Starts, or starts over with a new [look]. A [preview] goes through each step in seconds; [still] keeps to the first one. */
-    fun start(look: SaverLook, source: SaverSource, preview: Boolean = false, still: Boolean = false) {
+    /**
+     * Starts, or starts over with a new [look]. A [preview] goes through each step in seconds; [still] keeps to the first one.
+     * [since] is when the screensaver it takes over from started ([SaverSpell]), so the screen stays as dark as it was.
+     */
+    fun start(look: SaverLook, source: SaverSource, preview: Boolean = false, still: Boolean = false, since: Long? = null) {
         val sameShow = running && this.look.show == look.show
         this.look = if (still) look.copy(dim = 0, black = 0, off = 0) else look
         this.source = source
         steps = if (preview) look.stages() else null
         step = 0
-        startedAt = SystemClock.elapsedRealtime()
+        startedAt = since ?: SystemClock.elapsedRealtime()
         // The clock starts somewhere new each time, so short spells do not all light the same place.
         if (!running && look.protect && !still) spot = ((clock() / 60_000L) % SPOTS.size).toInt() else if (!look.protect) spot = 0
-        settle(SaverStage.FULL)
+        settle(if (since == null) SaverStage.FULL else this.look.stage(SystemClock.elapsedRealtime() - since))
         running = true
         wordsView.refresh()
         if (!sameShow) { turn++; loading = false; shows = emptyList(); showAt = -1; now = null; before = null; item = null; motion(null); scene = null; flowing = look.show in SaverScene.DRAWN; load(first = true) }
@@ -299,7 +302,7 @@ internal class SaverView(context: Context) : FrameLayout(context) {
 
     private fun load(first: Boolean = false) {
         val source = source ?: return
-        if (loading || look.show == SaverShow.BLACK || look.show in SaverScene.DRAWN) return
+        if (loading || !lit() || look.show == SaverShow.BLACK || look.show in SaverScene.DRAWN) return
         loading = true
         changedAt = SystemClock.elapsedRealtime()
         val mine = turn
@@ -332,7 +335,7 @@ internal class SaverView(context: Context) : FrameLayout(context) {
                 loading = false
                 shows = list
                 if (found != null) { showAt = index; show(found) }
-                else if (first) { motion(source.motion); flowing = source.motion == null; drift(); invalidate() }
+                else if (first && lit()) { motion(source.motion); flowing = source.motion == null; drift(); invalidate() }
             }
         }, "core-saver").start()
     }
@@ -505,6 +508,26 @@ internal class SaverView(context: Context) : FrameLayout(context) {
 }
 
 /**
+ * One spell of nobody being there. Home's screensaver comes first and the TV's own ([CoreDream])
+ * takes over from it, minutes later: the dim, black and off steps count from the first of the two.
+ */
+internal object SaverSpell {
+    /** The TV's screensaver opens within a moment of Home's closing; anything later is a new spell. */
+    private const val GAP_MS = 15_000L
+    private var since = 0L
+    /** When Home's closed under something else; 0 while it is still up. */
+    private var left = 0L
+
+    fun began() { since = SystemClock.elapsedRealtime(); left = 0L }
+    /** Home's screensaver closed with nobody there: the TV's may be next. */
+    fun handedOver() { if (since != 0L) left = SystemClock.elapsedRealtime() }
+    fun over() { since = 0L; left = 0L }
+
+    /** When this spell started, or null for a new one. */
+    fun ongoing(): Long? = since.takeIf { it != 0L && (left == 0L || SystemClock.elapsedRealtime() - left <= GAP_MS) }
+}
+
+/**
  * Core's screensaver over its own Home: starts once Home has sat untouched, with no permission
  * and whatever the TV's own settings say. It never keeps the TV awake, so the TV's sleep timer
  * and its own screensaver still come when they are due. Any button ends it, and does only that.
@@ -546,6 +569,7 @@ internal class SaverHost(private val a: LauncherActivity) {
         // Before its own loop starts: a cheap TV has one video decoder.
         a.homeRests(true)
         v.start(a.state.settings.saver, a.saverSource(), preview)
+        if (preview) SaverSpell.over() else SaverSpell.began()
         // Once it covers the screen nothing behind it is drawn.
         v.animate().alpha(1f).setDuration(if (preview) 400L else 1_200L).withEndAction { if (view === v) root.cover = v }.start()
     }
@@ -557,6 +581,7 @@ internal class SaverHost(private val a: LauncherActivity) {
         a.homeRoot?.cover = null
         v.animate().cancel()
         v.onDone = null
+        if (now) SaverSpell.handedOver() else SaverSpell.over()
         fun gone() { v.stop(); (v.parent as? ViewGroup)?.removeView(v) }
         if (now) gone() else v.animate().alpha(0f).setDuration(220L).withEndAction { gone() }.start()
         a.homeRests(false)

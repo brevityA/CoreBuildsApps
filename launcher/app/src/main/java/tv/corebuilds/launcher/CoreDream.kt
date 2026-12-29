@@ -76,10 +76,13 @@ class CoreDream : DreamService() {
 
     override fun onDreamingStarted() {
         super.onDreamingStarted()
+        // Often Home's own screensaver was up already: carry on from it rather than light the screen again.
+        val since = SaverSpell.ongoing()
+        SaverSpell.over()
         val settings = LauncherPreferences.readSettings(this)
         view?.start(settings.saver, saverSource(settings) {
             WatchNext.load(applicationContext).filter { it.packageName !in settings.hiddenWatchApps }
-        })
+        }, since = since)
     }
 
     override fun onDreamingStopped() {

@@ -832,6 +832,7 @@ internal fun LauncherActivity.appUpdatesPage(): PanelPage {
             val art = apps.firstOrNull { it.packageName == pkg }?.art
             add(when {
                 t.byPlay -> PanelItem(t.source.name, meta = getString(R.string.appupdates_by_play), value = t.versionName, art = art) {}
+                t.otherKey -> PanelItem(t.source.name, meta = getString(R.string.appupdates_other_key), value = t.versionName, art = art) {}
                 release != null -> PanelItem(t.source.name, meta = meta, art = art,
                     value = busy ?: getString(R.string.coreapps_update, t.versionName, release.tag)) { startAppUpdates(listOf(pkg)) }
                 AppUpdates.releases[pkg] == null -> PanelItem(t.source.name, meta = meta, art = art, value = busy ?: getString(R.string.appupdates_unknown, t.versionName)) {}

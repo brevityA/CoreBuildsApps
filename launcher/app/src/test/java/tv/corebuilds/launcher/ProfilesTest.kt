@@ -92,7 +92,8 @@ class ProfilesTest {
         val sam = Profiles.add(c, "Sam", copyCurrent = false, firstName = "Me")!!
         Profiles.setPin(c, sam.id, "4321")
         assertTrue(Profiles.list(c).first { it.id == sam.id }.hasPin)
-        assertFalse(c.getSharedPreferences(Profiles.FILE, Context.MODE_PRIVATE).all.values.any { it.toString().contains("4321") })
+        // On its own: the salt and the hash are random hex, which now and then has these four digits in it.
+        assertFalse(c.getSharedPreferences(Profiles.FILE, Context.MODE_PRIVATE).all.values.any { Regex("(?<![0-9a-f])4321(?![0-9a-f])").containsMatchIn(it.toString()) })
         val t = 1_000_000L
         repeat(5) { assertFalse(Profiles.checkPin(c, sam.id, "0000", t)) }
         assertTrue(Profiles.waitMs(c, sam.id, t) > 0)

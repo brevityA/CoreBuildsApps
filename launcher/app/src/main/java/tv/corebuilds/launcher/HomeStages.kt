@@ -2212,7 +2212,11 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
                 val x0 = cx - box / 2
                 val y0 = cy - r * 0.48f
                 for (rr in 0 until 3) for (c in 0 until 3) canvas.drawRect(x0 + c * g + g * 0.18f, y0 + rr * g + g * 0.18f, x0 + (c + 1) * g - g * 0.18f, y0 + (rr + 1) * g - g * 0.18f, paint)
-            } else if (source.glyph != null) canvas.drawGlyph(source.glyph, rect, Accent.primary, paint)
+            } else if (source.glyph != null) {
+                // As large as All apps' grid beside it: a solid glyph filling the art's box dwarfs every logo.
+                rect.set(cx - r * 0.3f, cy - r * 0.48f, cx + r * 0.3f, cy - r * 0.48f + box)
+                canvas.drawGlyph(source.glyph, rect, Accent.primary, paint)
+            }
             else {
                 paint.color = source.art?.tint ?: 0xFF30363D.toInt()
                 canvas.drawRect(cx - box / 2, cy - r * 0.48f, cx + box / 2, cy - r * 0.48f + box, paint)

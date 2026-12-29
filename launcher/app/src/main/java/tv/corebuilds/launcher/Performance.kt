@@ -158,9 +158,26 @@ internal object Performance {
     private fun prefs(context: Context) = context.getSharedPreferences(LauncherPreferences.FILE, Context.MODE_PRIVATE)
 
     /**
+     * When Auto steps down: at the second slow window running. The first one after a start or an
+     * update is often rows, pictures and code met for the first time, which never comes back;
+     * a TV that is too slow fails the next window too. Only a good window someone navigated in
+     * clears the first: Home sitting still says nothing about scrolling.
+     */
+    internal class SlowRun {
+        private var strikes = 0
+
+        /** One finished window; true when it is time to step down. */
+        fun add(slow: Boolean, moves: Int): Boolean {
+            if (slow) { if (++strikes < 2) return false; strikes = 0; return true }
+            if (moves > 0) strikes = 0
+            return false
+        }
+    }
+
+    /**
      * Counts slow frames while [activity] is in front (Android reports each
-     * frame's real duration); in Auto, a run that misses too often steps the
-     * tier down and calls [stepped]. Start-up frames are ignored: every app's
+     * frame's real duration); in Auto, a TV that keeps missing ([SlowRun]) steps
+     * down a tier and calls [stepped]. Start-up frames are ignored: every app's
      * first seconds are slow.
      */
     class Watch(private val activity: Activity, private val stepped: () -> Unit) {
@@ -168,6 +185,8 @@ internal object Performance {
         private var since = 0L
         private var frames = 0
         private var slow = 0
+        /** Kept from one visit to Home to the next: a slow TV may only ever be scrolled for a moment. */
+        private val run = SlowRun()
         /**
          * Set while Customise is open: its live preview scales and redraws all of Home on every
          * change, heavier than browsing Home ever is, and those frames would step a TV down that
@@ -190,7 +209,7 @@ internal object Performance {
                 val ratio = slow.toFloat() / frames
                 shadow(ratio, moves, SystemClock.elapsedRealtime() - windowStart)
                 frames = 0; slow = 0
-                if (ratio > SLOW_SHARE) activity.runOnUiThread { stepDown(ratio) }
+                if (run.add(ratio > SLOW_SHARE, moves)) activity.runOnUiThread { stepDown(ratio) }
             }
         }
 
