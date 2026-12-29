@@ -1,14 +1,20 @@
 {
-  "versionCode": 69,
-  "versionName": "2.7.5",
+  "versionCode": 70,
+  "versionName": "2.8.0",
   "iconCount": 1064,
   "componentCount": 1330,
-  "releaseDate": "2026-12-28",
+  "releaseDate": "2026-12-29",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/iconpack/iconpack-release.apk",
   "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases",
   "minSdk": 21,
   "highlights": [
-    "Privacy policy in the app",
-    "On Google Play, see a request before it is sent"
+    "Home opens on your own apps",
+    "More on each icon's page",
+    "Search by the name you know",
+    "New icons for your apps, after an update",
+    "Jump by letter",
+    "On Google Play, a page for Core Premium",
+    "Eight filters that all fit on screen",
+    "Settings in groups"
   ]
 }
