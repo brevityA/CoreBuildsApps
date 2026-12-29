@@ -53,6 +53,15 @@ class StadiumFeedTest {
                         null, null, null, null, null, null, null))
                     addRow(arrayOf(3, "NBA — Results", "Thunder vs Pistons", "NBA", "final", NOW - 20 * hour, NOW - 17 * hour, null, "sportio://events?id=3", 100,
                         null, null, null, null, null, null, "NBA"))
+                    // 3.136 leaves "live" on games over for hours, in its results row (at 100) and out of it (at 99).
+                    addRow(arrayOf(7, "NBA — Results", "Celtics vs Cavaliers", "NBA · 88 - 79 · 4TH", "live", NOW - 4 * hour, NOW - hour, null, "sportio://events?id=7", 100,
+                        null, null, "Boston Celtics", "Cleveland Cavaliers", null, null, "NBA"))
+                    addRow(arrayOf(8, "NBA — Live & upcoming", "Suns vs Warriors", "NBA · 101 - 99", "live", NOW - 4 * hour, NOW - hour, null, "sportio://events?id=8", 99,
+                        null, null, "Phoenix Suns", "Golden State Warriors", null, null, "NBA"))
+                    addRow(arrayOf(9, "NBA — Live & upcoming", "Kings vs Jazz", "NBA", "live", NOW - 6 * hour, NOW - 3 * hour, null, "sportio://events?id=9", 99,
+                        null, null, "Sacramento Kings", "Utah Jazz", null, null, "NBA"))
+                    addRow(arrayOf(10, "NBA — Live & upcoming", "Bulls vs Nets", "NBA", "live", NOW - 8 * hour, NOW - 5 * hour, null, "sportio://events?id=10", 99,
+                        null, null, "Chicago Bulls", "Brooklyn Nets", null, null, "NBA"))
                     addRow(arrayOf(4, "Replays", "Cup final replay", "Football", "vod", 0, 0, "https://img.example/poster.jpg", "sportio://events?id=4", 40,
                         "https://img.example/a.png", "https://img.example/b.png", null, null, null, null, "UCL"))
                 }
@@ -106,6 +115,39 @@ class StadiumFeedTest {
         assertNotNull(Matchup.draw(named, 320) { _, _ -> null })
         // Initials stay out of the backdrop, which is the two colours alone.
         assertNotNull(Matchup.draw(named, 320) { _, _ -> null }!!.field)
+    }
+
+    @Test
+    fun aGameLeftLiveAfterItEndedSaysEnded() {
+        val c = cards()
+        // In the app's results: over, and the score it had while on is not passed off as the final one.
+        val done = c.getValue("Celtics vs Cavaliers")
+        assertFalse(done.item.live)
+        assertEquals(AppFeeds.Kind.RESULT, done.kind)
+        assertEquals("Ended · NBA", done.item.episodeTitle)
+        assertNull(done.item.badge)
+        assertEquals("Ended", GameCards.status(context, done.item, NOW))
+        // An hour over and not in the results may be extra time: still live, with its score.
+        val late = c.getValue("Suns vs Warriors")
+        assertTrue(late.item.live)
+        assertEquals("101–99", late.item.game!!.score)
+        // Three hours over is not; five hours over it leaves Home.
+        assertEquals("Ended", GameCards.status(context, c.getValue("Kings vs Jazz").item, NOW))
+        assertFalse(c.containsKey("Bulls vs Nets"))
+        // Live before what has ended, on the row itself.
+        val row = AppFeeds.load(context, NOW).first { it.name == "NBA — Live & upcoming" }.items.map { it.title }
+        assertEquals("Suns vs Warriors", row.first())
+        assertTrue(row.indexOf("Kings vs Jazz") > row.indexOf("Hawks vs Pistons"))
+    }
+
+    @Test
+    fun onlyAnEndTimeLongPastOverrulesLive() {
+        val hour = 3_600_000L
+        assertFalse(AppFeeds.over("Results", 0, NOW))
+        assertFalse(AppFeeds.over("Results", NOW + hour, NOW))
+        assertTrue(AppFeeds.over("NHL — Results", NOW - 1, NOW))
+        assertFalse(AppFeeds.over("Live & upcoming", NOW - 2 * hour, NOW))
+        assertTrue(AppFeeds.over("Live & upcoming", NOW - 2 * hour - 1, NOW))
     }
 
     @Test

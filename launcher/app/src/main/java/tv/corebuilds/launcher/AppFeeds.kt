@@ -91,13 +91,18 @@ internal object AppFeeds {
             val state = c.text("state")?.lowercase(Locale.ROOT)
             val start = c.long("start_time")
             val end = c.long("end_time")
-            val live = state == "live" || (state == "upcoming" && start in 1..now && (end == 0L || now < end))
+            // Still "live" though the game is over: Stadium 3.136 leaves it so on games it has already moved to its results.
+            val stuck = state == "live" && over(row, end, now)
+            val live = state == "live" && !stuck || (state == "upcoming" && start in 1..now && (end == 0L || now < end))
             val kind = kindOf(state, live, start, end, now)
             // Still "upcoming" long after its end time: the app has not refreshed its feed since, and a
             // game that ended hours ago does not belong among what is on and what is next.
             if (state == "upcoming" && kind == Kind.RESULT && now - end > ENDED_SHOWN_MS) continue
+            if (stuck && !isResults(row) && now - end > OVERRUN_MS + ENDED_SHOWN_MS) continue
             // Not started by the feed's own word, so a score in it is a placeholder: Stadium Sync 3.132 says "NFL · 0 - 0" hours before.
             val subtitle = c.text("subtitle")?.let { if (state == "upcoming" || kind == Kind.UPCOMING) GameCards.unplayed(it) else it }
+                // Its score and clock are from while it was on, so they may not be the final ones.
+                ?.let { if (stuck) GameCards.unscored(it) else it }
             val line = listOfNotNull(
                 when {
                     live -> null
@@ -262,6 +267,17 @@ internal object AppFeeds {
         else -> Kind.REPLAY
     }
 
+    /** A row an app keeps for finished games, by its name: "Results", "NBA \u2014 Results". */
+    private val RESULTS = Regex("\\bresults?\\b", RegexOption.IGNORE_CASE)
+    private fun isResults(row: String) = RESULTS.containsMatchIn(row)
+
+    /**
+     * Whether a card its app still marks live is over: past its end time and in the app's own results row, or
+     * so long past it that no extra time explains it. Between the two the app's word stands, as games run late.
+     */
+    internal fun over(row: String, end: Long, now: Long): Boolean =
+        end in 1..now && (isResults(row) || now - end > OVERRUN_MS)
+
     /** A card a row's Show switches and Upcoming window let through. */
     internal fun keep(card: Card, opts: FeedFilters.Options, now: Long): Boolean {
         if (card.kind !in opts.kinds) return false
@@ -287,6 +303,8 @@ internal object AppFeeds {
     private const val FRESH_MS = 5 * 60_000L
     /** How long a game still marked upcoming after its end time stays on Home, labelled Ended. */
     private const val ENDED_SHOWN_MS = 2 * 3_600_000L
+    /** How far past its end time a game marked live is still believed: extra time, a delay, a long final set. */
+    private const val OVERRUN_MS = 2 * 3_600_000L
 
     /** As if Core had just started: for tests of what a restart shows. */
     internal fun forget() {

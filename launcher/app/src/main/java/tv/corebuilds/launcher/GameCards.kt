@@ -39,6 +39,9 @@ internal object GameCards {
     /** A subtitle for a game that has not started, without the "0 - 0" some feeds give it. Null when that was all it said. */
     fun unplayed(subtitle: String): String? = subtitle.split("\u00B7").map { it.trim() }.filterNot { SCORE.matches(it) }.joinToString(" \u00B7 ").ifEmpty { null }
 
+    /** A subtitle's parts with no digits in them, its league say, without the score or the clock. Null when there are none. */
+    fun unscored(subtitle: String): String? = subtitle.split("\u00B7").map { it.trim() }.filter { it.isNotEmpty() && it.none(Char::isDigit) }.joinToString(" \u00B7 ").ifEmpty { null }
+
     /** Any part with two numbers and a dash between them may tell the result: "Final 88 \u2013 79 (OT)". A time ("2:50 - 4TH") is not one. */
     private val TELLS = Regex("(?<![\\d:/.])\\d{1,3}\\s*[-\u2013\u2014]\\s*\\d{1,3}(?![\\d:/.\\p{L}])")
     private val IN_TITLE = Regex("\\s+\\d{1,3}\\s*[-\u2013\u2014]\\s*\\d{1,3}\\s+")

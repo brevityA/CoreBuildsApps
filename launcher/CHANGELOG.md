@@ -7,6 +7,10 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Finished games no longer say Live.** Some apps, Stadium included, leave a game marked live for hours after it ends, so it took a live game's place on Home. Core now shows it as Ended once the app has it under Results, or two hours past its end time, so extra time still counts as live.
+
 ## [0.15.0] — 2026-12-29
 
 ### New
