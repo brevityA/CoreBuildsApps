@@ -26,6 +26,7 @@ first sentence after a lead is its detail line.
 ### Changed
 
 - **Control Room, Now Line and Hive redrawn.** Bigger pictures and larger words in all three. Control Room's Up next cards have pictures, its app tiles are bigger, and long titles take two lines. Now Line's cards show the show. In Hive, the app you are on shows what it has on.
+- **Home fills in sooner after a start.** Your apps' pictures show first and move to graphics memory once Home is still; Core used to wait for every one of them. It also no longer writes them to disk again on each start.
 - **Plain words on the layouts.** "Program", "On air" and "OK to take" are gone: a card says Live, Starts 9:15 or 31 min left. An app that is playing has a small play mark, and music no longer says LIVE.
 - **Something to look at from the start.** With nothing to watch yet, Control Room greets you with a wide picture instead of an empty column.
 - **No other Home during an update.** With Core Keys on, a screen saying "Updating Core…" stays up while Core replaces itself, and the new version opens by itself, in place of the TV's own Home. It starts with the update after this one.

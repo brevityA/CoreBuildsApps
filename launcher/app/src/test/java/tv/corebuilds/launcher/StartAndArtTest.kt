@@ -49,4 +49,34 @@ class StartAndArtTest {
         LauncherAppCatalog.seed(listOf(cached))
         assertSame(art, LauncherAppCatalog.seeded("com.example.tv/Main:7"))
     }
+
+    @Test
+    fun picturesFromTheHomeCacheAreOrdinaryOnesUntilTheyAreMoved() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        fun picture(c: Int) = android.graphics.Bitmap.createBitmap(32, 18, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(c) }
+        val saved = (1..5).map { LaunchableApp("com.example.a$it", "Main", "App $it", true, 1L,
+            CardArt(picture(Color.RED), null, Color.RED, picture(Color.BLUE), ArtSource.APP), artCacheKey = "a$it:1") }
+        HomeCache.save(app, saved)
+        val read = HomeCache.load(app)
+        assertEquals(saved.map { it.renderKey }, read.map { it.renderKey })
+        for (a in read) {
+            assertEquals(android.graphics.Bitmap.Config.ARGB_8888, a.art.banner!!.config)
+            assertEquals(false, a.art.settled)
+            a.art.toGpu()
+            assertEquals(true, a.art.settled)
+            assertEquals(Color.RED, GpuBitmaps.readable(a.art.banner!!).getPixel(4, 4))
+        }
+    }
+
+    @Test
+    fun whatIsKnownOfAPictureGoesWithIt() {
+        val from = android.graphics.Bitmap.createBitmap(20, 20, android.graphics.Bitmap.Config.ARGB_8888).apply { setPixel(5, 5, Color.WHITE) }
+        val to = from.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+        val known = ArtBounds.of(from)
+        ArtBounds.carry(from, to)
+        assertSame(known, ArtBounds.of(to))
+    }
+
+    @Test
+    fun artWithNoPictureHasNothingToMove() = assertEquals(true, CardArt(null, null, Color.DKGRAY, null, ArtSource.APP).settled)
 }

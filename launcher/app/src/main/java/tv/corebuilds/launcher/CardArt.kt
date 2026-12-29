@@ -16,15 +16,35 @@ import android.graphics.drawable.Drawable
  * is the blur, so it costs the same on Android 11 as on 15.
  */
 internal class CardArt(
-    val banner: Bitmap?,
-    val icon: Bitmap?,
+    banner: Bitmap?,
+    icon: Bitmap?,
     /** The art's average colour: the plate behind an icon, and the glow behind it on the backdrop. */
     val tint: Int,
     val backdrop: Bitmap?,
     /** Where the art came from: the app itself, the chosen icon pack, or the user's pick for this app. */
     val source: ArtSource,
 ) {
+    @Volatile var banner: Bitmap? = banner
+        private set
+    @Volatile var icon: Bitmap? = icon
+        private set
+    /** Its pictures are in graphics memory, or have been tried: [toGpu] has nothing left to do. */
+    @Volatile var settled = listOfNotNull(banner, icon).all { it.config == Bitmap.Config.HARDWARE }
+        private set
     @Volatile private var small: Bitmap? = null
+
+    /**
+     * Moves the pictures to graphics memory ([GpuBitmaps]). Android makes these copies one at a time
+     * and waits for the GPU at each, so a cold start draws the ordinary ones and this follows once
+     * Home is quiet. Off the main thread. A view that kept the old picture still draws it.
+     */
+    fun toGpu() {
+        if (settled) return
+        fun move(from: Bitmap?): Bitmap? = GpuBitmaps.of(from)?.also { if (from != null && it !== from) ArtBounds.carry(from, it) }
+        banner = move(banner)
+        icon = move(icon)
+        settled = true
+    }
 
     /**
      * An icon pack's or the user's own art on a clear ground (a cut-out logo, not a picture with its

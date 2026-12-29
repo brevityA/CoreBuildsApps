@@ -590,25 +590,27 @@ internal class AppCard(
     init {
         tag = app.packageName
         val art = app.art
-        if (art.banner != null) {
+        val banner = art.banner
+        val icon = art.icon
+        if (banner != null) {
             // Solid keeps the night plate a pack's banner was drawn for; the other plates show the wallpaper.
             background = when {
                 floating -> null
                 clearBanner -> plateBackground(art.tint)
                 else -> roundedBackground(context.getColor(R.color.cb_night))
             }
-            if (fx) addView(IconFxView(context, art.banner, art.tint) { _, _ -> }.also { fxView = it }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            if (fx) addView(IconFxView(context, banner, art.tint) { _, _ -> }.also { fxView = it }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
             else addView(ImageView(context).apply {
-                setImageBitmap(art.banner)
+                setImageBitmap(banner)
                 // Clear art is shown whole, never cropped by a card it no longer sits on.
                 scaleType = if (transparent) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            }.also { bannerView = it }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         } else {
             background = if (floating) null else plateBackground(art.tint)
             // Under the icon's own place in the column, over the whole card, so its light has room.
             var name: View? = null
-            if (fx && art.icon != null) addView(IconFxView(context, art.icon, art.tint) { at, room ->
+            if (fx && icon != null) addView(IconFxView(context, icon, art.tint) { at, room ->
                 iconView?.let { at.set(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()) }
                 name?.let { room.bottom = it.top.toFloat() }
             }.also { fxView = it }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -618,7 +620,7 @@ internal class AppCard(
                 setPadding(context.dp(8), context.dp(6), context.dp(8), context.dp(6))
             }
             column.addView(ImageView(context).apply {
-                if (fxView == null) setImageBitmap(art.icon)
+                if (fxView == null) setImageBitmap(icon)
                 else addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fxView?.invalidate() }
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -641,6 +643,15 @@ internal class AppCard(
     }
 
     private var iconView: ImageView? = null
+    private var bannerView: ImageView? = null
+
+    /** The app's pictures have moved to graphics memory ([CardArt.toGpu]): draw them from there. */
+    fun artMoved() {
+        val art = app.art
+        val picture = art.banner ?: art.icon ?: return
+        val fx = fxView
+        if (fx != null) fx.bitmap = picture else (if (art.banner != null) bannerView else iconView)?.setImageBitmap(picture)
+    }
 
     /** The icon's size goes by the card, not by its bitmap: the layouts draw the same bitmap larger. */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

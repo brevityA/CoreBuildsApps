@@ -373,6 +373,8 @@ class LauncherActivity : Activity() {
         lastKeyAt = SystemClock.uptimeMillis()
         ticker.removeCallbacks(widgetTick)
         ticker.post(widgetTick)
+        ticker.removeCallbacks(moveArt)
+        ticker.postDelayed(moveArt, MOVE_ART_WAIT_MS)
         android.util.Log.i("CoreStart", "resumed at ${since()}ms")
     }
 
@@ -568,6 +570,7 @@ class LauncherActivity : Activity() {
         Bridge.publishAccent(this)
         // Leaving mid-move keeps the order as it stands, like pressing OK.
         finishMove()
+        ticker.removeCallbacks(moveArt)
         ticker.removeCallbacks(tick)
         ticker.removeCallbacks(widgetTick)
         ticker.removeCallbacks(resumeLoads)
@@ -610,6 +613,8 @@ class LauncherActivity : Activity() {
 
     override fun onDestroy() {
         rescanRequested = false
+        ticker.removeCallbacks(reveal)
+        atReveal.clear()
         // A settings read under way would go on building Customise pages for this closed screen.
         dropSettingIndex()
         if (pluginReceiverOn) { try { unregisterReceiver(pluginUpdated) } catch (_: IllegalArgumentException) { }; pluginReceiverOn = false }
@@ -712,14 +717,85 @@ class LauncherActivity : Activity() {
         val view = BootIntro(this).apply {
             onReveal = {
                 android.util.Log.i("CoreStart", "intro reveal at ${since()}ms")
+                // Rows made now rise by themselves.
+                val hadRows = navRows.isNotEmpty()
+                revealHome()
                 (root as? HomeRoot)?.prepareSoon()
-                if (navRows.isNotEmpty()) riseRows(gentle = false)
+                if (hadRows) riseRows(gentle = false)
             }
             onDone = { intro = null; android.util.Log.i("CoreStart", "intro done at ${since()}ms") }
         }
         intro = view
+        homeHidden = true
+        ticker.postDelayed(reveal, REVEAL_LATEST_MS)
         root.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         view.playOnFirstFrame()
+    }
+
+    /** The start-up intro still covers Home. */
+    private var homeHidden = false
+    private val atReveal = ArrayList<() -> Unit>()
+    private val reveal = Runnable { revealHome() }
+
+    /**
+     * Runs [work] now, or when the start-up intro lets Home show: making every card takes long
+     * enough to be seen in the intro, and nobody sees the cards before that. In the order asked for.
+     */
+    private fun whenRevealed(work: () -> Unit) { if (homeHidden) atReveal += work else work() }
+
+    private fun revealHome() {
+        ticker.removeCallbacks(reveal)
+        homeHidden = false
+        val due = atReveal.toList()
+        atReveal.clear()
+        due.forEach { it() }
+    }
+
+    /** The small list pictures and the tidying are still to do once every picture is moved. True at a start. */
+    private var artDue = true
+
+    /** The small art the Customise lists show, made here rather than on the UI thread when a list opens (each one is kept). */
+    private fun thumbnails(of: List<LaunchableApp>) {
+        for (app in of) app.art.thumbnail(dp(if (app.art.banner != null) 32 else 24))
+    }
+
+    /** One app's pictures at a time to graphics memory, while Home is drawn and no key is pressed. */
+    private val moveArt: Runnable = object : Runnable {
+        override fun run() {
+            if (paused || isFinishing || isDestroyed) return
+            val app = apps.firstOrNull { !it.art.settled }
+            if (app == null) {
+                if (!loaded) ticker.postDelayed(this, MOVE_ART_WAIT_MS)
+                else if (artDue) {
+                    artDue = false
+                    val all = apps
+                    try {
+                        localLoader.execute {
+                            thumbnails(all)
+                            // The ordinary copies are several megabytes that Android would leave until it is short.
+                            Runtime.getRuntime().gc()
+                            android.util.Log.i("CoreStart", "pictures moved at ${since()}ms")
+                        }
+                    } catch (_: RejectedExecutionException) {
+                    }
+                }
+                return
+            }
+            if (homeRoot?.firstDraw != null || SystemClock.uptimeMillis() - lastKeyAt < MOVE_ART_WAIT_MS) { ticker.postDelayed(this, MOVE_ART_WAIT_MS); return }
+            try {
+                localLoader.execute {
+                    app.art.toGpu()
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        artDue = true
+                        navRows.forEach { r -> r.cards.forEach { if (it is AppCard && it.app.art === app.art) it.artMoved() } }
+                        ticker.removeCallbacks(this)
+                        ticker.postDelayed(this, MOVE_ART_GAP_MS)
+                    }
+                }
+            } catch (_: RejectedExecutionException) {
+            }
+        }
     }
 
     /** First-run setup is about to open. */
@@ -1216,8 +1292,8 @@ class LauncherActivity : Activity() {
         }
         scanning = true
         val previous = apps
-        val thumbBanner = dp(32)
-        val thumbIcon = dp(24)
+        // At a start the GPU has Home to draw: the list pictures wait for [moveArt].
+        val starting = homeRoot?.firstDraw != null
         try {
             appLoader.execute {
                 val settings = LauncherPreferences.readSettings(applicationContext)
@@ -1238,13 +1314,13 @@ class LauncherActivity : Activity() {
                 scannedSequence = sequence
                 scannedKey = scanKey
                 val snapshot = LauncherPreferences.snapshot(applicationContext, loadedApps.map { it.packageName })
-                val homeKey = loadedApps.joinToString("|") { it.renderKey }.hashCode()
+                val homeKey = savedKey(loadedApps)
                 val scanned = since()
-                runOnUiThread {
+                runOnUiThread { whenRevealed {
                     scanning = false
                     if (isFinishing || isDestroyed) {
                         rescanRequested = false
-                        return@runOnUiThread
+                        return@whenRevealed
                     }
                     apps = loadedApps
                     packs = installedPacks
@@ -1274,10 +1350,9 @@ class LauncherActivity : Activity() {
                         rescanRequested = false
                         if (!isFinishing && !isDestroyed) refreshApps()
                     }
-                }
-                // After Home has the list: the small art the Customise lists show, made here
-                // rather than on the UI thread when a list opens (each one is kept).
-                for (app in loadedApps) app.art.thumbnail(if (app.art.banner != null) thumbBanner else thumbIcon)
+                } }
+                // After Home has the list.
+                if (!starting) thumbnails(loadedApps)
             }
         } catch (_: RejectedExecutionException) {
             // onDestroy shuts down the executor; never leave a pending refresh behind.
@@ -1296,8 +1371,11 @@ class LauncherActivity : Activity() {
                 // The scan queued behind this reuses the art of every app that has not changed.
                 LauncherAppCatalog.seed(cached)
                 val snapshot = LauncherPreferences.snapshot(applicationContext, cached.map { it.packageName })
-                runOnUiThread {
-                    if (loaded || isFinishing || isDestroyed) return@runOnUiThread
+                val key = savedKey(cached)
+                runOnUiThread { whenRevealed {
+                    if (loaded || isFinishing || isDestroyed) return@whenRevealed
+                    // What is on disk: the scan writes it again only when something is different.
+                    savedHomeKey = key
                     apps = cached
                     state = snapshot
                     loaded = true
@@ -1307,13 +1385,16 @@ class LauncherActivity : Activity() {
                     // A panel opened before the apps were known (the App switcher from a remote button) fills in now.
                     if (panel.isOpen) panel.refresh()
                     android.util.Log.i("CoreStart", "cache drawn at ${since()}ms")
-                }
+                } }
             }
         } catch (_: RejectedExecutionException) {
         }
     }
 
     private var savedHomeKey = 0
+
+    /** Everything [HomeCache] keeps that can change. */
+    private fun savedKey(list: List<LaunchableApp>) = list.joinToString("|") { "${it.renderKey}:${it.utility}" }.hashCode()
 
     /** [packages] in [order]; ties and never-opened apps keep their place. */
     private fun ordered(packages: List<String>, order: AppOrder, custom: List<String>): List<String> {
@@ -5503,6 +5584,11 @@ class LauncherActivity : Activity() {
         val UNDO_FILES = SettingsSnapshot.FILES + Profiles.FILE + IdleTidy.FILE
         /** Cover comes away by itself after this, in case the app never shows. */
         const val COVER_GIVE_UP_MS = 4000L
+        /** Home's cards are made by now even if the start-up intro never said it was over. */
+        const val REVEAL_LATEST_MS = 5_000L
+        /** Pictures move to graphics memory after this long without a key, one app each [MOVE_ART_GAP_MS]. */
+        const val MOVE_ART_WAIT_MS = 2_000L
+        const val MOVE_ART_GAP_MS = 60L
         /** A poster that did not arrive is asked for again after this long. */
         const val ART_RETRY_MS = 30_000L
         /** Card art is rendered at no more than 1080p's pixels per dp. */

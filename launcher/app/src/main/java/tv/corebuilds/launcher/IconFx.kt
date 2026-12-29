@@ -126,6 +126,9 @@ internal object IconFx {
         return null
     }
 
+    /** [to] is the same picture as [from]: its masks are not made twice. Main thread. */
+    fun carry(from: Bitmap, to: Bitmap) { ready[from]?.let { ready[to] = it } }
+
     /** How far, in units, a glow reaches past the logo. */
     private const val REACH = 16f
     /** Gaps in a logo up to twice this many units wide (between letters, say) are closed before it is traced. */
@@ -433,9 +436,12 @@ internal object IconFx {
 
 /** The logo on a row's card, drawn by [IconFx]; [spot] says where it sits and how far its light may reach. */
 @SuppressLint("ViewConstructor")
-internal class IconFxView(context: Context, private val bitmap: Bitmap, private val tint: Int, private val spot: (at: RectF, room: RectF) -> Unit) : View(context) {
+internal class IconFxView(context: Context, bitmap: Bitmap, private val tint: Int, private val spot: (at: RectF, room: RectF) -> Unit) : View(context) {
     var focus = 0f
         set(value) { if (field != value) { field = value; invalidate() } }
+    /** Set again only to the same picture in graphics memory. */
+    var bitmap = bitmap
+        set(value) { if (field !== value) { IconFx.carry(field, value); field = value; invalidate() } }
     private val at = RectF()
     private val room = RectF()
 

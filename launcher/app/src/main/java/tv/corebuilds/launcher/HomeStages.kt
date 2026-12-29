@@ -438,6 +438,9 @@ internal object ArtBounds {
         known.getOrPut(bitmap) { find(bitmap) }
     }
 
+    /** [to] is the same picture as [from], somewhere else: what is known of one holds for the other. */
+    fun carry(from: Bitmap, to: Bitmap) = synchronized(known) { known[from]?.let { known[to] = it }; Unit }
+
     /**
      * True when [bitmap] is a logo on a clear ground whose main colour would hardly show on [ground].
      * A picture that fills its own box, such as a banner with its own background, shows on any

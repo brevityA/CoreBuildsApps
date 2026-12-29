@@ -70,15 +70,14 @@ internal object HomeCache {
                     readAFile = true
                     BitmapFactory.decodeFile(File(d, it).path)
                 }
-                // The card art goes straight to graphics memory; the tiny backdrop stays readable for the blur.
-                fun gpu(key: String): Bitmap? = GpuBitmaps.of(bmp(key))
                 return LaunchableApp(
                     packageName = o.getString("pkg"),
                     activityName = o.getString("activity"),
                     label = o.getString("label"),
                     tvOptimized = o.getBoolean("tv"),
                     lastUpdateTime = o.getLong("updated"),
-                    art = CardArt(gpu("banner"), gpu("icon"), o.getInt("tint"), bmp("backdrop"),
+                    // Not copied to graphics memory here: that is most of a cold start's wait. CardArt.toGpu follows.
+                    art = CardArt(bmp("banner"), bmp("icon"), o.getInt("tint"), bmp("backdrop"),
                         ArtSource.entries.firstOrNull { it.name == o.optString("source") } ?: ArtSource.APP).also { it.clear },
                     artKey = o.optString("artKey"),
                     utility = o.optBoolean("utility"),
@@ -90,10 +89,10 @@ internal object HomeCache {
             // (Robolectric's desktop graphics aborts the whole test JVM when it does).
             val apps = ArrayList<LaunchableApp>(list.length())
             while (apps.size < list.length() && !readAFile) apps += entry(apps.size)
-            // Decoding is most of the time a cold start waits for: spread the rest over the cores.
+            // Two at a time: more take the cores the start-up intro needs, and end no sooner.
             val rest = apps.size until list.length()
             if (!rest.isEmpty()) {
-                val pool = java.util.concurrent.Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
+                val pool = java.util.concurrent.Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors().coerceIn(1, 2))
                 try { pool.invokeAll(rest.map { i -> java.util.concurrent.Callable { entry(i) } }).mapTo(apps) { it.get() } } finally { pool.shutdown() }
             }
             apps
