@@ -7,6 +7,8 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.15.1-test1] — 2026-12-31
+
 ### New
 
 - **Always a way back to the TV's own Home.** Hold Home for 3 seconds and the TV's own Home opens, even when Core has stopped answering. If Core fails to open 3 times within 5 minutes, Home goes to the TV's own Home by itself until you turn Core back on in Customise › System › Core on this TV, or the next update comes. A slow start does not count. Needs Core Keys.
