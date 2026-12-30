@@ -11,6 +11,8 @@ first sentence after a lead is its detail line.
 
 - **Always a way back to the TV's own Home.** Hold Home for 3 seconds and the TV's own Home opens, even when Core has stopped answering. If Core fails to open 3 times within 5 minutes, Home goes to the TV's own Home by itself until you turn Core back on in Customise › System › Core on this TV, or the next update comes. A slow start does not count. Needs Core Keys.
 - **Why Core last closed.** Core on this TV says whether an error, a freeze or a full memory closed Core, and when. You can copy the details to show someone. They stay on your TV: nothing is sent, and web addresses are left out.
+- **Turn off the honeycomb on Continue watching.** Customise › Layout › Row settings › Continue watching has a Honeycomb switch for the hexagon lines over the show you are on, and over Show art. It is on until you turn it off.
+- **Let the top bar fade away.** Customise › Top bar › Fade when not in use hides the bar 5 seconds after you leave it, and it returns when you move to it or come back Home. It is off until you turn it on.
 
 ### Changed
 
@@ -27,6 +29,8 @@ first sentence after a lead is its detail line.
 - **One slow scroll no longer costs you the effects.** Automatic performance switched to lighter effects after a single slow stretch, often just the first scroll after an update. It now takes two in a row.
 - **Home redraws faster with many games.** Core compared every pair of games the slow way each time Home was drawn. It now takes a fraction of the work.
 - **Customise no longer closes by itself after a restart.** In the first 3 minutes after the TV started, Core Keys could reconnect and send you back to Home from Customise or an app. It now opens Core once per start.
+- **Nothing pokes out behind the Continue watching picture.** The edges of the widgets and rows behind the large picture showed around it. They now fade out while it is up.
+- **Each game shows once in what's next.** Control Room, Now Line, Hive and the Up next widget could list one game up to three times when two apps had it or named the teams differently. They now keep the copy with the best picture.
 - **Team logos match the names.** On game cards Core draws, the logos and colours now follow the order of the title and the score.
 - **The focus colour keeps up.** With Accent on From focused app, the last app's colour stayed on when you moved to a folder, a widget or an input. The layouts now follow the focused app too.
 - **The key hints fit in every language.** Close and Back were cut short in German and French. Home layout also opens on the layout you use, not on the first one.

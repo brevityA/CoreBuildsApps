@@ -182,7 +182,7 @@ internal fun LauncherActivity.updateHomeWidgets(cards: List<WidgetCard>) {
 /** What the Up next widget lists: not the game a section on the same screen already leads with, unless there is nothing else. */
 internal fun LauncherActivity.nextUp(now: Long, max: Int = 3): List<WatchItem> {
     val leads = channels.mapNotNull { it.tabs.firstOrNull()?.cards?.firstOrNull() }
-    val all = Widgets.upcoming(channels, now, 40).fold(ArrayList<WatchItem>()) { out, item -> out.apply { if (none { GameCards.twins(it, item) }) add(item) } }
+    val all = Widgets.upcoming(channels, now, 40)
     return all.filterNot { item -> leads.any { GameCards.twins(it, item) } }.ifEmpty { all }.take(max)
 }
 

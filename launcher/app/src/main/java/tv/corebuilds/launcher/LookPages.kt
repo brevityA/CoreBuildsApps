@@ -305,6 +305,7 @@ internal fun LauncherActivity.rowStylePage(kind: RowKind, channel: AppChannel? =
             add(toggle(getString(R.string.watch_hero), watch.hero, getString(R.string.watch_hero_meta), default = WatchInfo().hero) { v -> setWatch { it.copy(hero = v) } })
             if (watch.hero) add(toggle(getString(R.string.watch_show_art), watch.showArt,
                 getString(if (Performance.light) R.string.watch_show_art_light else R.string.watch_show_art_meta), default = WatchInfo().showArt) { v -> setWatch { it.copy(showArt = v) } })
+            if (watch.hero) add(toggle(getString(R.string.setting_honeycomb), watch.honeycomb, getString(R.string.watch_honeycomb_meta), default = WatchInfo().honeycomb) { v -> setWatch { it.copy(honeycomb = v) } })
             add(toggle(getString(R.string.watch_show_episode), watch.episode, default = WatchInfo().episode) { v -> setWatch { it.copy(episode = v) } })
             add(toggle(getString(R.string.watch_show_left), watch.timeLeft, default = WatchInfo().timeLeft) { v -> setWatch { it.copy(timeLeft = v) } })
             add(toggle(getString(R.string.watch_show_done), watch.doneBy, default = WatchInfo().doneBy) { v -> setWatch { it.copy(doneBy = v) } })
@@ -382,6 +383,10 @@ internal fun LauncherActivity.topBarPage(): PanelPage {
     val s = state.settings
     val items = buildList {
         add(PanelItem(getString(R.string.top_bar_move), meta = getString(R.string.top_bar_move_meta), value = topBarPlaceLabel(s.topBarPlace)) { startBarPlacing() })
+        add(toggle(getString(R.string.setting_bar_fade), s.topBarFade, getString(R.string.setting_bar_fade_meta), default = HomeSettings().topBarFade) { v ->
+            updateSettings { it.copy(topBarFade = v) }
+            barSeen()
+        })
         add(toggle(getString(R.string.setting_search), s.showSearch, getString(R.string.search_meta), default = HomeSettings().showSearch) { v -> updateSettings { it.copy(showSearch = v) } })
         add(toggle(getString(R.string.setting_clock), s.showClock, default = HomeSettings().showClock) { v -> updateSettings { it.copy(showClock = v) } })
         if (s.showClock) add(cycle(getString(R.string.setting_clock_style), ClockStyle.entries, s.clockStyle, this@topBarPage::clockStyleLabel, default = HomeSettings().clockStyle) { v -> updateSettings { it.copy(clockStyle = v) } })

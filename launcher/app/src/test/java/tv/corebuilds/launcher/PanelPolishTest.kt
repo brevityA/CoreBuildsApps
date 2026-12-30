@@ -122,6 +122,31 @@ class PanelPolishTest {
         assertEquals(true, dot())
     }
 
+    /** Continue watching › Honeycomb: off, the hero and Show art are the picture without a line on it. */
+    @Test
+    fun theHoneycombOverAShowCanBeSwitchedOff() = home { activity ->
+        val picture = android.graphics.Bitmap.createBitmap(320, 180, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF335577.toInt()) }
+        fun drawn(view: View, honeycomb: Boolean): android.graphics.Bitmap {
+            activity.updateSettings { it.copy(style = it.style.copy(watch = it.style.watch.copy(honeycomb = honeycomb))) }
+            view.measure(View.MeasureSpec.makeMeasureSpec(960, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY))
+            view.layout(0, 0, 960, 400)
+            return android.graphics.Bitmap.createBitmap(960, 400, android.graphics.Bitmap.Config.ARGB_8888).also { view.draw(android.graphics.Canvas(it)) }
+        }
+        val views = HomeHarness.descendants(activity.window.decorView)
+        val hero = views.filterIsInstance<WatchHero>().single()
+        hero.show(WatchItem(1, "Show", null, null, null, 0, 0, "p", null, null), picture, "", 0xFF44AAFF.toInt(), "Continue watching")
+        val art = views.filterIsInstance<ShowArtView>().single()
+        art.show(picture, 0xFF44AAFF.toInt())
+        for (view in listOf<View>(hero, art)) {
+            val on = drawn(view, true); val off = drawn(view, false)
+            assertTrue("${view.javaClass.simpleName}: nothing changed", !on.sameAs(off))
+            // Along the open side of a plain picture, only the lines can make two neighbours differ much.
+            fun jumps(b: android.graphics.Bitmap) = (620 until 900).count { x -> Math.abs(android.graphics.Color.green(b.getPixel(x, 120)) - android.graphics.Color.green(b.getPixel(x + 1, 120))) > 2 }
+            assertTrue("${view.javaClass.simpleName}: no lines when on", jumps(on) > 0)
+            assertEquals("${view.javaClass.simpleName}: lines when off", 0, jumps(off))
+        }
+    }
+
     @Test
     fun theFocusedAppsColourLeavesWithIt() = home { activity ->
         val plain = Accent.primary

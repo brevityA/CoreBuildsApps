@@ -370,6 +370,7 @@ class LauncherActivity : Activity() {
         ticker.post(tick)
         widgetsMinute = -1L
         lastKeyAt = SystemClock.uptimeMillis()
+        if (state.settings.topBarFade) barSeen()
         ticker.removeCallbacks(widgetTick)
         ticker.post(widgetTick)
         ticker.removeCallbacks(moveArt)
@@ -576,6 +577,7 @@ class LauncherActivity : Activity() {
         ticker.removeCallbacks(resumeLoads)
         ticker.removeCallbacks(idleTidyCheck)
         ticker.removeCallbacks(tidyAfterApp)
+        ticker.removeCallbacks(barRest)
         if (::motion.isInitialized) motion.pause()
         if (::backdrop.isInitialized) backdrop.stopDrift()
         if (::perfWatch.isInitialized) perfWatch.stop()
@@ -1167,7 +1169,7 @@ class LauncherActivity : Activity() {
         window.decorView.viewTreeObserver.takeIf { it.isAlive }?.removeOnGlobalFocusChangeListener(focusListener)
         root.viewTreeObserver.addOnGlobalFocusChangeListener(focusListener)
         // Over the shelves, under the panel: the Continue Watching hero.
-        watchHero = WatchHero(this)
+        watchHero = WatchHero(this).apply { honeycomb = state.settings.style.watch.honeycomb }
         root.addView(watchHero, root.indexOfChild(panel), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(200)))
         root.addView(panel, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
@@ -1251,7 +1253,24 @@ class LauncherActivity : Activity() {
      * this window to the next instance of this activity, and a listener left on
      * its view tree would keep this whole instance alive.
      */
-    private val focusListener = android.view.ViewTreeObserver.OnGlobalFocusChangeListener { _, _ -> updateChrome() }
+    private val focusListener = android.view.ViewTreeObserver.OnGlobalFocusChangeListener { old, new ->
+        if (state.settings.topBarFade && listOfNotNull(old, new).any { isInside(it, topBar) || isInside(it, panel) }) barSeen() else updateChrome()
+    }
+
+    /** Top bar › Fade when not in use: nobody has been on the bar for [BAR_REST_MS]. */
+    private var barResting = false
+    private val barRest: Runnable = Runnable {
+        // The live preview keeps showing the bar; the wait starts again until Customise closes.
+        if (panel.isOpen || placing != null || topBar.hasFocus()) barSeen() else { barResting = true; updateChrome() }
+    }
+
+    /** The bar is in use, or Home has just come up: it shows, and fades [BAR_REST_MS] from now when that is on. */
+    internal fun barSeen() {
+        barResting = false
+        ticker.removeCallbacks(barRest)
+        if (state.settings.topBarFade && !paused) ticker.postDelayed(barRest, BAR_REST_MS)
+        updateChrome()
+    }
 
     private lateinit var perfWatch: Performance.Watch
 
@@ -1772,6 +1791,8 @@ class LauncherActivity : Activity() {
         backdrop.mode = if (settings.backdrop == Backdrop.MOTION && !motionOn) Backdrop.CORE_BUILDS else settings.backdrop
         backdrop.dim = settings.dim
         backdrop.honeycomb = settings.honeycomb
+        showArt.honeycomb = settings.style.watch.honeycomb
+        if (::watchHero.isInitialized) watchHero.honeycomb = settings.style.watch.honeycomb
         InputPreview.on = settings.inputPreview
         if (settings.backdrop == Backdrop.WALLPAPER && backdrop.wallpaper == null) loadWallpaper()
         clockColumn.visibility = if (settings.showClock && !clockOnHome(settings)) View.VISIBLE else View.GONE
@@ -2925,6 +2946,7 @@ class LauncherActivity : Activity() {
         } else watchHero.show(item, card.showArt ?: WatchNext.cachedArt(item), watchMeta(item), card.heroTone(),
             label = app?.label ?: getString(R.string.info_eyebrow_continue), bare = artWanted(card))
         syncArt(card)
+        clearBehind(Rect(sidePx(), top, resources.displayMetrics.widthPixels - sidePx(), bottom))
         infoBox.animate().alpha(0f).setDuration(Motion.ms(160)).start()
         // The glance line under the top bar says the same show and sat on the hero's top edge.
         if (::glanceText.isInitialized) glanceText.animate().alpha(0f).setDuration(Motion.ms(160)).start()
@@ -3033,8 +3055,45 @@ class LauncherActivity : Activity() {
         updateChrome()
     }
 
+    /** What the hero stands over: widgets, and the rows above it. Their edges showed past its own. */
+    private var behindHero: List<View> = emptyList()
+    private var heroUp = false
+    private var behindFade: android.animation.ValueAnimator? = null
+
+    private fun clearBehind(hero: Rect) {
+        fun met(group: ViewGroup) = (0 until group.childCount).map(group::getChildAt)
+            .filter { it !== hubBackdrop && it.width > 0 && Rect.intersects(hero, Rect(it.left, it.top, it.right, it.bottom)) }
+        val widgets = met(widgetLayer)
+        // The line and panels drawn for the widgets as a set go with them.
+        val now = widgets + met(androidWidgets) + (if (widgets.isNotEmpty()) listOf(hubBackdrop) else emptyList())
+        if (heroUp && now == behindHero) return
+        behindFade?.cancel()
+        (behindHero - now.toSet()).forEach { it.alpha = 1f }
+        behindHero = now
+        heroUp = true
+        updateChrome()
+        if (Motion.off) { now.forEach { it.alpha = 0f }; return }
+        val from = now.map { it.alpha }
+        behindFade = android.animation.ValueAnimator.ofFloat(1f, 0f).apply {
+            duration = Motion.ms(160)
+            addUpdateListener { v -> now.forEachIndexed { i, view -> view.alpha = from[i] * (v.animatedValue as Float) } }
+            start()
+        }
+    }
+
+    /** Back at once: the hero is still fading over them. */
+    private fun showBehind() {
+        if (!heroUp) return
+        behindFade?.cancel()
+        behindHero.forEach { it.alpha = 1f }
+        behindHero = emptyList()
+        heroUp = false
+        updateChrome()
+    }
+
     private fun hideHero() {
         if (::showArt.isInitialized) hideArt()
+        showBehind()
         if (!::watchHero.isInitialized || watchHero.visibility != View.VISIBLE) return
         watchHero.hide()
         infoBox.animate().alpha(1f).setDuration(Motion.ms(200)).start()
@@ -3076,7 +3135,7 @@ class LauncherActivity : Activity() {
         }
         val focus = window.currentFocus
         val focusedBlock = (0 until shelvesContent.childCount).firstOrNull { i -> focus != null && isInside(focus, shelvesContent.getChildAt(i)) }
-        val above = if (artOn) 0f else when (state.settings.rowsAbove) {
+        val above = if (artOn || heroUp) 0f else when (state.settings.rowsAbove) {
             RowsAbove.SHOW -> 1f
             RowsAbove.DIM -> 0.35f
             RowsAbove.HIDE -> 0f
@@ -3098,12 +3157,14 @@ class LauncherActivity : Activity() {
             if (block.layerType != layer) block.setLayerType(layer, null)
         }
         // Rows left scrolled under a layout do not hide the layout's bar: Back from the second row did.
-        val hide = shelves.scrollY > dp(24) && (homeStage == null || rowsPage) && !topBar.hasFocus()
+        val resting = barResting && state.settings.topBarFade && !panel.isOpen && placing == null
+        val hide = (resting || shelves.scrollY > dp(24) && (homeStage == null || rowsPage)) && !topBar.hasFocus()
         val target = if (hide) 0f else 1f
         if (topBar.alpha != target && topBar.tag != target) {
             topBar.tag = target
-            topBar.animate().withLayer().alpha(target).setDuration(220).setInterpolator(Motion.EASE).withEndAction { topBar.tag = null }.start()
-            if (::glanceText.isInitialized) glanceText.animate().alpha(target).setDuration(220).start()
+            val ms = if (hide && resting) 600L else 220L
+            topBar.animate().withLayer().alpha(target).setDuration(ms).setInterpolator(Motion.EASE).withEndAction { topBar.tag = null }.start()
+            if (::glanceText.isInitialized) glanceText.animate().alpha(target).setDuration(ms).start()
         }
     }
 
@@ -5607,6 +5668,8 @@ class LauncherActivity : Activity() {
         @Volatile var inFront = false
 
         /** What Undo puts back: one person's settings and the list of profiles. */
+        /** How long the top bar stays after focus leaves it, with Fade when not in use on. */
+        const val BAR_REST_MS = 5_000L
         val UNDO_FILES = SettingsSnapshot.FILES + Profiles.FILE + IdleTidy.FILE
         /** Cover comes away by itself after this, in case the app never shows. */
         const val COVER_GIVE_UP_MS = 4000L

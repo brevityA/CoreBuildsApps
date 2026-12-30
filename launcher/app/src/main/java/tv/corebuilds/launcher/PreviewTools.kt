@@ -29,7 +29,7 @@ internal enum class SettingsGroup {
                 allAppsGrid = d.allAppsGrid, gridPanel = d.gridPanel, rowGaps = d.rowGaps)
             TOP_BAR -> s.copy(showClock = d.showClock, showSearch = d.showSearch, glance = d.glance, clockStyle = d.clockStyle,
                 weatherPlace = d.weatherPlace, tempUnit = d.tempUnit, weather = d.weather, nowPlaying = d.nowPlaying,
-                statusNetwork = d.statusNetwork, statusBluetooth = d.statusBluetooth, topBarPlace = d.topBarPlace)
+                statusNetwork = d.statusNetwork, statusBluetooth = d.statusBluetooth, topBarPlace = d.topBarPlace, topBarFade = d.topBarFade)
         }
     }
 

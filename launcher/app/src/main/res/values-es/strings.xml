@@ -2109,4 +2109,7 @@
     <string name="more_top_meta">Logo de Core Builds, línea de un vistazo, unidades del tiempo, iconos de red y Bluetooth</string>
     <string name="more_system_meta">Memoria en reposo, recorrido, compartir estilo, app de inicio y restablecer</string>
     <string name="more_customise_meta">Marcadores, Al encender, Ajustes rápidos, Avanzado y Sencillo</string>
+    <string name="watch_honeycomb_meta">Las líneas hexagonales sobre el programa en el que estás y sobre su imagen a pantalla completa</string>
+    <string name="setting_bar_fade">Ocultar si no se usa</string>
+    <string name="setting_bar_fade_meta">La barra se va 5 segundos después de dejarla y vuelve al ir a ella</string>
 </resources>

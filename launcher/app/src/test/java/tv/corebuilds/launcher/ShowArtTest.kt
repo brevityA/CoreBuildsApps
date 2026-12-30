@@ -126,6 +126,28 @@ class ShowArtTest {
         home { a -> focusShow(a, "Northern Lines"); assertEquals(View.GONE, art(a).visibility); assertEquals(View.VISIBLE, hero(a).visibility) }
     }
 
+    /** The widgets the hero stands over stuck out past its edges. They go while it is up, and all come back. */
+    @Test
+    fun nothingShowsPastTheHerosEdges() {
+        showArt(false)
+        LauncherPreferences.saveSettings(context, LauncherPreferences.readSettings(context).copy(showWidgets = true, widgets = WidgetKind.DEFAULTS, widgetPlace = WidgetPlace.HUB))
+        home { a ->
+            fun layer() = (0 until a.widgetLayer.childCount).map(a.widgetLayer::getChildAt)
+            assertTrue("widgets are there", layer().filterIsInstance<WidgetCard>().isNotEmpty())
+            focusShow(a, "Northern Lines")
+            HomeHarness.render(a, "sa-5-widgets")
+            val h = hero(a)
+            assertEquals(View.VISIBLE, h.visibility)
+            val covered = layer().filterIsInstance<WidgetCard>().filter { it.bottom > h.top && it.top < h.bottom && it.right > h.left && it.left < h.right }
+            assertTrue("the hero stands over some", covered.isNotEmpty())
+            for (v in covered + a.hubBackdrop) assertEquals(0f, v.alpha, 0f)
+            HomeHarness.press(a, KeyEvent.KEYCODE_DPAD_DOWN)
+            HomeHarness.settle()
+            assertFalse(a.window.currentFocus is WatchCard)
+            for (v in layer()) assertEquals(1f, v.alpha, 0f)
+        }
+    }
+
     /** The live preview shrinks Home; the hero coming back as it closed stopped it growing again. */
     @Test
     fun fullSizeAfterCustomiseCloses() {

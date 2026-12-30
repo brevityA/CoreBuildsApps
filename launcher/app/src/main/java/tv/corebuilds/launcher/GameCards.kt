@@ -113,6 +113,27 @@ internal object GameCards {
         return out
     }
 
+    /**
+     * The first [max] of [items], live ones first and then by start, with each game once however many apps and rows
+     * have it: the best copy by [rank] in the first one's place. A live one is never traded for one that is not.
+     */
+    fun next(items: List<WatchItem>, max: Int): List<WatchItem> {
+        val out = ArrayList<WatchItem>()
+        for (item in items) {
+            val i = out.indexOfFirst { twins(it, item) && !otherLeague(it, item) }
+            if (i < 0) { if (out.size < max) out += item }
+            else if (out[i].live == item.live && rank(item) > rank(out[i])) out[i] = item
+        }
+        return out
+    }
+
+    /** One app calls its own leagues by one name each, so two names there are two games: the men's and the women's, say. */
+    private fun otherLeague(a: WatchItem, b: WatchItem): Boolean {
+        val x = a.game?.league ?: return false
+        val y = b.game?.league ?: return false
+        return a.packageName == b.packageName && x != y
+    }
+
     /** The copy marked as a favourite team's first, then one with a poster, then badges, then names alone. */
     private fun rank(item: WatchItem): Int = (if (item.game?.favourite == true) 4 else 0) + when {
         item.art == null -> 0

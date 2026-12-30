@@ -1248,3 +1248,6 @@ more_layout_meta=Scrollen, Überblendung, Ränder, Beginn der Reihen und Live-Vo
 more_top_meta=Core Builds-Logo, Kurzinfo-Zeile, Wettereinheit, Netzwerk- und Bluetooth-Symbol
 more_system_meta=Speicher im Leerlauf, Rundgang, Look teilen, Start-App und Zurücksetzen
 more_customise_meta=Ergebnisse, Beim Start, Schnelleinstellungen, Erweitert und Einfach
+watch_honeycomb_meta=Die Sechseck-Linien über der Sendung, auf der du bist, und über dem Sendungsbild
+setting_bar_fade=Ausblenden, wenn ungenutzt
+setting_bar_fade_meta=Die Leiste verschwindet 5 Sekunden nach dem Verlassen und kommt zurück, wenn du zu ihr gehst

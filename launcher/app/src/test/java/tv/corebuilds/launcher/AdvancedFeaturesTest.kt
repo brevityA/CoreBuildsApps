@@ -53,11 +53,12 @@ class AdvancedFeaturesTest {
     }
 
     @Test fun watchInfoStoresTheNewFieldsAndReadsOldValues() {
-        val w = WatchInfo(age = WatchAge.QUARTER, startedOnly = true, hero = false)
+        val w = WatchInfo(age = WatchAge.QUARTER, startedOnly = true, hero = false, honeycomb = false)
         assertEquals(w, WatchInfo.parse(w.stored()))
         val old = WatchInfo.parse("CARD,true,true,true,true,false,THEME,true")
         assertEquals(WatchAge.ANY, old.age)
         assertEquals(false, old.startedOnly)
+        assertEquals("an update changes no one's Home", true, old.honeycomb)
         assertEquals(WatchLayout.CARD, old.layout)
     }
 

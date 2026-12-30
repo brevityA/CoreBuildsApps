@@ -1259,3 +1259,6 @@ more_layout_meta=Défilement, fondus, marges, début des rangées et aperçu en 
 more_top_meta=Logo Core Builds, ligne d'aperçu, unité météo, icônes réseau et Bluetooth
 more_system_meta=Mémoire au repos, visite, partage du style, appli d'accueil et réinitialisation
 more_customise_meta=Scores, Au démarrage, Réglages rapides, Avancé et Simple
+watch_honeycomb_meta=Les lignes hexagonales sur le programme sélectionné et sur son image en plein écran
+setting_bar_fade=Masquer si inutilisée
+setting_bar_fade_meta=La barre disparaît 5 secondes après l'avoir quittée et revient quand vous y allez

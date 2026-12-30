@@ -800,6 +800,9 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
     /** Over full-screen art: no frame and no picture of its own, just the words on the screen's left. */
     private var bare = false
     private val own = OwnFade(this)
+    /** The hexagon lines over the picture, and the light that crosses them as it arrives. */
+    var honeycomb = true
+        set(on) { if (field != on) { field = on; layer.invalidate() } }
     /** The show on the hero now, so a repeat of the same one does not replay the arrival. */
     var showing: Long? = null
         private set
@@ -895,7 +898,7 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
             translationY = context.dp(36).toFloat()
             own.to(1f, 0f, Motion.ms(320))
         }
-        if (!Motion.off && !Performance.light && !bare) layer.shimmer()
+        if (!Motion.off && !Performance.light && !bare && honeycomb) layer.shimmer()
     }
 
     fun hide() {
@@ -924,7 +927,7 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
     }
 
     /** The artwork, the fades that keep the words readable, the hex lattice and the frame. */
-    private class Layer(context: Context) : android.view.View(context) {
+    private inner class Layer(context: Context) : android.view.View(context) {
         private var art: Bitmap? = null
         private var tone = Accent.primary
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -1039,8 +1042,8 @@ internal class WatchHero(context: Context) : android.widget.FrameLayout(context)
             hexPaint.strokeWidth = resources.displayMetrics.density * 1.2f
             hexPaint.shader = null
             hexPaint.color = ShowTone.lift(tone) and 0x00FFFFFF or 0x12000000
-            canvas.drawPath(hexes, hexPaint)
-            if (sweep >= 0f) {
+            if (honeycomb) canvas.drawPath(hexes, hexPaint)
+            if (honeycomb && sweep >= 0f) {
                 val band = w * 0.22f
                 val at = -band + (w + band * 2) * sweep
                 val glow = ShowTone.lift(tone)

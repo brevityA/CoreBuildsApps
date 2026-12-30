@@ -91,6 +91,25 @@ class GameCardsTest {
         assertFalse(GameCards.same(game("Manchester United", "Leeds"), game("Manchester City", "Leeds")))
     }
 
+    /** Seen in Control Room: one game in all three places beside the picture, from two apps and under two titles. */
+    @Test
+    fun whatIsNextHasEachGameOnce() {
+        val poster = game("Auburn", "Louisville", id = 1, art = "https://img.example/p.jpg")
+        val names = game("Louisville Cardinals", "Auburn Tigers", id = 2).copy(packageName = "q")
+        val again = game("Louisville Cardinals", "Auburn Tigers", id = 3).copy(packageName = "r")
+        val other = game("Celtics", "Heat", now + 60 * min, id = 4)
+        fun ids(vararg items: WatchItem, max: Int = 4) = Widgets.upcoming(listOf(AppChannel(1, "p", "Games", items.toList())), now, max).map { it.id }
+        assertEquals(listOf(1L, 4L), ids(poster, names, again, other))
+        // The copy with the picture, wherever it comes.
+        assertEquals(listOf(1L, 4L), ids(names, again, poster, other))
+        assertEquals(listOf(1L), ids(names, again, poster, other, max = 1))
+        // A live copy is not traded for a prettier one that has not caught up.
+        val live = game("Louisville Cardinals", "Auburn Tigers", now - 5 * min, AppFeeds.Kind.LIVE, id = 5).copy(packageName = "q")
+        assertEquals(listOf(5L, 4L), ids(poster, live, other))
+        // The men's and the women's game of one app are two games.
+        assertEquals(listOf(1L, 6L), ids(poster, game("Auburn", "Louisville", id = 6, league = "Women").copy(title = "Auburn at Louisville")))
+    }
+
     @Test
     fun aCardTurnsLiveWithoutARebuild() {
         val card = WatchCard(context, game("Coventry", "Chelsea", System.currentTimeMillis() + 30 * min), WatchInfo(layout = WatchLayout.CARD), kind = RowKind.CHANNELS)

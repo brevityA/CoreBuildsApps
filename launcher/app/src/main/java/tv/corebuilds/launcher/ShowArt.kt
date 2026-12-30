@@ -154,6 +154,9 @@ internal class ShowArtView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val hexes = Path()
+    /** The hexagon lines over the picture's open side. */
+    var honeycomb = true
+        set(on) { if (field != on) { field = on; invalidate() } }
     private var scrims: List<Shader> = emptyList()
     private val sideMatrix = Matrix()
 
@@ -297,6 +300,7 @@ internal class ShowArtView(context: Context) : View(context) {
         current?.let { picture(canvas, it, (fade * 255).toInt(), w, h) }
         for (s in scrims) { paint.shader = s; canvas.drawRect(0f, 0f, w, h, paint) }
         paint.shader = null
+        if (!honeycomb) return
         val tone = current?.tone ?: return
         line.strokeWidth = resources.displayMetrics.density
         line.color = ShowTone.lift(tone) and 0x00FFFFFF or 0x14000000

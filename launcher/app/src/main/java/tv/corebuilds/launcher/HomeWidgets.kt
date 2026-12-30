@@ -720,7 +720,7 @@ internal object Widgets {
             .filter { it.live || it.startMs > now }
             .distinctBy { it.packageName to it.title }
             .sortedWith(compareBy<WatchItem> { if (it.live) 0 else 1 }.thenBy { it.startMs })
-            .take(max)
+            .let { GameCards.next(it, max) }
 
     /**
      * Scores: the games in progress one after another, a new one every [Scores.WIDGET_STEP_MS];

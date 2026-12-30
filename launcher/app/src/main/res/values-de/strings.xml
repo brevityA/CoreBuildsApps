@@ -2076,4 +2076,7 @@
     <string name="more_top_meta">Core Builds-Logo, Kurzinfo-Zeile, Wettereinheit, Netzwerk- und Bluetooth-Symbol</string>
     <string name="more_system_meta">Speicher im Leerlauf, Rundgang, Look teilen, Start-App und Zurücksetzen</string>
     <string name="more_customise_meta">Ergebnisse, Beim Start, Schnelleinstellungen, Erweitert und Einfach</string>
+    <string name="watch_honeycomb_meta">Die Sechseck-Linien über der Sendung, auf der du bist, und über dem Sendungsbild</string>
+    <string name="setting_bar_fade">Ausblenden, wenn ungenutzt</string>
+    <string name="setting_bar_fade_meta">Die Leiste verschwindet 5 Sekunden nach dem Verlassen und kommt zurück, wenn du zu ihr gehst</string>
 </resources>

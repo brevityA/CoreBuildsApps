@@ -117,6 +117,8 @@ internal data class HomeSettings(
     val showChannels: Boolean = true,
     /** The search button in the top bar (OK: search, hold: voice). */
     val showSearch: Boolean = true,
+    /** The top bar fades out a little after focus leaves it, and comes back when focus does. */
+    val topBarFade: Boolean = false,
     /** The glance line under the clock: live games, updates, what you were watching, weather. */
     val glance: Boolean = true,
     /** The faint honeycomb over the background. */
@@ -296,6 +298,7 @@ internal object LauncherPreferences {
     private const val KEY_WIDGET_SHOWS = "widget_shows"
     private const val KEY_HUB_LOOK = "hub_look"
     private const val KEY_TOP_BAR_PLACE = "top_bar_place"
+    private const val KEY_TOP_BAR_FADE = "top_bar_fade"
     private const val KEY_ROW_GAPS = "row_gaps"
     private const val KEY_SHOW_FAVOURITES = "show_favourites"
     private const val KEY_ALL_APPS_GRID = "all_apps_grid"
@@ -479,6 +482,7 @@ internal object LauncherPreferences {
             showContinue = preferences.getBoolean(KEY_SHOW_CONTINUE, defaults.showContinue),
             showChannels = preferences.getBoolean(KEY_SHOW_CHANNELS, defaults.showChannels),
             showSearch = preferences.getBoolean(KEY_SHOW_SEARCH, defaults.showSearch),
+            topBarFade = preferences.getBoolean(KEY_TOP_BAR_FADE, defaults.topBarFade),
             glance = preferences.getBoolean(KEY_GLANCE, defaults.glance),
             honeycomb = preferences.getBoolean(KEY_HONEYCOMB, defaults.honeycomb),
             mediaRows = preferences.getBoolean(KEY_MEDIA_ROWS, defaults.mediaRows),
@@ -586,6 +590,7 @@ internal object LauncherPreferences {
             .putBoolean(KEY_SHOW_CONTINUE, settings.showContinue)
             .putBoolean(KEY_SHOW_CHANNELS, settings.showChannels)
             .putBoolean(KEY_SHOW_SEARCH, settings.showSearch)
+            .putBoolean(KEY_TOP_BAR_FADE, settings.topBarFade)
             .putBoolean(KEY_GLANCE, settings.glance)
             .putBoolean(KEY_HONEYCOMB, settings.honeycomb)
             .putBoolean(KEY_MEDIA_ROWS, settings.mediaRows)

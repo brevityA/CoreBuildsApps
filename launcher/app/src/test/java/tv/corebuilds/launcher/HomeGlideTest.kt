@@ -54,6 +54,26 @@ class HomeGlideTest {
         return moves.min() / moves.max() to behind
     }
 
+    /** Top bar › Fade when not in use: gone 5 s after focus leaves it, back at once when focus does. */
+    @Test
+    fun theTopBarFadesWhenNobodyIsOnIt() = home({ it.copy(topBarFade = true) }) { a ->
+        val card = a.window.currentFocus!!
+        val button = HomeHarness.descendants(a.topBar).first { it.isFocusable && it.isShown }
+        button.requestFocus(); pass(20_000)
+        assertEquals("on it, it stays", 1f, a.topBar.alpha, 0f)
+        card.requestFocus(); pass(3_000)
+        assertEquals("just left", 1f, a.topBar.alpha, 0f)
+        pass(4_000)
+        assertEquals("left alone", 0f, a.topBar.alpha, 0f)
+        press(a, KeyEvent.KEYCODE_DPAD_RIGHT); pass(1_000)
+        assertEquals("moving elsewhere leaves it be", 0f, a.topBar.alpha, 0f)
+        button.requestFocus(); pass(1_000)
+        assertEquals("back with focus", 1f, a.topBar.alpha, 0f)
+        card.requestFocus(); pass(7_000)
+        a.updateSettings { it.copy(topBarFade = false) }; a.barSeen(); pass(20_000)
+        assertEquals("switched off, it stays", 1f, a.topBar.alpha, 0f)
+    }
+
     /** The eased scroll it replaces, started again on every press: 0.79 at 50 ms, 0.28 at 100 ms. */
     @Test
     fun aHeldKeyIsOneSteadyGlide() {
