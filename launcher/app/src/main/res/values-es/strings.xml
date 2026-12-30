@@ -2112,4 +2112,24 @@
     <string name="watch_honeycomb_meta">Las líneas hexagonales sobre el programa en el que estás y sobre su imagen a pantalla completa</string>
     <string name="setting_bar_fade">Ocultar si no se usa</string>
     <string name="setting_bar_fade_meta">La barra se va 5 segundos después de dejarla y vuelve al ir a ella</string>
+    <string name="qs_moving">Moviendo %1$s. Las flechas lo colocan y OK lo suelta.</string>
+    <string name="qs_hidden">%1$s está oculto. Vuelve a mostrarlo en Personalizar, en Mosaicos</string>
+    <string name="qs_removed">%1$s ya no está en Ajustes rápidos</string>
+    <string name="qs_add_app">Añadir una app</string>
+    <string name="qs_tiles_meta">O mantén OK sobre un mosaico del menú para moverlo, ocultarlo o cambiarlo</string>
+    <string name="qs_your_apps">Tus apps</string>
+    <string name="qs_your_apps_meta">Abre cualquier app desde Ajustes rápidos</string>
+    <string name="qs_your_apps_body">OK añade una app o la quita.</string>
+    <string name="qs_icons">Iconos</string>
+    <string name="qs_icons_meta">Su forma y color, y otro icono para cualquier mosaico</string>
+    <string name="qs_icons_each">Cada mosaico</string>
+    <string name="qs_icons_core">Iconos de Core</string>
+    <string name="qs_icon_default_meta">El icono original</string>
+    <string name="qs_shape">Forma</string>
+    <string name="qs_shape_meta">Detrás de cada icono</string>
+    <string name="qs_shape_circle">Círculo</string>
+    <string name="qs_shape_hexagon">Hexágono</string>
+    <string name="qs_colour">Color</string>
+    <string name="qs_colour_meta">Para los iconos de Core. Las apps y las imágenes conservan sus colores</string>
+    <string name="qs_colour_plain">Sencillo</string>
 </resources>

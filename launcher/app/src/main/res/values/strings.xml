@@ -2126,4 +2126,24 @@
     <string name="watch_honeycomb_meta">The hexagon lines over the show you are on, and over Show art</string>
     <string name="setting_bar_fade">Fade when not in use</string>
     <string name="setting_bar_fade_meta">The bar goes 5 seconds after you leave it, and returns when you move to it</string>
+    <string name="qs_moving">Moving %1$s. The arrows place it, OK puts it down.</string>
+    <string name="qs_hidden">%1$s is hidden. Tiles in Customise brings it back</string>
+    <string name="qs_removed">%1$s is out of Quick settings</string>
+    <string name="qs_add_app">Add an app</string>
+    <string name="qs_tiles_meta">Or hold OK on a tile in the menu to move, hide or change it</string>
+    <string name="qs_your_apps">Your apps</string>
+    <string name="qs_your_apps_meta">Open any app from Quick settings</string>
+    <string name="qs_your_apps_body">OK adds an app or takes it out.</string>
+    <string name="qs_icons">Icons</string>
+    <string name="qs_icons_meta">Their shape and colour, and a different icon for any tile</string>
+    <string name="qs_icons_each">Each tile</string>
+    <string name="qs_icons_core">Core icons</string>
+    <string name="qs_icon_default_meta">The icon it comes with</string>
+    <string name="qs_shape">Shape</string>
+    <string name="qs_shape_meta">Behind every icon</string>
+    <string name="qs_shape_circle">Circle</string>
+    <string name="qs_shape_hexagon">Hexagon</string>
+    <string name="qs_colour">Colour</string>
+    <string name="qs_colour_meta">For Core\'s own icons. Apps and pictures keep their colours</string>
+    <string name="qs_colour_plain">Plain</string>
 </resources>

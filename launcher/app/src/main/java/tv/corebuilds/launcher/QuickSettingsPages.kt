@@ -1,9 +1,15 @@
 package tv.corebuilds.launcher
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Build
 import android.view.View
 import java.util.Locale
+import java.util.concurrent.RejectedExecutionException
 import tv.corebuilds.launcher.LauncherActivity.Companion.MIN_INFO_DP
+import tv.corebuilds.launcher.LauncherActivity.Companion.QS_ART
+import tv.corebuilds.launcher.LauncherActivity.Companion.REQUEST_PICK_ICON
+import tv.corebuilds.launcher.LauncherActivity.Companion.REQUEST_PICK_IMAGE
 import tv.corebuilds.launcher.LauncherActivity.Companion.SAFE_Y
 import tv.corebuilds.launcher.LauncherActivity.Companion.TOP_BAR_DP
 
@@ -41,6 +47,15 @@ internal fun LauncherActivity.qsTileName(tile: QsTile) = getString(when (tile) {
     QsTile.RESTART -> R.string.restart_core
 })
 
+internal fun LauncherActivity.qsItemName(item: QsItem): String = when (item) {
+    is QsTile -> qsTileName(item)
+    is QsApp -> apps.firstOrNull { it.packageName == item.packageName }?.label ?: QsConfig.read(this).names[item.packageName] ?: item.packageName
+}
+
+/** What Customise lists: an app that is no longer on the TV keeps its place, unseen, for when it is back. */
+private fun LauncherActivity.qsListed(c: QsConfig): List<QsItem> =
+    c.order.filter { item -> item !is QsApp || apps.any { it.packageName == item.packageName } }
+
 internal fun LauncherActivity.qsPage(): PanelPage {
     val c = QsConfig.read(this)
     return PanelPage(
@@ -62,7 +77,9 @@ internal fun LauncherActivity.qsPage(): PanelPage {
             PanelItem(getString(R.string.qs_fit), value = getString(if (c.fit) R.string.qs_fit_card else R.string.qs_fit_full)) { updateQs { it.copy(fit = !it.fit) } },
             PanelItem(getString(R.string.qs_clock), kind = ItemKind.TOGGLE, on = c.clock) { updateQs { it.copy(clock = !it.clock) } },
             PanelItem(getString(R.string.qs_sections), kind = ItemKind.TOGGLE, on = c.sections) { updateQs { it.copy(sections = !it.sections) } },
-            PanelItem(getString(R.string.qs_tiles), value = "${c.shown.size} / ${QsTile.entries.size}", kind = ItemKind.NAV) { panel.push { qsTilesPage() } },
+            PanelItem(getString(R.string.qs_tiles), value = qsListed(c).let { all -> "${all.count { it !in c.hidden }} / ${all.size}" }, meta = getString(R.string.qs_tiles_meta), kind = ItemKind.NAV) { panel.push { qsTilesPage() } },
+            PanelItem(getString(R.string.qs_your_apps), value = qsListed(c).count { it is QsApp }.takeIf { it > 0 }?.toString(), meta = getString(R.string.qs_your_apps_meta), kind = ItemKind.NAV) { panel.push { qsAppsPage() } },
+            PanelItem(getString(R.string.qs_icons), meta = getString(R.string.qs_icons_meta), kind = ItemKind.NAV) { panel.push { qsIconsPage() } },
             PanelItem(getString(R.string.qs_tile_order), meta = getString(R.string.rows_order_meta), kind = ItemKind.NAV) { panel.push { qsOrderPage() } },
             PanelItem(getString(R.string.qs_try), meta = getString(R.string.qs_try_meta)) {
                 panel.close(); openQuickSettings()
@@ -77,9 +94,9 @@ internal fun LauncherActivity.qsTilesPage(): PanelPage {
         eyebrow = getString(R.string.qs_setting).uppercase(),
         title = getString(R.string.qs_tiles),
         body = getString(R.string.qs_tiles_body),
-        items = c.order.map { tile ->
+        items = qsListed(c).map { tile ->
             val on = tile !in c.hidden
-            PanelItem(qsTileName(tile), kind = ItemKind.TOGGLE, on = on) {
+            PanelItem(qsItemName(tile), kind = ItemKind.TOGGLE, on = on) {
                 updateQs { it.copy(hidden = if (on) it.hidden + tile else it.hidden - tile) }
             }
         },
@@ -88,26 +105,24 @@ internal fun LauncherActivity.qsTilesPage(): PanelPage {
 
 internal fun LauncherActivity.qsOrderPage(): PanelPage {
     val c = QsConfig.read(this)
+    val listed = qsListed(c)
     return PanelPage(
         eyebrow = getString(R.string.qs_setting).uppercase(),
         title = getString(R.string.qs_tile_order),
         body = getString(if (carryingTile == null) R.string.rows_order_body else R.string.rows_order_carrying),
-        items = c.order.mapIndexed { index, tile ->
+        items = listed.mapIndexed { index, tile ->
             val held = carryingTile == tile
             PanelItem(
-                "${index + 1}   ${qsTileName(tile)}",
+                "${index + 1}   ${qsItemName(tile)}",
                 value = if (held) "\u25B2\u25BC" else null,
                 selected = held,
                 meta = if (tile in c.hidden) getString(R.string.rows_order_hidden) else null,
                 onDirection = { d ->
                     if (carryingTile != tile) false else {
                         val step = when (d) { View.FOCUS_UP -> -1; View.FOCUS_DOWN -> 1; else -> 0 }
-                        val order = c.order.toMutableList()
                         val to = index + step
-                        if (step != 0 && to in order.indices) {
-                            order.removeAt(index)
-                            order.add(to, tile)
-                            updateQs { it.copy(order = order) }
+                        if (step != 0 && to in listed.indices) {
+                            updateQs { it.moved(tile, listed[to], after = step > 0) }
                             panel.refresh(to)
                         }
                         true
@@ -119,6 +134,135 @@ internal fun LauncherActivity.qsOrderPage(): PanelPage {
             }
         },
     )
+}
+
+/** Your apps in Quick settings first (OK takes one out), then every app A to Z (OK adds it at the end). */
+internal fun LauncherActivity.qsAppsPage(): PanelPage {
+    val inside = QsConfig.read(this).apps
+    // Google's own shortcuts are not apps, and the assistant has its tile.
+    val pickable = apps.filterNot { (state.settings.hideSystem && it.utility) || Shortcuts.isShortcut(it.packageName) }
+    val mine = inside.mapNotNull { pkg -> pickable.firstOrNull { it.packageName == pkg } }
+    val items = ArrayList<PanelItem>()
+    fun flip(app: LaunchableApp, fromMine: Boolean) {
+        val at = panel.focusedIndex
+        QsConfig.write(applicationContext, QsConfig.read(applicationContext).toggleApp(app.packageName, app.label))
+        panel.refresh(if (fromMine) at else at + if (app.packageName in inside) -1 else 1)
+    }
+    mine.forEachIndexed { i, app ->
+        items += PanelItem(app.label, art = app.art, selected = true,
+            section = if (i == 0) getString(R.string.qs_setting) else null) { flip(app, fromMine = true) }
+    }
+    pickable.sortedBy { it.label.lowercase(Locale.getDefault()) }.forEachIndexed { i, app ->
+        items += PanelItem(app.label, art = app.art, selected = app.packageName in inside,
+            section = if (i == 0) getString(R.string.my_row_all_apps) else null) { flip(app, fromMine = false) }
+    }
+    return PanelPage(eyebrow = getString(R.string.qs_setting).uppercase(), title = getString(R.string.qs_your_apps), body = getString(R.string.qs_your_apps_body), items = items)
+}
+
+internal fun LauncherActivity.qsShapeLabel(shape: QsShape) = getString(when (shape) {
+    QsShape.CIRCLE -> R.string.qs_shape_circle
+    QsShape.HEXAGON -> R.string.qs_shape_hexagon
+    QsShape.NONE -> R.string.shape_none
+})
+
+internal fun LauncherActivity.qsColourLabel(colour: QsColour) = getString(when (colour) {
+    QsColour.PLAIN -> R.string.qs_colour_plain
+    QsColour.ACCENT -> R.string.icon_fx_colour_accent
+})
+
+/** Every tile that wears an icon, by the key its icon is saved under; each input has its own. */
+private fun LauncherActivity.qsIconRows(c: QsConfig): List<Pair<String, String>> = qsListed(c).flatMap { item ->
+    when (item) {
+        QsTile.VOLUME -> emptyList()
+        QsTile.INPUTS -> TvInputs.hdmi(this).map { AppLock.inputKey(it.id) to it.label }
+        else -> listOf(item.key to qsItemName(item))
+    }
+}
+
+/** The shape and colour of every icon, then each tile's own. */
+internal fun LauncherActivity.qsIconsPage(): PanelPage {
+    val c = QsConfig.read(this)
+    return PanelPage(
+        eyebrow = getString(R.string.qs_setting).uppercase(),
+        title = getString(R.string.qs_icons),
+        items = listOf(
+            cycle(getString(R.string.qs_shape), QsShape.entries, c.shape, this::qsShapeLabel, getString(R.string.qs_shape_meta), QsShape.CIRCLE) { v -> updateQs { it.copy(shape = v) } },
+            cycle(getString(R.string.qs_colour), QsColour.entries, c.colour, this::qsColourLabel, getString(R.string.qs_colour_meta), QsColour.PLAIN) { v -> updateQs { it.copy(colour = v) } },
+        ) + qsIconRows(c).mapIndexed { i, (key, name) ->
+            PanelItem(name, value = if (key in c.icons) getString(R.string.custom_art_state) else null, kind = ItemKind.NAV,
+                section = if (i == 0) getString(R.string.qs_icons_each) else null) { openQsIconPicker(key) }
+        },
+    )
+}
+
+/** Core's own icons, then each icon pack's browser, then a picture from the TV's storage. */
+internal fun LauncherActivity.openQsIconPicker(key: String) {
+    if (panel.crawling) throw SidePanel.CrawlStop
+    val name = qsIconRows(QsConfig.read(this)).firstOrNull { it.first == key }?.second ?: return
+    try {
+        appLoader.execute {
+            val browsable = packs.filter { info ->
+                packageManager.queryActivities(Intent(CustomArtStore.PICK_ICON_ACTION).setPackage(info.packageName)).isNotEmpty()
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed || !panel.isOpen) return@runOnUiThread
+                panel.push { qsIconPage(key, name, browsable) }
+            }
+        }
+    } catch (_: RejectedExecutionException) { }
+}
+
+private fun LauncherActivity.qsIconPage(key: String, name: String, browsable: List<IconPackInfo>): PanelPage {
+    val current = QsConfig.read(this).icons[key]
+    val items = ArrayList<PanelItem>()
+    items += PanelItem(getString(R.string.art_default), meta = getString(R.string.qs_icon_default_meta), selected = current == null) { setQsIcon(key, null) }
+    for (info in browsable) {
+        items += PanelItem(getString(R.string.art_browse, packLabel(info)), meta = getString(R.string.art_browse_meta),
+            selected = (current as? QsIcon.Pack)?.packageName == info.packageName) {
+            pendingArtApp = QS_ART + key
+            try {
+                @Suppress("DEPRECATION")
+                startActivityForResult(Intent(CustomArtStore.PICK_ICON_ACTION).setPackage(info.packageName), REQUEST_PICK_ICON)
+            } catch (_: ActivityNotFoundException) {
+                pendingArtApp = null
+                toast(getString(R.string.art_browse_failed, packLabel(info)))
+            }
+        }
+    }
+    items += PanelItem(getString(R.string.art_image), meta = getString(R.string.input_icon_image_meta), selected = current is QsIcon.Picture) {
+        pendingArtApp = QS_ART + key
+        if (!startPicker(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQUEST_PICK_IMAGE, getString(R.string.wallpaper_pick))) {
+            pendingArtApp = null
+            toast(getString(R.string.art_no_image_picker))
+        }
+    }
+    QsIcons.GLYPHS.entries.forEachIndexed { i, (id, glyph) ->
+        items += PanelItem(getString(glyph.second), icon = glyph.first, selected = current == QsIcon.Glyph(id),
+            section = if (i == 0) getString(R.string.qs_icons_core) else null) { setQsIcon(key, QsIcon.Glyph(id)) }
+    }
+    return PanelPage(eyebrow = getString(R.string.qs_icons).uppercase(), title = name, items = items)
+}
+
+/** Null puts the tile's own icon back. */
+internal fun LauncherActivity.setQsIcon(key: String, icon: QsIcon?) {
+    val c = QsConfig.read(applicationContext)
+    if (c.icons[key] == icon) return
+    QsConfig.write(applicationContext, c.copy(icons = if (icon == null) c.icons - key else c.icons + (key to icon)))
+    panel.refresh()
+}
+
+/** From a tile held in Quick settings, here or over another app. */
+internal fun LauncherActivity.openQsEdit(place: String) {
+    if (quick.isOpen) quick.close()
+    when {
+        place == QuickSettings.EDIT_APPS -> openPanel { qsAppsPage() }
+        place.startsWith(QuickSettings.EDIT_ICON) -> {
+            openPanel { qsIconsPage() }
+            // Behind the PIN the panel is not open yet: the page of icons is where it lands.
+            if (panel.isOpen) openQsIconPicker(place.removePrefix(QuickSettings.EDIT_ICON))
+        }
+        else -> openPanel { qsPage() }
+    }
 }
 
 /** A look and the row alignment it is drawn for: Depth centres its rows, and leaving it puts them back on the left. */

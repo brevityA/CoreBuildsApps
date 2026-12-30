@@ -944,6 +944,9 @@ class CoreKeysService : AccessibilityService() {
             returnFocus = { null }
             onHidden = { removeOverlay() }
             onRestart = { restartCore() }
+            // Core asks for the PIN, and has the pages and pickers.
+            onLocked = { openCore(LauncherActivity.EXTRA_OPEN_KEY, it) }
+            onEdit = { openCore(LauncherActivity.EXTRA_QS_EDIT, it) }
             onCustomise = {
                 startActivity(Bridge.launcherIntent(this@CoreKeysService)
                     .putExtra(LauncherActivity.EXTRA_OPEN_CUSTOMISE, true)
@@ -969,6 +972,9 @@ class CoreKeysService : AccessibilityService() {
         quick = sheet
         root.post { sheet.open() }
     }
+
+    private fun openCore(extra: String, value: String) =
+        startActivity(Bridge.launcherIntent(this).putExtra(extra, value).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
     private fun removeOverlay() {
         val root = host ?: return
@@ -1001,7 +1007,7 @@ class CoreKeysService : AccessibilityService() {
             }
             when (event.keyCode) {
                 KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE, KeyEvent.KEYCODE_HOME -> {
-                    if (event.action == KeyEvent.ACTION_UP) sheet.close()
+                    if (event.action == KeyEvent.ACTION_UP) { if (event.keyCode == KeyEvent.KEYCODE_HOME) sheet.close() else sheet.back() }
                     // Home still goes home after the sheet closes.
                     return event.keyCode != KeyEvent.KEYCODE_HOME
                 }

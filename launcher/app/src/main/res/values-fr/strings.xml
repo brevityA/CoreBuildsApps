@@ -2112,4 +2112,24 @@
     <string name="watch_honeycomb_meta">Les lignes hexagonales sur le programme sélectionné et sur son image en plein écran</string>
     <string name="setting_bar_fade">Masquer si inutilisée</string>
     <string name="setting_bar_fade_meta">La barre disparaît 5 secondes après l\'avoir quittée et revient quand vous y allez</string>
+    <string name="qs_moving">Déplacement de %1$s. Les flèches le placent, OK le pose.</string>
+    <string name="qs_hidden">%1$s est masqué. Réaffichez-le dans Personnaliser, sous Tuiles</string>
+    <string name="qs_removed">%1$s n\'est plus dans les Réglages rapides</string>
+    <string name="qs_add_app">Ajouter une app</string>
+    <string name="qs_tiles_meta">Ou maintenez OK sur une tuile du menu pour la déplacer, la masquer ou la changer</string>
+    <string name="qs_your_apps">Vos apps</string>
+    <string name="qs_your_apps_meta">Ouvrir une app depuis les Réglages rapides</string>
+    <string name="qs_your_apps_body">OK ajoute une app ou la retire.</string>
+    <string name="qs_icons">Icônes</string>
+    <string name="qs_icons_meta">Leur forme, leur couleur, et une autre icône pour chaque tuile</string>
+    <string name="qs_icons_each">Chaque tuile</string>
+    <string name="qs_icons_core">Icônes de Core</string>
+    <string name="qs_icon_default_meta">L\'icône d\'origine</string>
+    <string name="qs_shape">Forme</string>
+    <string name="qs_shape_meta">Derrière chaque icône</string>
+    <string name="qs_shape_circle">Cercle</string>
+    <string name="qs_shape_hexagon">Hexagone</string>
+    <string name="qs_colour">Couleur</string>
+    <string name="qs_colour_meta">Pour les icônes de Core. Les apps et les images gardent leurs couleurs</string>
+    <string name="qs_colour_plain">Sobre</string>
 </resources>

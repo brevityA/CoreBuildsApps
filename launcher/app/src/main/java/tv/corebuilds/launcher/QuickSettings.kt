@@ -91,8 +91,26 @@ internal data class MonetScheme(
  * is a list of lines, Left/Right walk a line (or move the slider), Up/Down
  * change line to the tile in the same column.
  */
-/** Everything Quick Settings can hold, in the user's order. */
-internal enum class QsTile { VOLUME, INPUTS, PICTURE, SOUND, CORE_EQ, KEYSTONE, NETWORK, BLUETOOTH, STATS, ACCESSIBILITY, DATE_TIME, ALL_SETTINGS, CUSTOMISE, THEME, SWITCHER, ASSISTANT, RESTART }
+/** One place in Quick Settings: a tile of Core's, or an app the user put there. [key] is how it is saved. */
+internal sealed interface QsItem {
+    val key: String
+
+    companion object {
+        const val APP = "app:"
+        fun parse(key: String): QsItem? =
+            if (key.startsWith(APP)) key.removePrefix(APP).takeIf { it.isNotBlank() }?.let(::QsApp)
+            else QsTile.entries.firstOrNull { it.name == key }
+    }
+}
+
+internal data class QsApp(val packageName: String) : QsItem {
+    override val key get() = QsItem.APP + packageName
+}
+
+/** Core's own tiles, in the order a new install has them. */
+internal enum class QsTile : QsItem { VOLUME, INPUTS, PICTURE, SOUND, CORE_EQ, KEYSTONE, NETWORK, BLUETOOTH, STATS, ACCESSIBILITY, DATE_TIME, ALL_SETTINGS, CUSTOMISE, THEME, SWITCHER, ASSISTANT, RESTART;
+    override val key get() = name
+}
 
 /** Sheet width, tile height and whether tiles carry a second line. */
 internal enum class QsSize(val widthDp: Int, val tileDp: Int, val meta: Boolean, val clockSp: Float) {
@@ -105,10 +123,37 @@ internal data class QsConfig(
     val fit: Boolean = true,
     val clock: Boolean = true,
     val sections: Boolean = false,
-    val order: List<QsTile> = QsTile.entries,
-    val hidden: Set<QsTile> = setOf(QsTile.ACCESSIBILITY, QsTile.DATE_TIME),
+    val order: List<QsItem> = QsTile.entries,
+    val hidden: Set<QsItem> = setOf(QsTile.ACCESSIBILITY, QsTile.DATE_TIME),
+    /** The icons the user picked: a tile's [QsItem.key], or "input:<id>" for one HDMI input. */
+    val icons: Map<String, QsIcon> = emptyMap(),
+    val shape: QsShape = QsShape.CIRCLE,
+    val colour: QsColour = QsColour.PLAIN,
+    /**
+     * What each added app is called, by package. Kept here because asking an app for its name opens
+     * its whole file: Core Keys, which has none of them open, froze doing that as the sheet drew.
+     */
+    val names: Map<String, String> = emptyMap(),
 ) {
-    val shown: List<QsTile> get() = order.filterNot { it in hidden }
+    val shown: List<QsItem> get() = order.filterNot { it in hidden }
+    val apps: List<String> get() = order.filterIsInstance<QsApp>().map { it.packageName }
+
+    /** Puts an app at the end, or takes it and its icon out again. */
+    fun toggleApp(packageName: String, name: String = packageName): QsConfig {
+        val app = QsApp(packageName)
+        return if (app in order) copy(order = order - app, hidden = hidden - app, icons = icons - app.key, names = names - packageName)
+        else copy(order = order + app, names = names + (packageName to name.replace(Regex("\\s+"), " ").trim()))
+    }
+
+    /** Hides a tile of Core's; an app leaves for good, as it was put there by hand. */
+    fun without(item: QsItem): QsConfig = if (item is QsApp) toggleApp(item.packageName) else copy(hidden = hidden + item)
+
+    /** [item] moved next to [target]: in front of it, or after it. */
+    fun moved(item: QsItem, target: QsItem, after: Boolean): QsConfig {
+        if (item == target || item !in order || target !in order) return this
+        val rest = order - item
+        return copy(order = rest.toMutableList().apply { add(rest.indexOf(target) + if (after) 1 else 0, item) })
+    }
 
     companion object {
         private const val KEY_SIZE = "qs_size"
@@ -117,11 +162,15 @@ internal data class QsConfig(
         private const val KEY_SECTIONS = "qs_sections"
         private const val KEY_ORDER = "qs_order"
         private const val KEY_HIDDEN = "qs_hidden"
+        private const val KEY_ICONS = "qs_icons"
+        private const val KEY_NAMES = "qs_app_names"
+        private const val KEY_SHAPE = "qs_icon_shape"
+        private const val KEY_COLOUR = "qs_icon_colour"
 
         fun read(context: Context): QsConfig {
             val p = context.getSharedPreferences(QuickSettings.PREFS, Context.MODE_PRIVATE)
             val d = QsConfig()
-            fun tiles(raw: String?) = raw.orEmpty().split(',').mapNotNull { n -> QsTile.entries.firstOrNull { it.name == n } }
+            fun tiles(raw: String?) = raw.orEmpty().split(',').mapNotNull(QsItem::parse)
             val saved = tiles(p.getString(KEY_ORDER, null)).distinct()
             return QsConfig(
                 size = QsSize.entries.firstOrNull { it.name == p.getString(KEY_SIZE, null) } ?: d.size,
@@ -130,6 +179,12 @@ internal data class QsConfig(
                 sections = p.getBoolean(KEY_SECTIONS, d.sections),
                 order = saved + QsTile.entries.filterNot { it in saved },
                 hidden = if (p.contains(KEY_HIDDEN)) tiles(p.getString(KEY_HIDDEN, null)).toSet() else d.hidden,
+                icons = p.getString(KEY_ICONS, null).orEmpty().lines().mapNotNull { line ->
+                    QsIcon.parse(line.substringAfter('\t', ""))?.let { line.substringBefore('\t') to it }
+                }.toMap(),
+                shape = QsShape.entries.firstOrNull { it.name == p.getString(KEY_SHAPE, null) } ?: d.shape,
+                colour = QsColour.entries.firstOrNull { it.name == p.getString(KEY_COLOUR, null) } ?: d.colour,
+                names = p.getString(KEY_NAMES, null).orEmpty().lines().filter { '\t' in it }.associate { it.substringBefore('\t') to it.substringAfter('\t') },
             )
         }
 
@@ -139,8 +194,12 @@ internal data class QsConfig(
                 .putBoolean(KEY_FIT, c.fit)
                 .putBoolean(KEY_CLOCK, c.clock)
                 .putBoolean(KEY_SECTIONS, c.sections)
-                .putString(KEY_ORDER, c.order.joinToString(",") { it.name })
-                .putString(KEY_HIDDEN, c.hidden.joinToString(",") { it.name })
+                .putString(KEY_ORDER, c.order.joinToString(",") { it.key })
+                .putString(KEY_HIDDEN, c.hidden.joinToString(",") { it.key })
+                .putString(KEY_ICONS, c.icons.entries.joinToString("\n") { (key, icon) -> "$key\t${icon.stored()}" })
+                .putString(KEY_SHAPE, c.shape.name)
+                .putString(KEY_COLOUR, c.colour.name)
+                .putString(KEY_NAMES, c.names.entries.joinToString("\n") { (pkg, name) -> "$pkg\t$name" })
                 .apply()
         }
     }
@@ -164,8 +223,20 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
     var onCustomise: (() -> Unit)? = null
     var onRestart: (() -> Unit)? = null
     var onSwitcher: (() -> Unit)? = null
+    /** Opens an app or input behind the PIN: a package name, or "input:<id>". */
+    var onLocked: ((String) -> Unit)? = null
+    /** Opens Customise at Quick settings, at one of the [EDIT_PAGE] places. */
+    var onEdit: ((String) -> Unit)? = null
     /** Runs once the close animation has finished and the sheet is gone. */
     var onHidden: (() -> Unit)? = null
+
+    /** What a drawn tile stands for: its place in the order, and whose icon it wears. */
+    private class Slot(val item: QsItem, val iconKey: String, val name: String)
+
+    /** The tile whose menu is open (hold OK). */
+    private var menuFor: Slot? = null
+    /** The tile being moved with the arrows. */
+    private var moving: Slot? = null
 
     private var closing = false
     private val scrim = View(context).apply { setBackgroundColor(0x66000000) }
@@ -195,6 +266,8 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
     }
 
     fun open() {
+        menuFor = null
+        moving = null
         scheme = if (prefs.getBoolean(KEY_SYSTEM_MONET, false)) MonetScheme.system(context) ?: MonetScheme.CORE else MonetScheme.CORE
         config = QsConfig.read(context)
         (sheet.layoutParams as LayoutParams).apply {
@@ -228,6 +301,8 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
 
     fun close() {
         if (!isOpen) return
+        keepMove()
+        menuFor = null
         closing = true
         lines.clear()
         slider = null
@@ -247,8 +322,96 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
             }.start()
     }
 
+    /** Back: puts a moving tile down, leaves a tile's menu, else closes. */
+    fun back() {
+        val held = moving
+        val menu = menuFor
+        when {
+            !isOpen -> Unit
+            held != null -> drop()
+            menu != null -> { menuFor = null; redraw(menu) }
+            else -> close()
+        }
+    }
+
+    // ------------------------------------------------------------ changing a tile from here
+
+    /** Hold OK on a tile: move it, change its icon, take it away. */
+    private fun openMenu(slot: Slot) {
+        if (moving != null) return
+        // Behind the PIN with the rest of Customise: its page asks for it.
+        if (AppLock.customiseLocked(context) && !AppLock.unlocked) { close(); onEdit?.invoke(EDIT_PAGE); return }
+        menuFor = slot
+        redraw()
+    }
+
+    private fun startMove(slot: Slot) {
+        menuFor = null
+        moving = slot
+        redraw(slot)
+    }
+
+    private fun drop() {
+        val slot = moving ?: return
+        keepMove()
+        redraw(slot)
+    }
+
+    /** The order is written once, when the tile is put down (or the sheet closes with it in hand). */
+    private fun keepMove() {
+        if (moving == null) return
+        moving = null
+        QsConfig.write(context, config)
+    }
+
+    private fun carry(direction: Int) {
+        val slot = moving ?: return
+        val (row, col) = position() ?: return
+        fun item(v: View?) = (v?.tag as? Slot)?.item?.takeIf { it != slot.item }
+        val after = direction == View.FOCUS_RIGHT || direction == View.FOCUS_DOWN
+        val step = if (after) 1 else -1
+        val target = when (direction) {
+            // The inputs move as one, so the next tile that is not one of them is the neighbour.
+            View.FOCUS_LEFT, View.FOCUS_RIGHT -> {
+                val flat = lines.flatten()
+                var i = flat.indexOf(lines[row][col]) + step
+                while (i in flat.indices && item(flat[i]) == null) i += step
+                item(flat.getOrNull(i))
+            }
+            else -> {
+                var r = row + step
+                while (r in lines.indices && item(lines[r][col.coerceAtMost(lines[r].lastIndex)]) == null) r += step
+                lines.getOrNull(r)?.let { item(it[col.coerceAtMost(it.lastIndex)]) }
+            }
+        } ?: return
+        config = config.moved(slot.item, target, after)
+        redraw(slot)
+    }
+
+    private fun takeAway(slot: Slot) {
+        val now = config.shown
+        val beside = now.indexOf(slot.item).let { now.getOrNull(it + 1) ?: now.getOrNull(it - 1) }
+        menuFor = null
+        config = config.without(slot.item)
+        QsConfig.write(context, config)
+        Toast.makeText(context, context.getString(if (slot.item is QsApp) R.string.qs_removed else R.string.qs_hidden, slot.name), Toast.LENGTH_SHORT).show()
+        redraw(beside?.let { Slot(it, it.key, "") })
+    }
+
+    /** Draws the sheet again as it now is, without sliding it in, and goes to [focus]'s tile. */
+    private fun redraw(focus: Slot? = null) {
+        build()
+        val all = lines.flatten()
+        val target = focus?.let { f ->
+            all.firstOrNull { (it.tag as? Slot)?.iconKey == f.iconKey } ?: all.firstOrNull { (it.tag as? Slot)?.item == f.item }
+        } ?: all.firstOrNull() ?: return
+        target.requestFocus()
+        post { if (target.isAttachedToWindow) reveal(target) }
+    }
+
     /** Arrow keys while open. Always consumed. */
     fun move(direction: Int) {
+        if (moving != null) { carry(direction); return }
         val (row, col) = position() ?: run { lines.firstOrNull()?.firstOrNull()?.requestFocus(); return }
         val line = lines[row]
         val focused = line[col]
@@ -335,6 +498,18 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
         ).apply { topMargin = context.dp(10) })
         scroller.scrollTo(0, 0)
 
+        val hint = when {
+            moving != null -> context.getString(R.string.qs_moving, moving?.name)
+            else -> menuFor?.name
+        }
+        hint?.let {
+            content.addView(context.text(it, if (small) 13f else 15f, scheme.onSurface, weight = 500, maxLines = 2),
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    marginStart = context.dp(4); bottomMargin = context.dp(10)
+                })
+        }
+        menuFor?.let { buildMenu(it); return }
+
         // Tiles in the user's order, two to a line; the volume slider and section titles take a line each.
         val pending = ArrayList<View>()
         fun flush() {
@@ -353,6 +528,7 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
         var lastGroup = -1
         for (t in config.shown) {
             val group = when (t) {
+                is QsApp -> 5
                 QsTile.VOLUME -> 0
                 QsTile.INPUTS -> 1
                 QsTile.PICTURE, QsTile.SOUND, QsTile.CORE_EQ, QsTile.KEYSTONE -> 2
@@ -360,16 +536,33 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
                 QsTile.CUSTOMISE, QsTile.THEME, QsTile.SWITCHER, QsTile.ASSISTANT, QsTile.RESTART -> 4
             }
             if (group != lastGroup && group != 0) {
-                header(when (group) { 1 -> R.string.qs_inputs; 2 -> R.string.qs_display_sound; 3 -> R.string.qs_device; else -> R.string.qs_launcher })
+                header(when (group) { 1 -> R.string.qs_inputs; 2 -> R.string.qs_display_sound; 3 -> R.string.qs_device; 4 -> R.string.qs_launcher; else -> R.string.group_apps })
             }
             lastGroup = group
+            fun tile(icon: Int, label: String, meta: String?, active: Boolean = false, onClick: () -> Unit) =
+                tile(Slot(t, t.key, label), icon, meta, active, onClick)
             when (t) {
+                // An app that has gone leaves its place empty; it is back when the app is.
+                is QsApp -> launchIntent(t.packageName)?.let { app ->
+                    add(tile(R.drawable.set_apps, appName(t.packageName), null) {
+                        if (AppLock.isLocked(context, t.packageName)) { close(); onLocked?.invoke(t.packageName) } else launch(app)
+                    })
+                }
                 QsTile.VOLUME -> {
                     flush()
-                    slider = VolumeSlider(context).also { line(listOf(it), heightDp = if (small) 48 else 56) }
+                    slider = VolumeSlider(context).also {
+                        val slot = Slot(t, t.key, context.getString(R.string.qs_tile_volume))
+                        it.tag = slot
+                        it.setOnClickListener { drop() }
+                        it.setOnLongClickListener { openMenu(slot); true }
+                        line(listOf(it), heightDp = if (small) 48 else 56)
+                    }
                 }
                 QsTile.INPUTS -> hdmiInputs().forEach { input ->
-                    add(tile(TvInputs.icon(input), input.label, input.device ?: context.getString(R.string.qs_input_meta)) { openInput(input.id) })
+                    val key = AppLock.inputKey(input.id)
+                    add(tile(Slot(t, key, input.label), TvInputs.icon(input), input.device ?: context.getString(R.string.qs_input_meta)) {
+                        if (AppLock.isLocked(context, key)) { close(); onLocked?.invoke(key) } else openInput(input.id)
+                    })
                 }
                 QsTile.PICTURE -> add(tile(R.drawable.qs_picture, context.getString(R.string.qs_picture), context.getString(R.string.qs_picture_meta)) {
                     launch(Intent(Settings.ACTION_DISPLAY_SETTINGS))
@@ -442,6 +635,20 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
         flush()
     }
 
+    /** The held tile's menu, in the sheet's own place. Back returns to the tiles. */
+    private fun buildMenu(slot: Slot) {
+        fun row(icon: Int, title: Int, onClick: () -> Unit) {
+            val label = context.getString(title)
+            line(listOf(tile(null, icon, label, null, false, onClick)))
+        }
+        row(R.drawable.qs_move, R.string.option_move) { startMove(slot) }
+        // The slider has no icon to change.
+        if (slot.item != QsTile.VOLUME) row(R.drawable.set_cards, R.string.input_change_icon) { close(); onEdit?.invoke(EDIT_ICON + slot.iconKey) }
+        if (slot.item is QsApp) row(R.drawable.qs_remove, R.string.live_section_remove) { takeAway(slot) }
+        else row(R.drawable.qs_remove, R.string.above_hide) { takeAway(slot) }
+        row(R.drawable.set_apps, R.string.qs_add_app) { close(); onEdit?.invoke(EDIT_APPS) }
+    }
+
     private fun section(title: Int) {
         content.addView(context.eyebrow(context.getString(title), scheme.onSurfaceVariant, sizeSp = 11f, tracking = 0.18f),
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -457,24 +664,38 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
             })
         }
         // A lone tile keeps half width so tiles line up as a grid.
-        if (views.size == 1 && views.first() !is VolumeSlider) row.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = context.dp(8) })
+        if (views.size == 1 && views.first() !is VolumeSlider && menuFor == null) row.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = context.dp(8) })
         content.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = context.dp(8)
         })
         lines += views
     }
 
-    /** A tonal tile: icon in a round badge, a label and a one-line state. */
-    private fun tile(icon: Int, label: String, meta: String?, active: Boolean = false, onClick: () -> Unit): View {
-        val badge = FrameLayout(context)
-        val glyph = ImageView(context).apply {
-            setImageResource(icon)
-            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
+    private fun tile(slot: Slot, icon: Int, meta: String?, active: Boolean = false, onClick: () -> Unit): View =
+        tile(slot, icon, slot.name, meta, active, onClick)
+
+    /** A tonal tile: its icon on the chosen shape, a label and a one-line state. No [slot] for a line of a tile's menu. */
+    private fun tile(slot: Slot?, icon: Int, label: String, meta: String?, active: Boolean, onClick: () -> Unit): View {
         val small = config.size == QsSize.SMALL
-        badge.addView(glyph, LayoutParams(context.dp(if (small) 16 else 20), context.dp(if (small) 16 else 20), Gravity.CENTER))
+        val picked = slot?.let { config.icons[it.iconKey] }
+        val badge = QsBadge(context, config.shape, (picked as? QsIcon.Glyph)?.let { QsIcons.GLYPHS[it.name]?.first } ?: icon)
+        val px = context.dp(if (small) 32 else 40)
+        val app = (slot?.item as? QsApp)?.packageName
+        when {
+            picked != null && picked !is QsIcon.Glyph -> QsIcons.load(badge, picked.stored(), px, { QsIcons.drawable(context, picked) }) { badge.picture = it }
+            // Drawn again after an update, which may bring a new icon.
+            picked == null && app != null -> {
+                val version = context.packageManager.packageInfoOrNull(app)?.lastUpdateTime ?: 0L
+                QsIcons.load(badge, "$app/$version", px, { QsIcons.appIcon(context, app) }) { badge.picture = it }
+            }
+        }
+        val held = slot != null && moving?.iconKey == slot.iconKey
         val title = context.text(label, if (small) 13f else 15f, scheme.onSurface, weight = 500)
-        fitName(title, if (small) 68 else (config.size.widthDp - 48) / 2 - 76)
+        fitName(title, when {
+            slot == null -> config.size.widthDp - 100
+            small -> 68
+            else -> (config.size.widthDp - 48) / 2 - 76
+        })
         val sub = meta?.takeIf { config.size.meta }?.let { context.text(it, 12f, scheme.onSurfaceVariant) }
         val tile = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -490,22 +711,27 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
             column.addView(title)
             sub?.let { column.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(3) }) }
             addView(column, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            setOnClickListener { onClick() }
+            tag = slot
+            setOnClickListener { if (moving != null) drop() else onClick() }
+            if (slot != null) setOnLongClickListener { openMenu(slot); true }
         }
         fun paint(focused: Boolean) {
             tile.background = GradientDrawable().apply {
                 cornerRadius = context.dp(if (small) 12 else 16).toFloat()
                 setColor(if (focused) scheme.primaryContainer else scheme.surfaceContainerHigh)
-                setStroke(context.dp(if (focused) 2 else 1), if (focused) scheme.primary else scheme.outline)
+                setStroke(context.dp(if (held) 3 else if (focused) 2 else 1), if (focused) scheme.primary else scheme.outline)
             }
-            badge.background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(when {
-                    focused || active -> scheme.primary
-                    else -> scheme.surfaceContainerHighest
-                })
-            }
-            glyph.imageTintList = ColorStateList.valueOf(if (focused || active) scheme.onPrimary else scheme.onSurfaceVariant)
+            val lit = focused || active
+            val accent = config.colour == QsColour.ACCENT
+            badge.paint(
+                back = if (lit) scheme.primary else if (accent) CardArtFactory.mix(scheme.surfaceContainerHigh, scheme.primary, 0.26f) else scheme.surfaceContainerHighest,
+                mark = when {
+                    config.shape == QsShape.NONE -> if (lit || accent) scheme.primary else scheme.onSurfaceVariant
+                    lit -> scheme.onPrimary
+                    accent -> scheme.primary
+                    else -> scheme.onSurfaceVariant
+                },
+            )
             title.setTextColor(if (focused) scheme.onPrimaryContainer else scheme.onSurface)
             sub?.setTextColor(if (focused) scheme.onPrimaryContainer else scheme.onSurfaceVariant)
         }
@@ -539,6 +765,9 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
 
     private fun launchIntent(pkg: String): Intent? =
         context.packageManager.getLeanbackLaunchIntentForPackage(pkg) ?: context.packageManager.getLaunchIntentForPackage(pkg)
+
+    /** The name Home shows for it, the user's own one included. */
+    private fun appName(pkg: String): String = AppTweaks.names(context)[pkg] ?: config.names[pkg] ?: pkg
 
     private fun resolves(intent: Intent) = context.packageManager.queryActivities(intent).isNotEmpty()
 
@@ -635,6 +864,10 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
 
     companion object {
         const val SHEET_WIDTH_DP = 420
+        /** Where [onEdit] goes: the page itself, the apps to add, or one tile's icon (its key follows). */
+        const val EDIT_PAGE = "page"
+        const val EDIT_APPS = "apps"
+        const val EDIT_ICON = "icon:"
         /** How far a tile's name may shrink: 13sp to 11sp in the small size. */
         private const val MIN_NAME = 0.85f
         const val PREFS = "quick_settings"

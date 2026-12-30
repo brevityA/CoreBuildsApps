@@ -145,7 +145,7 @@ class SettingsSearchTest {
             .filter { it.name == "LauncherActivity.kt" || it.name.endsWith("Pages.kt") }
         assertTrue("page files found: ${files.size}", files.size > 10)
         val src = files.sortedBy { it.name }.joinToString("\n") { it.readText() }
-        val safe = listOf("panel.close()", "withPin {", "openFolderArtPicker(", "openInputArtPicker(", "folderPickFrom =", "if (!panel.crawling)", "if (!openSettingsAction(", "withProfilePin(", "openAppUpdates()")  // guards itself
+        val safe = listOf("panel.close()", "withPin {", "openFolderArtPicker(", "openInputArtPicker(", "openQsIconPicker(", "folderPickFrom =", "if (!panel.crawling)", "if (!openSettingsAction(", "withProfilePin(", "openAppUpdates()")  // guards itself
         val unsafe = ArrayList<String>()
         Regex("kind = ItemKind\\.NAV").findAll(src).forEach { m ->
             var i = m.range.last + 1

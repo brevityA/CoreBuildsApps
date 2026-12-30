@@ -2079,4 +2079,24 @@
     <string name="watch_honeycomb_meta">Die Sechseck-Linien über der Sendung, auf der du bist, und über dem Sendungsbild</string>
     <string name="setting_bar_fade">Ausblenden, wenn ungenutzt</string>
     <string name="setting_bar_fade_meta">Die Leiste verschwindet 5 Sekunden nach dem Verlassen und kommt zurück, wenn du zu ihr gehst</string>
+    <string name="qs_moving">%1$s wird verschoben. Pfeile platzieren, OK legt ab.</string>
+    <string name="qs_hidden">%1$s ist ausgeblendet. Unter Anpassen › Kacheln holst du es zurück</string>
+    <string name="qs_removed">%1$s ist nicht mehr in den Schnelleinstellungen</string>
+    <string name="qs_add_app">App hinzufügen</string>
+    <string name="qs_tiles_meta">Oder im Menü OK auf einer Kachel halten: verschieben, ausblenden, ändern</string>
+    <string name="qs_your_apps">Deine Apps</string>
+    <string name="qs_your_apps_meta">Jede App aus den Schnelleinstellungen öffnen</string>
+    <string name="qs_your_apps_body">OK fügt eine App hinzu oder nimmt sie heraus.</string>
+    <string name="qs_icons">Symbole</string>
+    <string name="qs_icons_meta">Form und Farbe, und ein anderes Symbol für jede Kachel</string>
+    <string name="qs_icons_each">Jede Kachel</string>
+    <string name="qs_icons_core">Core-Symbole</string>
+    <string name="qs_icon_default_meta">Das ursprüngliche Symbol</string>
+    <string name="qs_shape">Form</string>
+    <string name="qs_shape_meta">Hinter jedem Symbol</string>
+    <string name="qs_shape_circle">Kreis</string>
+    <string name="qs_shape_hexagon">Sechseck</string>
+    <string name="qs_colour">Farbe</string>
+    <string name="qs_colour_meta">Für Cores eigene Symbole. Apps und Bilder behalten ihre Farben</string>
+    <string name="qs_colour_plain">Schlicht</string>
 </resources>

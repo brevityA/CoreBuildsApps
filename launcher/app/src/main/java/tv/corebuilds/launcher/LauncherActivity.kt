@@ -264,6 +264,8 @@ class LauncherActivity : Activity() {
         if (intent?.getBooleanExtra(EXTRA_OPEN_CUSTOMISE, false) == true) customiseButton.post { openCustomiseAt(intent) }
         if (intent?.getBooleanExtra(EXTRA_OPEN_SWITCHER, false) == true) { intent.removeExtra(EXTRA_OPEN_SWITCHER); customiseButton.post { openSwitcher() } }
         if (intent?.getBooleanExtra(EXTRA_OPEN_LIVE, false) == true) { intent.removeExtra(EXTRA_OPEN_LIVE); customiseButton.post { openLiveGuide() } }
+        intent?.getStringExtra(EXTRA_OPEN_KEY)?.let { key -> intent.removeExtra(EXTRA_OPEN_KEY); customiseButton.post { openByKey(key) } }
+        intent?.getStringExtra(EXTRA_QS_EDIT)?.let { place -> intent.removeExtra(EXTRA_QS_EDIT); customiseButton.post { openQsEdit(place) } }
         intent?.getStringExtra(LiveReminders.EXTRA_PLAY)?.let { id -> intent.removeExtra(LiveReminders.EXTRA_PLAY); customiseButton.post { playLive(id) } }
         if (intent?.getBooleanExtra(RepairNotice.EXTRA_OPEN_STATUS, false) == true) customiseButton.post { openPanel { statusPage() } }
     }
@@ -641,6 +643,8 @@ class LauncherActivity : Activity() {
         if (intent.getBooleanExtra(EXTRA_OPEN_CUSTOMISE, false)) openCustomiseAt(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_SWITCHER, false)) { intent.removeExtra(EXTRA_OPEN_SWITCHER); openSwitcher() }
         if (intent.getBooleanExtra(EXTRA_OPEN_LIVE, false)) { intent.removeExtra(EXTRA_OPEN_LIVE); openLiveGuide() }
+        intent.getStringExtra(EXTRA_OPEN_KEY)?.let { key -> intent.removeExtra(EXTRA_OPEN_KEY); openByKey(key) }
+        intent.getStringExtra(EXTRA_QS_EDIT)?.let { place -> intent.removeExtra(EXTRA_QS_EDIT); openQsEdit(place) }
         intent.getStringExtra(LiveReminders.EXTRA_PLAY)?.let { id -> intent.removeExtra(LiveReminders.EXTRA_PLAY); playLive(id) }
         if (intent.getBooleanExtra(RepairNotice.EXTRA_OPEN_STATUS, false)) openPanel { statusPage() }
     }
@@ -670,7 +674,7 @@ class LauncherActivity : Activity() {
             ::liveGuide.isInitialized && liveGuide.isOpen -> liveGuide.back()
             ::stackTray.isInitialized && stackTray.isOpen -> stackTray.close()
             setup.isOpen -> setup.back()
-            quick.isOpen -> quick.close()
+            quick.isOpen -> quick.back()
             panel.isOpen -> panel.back()
             placing != null -> finishPlacing(save = false)
             movingRow != null -> finishRowMove()
@@ -1182,6 +1186,8 @@ class LauncherActivity : Activity() {
             onCustomise = { openCustomise() }
             onRestart = { Restart.now(this@LauncherActivity) }
             onSwitcher = { openSwitcher() }
+            onLocked = { openByKey(it) }
+            onEdit = { openQsEdit(it) }
         }
         root.addView(quick, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setup = SetupScreen(this) { setupFinished() }
@@ -1342,6 +1348,7 @@ class LauncherActivity : Activity() {
                         return@whenRevealed
                     }
                     apps = loadedApps
+                    pendingKey?.let { key -> pendingKey = null; if (loadedApps.isNotEmpty()) openByKey(key) }
                     packs = installedPacks
                     activePack = chosenPack.takeIf { pack != null }
                     // Something was changed while this scan ran, so its settings may be from before it: taking
@@ -4640,6 +4647,21 @@ class LauncherActivity : Activity() {
         quick.open()
     }
 
+    /** An app or an "input:<id>" from Quick settings, by way of the PIN when it is locked. */
+    internal fun openByKey(key: String) {
+        val input = TvInputs.hdmi(this).firstOrNull { AppLock.inputKey(it.id) == key }
+        if (input != null) { switchInput(input); return }
+        val app = apps.firstOrNull { it.packageName == key }
+        when {
+            app != null -> launchApp(app)
+            // Opened from another app before Home has read the apps: once more when it has.
+            apps.isEmpty() && !isDestroyed -> pendingKey = key
+        }
+    }
+
+    /** What [openByKey] could not open yet; the next list of apps does. */
+    internal var pendingKey: String? = null
+
     internal fun openCustomise() {
         openPanel { customisePage() }
     }
@@ -5549,7 +5571,7 @@ class LauncherActivity : Activity() {
     internal var carrying: RowKind? = null
 
     // ---------------------------------------------------------------- quick settings customisation
-    internal var carryingTile: QsTile? = null
+    internal var carryingTile: QsItem? = null
 
     // ---------------------------------------------------------------- custom artwork
     // ---------------------------------------------------------------- input icons
@@ -5613,6 +5635,21 @@ class LauncherActivity : Activity() {
                         if (isFinishing || isDestroyed) return@runOnUiThread
                         if (art == null) toast(getString(if (requestCode == REQUEST_PICK_IMAGE) R.string.art_image_failed else R.string.art_nothing_returned))
                         else { setFolderArt(folder, art); refocus(artFrom) }
+                    }
+                }
+            } catch (_: RejectedExecutionException) { }
+            return
+        }
+        if (packageName.startsWith(QS_ART)) {
+            try {
+                appLoader.execute {
+                    val art = if (requestCode == REQUEST_PICK_IMAGE) uri?.let { CustomArtStore.importImage(applicationContext, it, "quick") }
+                        else CustomArtStore.fromPickResult(applicationContext, data, "quick")
+                    val icon = art?.let { QsIcons.keep(applicationContext, it) }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        if (icon == null) toast(getString(if (requestCode == REQUEST_PICK_IMAGE) R.string.art_image_failed else R.string.art_nothing_returned))
+                        else setQsIcon(packageName.removePrefix(QS_ART), icon)
                     }
                 }
             } catch (_: RejectedExecutionException) { }
@@ -5708,6 +5745,9 @@ class LauncherActivity : Activity() {
         private var fadeFrom: android.graphics.Bitmap? = null
         const val EXTRA_OPEN_SWITCHER = "tv.corebuilds.launcher.OPEN_SWITCHER"
         const val EXTRA_OPEN_LIVE = "tv.corebuilds.launcher.OPEN_LIVE"
+        /** From Quick settings over another app: an app or input behind the PIN, and a place in its own Customise pages. */
+        const val EXTRA_OPEN_KEY = "tv.corebuilds.launcher.OPEN_KEY"
+        const val EXTRA_QS_EDIT = "tv.corebuilds.launcher.QS_EDIT"
         /** Core Line: OK on a game Live TV cannot play opens its full board. */
         const val EXTRA_PANEL_PATH = "tv.corebuilds.launcher.PANEL_PATH"
         const val EXTRA_PANEL_TITLES = "tv.corebuilds.launcher.PANEL_TITLES"
@@ -5765,6 +5805,7 @@ class LauncherActivity : Activity() {
         const val STATE_PENDING_WIDGET = "pending_widget"
         /** Input icons share the custom-art store, keyed by the input's id under this prefix. */
         const val INPUT_ART = "input:"
+        const val QS_ART = "quick:"
         /** At most this many suggestions per pack for one app: banner, glyph and an alternate. */
         const val MAX_SUGGESTIONS = 3
         const val TITLE_MAX_SP = 34f

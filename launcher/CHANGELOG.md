@@ -7,8 +7,15 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### New
+
+- **Your own apps in Quick settings.** Customise › Quick settings › Your apps puts any app next to Picture, Sound and the rest. A locked app still asks for the PIN.
+- **Change any icon in Quick settings.** Each tile can wear one of Core's icons, one from an icon pack or your own picture. Every icon can sit on a circle, a hexagon or nothing, plain or in the accent colour.
+- **Hold OK on a Quick settings tile to change it.** Move it with the arrows, hide it or give it another icon, right in the menu.
+
 ### Fixed
 
+- **Locked inputs ask for the PIN in Quick settings.** An HDMI input behind the PIN opened from there without asking.
 - **Names fit in Quick settings.** Restart Core was cut off in the small size. A long name now shrinks a little or takes two lines.
 - **A console shows its controller in Quick settings.** Its tile had the plain input icon, while its card on Home had the controller.
 
