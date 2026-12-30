@@ -158,6 +158,12 @@ def core_pid(serial: str, package: str) -> str:
     return adb(serial, "shell", "pidof", package, check=False).strip().split(" ")[0]
 
 
+def crash_in(log: str, package: str) -> bool:
+    """Core crashed, froze or died in native code. By name: Android starts it again under another process number."""
+    p = re.escape(package)
+    return re.search(rf"Process: {p}[,\s]|ANR in {p}[\s(]|ANR in {p}$|>>> {p} <<<", log, re.M) is not None
+
+
 def gfx(serial: str, package: str) -> dict[str, str]:
     text = adb(serial, "shell", "dumpsys", "gfxinfo", package, check=False)
     found = {}
@@ -481,7 +487,7 @@ def main() -> int:
     # Core's own process only: other apps (the Play Store) name Core's package in their own errors.
     core_lines = [l for l in log.splitlines() if pid and f"({pid.rjust(5)})" in l]
     errors = [l for l in core_lines if ERROR_PATTERNS.search(l) and not any(n in l for n in KNOWN_NOISE)]
-    crashed = any("FATAL EXCEPTION" in l or "ANR in" in l for l in log.splitlines() if a.package in l or (pid and pid in l))
+    crashed = crash_in(log, a.package)
 
     report = [
         f"# Core walkthrough — {model}",

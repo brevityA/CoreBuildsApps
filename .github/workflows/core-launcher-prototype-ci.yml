@@ -142,3 +142,105 @@ jobs:
       - name: Surface Gradle failure details
         if: failure() && steps.build.outcome == 'failure'
         run: python3 tools/extract_launcher_gradle_diagnostics.py launcher/build_out.txt
+
+  # The APK testers get: shrunk by R8, which the debug build and the unit tests never meet.
+  # Without the suite key it is signed with a debug key, which is enough to install it.
+  beta-apk:
+    name: Build the beta for the emulators
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android platform 37
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.0" "build-tools;36.0.0" \
+            || bash tools/install_android_platform.sh 37.0 36.0.0
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # In one run, so both carry the same key: Core Keys only talks to a Core signed like it.
+      - name: Build Core and Core Keys
+        working-directory: launcher
+        run: ./gradlew :app:assembleBeta :keys:assembleBeta --no-daemon --stacktrace --console=plain
+
+      - name: Collect the two APKs
+        run: |
+          mkdir -p emulator
+          cp launcher/app/build/outputs/apk/beta/*.apk emulator/core.apk
+          cp launcher/keys/build/outputs/apk/beta/*.apk emulator/keys.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: launcher-emulator-apks
+          path: emulator/*.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  # launcher/tools/emulator_check.py says what is checked. Speed is not: only a real TV shows it.
+  emulators:
+    name: Run Core on Android ${{ matrix.android }}
+    needs: beta-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Android Core supports, and the one most Google TVs run.
+          - android: 9
+            api-level: 28
+            target: android-tv
+          - android: 14
+            api-level: 34
+            target: google-tv
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: launcher-emulator-apks
+          path: emulator
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Set up, walk the screens, crash it and press Home
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          arch: x86
+          profile: tv_1080p
+          cores: 4
+          ram-size: 2048M
+          emulator-boot-timeout: 900
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          # One line on purpose: the action runs each line of `script:` as its own `sh -c`.
+          script: python3 launcher/tools/emulator_check.py --serial emulator-5554 --core emulator/core.apk --keys emulator/keys.apk --out walk
+
+      - name: Keep the pictures and reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: launcher-walk-android-${{ matrix.android }}
+          path: walk
+          if-no-files-found: ignore
+          retention-days: 14

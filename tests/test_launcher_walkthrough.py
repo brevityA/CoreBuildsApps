@@ -5,7 +5,8 @@
 What this proves: the walk reads focus and rows from real output, presses OK
 only on rows that open a page, says no to system prompts, refuses a real TV
 unless told, and opens screens by names the launcher still has. What it does
-not prove: that the launcher works. Only a walk does, and CI has no emulator.
+not prove: that the launcher works. Only a walk does: the emulators job of
+core-launcher-prototype-ci.yml runs one on Android 9 and 14.
 
 Run: `python3 tests/test_launcher_walkthrough.py`
 """
@@ -135,6 +136,31 @@ class WalkthroughTests(unittest.TestCase):
                 it = walk.ScreenWalk("emulator-1", "pkg", Path("."), 1)
                 it.note("App switcher", "1 places reached")
             self.assertEqual(len(it.problems), problems, it.problems)
+
+    def test_a_crash_is_seen_after_core_has_started_again(self) -> None:
+        # Its new process has another number, and the line that says FATAL EXCEPTION names no app.
+        crash = "E/AndroidRuntime( 1234): FATAL EXCEPTION: main\nE/AndroidRuntime( 1234): Process: {}, PID: 1234\n"
+        self.assertTrue(walk.crash_in(crash.format("tv.core.beta"), "tv.core.beta"))
+        self.assertFalse(walk.crash_in(crash.format("com.android.tv"), "tv.core.beta"))
+        self.assertFalse(walk.crash_in(crash.format("tv.core.beta.keys"), "tv.core.beta"))
+        self.assertTrue(walk.crash_in("E/ActivityManager(  536): ANR in tv.core.beta (tv.core.beta/.Home)\n", "tv.core.beta"))
+        self.assertTrue(walk.crash_in("F/DEBUG   ( 9): pid: 7, tid: 7, name: main  >>> tv.core.beta <<<\n", "tv.core.beta"))
+        self.assertFalse(walk.crash_in("I/ActivityManager(  536): Start proc 1234:tv.core.beta/u0a1\n", "tv.core.beta"))
+
+    def test_the_emulator_check_matches_the_launcher(self) -> None:
+        check = (ROOT / "launcher/tools/emulator_check.py").read_text(encoding="utf-8")
+        limit = re.search(r"const val LIMIT = (\d+)", (CODE / "HomeEscape.kt").read_text(encoding="utf-8"))[1]
+        self.assertIn(f"\nCRASHES = {limit}\n", check)
+        self.assertTrue((CODE / "CoreKeysService.kt").is_file())
+        self.assertIn('KEYS_SERVICE = "tv.corebuilds.launcher.CoreKeysService"', check)
+
+    def test_the_emulator_check_refuses_a_real_tv(self) -> None:
+        sys.path.insert(0, str(TOOL.parent))
+        import emulator_check
+        with mock.patch.object(walk, "adb", return_value=""), \
+                mock.patch.object(sys, "argv", ["emulator_check.py", "--serial", "192.168.1.20:5555", "--core", "a", "--keys", "b"]):
+            with self.assertRaisesRegex(SystemExit, "real device"):
+                emulator_check.main()
 
     def test_a_real_tv_needs_a_flag(self) -> None:
         with mock.patch.object(walk, "adb", return_value=""), \
