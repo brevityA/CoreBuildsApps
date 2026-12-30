@@ -3421,7 +3421,7 @@ class LauncherActivity : Activity() {
             if (at < 0) {
                 // Up off the top of the layout goes to the top bar, as from the first row; Down
                 // off its bottom to the rows below, when they are on.
-                if (!st.move(focused, direction)) when (direction) {
+                if (!st.step(focused, direction)) when (direction) {
                     View.FOCUS_UP -> (bar.lastOrNull() ?: customiseButton).requestFocus()
                     View.FOCUS_DOWN -> if (rowsBelowOn()) showRowsPage(true, from = focused)
                 }

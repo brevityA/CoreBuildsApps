@@ -104,6 +104,93 @@ class HomeGlideTest {
         assertFalse(card(a).markAway)
     }
 
+    private fun layout(l: HomeLayout, motion: MotionLevel? = null, body: (LauncherActivity, HomeStage) -> Unit) =
+        home({ s -> s.copy(homeLayout = l, style = motion?.let { s.style.copy(motion = it) } ?: s.style) }) { a ->
+            val st = a.homeStage!!
+            st.entry()!!.requestFocus(); HomeHarness.settle(); pass(500)
+            body(a, st)
+        }
+
+    private val layouts = HomeLayout.entries - HomeLayout.ROWS
+
+    @Test
+    fun theMarkGlidesInEveryLayoutAndArrives() = layouts.forEach { l -> layout(l) { a, st ->
+        // Along a row and then up or down, whichever way there is somewhere to go.
+        for (key in listOf(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            val before = st.findFocus()
+            press(a, key)
+            val now = st.findFocus()
+            if (now === before) continue
+            assertEquals("$l: only on a mark that can travel", (before as GlideMark).marks && (now as GlideMark).marks, (now as GlideMark).markAway)
+            assertFalse("$l: the last one has given it up", (before as GlideMark).markAway)
+            HomeHarness.render(a, "glide-$l")
+            HomeHarness.settle(); pass(400)
+            assertFalse("$l: it has arrived", (now as GlideMark).markAway)
+        }
+        assertTrue("$l has more than one place to go", st.move(st.findFocus(), android.view.View.FOCUS_LEFT))
+    } }
+
+    @Test
+    fun layoutsJumpOnReducedAnimations() = layouts.forEach { l -> layout(l, MotionLevel.REDUCED) { a, st ->
+        press(a, KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertFalse("$l", (st.findFocus() as GlideMark).markAway)
+    } }
+
+    @Test
+    fun leavingALayoutOnTheWayGivesTheMarkBack() = layout(HomeLayout.HIVE) { a, st ->
+        press(a, KeyEvent.KEYCODE_DPAD_RIGHT)
+        val cell = st.findFocus() as GlideMark
+        a.customiseButton.requestFocus()
+        pass(400)
+        assertFalse(cell.markAway)
+    }
+
+    @Test
+    fun theEndOfALayoutsRowLeansOnceAndKeepsFocus() = layouts.forEach { l -> layout(l) { a, st ->
+        // As far left as it goes, then let go for a moment.
+        repeat(20) { press(a, KeyEvent.KEYCODE_DPAD_LEFT); pass(40) }
+        pass(600)
+        val end = st.findFocus()!!
+        press(a, KeyEvent.KEYCODE_DPAD_LEFT)
+        assertSame("$l", end, st.findFocus())
+        assertTrue("$l leans", st.endNudge.leaning)
+        pass(50)
+        press(a, KeyEvent.KEYCODE_DPAD_LEFT)
+        assertFalse("$l: a held key leans it once", st.endNudge.leaning)
+        assertEquals(0f, end.translationX, 0f)
+    } }
+
+    /** More apps than fit: the bar glides, so it starts where it was and ends with the app in focus whole on screen. */
+    @Test
+    fun aLongBarOfAppsGlidesToTheOneInFocus() {
+        LauncherPreferences.saveSettings(app, LauncherPreferences.readSettings(app).copy(cardSize = CardSize.LARGE))
+        // Now Line has the same bar, but the apps here all fit on it.
+        for (l in listOf(HomeLayout.CONTROL_ROOM)) layout(l) { a, st ->
+            fun tile() = st.findFocus() as SourceTile
+            HomeHarness.descendants(st).filterIsInstance<SourceTile>().first().requestFocus(); HomeHarness.settle(); pass(500)
+            val bar = generateSequence(tile().parent) { it.parent }.filterIsInstance<android.widget.HorizontalScrollView>().first()
+            assertTrue("$l: more than fits", bar.getChildAt(0).width > bar.width)
+            fun whole() = tile().left >= bar.scrollX && tile().right <= bar.scrollX + bar.width
+            var glided = 0
+            for (key in listOf(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_LEFT)) {
+                repeat(30) {
+                    val was = bar.scrollX
+                    press(a, key)
+                    if (!whole()) { assertEquals("$l: no jump on the press", was, bar.scrollX); glided++ }
+                    pass(700)
+                    assertTrue("$l: ${tile().source.label} is whole", whole())
+                }
+            }
+            assertTrue("$l: it had to scroll", glided > 0)
+            assertEquals("$l: back at the very start", 0, bar.scrollX)
+            // A held key turned round on the way still ends on the app in focus.
+            repeat(12) { press(a, KeyEvent.KEYCODE_DPAD_RIGHT); pass(50) }
+            repeat(5) { press(a, KeyEvent.KEYCODE_DPAD_LEFT); pass(50) }
+            pass(900)
+            assertTrue("$l: turned round", whole())
+        }
+    }
+
     /** Animations finish on their first frame here, so this is that the lean starts, not how it looks. */
     @Test
     fun theEndOfARowLeansOnceAndKeepsFocus() = home { a ->

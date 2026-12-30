@@ -228,6 +228,27 @@ internal abstract class HomeStage(context: Context, protected val host: StageHos
      */
     abstract fun move(from: View?, direction: Int): Boolean
 
+    /** The focus mark on its way between two views here. */
+    private val glide by lazy { FocusGlide(this) }
+    internal val endNudge = EndNudge()
+    /** A press is being handled: a bar of apps scrolls steadily to the next one rather than jumping. */
+    protected var stepping = false
+        private set
+
+    /** One arrow, as [move], with its movement: the mark glides to the next view, and a row's end leans. */
+    fun step(from: View?, direction: Int): Boolean {
+        stepping = true
+        val kept = try { move(from, direction) } finally { stepping = false }
+        val to = findFocus()
+        if (from == null || to == null) return kept
+        if (to !== from) {
+            endNudge.moved()
+            // Full animations only: Light and Reduced keep the plain jump.
+            if (Motion.full && from is GlideMark && from.marks && to is GlideMark && to.marks) glide.go(from, to, null) else glide.end()
+        } else if (kept && (direction == View.FOCUS_LEFT || direction == View.FOCUS_RIGHT)) endNudge.press(from, right = direction == View.FOCUS_RIGHT)
+        return kept
+    }
+
     /** [from] in [list], or -1. */
     protected fun <T : View> List<T>.at(from: View?): Int = indexOfFirst { it === from }
 
@@ -295,6 +316,17 @@ internal abstract class HomeStage(context: Context, protected val host: StageHos
             TileShape.CUT -> cutPath(p, l, t, r, b, cut)
             TileShape.ROUND -> { p.reset(); p.addRoundRect(l, t, r, b, cut * 1.1f, cut * 1.1f, Path.Direction.CW) }
             TileShape.SQUARE -> { p.reset(); p.addRect(l, t, r, b, Path.Direction.CW) }
+        }
+
+        private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        private val markPath = Path()
+
+        /** The mark of a tile or card that fills with the accent in focus: its outline while it travels, the fill as it lands. */
+        fun travelling(canvas: Canvas, w: Float, h: Float, cut: Float, stroke: Float) {
+            outline(markPath, stroke / 2f, stroke / 2f, w - stroke / 2f, h - stroke / 2f, cut)
+            markPaint.strokeWidth = stroke
+            markPaint.color = Accent.primary
+            canvas.drawPath(markPath, markPaint)
         }
 
         /** Customise › Look › Behind icons, as the layouts' app tiles and cells draw it. */
@@ -580,7 +612,7 @@ private fun CardArt.mark(): Bitmap? = icon ?: banner
  * A source button: hex-cut, its art over its name, with a number in the corner when it has one.
  */
 @SuppressLint("ViewConstructor")
-internal class SourceTile(context: Context, val source: StageSource, private val number: Int?, private val banner: Boolean = false) : View(context), HomeStage.Keyed {
+internal class SourceTile(context: Context, val source: StageSource, private val number: Int?, private val banner: Boolean = false) : View(context), HomeStage.Keyed, GlideMark {
     override val key get() = source.key
     private val path = Path()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -600,13 +632,26 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         setOnFocusChangeListener { _, has -> invalidate(); lift(has) }
     }
 
+    override val marks get() = true
+    override var markAway = false
+        set(v) { if (field != v) { field = v; invalidate() } }
+    /** In focus, with the mark arrived: filled with the accent, or underlined. */
+    private val lit get() = isFocused && !markAway
+
+    override fun drawMark(canvas: Canvas, w: Float, h: Float) {
+        val d = context.dp(1).toFloat()
+        // Clear pack art has no tile: its mark is the line under it.
+        if (IconFx.floats(source.art, HomeStage.plate)) { fill.color = Accent.primary; canvas.drawRect(10 * d, h - 3 * d, w - 10 * d, h, fill) }
+        else HomeStage.travelling(canvas, w, h, min(10 * d, w * if (banner) 0.08f else 0.12f), 3 * d)
+    }
+
     /** The focus lift, and Card opacity: see-through at rest, whole in focus. */
     fun lift(has: Boolean) = focusLift(if (has) 1.06f else 1f, 160, alphaTo = if (has) 1f else HomeStage.restAlpha)
 
     private fun drawBanner(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
-        val focused = isFocused
+        val focused = lit
         val d = context.dp(1).toFloat()
         val art = source.art
         // Clear pack art: no tile, frame or ground, only the art; focus is the lift and a glow.
@@ -634,7 +679,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         markBox.set(artRect.left + pad, artRect.top + pad, artRect.right - pad, artRect.bottom - pad)
         when {
             // A banner with its own ground fills the window; a pack's logo on a clear ground is fitted.
-            clear -> { markBox.set(artRect); markBox.inset(artRect.width() * 0.04f, artRect.height() * 0.06f); canvas.drawFloating(this, art!!, markBox, artRect, this.art, focused, balance = ban == null) }
+            clear -> { markBox.set(artRect); markBox.inset(artRect.width() * 0.04f, artRect.height() * 0.06f); canvas.drawFloating(this, art!!, markBox, artRect, this.art, isFocused, balance = ban == null) }
             ban != null && ArtBounds.of(ban).filled -> canvas.drawCover(ban, artRect, this.art)
             art != null && (ban != null || art.icon != null) -> canvas.drawMark(art, markBox, this.art)
             source.allApps -> {
@@ -671,10 +716,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         val mid = h - labelH / 2f
         canvas.drawText(cutShort(source.label, label, room), inset, mid - (label.ascent() + label.descent()) / 2f, label)
         if (play > 0f) drawPlay(canvas, w - inset - play, mid, play, if (focused && !clear) ink else Accent.primary)
-        if (clear && focused) {
-            fill.color = Accent.primary
-            canvas.drawRect(10 * d, h - 3 * d, w - 10 * d, h, fill)
-        }
+        if (clear && focused) drawMark(canvas, w, h)
     }
 
     /** A small play triangle, [side] tall, its left edge at [x]: this app is playing. */
@@ -696,7 +738,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         if (banner) { drawBanner(canvas); return }
         val w = width.toFloat()
         val h = height.toFloat()
-        val focused = isFocused
+        val focused = lit
         val clear = IconFx.floats(source.art, HomeStage.plate)
         HomeStage.outline(path, 0f, 0f, w, h, min(context.dp(10).toFloat(), w * 0.12f))
         if (!clear) (if (focused) Accent.primary else HomeStage.restFill())?.let { fill.color = it; canvas.drawPath(path, fill) }
@@ -717,7 +759,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
             // The soft light keeps to the art's own space; an effect may use the tile's edges too.
             markBox.set(artRect)
             if (IconFx.drawn) markBox.set(0f, 0f, w, artRect.bottom)
-            canvas.drawFloating(this, source.art!!, artRect, markBox, art, focused)
+            canvas.drawFloating(this, source.art!!, artRect, markBox, art, isFocused)
         } else if (bmp != null) canvas.drawMark(source.art!!, artRect, art, onAccent = focused)
         else if (source.allApps) {
             // All apps: a 3 × 3 grid of small squares in the label's colour.
@@ -743,10 +785,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         val x = (w - label.measureText(text) - gap) / 2f
         if (play > 0f) drawPlay(canvas, x, nameY + (label.ascent() + label.descent()) / 2f, play, if (focused && !clear) ink else Accent.primary)
         canvas.drawText(text, x + gap, nameY, label)
-        if (clear && focused) {
-            fill.color = Accent.primary
-            canvas.drawRect(context.dp(10).toFloat(), h - context.dp(3).toFloat(), w - context.dp(10).toFloat(), h, fill)
-        }
+        if (clear && focused) drawMark(canvas, w, h)
     }
 }
 
@@ -835,7 +874,7 @@ internal object StageWords {
  */
 @SuppressLint("ViewConstructor")
 internal class ProgramCard(context: Context, val program: StageProgram, cue: String?, detail: String = program.meta,
-    private val dimmed: Boolean = false, private val stacked: Boolean = false) : LinearLayout(context), HomeStage.Keyed {
+    private val dimmed: Boolean = false, private val stacked: Boolean = false) : LinearLayout(context), HomeStage.Keyed, GlideMark {
     override val key get() = "p:" + program.title + ":" + program.packageName
     private val path = Path()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -860,14 +899,26 @@ internal class ProgramCard(context: Context, val program: StageProgram, cue: Str
         alpha = if (dimmed) DIMMED else 1f
         contentDescription = listOfNotNull(cue, program.title, detail).filter { it.isNotBlank() }.joinToString(". ")
         setOnFocusChangeListener { _, has ->
-            val ink = inkOnAccent()
-            cueText.setTextColor(if (has) ink else HomeStage.AMBER)
-            title.setTextColor(if (has) ink else HomeStage.TEXT)
-            detailText.setTextColor(if (has) ink else HomeStage.TEXT2)
-            invalidate()
+            relight()
             focusLift(if (has) 1.04f else 1f, 160, alphaTo = if (has || !dimmed) 1f else DIMMED)
         }
     }
+
+    override val marks get() = true
+    override var markAway = false
+        set(v) { if (field != v) { field = v; relight() } }
+    private val lit get() = isFocused && !markAway
+
+    private fun relight() {
+        val ink = inkOnAccent()
+        cueText.setTextColor(if (lit) ink else HomeStage.AMBER)
+        title.setTextColor(if (lit) ink else HomeStage.TEXT)
+        detailText.setTextColor(if (lit) ink else HomeStage.TEXT2)
+        invalidate()
+    }
+
+    override fun drawMark(canvas: Canvas, w: Float, h: Float) =
+        HomeStage.travelling(canvas, w, h, min(context.dp(10).toFloat(), h * 0.2f), context.dp(3).toFloat())
 
     /** The programme's picture has arrived. */
     fun artArrived() = invalidate()
@@ -924,7 +975,7 @@ internal class ProgramCard(context: Context, val program: StageProgram, cue: Str
         val w = width.toFloat()
         val h = height.toFloat()
         HomeStage.outline(path, 0f, 0f, w, h, min(context.dp(10).toFloat(), h * 0.2f))
-        paint.color = if (isFocused) Accent.primary else HomeStage.SLATE
+        paint.color = if (lit) Accent.primary else HomeStage.SLATE
         canvas.drawPath(path, paint)
         if (picture.isEmpty) return
         val r = context.dp(4).toFloat()
@@ -965,7 +1016,7 @@ internal class ProgramCard(context: Context, val program: StageProgram, cue: Str
 }
 
 /** A row of source tiles that scrolls sideways when there are more than fit, and keeps the focused one in view. */
-private class SourceBus(context: Context) : HorizontalScrollView(context) {
+private class SourceBus(context: Context, private val stepping: () -> Boolean) : HorizontalScrollView(context) {
     val strip = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false; gravity = Gravity.BOTTOM }
 
     init {
@@ -976,6 +1027,32 @@ private class SourceBus(context: Context) : HorizontalScrollView(context) {
         isFocusable = false
         descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         addView(strip, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
+    }
+
+    private val spring = ScrollSpring(this, vertical = false) {}
+
+    /** The apps are about to be made again: the scroll stays where it is. */
+    fun clear() {
+        spring.stop()
+        strip.removeAllViews()
+    }
+
+    /** Android jumps to the focused child. For a press the bar glides there instead, from wherever it is on its way to. */
+    override fun computeScrollDeltaToGetChildRectOnScreen(rect: Rect): Int {
+        if (!stepping() || Motion.off || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            spring.stop()
+            return super.computeScrollDeltaToGetChildRectOnScreen(rect)
+        }
+        val at = if (spring.running) spring.target else scrollX
+        val left = rect.left - strip.paddingLeft
+        val right = rect.right + strip.paddingRight
+        val to = when {
+            left < at -> left
+            right > at + width -> right - width
+            else -> return 0
+        }
+        spring.go(to.coerceIn(0, max(0, strip.width - width)), step = rect.width())
+        return 0
     }
 
     val tiles: List<SourceTile> get() = (0 until strip.childCount).mapNotNull { strip.getChildAt(it) as? SourceTile }
@@ -997,7 +1074,7 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
     override val layout = HomeLayout.CONTROL_ROOM
     private val monitor = ProgramMonitor(context)
     private val preview = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; clipChildren = false; clipToPadding = false }
-    private val bus = SourceBus(context)
+    private val bus = SourceBus(context) { stepping }
 
     init {
         addView(monitor)
@@ -1016,7 +1093,7 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
     override fun build(m: StageModel) {
         look = host.look
         monitor.full = look.arrange == Arrange.FULL
-        bus.strip.removeAllViews()
+        bus.clear()
         // Few sources get wider tiles; many get narrower ones before they have to scroll.
         val screenW = if (width > 0) width else resources.displayMetrics.widthPixels
         val tileW = TileFit.width(m.sources.size, screenW - host.sideInset * 2, dpi(BannerBus.GAP_DP), dpi(BannerBus.MIN_DP),
@@ -1268,7 +1345,7 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
 
 /** Up next over Control Room's Full picture: one line, when and what, so the picture stays clear. */
 @SuppressLint("ViewConstructor")
-internal class NextLine(context: Context, val program: StageProgram, cue: String?) : LinearLayout(context), HomeStage.Keyed {
+internal class NextLine(context: Context, val program: StageProgram, cue: String?) : LinearLayout(context), HomeStage.Keyed, GlideMark {
     override val key get() = "p:" + program.title + ":" + program.packageName
     private val path = Path()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -1287,16 +1364,26 @@ internal class NextLine(context: Context, val program: StageProgram, cue: String
         if (!cue.isNullOrBlank()) addView(cueText, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginEnd = context.dp(10) })
         addView(title, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, 1f))
         contentDescription = listOfNotNull(cue, program.title).filter { it.isNotBlank() }.joinToString(". ")
-        setOnFocusChangeListener { _, has ->
-            cueText.setTextColor(if (has) inkOnAccent() else HomeStage.AMBER)
-            title.setTextColor(if (has) inkOnAccent() else HomeStage.TEXT)
-            soften(!has)
-            invalidate()
-        }
+        setOnFocusChangeListener { _, _ -> relight() }
     }
 
+    override val marks get() = true
+    override var markAway = false
+        set(v) { if (field != v) { field = v; relight() } }
+    private val lit get() = isFocused && !markAway
+
+    private fun relight() {
+        cueText.setTextColor(if (lit) inkOnAccent() else HomeStage.AMBER)
+        title.setTextColor(if (lit) inkOnAccent() else HomeStage.TEXT)
+        soften(!lit)
+        invalidate()
+    }
+
+    override fun drawMark(canvas: Canvas, w: Float, h: Float) =
+        HomeStage.travelling(canvas, w, h, context.dp(8).toFloat(), context.dp(3).toFloat())
+
     override fun onDraw(canvas: Canvas) {
-        if (!isFocused) return
+        if (!lit) return
         HomeStage.outline(path, 0f, 0f, width.toFloat(), height.toFloat(), context.dp(8).toFloat())
         paint.color = Accent.primary
         canvas.drawPath(path, paint)
@@ -1581,7 +1668,7 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
     private val nextHead = context.text("", 12f, TEXT2, weight = 500, maxLines = 1).apply { gravity = Gravity.END }
     /** Over the axis while nothing is on the line: what fills it. */
     private val emptyNote = context.text("", 15f, TEXT2, maxLines = 2).apply { gravity = Gravity.START or Gravity.BOTTOM }
-    private val dock = SourceBus(context)
+    private val dock = SourceBus(context) { stepping }
     private var cards: List<Pair<ProgramCard, Long>> = emptyList()
     private var nowCard: ProgramCard? = null
 
@@ -1632,7 +1719,7 @@ internal class NowLineStage(context: Context, host: StageHost) : HomeStage(conte
         emptyNote.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         axis.nowMs = m.nowMs
         axis.label = nowLabel(m.nowMs)
-        dock.strip.removeAllViews()
+        dock.clear()
         val screenW = if (width > 0) width else resources.displayMetrics.widthPixels
         val tileW = TileFit.width(m.sources.size, screenW - host.sideInset * 2 - dpi(12), dpi(10), dpi(80), dpi(150))
             .let { (it * host.tileScale).roundToInt() }
@@ -2107,7 +2194,7 @@ internal object HiveGeometry {
 
 /** One honeycomb cell: an app or input (its art and name), or a widget (one large figure and its name). */
 @SuppressLint("ViewConstructor")
-internal class HexCell(context: Context, val source: StageSource?, val widget: Widget?) : View(context), HomeStage.Keyed {
+internal class HexCell(context: Context, val source: StageSource?, val widget: Widget?) : View(context), HomeStage.Keyed, GlideMark {
     class Widget(var big: String, val label: String, val fill: Int, val kind: WidgetKind)
 
     private companion object {
@@ -2143,12 +2230,38 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
         }
     }
 
-    /** A pointy-top hexagon filling the view, inset by [inset]. */
-    private fun hex(inset: Float) {
+    /** Clear pack art has no cell to outline: it glows instead. */
+    override val marks get() = !IconFx.floats(source?.art, HomeStage.plate)
+    override var markAway = false
+        set(v) { if (field != v) { field = v; invalidate() } }
+
+    /** The accent outline and the Ember diamond under the name. */
+    override fun drawMark(canvas: Canvas, w: Float, h: Float) {
+        val stroke = context.dp(3f).toFloat()
+        hex(stroke, w, h)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = stroke
+        paint.color = Accent.primary
+        canvas.drawPath(path, paint)
+        paint.style = Paint.Style.FILL
+        drawDiamond(canvas, w, h)
+    }
+
+    private fun drawDiamond(canvas: Canvas, w: Float, h: Float) {
+        val cx = w / 2f
+        val d = h / 2f * 0.05f
+        val y = h / 2f * 1.52f
+        path.reset(); path.moveTo(cx, y - d); path.lineTo(cx + d, y); path.lineTo(cx, y + d); path.lineTo(cx - d, y); path.close()
+        paint.color = Diamonds.color
+        canvas.drawPath(path, paint)
+    }
+
+    /** A pointy-top hexagon filling [w] by [h], inset by [inset]. */
+    private fun hex(inset: Float, w: Float = width.toFloat(), h: Float = height.toFloat()) {
         // A little under the cell: the honeycomb's seams.
-        val r = height / 2f * 0.94f - inset
-        val cx = width / 2f
-        val cy = height / 2f
+        val r = h / 2f * 0.94f - inset
+        val cx = w / 2f
+        val cy = h / 2f
         path.reset()
         for (i in 0 until 6) {
             val a = Math.toRadians((30 + 60 * i).toDouble())
@@ -2161,7 +2274,8 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
 
     override fun onDraw(canvas: Canvas) {
         val focused = isFocused
-        val stroke = context.dp(if (focused) 3f else 1.5f).toFloat()
+        val lit = focused && !markAway
+        val stroke = context.dp(if (lit) 3f else 1.5f).toFloat()
         // Clear pack art: no cell, outline or fill, only the art over the name; focus glows.
         val clear = IconFx.floats(source?.art, HomeStage.plate)
         hex(stroke)
@@ -2181,7 +2295,7 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
             }
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = stroke
-            paint.color = if (focused) Accent.primary else HomeStage.SLATE_LINE
+            paint.color = if (lit) Accent.primary else HomeStage.SLATE_LINE
             canvas.drawPath(path, paint)
         }
         paint.style = Paint.Style.FILL
@@ -2231,13 +2345,7 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
                 canvas.drawPath(path, paint)
             }
         }
-        if (focused) {
-            val d = r * 0.05f
-            val y = cy + r * 0.52f
-            path.reset(); path.moveTo(cx, y - d); path.lineTo(cx + d, y); path.lineTo(cx, y + d); path.lineTo(cx - d, y); path.close()
-            paint.color = Diamonds.color
-            canvas.drawPath(path, paint)
-        }
+        if (lit) drawDiamond(canvas, width.toFloat(), height.toFloat())
     }
 }
 

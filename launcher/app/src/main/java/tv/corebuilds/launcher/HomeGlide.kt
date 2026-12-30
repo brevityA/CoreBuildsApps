@@ -28,7 +28,8 @@ internal class ScrollSpring(private val view: View, private val vertical: Boolea
     private var last = 0L
     /** Android's animator speed (Tune this box sets it too): 2 is half as fast. */
     private var pace = 1f
-    private var running = false
+    var running = false
+        private set
 
     /** Heads for [to]. [step] is one press's worth of scrolling: further behind than that, it pulls harder. */
     fun go(to: Int, step: Int) {
@@ -84,12 +85,23 @@ internal class ScrollSpring(private val view: View, private val vertical: Boolea
     }
 }
 
+/** A card, tile or cell whose focus mark [FocusGlide] can carry here from the last one. */
+internal interface GlideMark {
+    /** It has a mark that can travel. */
+    val marks: Boolean
+    /** The mark is still on its way: everything else about the focus shows already. */
+    var markAway: Boolean
+    /** The mark at [w] by [h]: its own size, or a size on the way to it. */
+    fun drawMark(canvas: Canvas, w: Float, h: Float)
+}
+
 /**
- * The focus mark on its way from one card to the next, over Home's rows. The new card has focus
+ * The focus mark on its way from one card to the next, over Home's rows or a layout. The new card has focus
  * from the key press on; only its mark is drawn here until it arrives, then the card draws it again.
  */
 internal class FocusGlide(private val host: ViewGroup) : Drawable() {
-    private var card: FocusCard? = null
+    private var card: View? = null
+    private var mark: GlideMark? = null
     private var anim: ValueAnimator? = null
     private var along = 0f
     private var clipTo: View? = null
@@ -101,7 +113,7 @@ internal class FocusGlide(private val host: ViewGroup) : Drawable() {
     val running get() = card != null
 
     /** [within]: the row both cards are in, which the mark stays inside. */
-    fun go(old: FocusCard, new: FocusCard, within: View?) {
+    fun <T> go(old: View, new: T, within: View?) where T : View, T : GlideMark {
         // Pressed again on the way: on from where the mark is, and quicker, so it keeps up with a held key.
         val midway = running
         if (midway) from.set(now) else if (!place(old, from)) return
@@ -109,6 +121,7 @@ internal class FocusGlide(private val host: ViewGroup) : Drawable() {
         if (!place(new, to)) return
         now.set(from)
         card = new
+        mark = new
         clipTo = within
         along = 0f
         new.markAway = true
@@ -134,7 +147,8 @@ internal class FocusGlide(private val host: ViewGroup) : Drawable() {
         val a = anim
         anim = null
         a?.cancel()
-        card?.markAway = false
+        mark?.markAway = false
+        mark = null
         card = null
         clipTo = null
         host.overlay.remove(this)
@@ -170,7 +184,7 @@ internal class FocusGlide(private val host: ViewGroup) : Drawable() {
             canvas.clipRect(box.left.toFloat(), 0f, box.right.toFloat(), host.height.toFloat())
         }
         canvas.translate(now.left, now.top)
-        c.drawMark(canvas, now.width(), now.height())
+        mark?.drawMark(canvas, now.width(), now.height())
         canvas.restoreToCount(saved)
     }
 

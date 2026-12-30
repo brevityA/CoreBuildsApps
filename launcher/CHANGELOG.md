@@ -14,8 +14,8 @@ first sentence after a lead is its detail line.
 
 ### Changed
 
-- **Steadier movement.** Holding the D-pad now glides through Home's rows at an even speed and slows gently when you let go. Every press used to start the scroll again from the beginning.
-- **The focus frame glides.** On Home's rows the frame slides from card to card and stretches to fit, following your Motion feel. The next card is ready the moment you press. With Animations on Reduced or Off, and on the Light setting, it jumps as before.
+- **Steadier movement.** Holding the D-pad now glides through Home's rows at an even speed and slows gently when you let go. Every press used to start the scroll again from the beginning. The apps in Control Room and Now Line glide too, instead of jumping.
+- **The focus frame glides.** The frame slides from card to card and stretches to fit, following your Motion feel. It does so on the rows, Control Room, Now Line and Hive. The next card is ready the moment you press. With Animations on Reduced or Off, and on the Light setting, it jumps as before.
 - **You can feel the end of a row.** The last card leans a little and comes back when there is nothing further that way.
 
 ### Fixed

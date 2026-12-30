@@ -34,7 +34,7 @@ internal enum class RowKind { FAVOURITES, CONTINUE, INPUTS, RECENT, CHANNELS, AL
  * parent can never clip the ring off. Containers leave room for the lift.
  */
 @SuppressLint("ViewConstructor")
-internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout(context) {
+internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout(context), GlideMark {
     private val ringWidth get() = context.dp(if (Palette.boldFocus) 4.5f else 2.5f).toFloat()
     /** A ring in this colour instead of the look's own: a show's, under its full-screen art. */
     open val ringTone: Int? get() = null
@@ -289,7 +289,7 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
     }
 
     /** The focus mark is still gliding here from the last card. */
-    var markAway = false
+    override var markAway = false
         set(value) {
             if (field == value) return
             field = value
@@ -297,10 +297,10 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
         }
 
     /** This card has a mark that can travel: not the looks that only lift, nor cards that fill instead. */
-    val marks get() = showsRing && (Palette.boldFocus || Look.current.focus != FocusStyle.LIFT)
+    override val marks get() = showsRing && (Palette.boldFocus || Look.current.focus != FocusStyle.LIFT)
 
     /** The focus mark, at [w] by [h]: the card's own size, or a size on the way to it. */
-    fun drawMark(canvas: Canvas, w: Float, h: Float) {
+    override fun drawMark(canvas: Canvas, w: Float, h: Float) {
         val look = Look.current
         if (!moving && !showsRing) return
         val bold = Palette.boldFocus
