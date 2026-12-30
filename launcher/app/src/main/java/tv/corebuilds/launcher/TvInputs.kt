@@ -51,6 +51,9 @@ internal object TvInputs {
     fun cecDevice(input: HdmiInput): String? =
         if (input.named) input.device?.substringAfter(" · ", "")?.takeIf { it.isNotEmpty() } else input.device
 
+    /** The mark of an input with no picture of its own: a controller when a device answers on it. */
+    fun icon(input: HdmiInput): Int = if (cecDevice(input) != null) R.drawable.qs_game else R.drawable.qs_input
+
     private fun named(context: Context, inputs: List<HdmiInput>): List<HdmiInput> = inputs.map { input ->
         val name = name(context, input.id) ?: return@map input
         input.copy(label = name, device = listOfNotNull(input.label, input.device).joinToString(" · "), named = true)

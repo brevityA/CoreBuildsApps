@@ -73,7 +73,7 @@ internal object InputMarks {
             }
             return StageSource(id, label(input), art, input = input)
         }
-        val res = if (TvInputs.cecDevice(input) != null) R.drawable.qs_game else R.drawable.qs_input
+        val res = TvInputs.icon(input)
         val glyph = glyphs.getOrPut(if (own != null && key != null) key else "res:$res") {
             bitmap(own ?: requireNotNull(context.getDrawable(res)), GLYPH_PX)
         }

@@ -815,7 +815,7 @@ internal class InputCard(
                 background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xE6080C10.toInt(), 0x66080C10, 0x00080C10)).apply { cornerRadius = radius }
             }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         } else {
-            val icon = art ?: context.getDrawable(if (TvInputs.cecDevice(input) != null) R.drawable.qs_game else R.drawable.qs_input)?.mutate()
+            val icon = art ?: context.getDrawable(TvInputs.icon(input))?.mutate()
             row.addView(HexIcon(context, icon, tinted = art == null || glyph).also { hex = it },
                 LinearLayout.LayoutParams(context.dp(46), context.dp(52)).apply { marginEnd = context.dp(14) })
         }

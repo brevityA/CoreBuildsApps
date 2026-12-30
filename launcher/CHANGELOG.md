@@ -7,6 +7,11 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Names fit in Quick settings.** Restart Core was cut off in the small size. A long name now shrinks a little or takes two lines.
+- **A console shows its controller in Quick settings.** Its tile had the plain input icon, while its card on Home had the controller.
+
 ## [0.15.1-test1] — 2026-12-31
 
 ### New

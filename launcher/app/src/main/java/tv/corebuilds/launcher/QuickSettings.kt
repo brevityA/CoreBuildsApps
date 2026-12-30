@@ -21,6 +21,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
 import java.util.Locale
 
@@ -368,7 +369,7 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
                     slider = VolumeSlider(context).also { line(listOf(it), heightDp = if (small) 48 else 56) }
                 }
                 QsTile.INPUTS -> hdmiInputs().forEach { input ->
-                    add(tile(R.drawable.qs_input, input.label, input.device ?: context.getString(R.string.qs_input_meta)) { openInput(input.id) })
+                    add(tile(TvInputs.icon(input), input.label, input.device ?: context.getString(R.string.qs_input_meta)) { openInput(input.id) })
                 }
                 QsTile.PICTURE -> add(tile(R.drawable.qs_picture, context.getString(R.string.qs_picture), context.getString(R.string.qs_picture_meta)) {
                     launch(Intent(Settings.ACTION_DISPLAY_SETTINGS))
@@ -473,6 +474,7 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
         val small = config.size == QsSize.SMALL
         badge.addView(glyph, LayoutParams(context.dp(if (small) 16 else 20), context.dp(if (small) 16 else 20), Gravity.CENTER))
         val title = context.text(label, if (small) 13f else 15f, scheme.onSurface, weight = 500)
+        fitName(title, if (small) 68 else (config.size.widthDp - 48) / 2 - 76)
         val sub = meta?.takeIf { config.size.meta }?.let { context.text(it, 12f, scheme.onSurfaceVariant) }
         val tile = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -510,6 +512,17 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
         paint(false)
         tile.setOnFocusChangeListener { v, focused -> paint(focused); v.animateFocus(focused, 1.03f) }
         return tile
+    }
+
+    /** A name wider than its tile shrinks a little, then takes two lines between words, before it is cut. */
+    private fun fitName(title: TextView, widthDp: Int) {
+        val room = context.dp(widthDp).toFloat()
+        val name = title.text.toString()
+        val least = title.textSize * MIN_NAME
+        while (title.paint.measureText(name) > room && title.textSize > least) {
+            title.setTextSize(TypedValue.COMPLEX_UNIT_PX, (title.textSize - 1f).coerceAtLeast(least))
+        }
+        if (title.paint.measureText(name) > room && ' ' in name && name.split(' ').all { title.paint.measureText(it) <= room }) title.maxLines = 2
     }
 
     // ------------------------------------------------------------ actions
@@ -622,6 +635,8 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
 
     companion object {
         const val SHEET_WIDTH_DP = 420
+        /** How far a tile's name may shrink: 13sp to 11sp in the small size. */
+        private const val MIN_NAME = 0.85f
         const val PREFS = "quick_settings"
         const val KEY_SYSTEM_MONET = "system_monet"
         /** Core Keys draws the stats card over every app while this is on. */
