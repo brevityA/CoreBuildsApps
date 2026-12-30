@@ -1603,7 +1603,7 @@
     <string name="scores_row_name">Marcadores · %1$s</string>
     <string name="scores_final">FINAL</string>
     <string name="scores_off">Marcadores apagados</string>
-    <string name="scores_off_meta">Enciéndelos en Personalizar › Marcadores</string>
+    <string name="scores_off_meta">Enciéndelos en Personalizar › Más › Marcadores</string>
     <string name="scores_none">Ahora no hay partidos</string>
     <string name="scores_none_meta">No hay nada en tus ligas</string>
     <string name="scores_widget_next">Después  %1$s  ·  %2$d/%3$d</string>
@@ -1879,7 +1879,7 @@
     <string name="feat_undo">Deshacer en todas partes</string>
     <string name="feat_undo_where">La fila Deshacer al pie de cada página de Personalizar</string>
     <string name="feat_tidy">Liberar memoria en reposo</string>
-    <string name="feat_tidy_where">Personalizar › Sistema › Liberar memoria en reposo</string>
+    <string name="feat_tidy_where">Personalizar › Sistema › Más › Liberar memoria en reposo</string>
     <string name="feat_opening">Apertura de apps</string>
     <string name="feat_opening_where">Personalizar › Aspecto › Apertura de apps, o la página de una app</string>
     <string name="feat_search">Buscar ajustes</string>
@@ -2103,4 +2103,10 @@
     <string name="closed_copy">Copiar los detalles</string>
     <string name="closed_copy_meta">El error, la versión de Core y el modelo de tu TV. Se quedan en esta TV hasta que los pegues en algún sitio</string>
     <string name="closed_copied">Copiado</string>
+    <string name="more_title">Más</string>
+    <string name="more_look_meta">Estilos guardados, iconos transparentes, opacidad y sensación del movimiento</string>
+    <string name="more_layout_meta">Desplazamiento, fundidos, márgenes, inicio de las filas y vista previa</string>
+    <string name="more_top_meta">Logo de Core Builds, línea de un vistazo, unidades del tiempo, iconos de red y Bluetooth</string>
+    <string name="more_system_meta">Memoria en reposo, recorrido, compartir estilo, app de inicio y restablecer</string>
+    <string name="more_customise_meta">Marcadores, Al encender, Ajustes rápidos, Avanzado y Sencillo</string>
 </resources>

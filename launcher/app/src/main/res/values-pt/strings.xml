@@ -1603,7 +1603,7 @@
     <string name="scores_row_name">Placares · %1$s</string>
     <string name="scores_final">FIM</string>
     <string name="scores_off">Placares desligados</string>
-    <string name="scores_off_meta">Ligue em Personalizar › Placares</string>
+    <string name="scores_off_meta">Ligue em Personalizar › Mais › Placares</string>
     <string name="scores_none">Nenhum jogo agora</string>
     <string name="scores_none_meta">Nada nas suas ligas</string>
     <string name="scores_widget_next">Depois  %1$s  ·  %2$d/%3$d</string>
@@ -1879,7 +1879,7 @@
     <string name="feat_undo">Anular em todo o lado</string>
     <string name="feat_undo_where">A linha Anular no fundo de cada página de Personalizar</string>
     <string name="feat_tidy">Libertar memória em repouso</string>
-    <string name="feat_tidy_where">Personalizar › Sistema › Libertar memória em repouso</string>
+    <string name="feat_tidy_where">Personalizar › Sistema › Mais › Libertar memória em repouso</string>
     <string name="feat_opening">Abertura de apps</string>
     <string name="feat_opening_where">Personalizar › Aparência › Abertura de apps, ou a página de uma app</string>
     <string name="feat_search">Procurar definições</string>
@@ -2103,4 +2103,10 @@
     <string name="closed_copy">Copiar os detalhes</string>
     <string name="closed_copy_meta">O erro, a versão do Core e o modelo da sua TV. Eles ficam nesta TV até você colar em algum lugar</string>
     <string name="closed_copied">Copiado</string>
+    <string name="more_title">Mais</string>
+    <string name="more_look_meta">Estilos salvos, ícones transparentes, opacidade e sensação do movimento</string>
+    <string name="more_layout_meta">Rolagem, esmaecimento, margens, início das fileiras e prévia ao vivo</string>
+    <string name="more_top_meta">Logo do Core Builds, linha de resumo, unidade do clima, ícones de rede e Bluetooth</string>
+    <string name="more_system_meta">Memória em repouso, tour, compartilhar estilo, app de início e redefinir</string>
+    <string name="more_customise_meta">Placares, Ao ligar, Configurações rápidas, Avançado e Simples</string>
 </resources>

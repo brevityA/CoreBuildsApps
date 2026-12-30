@@ -382,18 +382,14 @@ internal fun LauncherActivity.topBarPage(): PanelPage {
     val s = state.settings
     val items = buildList {
         add(PanelItem(getString(R.string.top_bar_move), meta = getString(R.string.top_bar_move_meta), value = topBarPlaceLabel(s.topBarPlace)) { startBarPlacing() })
-        add(cycle(getString(R.string.setting_brand), BrandMark.entries, s.brandMark, this@topBarPage::brandMarkLabel, getString(R.string.setting_brand_meta), default = HomeSettings().brandMark) { v -> updateSettings { it.copy(brandMark = v) } })
         add(toggle(getString(R.string.setting_search), s.showSearch, getString(R.string.search_meta), default = HomeSettings().showSearch) { v -> updateSettings { it.copy(showSearch = v) } })
         add(toggle(getString(R.string.setting_clock), s.showClock, default = HomeSettings().showClock) { v -> updateSettings { it.copy(showClock = v) } })
-        add(toggle(getString(R.string.setting_glance), s.glance, getString(if (widgetsOnHome(s)) R.string.setting_glance_widgets else R.string.setting_glance_meta), default = HomeSettings().glance) { v -> updateSettings { it.copy(glance = v) }; updateGlance() })
         if (s.showClock) add(cycle(getString(R.string.setting_clock_style), ClockStyle.entries, s.clockStyle, this@topBarPage::clockStyleLabel, default = HomeSettings().clockStyle) { v -> updateSettings { it.copy(clockStyle = v) } })
         add(toggle(getString(R.string.setting_weather), s.weather, getString(R.string.setting_weather_meta), default = HomeSettings().weather) { v ->
             updateSettings { it.copy(weather = v) }
             refreshWidgets()
         })
         if (s.weather) {
-            add(cycle(getString(R.string.setting_weather_place), WeatherPlace.entries, s.weatherPlace, this@topBarPage::weatherPlaceLabel, default = HomeSettings().weatherPlace) { v -> updateSettings { it.copy(weatherPlace = v) } })
-            add(cycle(getString(R.string.setting_temp_unit), TempUnit.entries, s.tempUnit, this@topBarPage::tempUnitLabel, default = HomeSettings().tempUnit) { v -> updateSettings { it.copy(tempUnit = v) } })
             add(PanelItem(
                 getString(R.string.setting_weather_location),
                 value = s.weatherLocation.ifBlank { getString(R.string.weather_location_auto) },
@@ -411,6 +407,20 @@ internal fun LauncherActivity.topBarPage(): PanelPage {
             updateSettings { it.copy(nowPlaying = v) }
             refreshWidgets()
         })
+        add(moreItem(R.string.more_top_meta) { topBarMore() })
+    }
+    return page(getString(R.string.group_top), items)
+}
+
+private fun LauncherActivity.topBarMore(): List<PanelItem> {
+    val s = state.settings
+    return buildList {
+        add(cycle(getString(R.string.setting_brand), BrandMark.entries, s.brandMark, this@topBarMore::brandMarkLabel, getString(R.string.setting_brand_meta), default = HomeSettings().brandMark) { v -> updateSettings { it.copy(brandMark = v) } })
+        add(toggle(getString(R.string.setting_glance), s.glance, getString(if (widgetsOnHome(s)) R.string.setting_glance_widgets else R.string.setting_glance_meta), default = HomeSettings().glance) { v -> updateSettings { it.copy(glance = v) }; updateGlance() })
+        if (s.weather) {
+            add(cycle(getString(R.string.setting_weather_place), WeatherPlace.entries, s.weatherPlace, this@topBarMore::weatherPlaceLabel, default = HomeSettings().weatherPlace) { v -> updateSettings { it.copy(weatherPlace = v) } })
+            add(cycle(getString(R.string.setting_temp_unit), TempUnit.entries, s.tempUnit, this@topBarMore::tempUnitLabel, default = HomeSettings().tempUnit) { v -> updateSettings { it.copy(tempUnit = v) } })
+        }
         add(toggle(getString(R.string.setting_status_network), s.statusNetwork, getString(R.string.setting_status_network_meta), default = HomeSettings().statusNetwork) { v ->
             updateSettings { it.copy(statusNetwork = v) }
         })
@@ -418,7 +428,6 @@ internal fun LauncherActivity.topBarPage(): PanelPage {
             updateSettings { it.copy(statusBluetooth = v) }
         })
     }
-    return page(getString(R.string.group_top), items)
 }
 
 internal fun LauncherActivity.perfLabel(mode: PerfMode): String = when (mode) {
@@ -690,23 +699,27 @@ internal fun LauncherActivity.systemPage(): PanelPage = page(getString(R.string.
             value = getString(R.string.coreapps_count, have, CoreApps.APPS.count { CoreApps.installed(this, it) != null || CoreApps.runsHere(it) })) { panel.push { coreAppsPage() } }
     },
 ) + languageItems() + listOf(
-    PanelItem(getString(R.string.tidy_title), value = if (IdleTidy.on(this)) tidyWaitLabel(IdleTidy.waitMinutes(this)) else getString(R.string.value_off),
-        meta = getString(R.string.tidy_meta), kind = ItemKind.NAV, icon = R.drawable.set_advanced) { panel.push { tidyPage() } },
     PanelItem(getString(R.string.restart_core), meta = getString(R.string.restart_core_meta)) { Restart.now(this) },
     PanelItem(getString(R.string.setup_again), meta = getString(R.string.setup_again_meta), section = getString(R.string.section_setup)) {
         panel.close(); openSetup()
-    },
-    PanelItem(getString(R.string.setup_tour_open), meta = getString(R.string.setup_tour_open_meta)) {
-        panel.close(); openSetup(start = SETUP_TOUR)
-    },
-    PanelItem(getString(R.string.setting_set_home), meta = getString(R.string.setting_set_home_meta)) {
-        panel.close(); openHomeSettings()
     },
     PanelItem(getString(R.string.setting_backup), meta = getString(R.string.setting_backup_meta)) {
         val where = LauncherBackup.saveToDownloads(applicationContext)
         toast(if (where != null) getString(R.string.toast_backup_saved, where) else getString(R.string.toast_backup_failed))
     },
     PanelItem(getString(R.string.setting_restore), meta = getString(R.string.setting_restore_meta)) { restoreBackup() },
+    moreItem(R.string.more_system_meta) { systemMore() },
+), body = getString(R.string.customise_footer))
+
+private fun LauncherActivity.systemMore(): List<PanelItem> = listOf(
+    PanelItem(getString(R.string.tidy_title), value = if (IdleTidy.on(this)) tidyWaitLabel(IdleTidy.waitMinutes(this)) else getString(R.string.value_off),
+        meta = getString(R.string.tidy_meta), kind = ItemKind.NAV, icon = R.drawable.set_advanced) { panel.push { tidyPage() } },
+    PanelItem(getString(R.string.setup_tour_open), meta = getString(R.string.setup_tour_open_meta)) {
+        panel.close(); openSetup(start = SETUP_TOUR)
+    },
+    PanelItem(getString(R.string.setting_set_home), meta = getString(R.string.setting_set_home_meta)) {
+        panel.close(); openHomeSettings()
+    },
     PanelItem(getString(R.string.setting_share_look), meta = getString(R.string.setting_share_look_meta)) {
         val where = LookShare.saveToDownloads(applicationContext, getString(R.string.look_name, android.os.Build.MODEL))
         toast(if (where != null) getString(R.string.toast_backup_saved, where) else getString(R.string.toast_backup_failed))
@@ -733,7 +746,7 @@ internal fun LauncherActivity.systemPage(): PanelPage = page(getString(R.string.
             refreshApps()
         }
     },
-), body = getString(R.string.customise_footer))
+)
 
 /**
  * Customise › Advanced: the settings most people never need, kept off the everyday pages.

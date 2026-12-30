@@ -349,12 +349,12 @@ class ScreenWalk:
         for missed in [t for t in shown if t and t not in titles]:
             self.problems.append(f"{name}: Down never reaches {missed}")
         self.note(name, f"{len(reached)} rows")
-        if depth >= self.depth:
-            return
+        # At the last depth, still the rest of this page.
+        last = depth >= self.depth
         at = len(reached) - 1
         # Bottom to top: focus is at the end already, and each Back should leave it where it was.
         for index in range(len(reached) - 1, -1, -1):
-            if reached[index].opens:
+            if reached[index].opens and (not last or titles[index] == "More"):
                 at = self.enter(name, titles, at, index, depth)
 
     def enter(self, parent: str, titles: list[str], at: int, index: int, depth: int) -> int:
@@ -377,7 +377,8 @@ class ScreenWalk:
         if rows == before:
             self.problems.append(f"{parent}: OK on {title} opened nothing")
             return index
-        self.page(f"{parent} / {title}", depth + 1, rows)
+        # More is the rest of the page it is on, so the pages in it are no deeper than the ones beside it.
+        self.page(f"{parent} / {title}", depth if title == "More" else depth + 1, rows)
         self.press("BACK", 0.8)
         return index
 

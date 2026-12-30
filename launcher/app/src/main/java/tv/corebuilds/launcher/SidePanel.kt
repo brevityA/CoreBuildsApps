@@ -51,6 +51,8 @@ internal data class PanelItem(
     val reset: (() -> Unit)? = null,
     /** What holding OK does there, for the strip at the bottom. */
     val resetHint: Int = R.string.hint_reset,
+    /** A NAV row that opens the rest of this same page: settings search counts what is there as being on this one. */
+    val more: Boolean = false,
     val onSelect: () -> Unit,
 )
 
@@ -66,6 +68,8 @@ internal data class PanelPage(
      * and Left / Right jump a whole letter. Rows say their letter in [PanelItem.letter].
      */
     val rail: Boolean = false,
+    /** The row that has focus when the page opens: the current choice, where there is one. */
+    val start: Int = 0,
 )
 
 /**
@@ -245,7 +249,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         val wasOpen = isOpen
         if (!wasOpen) { restyle(); scrim.alpha = scrimFor(false) }
         visibility = VISIBLE
-        show(focus = 0)
+        show(focus = null)
         if (!wasOpen) {
             onOpened?.invoke()
             sheet.translationX = context.dp(SHEET_WIDTH_DP + 16).toFloat()
@@ -258,7 +262,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         if (crawling) { captured = page; throw CrawlStop }
         focusStack += focusedIndex.coerceAtLeast(0)
         stack += page
-        show(focus = 0)
+        show(focus = null)
         slideIn(forward = true)
     }
 
@@ -308,6 +312,9 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
 
     /** The title of the page on top, or null when closed. */
     fun topTitle(): String? = if (isOpen) titles.lastOrNull() else null
+
+    /** The title of the page the one on top came from, or null on the first page. */
+    fun parentTitle(): String? = if (isOpen) titles.getOrNull(titles.size - 2) else null
 
     fun refresh(focus: Int = focusedIndex) {
         if (crawling) throw CrawlStop
@@ -420,7 +427,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         var failed = 0
             private set
         private var pages = 0
-        suspend fun SequenceScope<Unit>.page(builder: () -> PanelPage, path: List<Int>, names: List<String>) {
+        suspend fun SequenceScope<Unit>.page(builder: () -> PanelPage, path: List<Int>, names: List<String>, depth: Int = 1) {
             if (pages >= maxPages) return
             pages++
             val page = try { builder() } catch (e: RuntimeException) {
@@ -432,7 +439,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             val here = names + page.title
             page.items.forEachIndexed { i, item ->
                 out += Found(item.title, item.meta, here, (path + i).toIntArray(), here.toTypedArray())
-                if (item.kind != ItemKind.NAV || page.rail || here.size > maxDepth) return@forEachIndexed
+                if (item.kind != ItemKind.NAV || page.rail || depth > maxDepth) return@forEachIndexed
                 captured = null
                 try { item.onSelect() } catch (_: CrawlStop) { } catch (e: RuntimeException) {
                     failed++
@@ -440,7 +447,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
                 }
                 val next = captured ?: return@forEachIndexed
                 captured = null
-                page(next, path + i, here)
+                page(next, path + i, here, if (item.more) depth else depth + 1)
             }
         }
     }
@@ -471,7 +478,8 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         rows.getOrNull(next)?.requestFocus()
     }
 
-    private fun show(focus: Int) {
+    /** Draws the page on top with focus on row [focus], or where the page says to start when null. */
+    private fun show(focus: Int?) {
         val page: PanelPage = stack[stack.lastIndex].invoke()
         while (titles.size < stack.size) titles += ""
         while (titles.size > stack.size) titles.removeAt(titles.lastIndex)
@@ -522,7 +530,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             })
             rows += row
         }
-        val target = rows.getOrNull(focus.coerceAtMost(rows.lastIndex)) ?: rows.firstOrNull()
+        val target = rows.getOrNull((focus ?: page.start).coerceAtMost(rows.lastIndex)) ?: rows.firstOrNull()
         if (target == null) {
             // No rows yet (the app switcher while it asks the TV): the sheet holds focus itself, or OK
             // would press the Home tile behind it.
@@ -707,17 +715,30 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             item.kind == ItemKind.CYCLE && item.reset != null -> null
             else -> R.string.hint_select
         }
-        ok?.let { hint(context.getString(R.string.key_ok), context.getString(it)) }
-        if (item.kind == ItemKind.CYCLE || item.kind == ItemKind.SLIDER) hint("\u25C0 \u25B6", context.getString(R.string.hint_change))
-        // Only where it fits: beside a Hold OK hint, Peek would push Back off the line (Left still peeks).
+        val all = ArrayList<Hint>()
+        ok?.let { all += Hint(context.getString(R.string.key_ok), context.getString(it), 2) }
+        if (item.kind == ItemKind.CYCLE || item.kind == ItemKind.SLIDER) all += Hint("\u25C0 \u25B6", context.getString(R.string.hint_change), 1)
         if (item.reset == null && beside && !railPage && item.onDirection == null && item.kind != ItemKind.CYCLE && item.kind != ItemKind.SLIDER)
-            hint("\u25C0", context.getString(R.string.hint_peek))
-        if (item.reset != null) hint(context.getString(R.string.key_hold_ok), context.getString(item.resetHint))
-        else if (railPage) hint("\u25C0 \u25B6", context.getString(R.string.hint_letter))
-        hint(context.getString(R.string.key_back), context.getString(if (stack.size > 1) R.string.hint_back else R.string.hint_close))
+            all += Hint("\u25C0", context.getString(R.string.hint_peek), 3)
+        if (item.reset != null) all += Hint(context.getString(R.string.key_hold_ok), context.getString(item.resetHint), 0)
+        else if (railPage) all += Hint("\u25C0 \u25B6", context.getString(R.string.hint_letter), 0)
+        all += Hint(context.getString(R.string.key_back), context.getString(if (stack.size > 1) R.string.hint_back else R.string.hint_close), 0)
+        // The words are longer in some languages: what matters least goes first, so that the last one, Back, is never cut.
+        val room = context.dp(sheetWidthDp()) - sheet.paddingLeft - sheet.paddingRight
+        val unbounded = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        while (true) {
+            hints.removeAllViews()
+            all.forEach { hint(it.key, it.label, last = it === all.last()) }
+            hints.measure(unbounded, unbounded)
+            if (hints.measuredWidth <= room) break
+            all.remove(all.filter { it.spare > 0 }.maxByOrNull { it.spare } ?: break)
+        }
     }
 
-    private fun hint(key: String, label: String) {
+    /** One key and what it does; when the strip is too long the highest [spare] goes first, and 0 always stays. */
+    private class Hint(val key: String, val label: String, val spare: Int)
+
+    private fun hint(key: String, label: String, last: Boolean) {
         hints.addView(context.text(key, 10f, context.getColor(R.color.cb_text), weight = 700).apply {
             typeface = Voice.mono
             setPadding(context.dp(7), context.dp(3), context.dp(7), context.dp(3))
@@ -729,7 +750,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         })
         hints.addView(context.text(label, 12f, context.getColor(R.color.cb_muted)), LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { marginStart = context.dp(7); marginEnd = context.dp(18) })
+        ).apply { marginStart = context.dp(7); marginEnd = if (last) 0 else context.dp(18) })
     }
 
     /** A rounded tile behind a row's icon, washed in the accent. */

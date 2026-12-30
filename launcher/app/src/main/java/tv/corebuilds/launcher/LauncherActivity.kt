@@ -1887,6 +1887,7 @@ class LauncherActivity : Activity() {
         if (Accent.generation != before) {
             window.currentFocus?.invalidate()
             shelvesContent.invalidate()
+            homeStage?.invalidate()
         }
     }
 
@@ -2019,6 +2020,7 @@ class LauncherActivity : Activity() {
 
         override fun sourceFocused(source: StageSource) {
             backdrop.show(source.app?.art)
+            followApp(source.app?.art)
         }
 
         override fun widgetClicked(kind: WidgetKind) = this@LauncherActivity.widgetClicked(kind)
@@ -2201,7 +2203,7 @@ class LauncherActivity : Activity() {
                 panel.refresh()
             }
         } + listOfNotNull(stageLookItem()) + toggle(getString(R.string.setting_rows_below), state.settings.rowsBelow, getString(R.string.setting_rows_below_meta),
-            default = HomeSettings().rowsBelow) { v -> updateSettings { it.copy(rowsBelow = v) } })
+            default = HomeSettings().rowsBelow) { v -> updateSettings { it.copy(rowsBelow = v) } }).copy(start = current.ordinal)
     }
 
     internal fun homeLayoutMeta(l: HomeLayout): String = getString(when (l) {
@@ -3157,7 +3159,6 @@ class LauncherActivity : Activity() {
                 val type = getString(if (card.app.tvOptimized) R.string.info_tv_app else R.string.info_app)
                 showInfoText(card.app.label, if (hints) getString(R.string.info_meta, type, getString(R.string.info_hint)) else type, rowChip(card.kind, eyebrow))
                 backdrop.show(card.app.art)
-                if (state.settings.accent == AccentMode.APP) setAccent(card.app.art.tint)
             }
             card is FolderCard -> {
                 val n = resources.getQuantityString(R.plurals.folder_count, card.shown.size, card.shown.size)
@@ -3190,6 +3191,17 @@ class LauncherActivity : Activity() {
             card is AddCard -> showInfoText(getString(R.string.info_add_title), getString(R.string.info_add_meta),
                 eyebrow = rowChip(RowKind.FAVOURITES, getString(R.string.info_eyebrow_favourite)))
         }
+        followApp(current?.app?.art ?: when (card) {
+            is AppCard -> card.app.art
+            is FolderCard -> card.shown.firstOrNull()?.art
+            is WatchCard -> apps.firstOrNull { it.packageName == card.item.packageName }?.art
+            else -> null
+        })
+    }
+
+    /** Accent › From focused app: the colour of the app behind what has focus, or the theme's own when there is none, never the last card's. */
+    private fun followApp(art: CardArt?) {
+        if (state.settings.accent == AccentMode.APP) setAccent(art?.tint)
     }
 
     /** The row's name for the chip over the title, or none when the row already shows that name above its cards. */

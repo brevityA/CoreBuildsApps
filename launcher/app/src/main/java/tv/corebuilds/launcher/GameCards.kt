@@ -27,7 +27,11 @@ internal object GameCards {
     fun teams(home: String?, away: String?, title: String): Pair<String, String>? {
         if (home != null && away != null) {
             val at = LiveTv.fold(title).let { t -> t.indexOf(LiveTv.fold(home)) to t.indexOf(LiveTv.fold(away)) }
-            return if (at.first >= 0 && at.second in 0 until at.first) away to home else home to away
+            if (at.first >= 0 && at.second >= 0) return if (at.second < at.first) away to home else home to away
+            // Titles often shorten the names: "Suns at Warriors" for Phoenix Suns and Golden State Warriors.
+            val first = title.split(BETWEEN).takeIf { it.size == 2 }?.first()?.let(LiveTv::fold).orEmpty()
+            fun short(name: String) = first.isNotEmpty() && " ${LiveTv.fold(name)} ".contains(" $first ")
+            return if (short(away) && !short(home)) away to home else home to away
         }
         val sides = title.split(BETWEEN)
         return if (sides.size == 2 && sides.all { it.isNotBlank() }) sides[0].trim() to sides[1].trim() else null

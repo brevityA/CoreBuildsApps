@@ -122,9 +122,9 @@ internal object AppFeeds {
             // Only a card with a start time is a game: a programme's title can have an "at" in it too.
             val teams = if (start > 0) GameCards.teams(c.text("home_name"), c.text("away_name"), title) else null
             val poster = c.text("poster_uri")
-            // The art keeps the home side on the left, where the feed's badges and colours go.
-            val sides = if (c.text("home_name") != null && c.text("away_name") != null) c.text("home_name") to c.text("away_name") else teams
-            val matchup = Matchup.uri(c.text("home_badge"), c.text("away_badge"), c.text("home_color"), c.text("away_color"), sides?.first.takeIf { teams != null }, sides?.second.takeIf { teams != null })
+            // The art has the teams in the order the title and the score do, each with its own badge and colour.
+            val (left, right) = if (teams != null && teams.first == c.text("away_name") && teams.second == c.text("home_name")) "away" to "home" else "home" to "away"
+            val matchup = Matchup.uri(c.text("${left}_badge"), c.text("${right}_badge"), c.text("${left}_color"), c.text("${right}_color"), teams?.first, teams?.second)
             val item = WatchItem(
                 id = c.long("_id").takeIf { it != 0L } ?: (rowId(source.authority, row) * 1000 - index),
                 title = title,

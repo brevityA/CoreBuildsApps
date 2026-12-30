@@ -62,6 +62,9 @@ class StadiumFeedTest {
                         null, null, "Sacramento Kings", "Utah Jazz", null, null, "NBA"))
                     addRow(arrayOf(10, "NBA — Live & upcoming", "Bulls vs Nets", "NBA", "live", NOW - 8 * hour, NOW - 5 * hour, null, "sportio://events?id=10", 99,
                         null, null, "Chicago Bulls", "Brooklyn Nets", null, null, "NBA"))
+                    // Named away side first, as American feeds do.
+                    addRow(arrayOf(11, "NBA — Live & upcoming", "Heat at Knicks", "NBA", "upcoming", NOW + 5 * hour, NOW + 8 * hour, null, "sportio://events?id=11", 0,
+                        "https://img.example/nba/home.png", "https://img.example/nba/away.png", "New York Knicks", "Miami Heat", "111111", "222222", "NBA"))
                     addRow(arrayOf(4, "Replays", "Cup final replay", "Football", "vod", 0, 0, "https://img.example/poster.jpg", "sportio://events?id=4", 40,
                         "https://img.example/a.png", "https://img.example/b.png", null, null, null, null, "UCL"))
                 }
@@ -108,6 +111,12 @@ class StadiumFeedTest {
         assertEquals("https://img.example/nba/25.png", u.getQueryParameter("a"))
         assertEquals("#C8102E", u.getQueryParameter("ac"))
         assertNull(u.getQueryParameter("hc"))
+        // The badges, colours and names are in the order the title has the teams.
+        val away = c.getValue("Heat at Knicks").item
+        assertEquals("Miami Heat" to "New York Knicks", away.game!!.home to away.game!!.away)
+        val v = Uri.parse(away.art!!)
+        assertEquals(listOf("https://img.example/nba/away.png", "https://img.example/nba/home.png", "#222222", "#111111", "Miami Heat", "New York Knicks"),
+            listOf("h", "a", "hc", "ac", "hn", "an").map(v::getQueryParameter))
         // A poster the app sends still wins, and a game with no badges is drawn from its teams' names.
         assertEquals("https://img.example/poster.jpg", c.getValue("Cup final replay").item.art)
         val named = c.getValue("Thunder vs Pistons").item.art!!

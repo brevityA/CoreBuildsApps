@@ -1603,7 +1603,7 @@
     <string name="scores_row_name">Scores · %1$s</string>
     <string name="scores_final">FIN</string>
     <string name="scores_off">Scores désactivés</string>
-    <string name="scores_off_meta">Activez-les dans Personnaliser › Scores</string>
+    <string name="scores_off_meta">Activez-les dans Personnaliser › Plus › Scores</string>
     <string name="scores_none">Aucun match en ce moment</string>
     <string name="scores_none_meta">Rien dans vos ligues</string>
     <string name="scores_widget_next">Ensuite  %1$s  ·  %2$d/%3$d</string>
@@ -1879,7 +1879,7 @@
     <string name="feat_undo">Annuler partout</string>
     <string name="feat_undo_where">La ligne Annuler en bas de chaque page de Personnaliser</string>
     <string name="feat_tidy">Libérer la mémoire au repos</string>
-    <string name="feat_tidy_where">Personnaliser › Système › Libérer la mémoire au repos</string>
+    <string name="feat_tidy_where">Personnaliser › Système › Plus › Libérer la mémoire au repos</string>
     <string name="feat_opening">Ouverture des applis</string>
     <string name="feat_opening_where">Personnaliser › Apparence › Ouverture des applis, ou la page d\'une appli</string>
     <string name="feat_search">Chercher un réglage</string>
@@ -2103,4 +2103,10 @@
     <string name="closed_copy">Copier les détails</string>
     <string name="closed_copy_meta">L\'erreur, la version de Core et le modèle de votre téléviseur. Ils restent sur ce téléviseur tant que vous ne les collez pas ailleurs</string>
     <string name="closed_copied">Copié</string>
+    <string name="more_title">Plus</string>
+    <string name="more_look_meta">Styles enregistrés, icônes transparentes, opacité et style de mouvement</string>
+    <string name="more_layout_meta">Défilement, fondus, marges, début des rangées et aperçu en direct</string>
+    <string name="more_top_meta">Logo Core Builds, ligne d\'aperçu, unité météo, icônes réseau et Bluetooth</string>
+    <string name="more_system_meta">Mémoire au repos, visite, partage du style, appli d\'accueil et réinitialisation</string>
+    <string name="more_customise_meta">Scores, Au démarrage, Réglages rapides, Avancé et Simple</string>
 </resources>

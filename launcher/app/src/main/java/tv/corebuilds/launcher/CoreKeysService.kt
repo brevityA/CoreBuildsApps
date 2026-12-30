@@ -616,6 +616,9 @@ class CoreKeysService : AccessibilityService() {
      * instead, unless something else (an HDMI input, an app) has come to the front since.
      */
     private fun bootHome() {
+        // Android can drop and reconnect this service minutes into a boot. It has seen no window by then,
+        // so it would take whatever is in front, an app or Customise, for the TV's Home and close it.
+        if (!BootOnce.claim(bootLocal(), bootCount())) return
         val home = stockHome ?: return
         if (escape.escaped || onTvHome) return
         val now = front
@@ -656,7 +659,7 @@ class CoreKeysService : AccessibilityService() {
      */
     private fun fastBootHome() {
         val p = bootLocal()
-        val boot = try { android.provider.Settings.Global.getInt(contentResolver, android.provider.Settings.Global.BOOT_COUNT, -1) } catch (_: Exception) { -1 }
+        val boot = bootCount()
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Log.d(TAG, "boot: kept Home ${p.getBoolean(KEY_BOOT_HOME, false)}, start-up ${p.getBoolean(KEY_BOOT_STARTUP, true)}, boot $boot, done ${p.getInt(KEY_BOOT_DONE, -2)}")
         }
@@ -668,6 +671,9 @@ class CoreKeysService : AccessibilityService() {
         Log.i(TAG, "boot: opening Core straight away")
         if (!goHome()) dropBootCover()
     }
+
+    /** Which start of the TV this is, or -1 when it does not say. */
+    private fun bootCount(): Int = try { android.provider.Settings.Global.getInt(contentResolver, android.provider.Settings.Global.BOOT_COUNT, -1) } catch (_: Exception) { -1 }
 
     private var bootCover: View? = null
     /** The cover is up for an update, and says so. */

@@ -27,6 +27,10 @@ class GameCardsTest {
         assertEquals("A" to "B", GameCards.teams("A", "B", "Cup final"))
         // The order of the title, and so of its score, not of who is at home.
         assertEquals("Celtics" to "Heat", GameCards.teams("Heat", "Celtics", "Celtics at Heat"))
+        // Also when the title shortens the names, unless both teams answer to the short one.
+        assertEquals("Phoenix Suns" to "Golden State Warriors", GameCards.teams("Golden State Warriors", "Phoenix Suns", "Suns at Warriors"))
+        assertEquals("Auburn Tigers" to "Louisville Cardinals", GameCards.teams("Louisville Cardinals", "Auburn Tigers", "Auburn vs Louisville"))
+        assertEquals("LSU Tigers" to "Auburn Tigers", GameCards.teams("LSU Tigers", "Auburn Tigers", "Tigers vs Tigers"))
         assertEquals("Hawks" to "Pistons", GameCards.teams(null, null, "Hawks vs Pistons"))
         assertEquals("Celtics" to "Heat", GameCards.teams("Celtics", null, "Celtics @ Heat"))
         assertNull(GameCards.teams(null, null, "UFC 300"))

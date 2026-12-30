@@ -17,6 +17,7 @@ first sentence after a lead is its detail line.
 - **Steadier movement.** Holding the D-pad now glides through Home's rows at an even speed and slows gently when you let go. Every press used to start the scroll again from the beginning. The apps in Control Room and Now Line glide too, instead of jumping.
 - **The focus frame glides.** The frame slides from card to card and stretches to fit, following your Motion feel. It does so on the rows, Control Room, Now Line and Hive. The next card is ready the moment you press. With Animations on Reduced or Off, and on the Light setting, it jumps as before.
 - **You can feel the end of a row.** The last card leans a little and comes back when there is nothing further that way.
+- **Shorter settings pages.** Customise, Look, Layout, Top bar and System start with the settings people use most. The rest are one step away under More, which shows a dot when something in it is changed. Search settings still finds everything.
 
 ### Fixed
 
@@ -25,6 +26,10 @@ first sentence after a lead is its detail line.
 - **Updates that can't install are offered once.** An app that came from another store is signed with a different key, so GitHub's version can't go over it. Core now says so and stops offering it, in the bell and in App updates.
 - **One slow scroll no longer costs you the effects.** Automatic performance switched to lighter effects after a single slow stretch, often just the first scroll after an update. It now takes two in a row.
 - **Home redraws faster with many games.** Core compared every pair of games the slow way each time Home was drawn. It now takes a fraction of the work.
+- **Customise no longer closes by itself after a restart.** In the first 3 minutes after the TV started, Core Keys could reconnect and send you back to Home from Customise or an app. It now opens Core once per start.
+- **Team logos match the names.** On game cards Core draws, the logos and colours now follow the order of the title and the score.
+- **The focus colour keeps up.** With Accent on From focused app, the last app's colour stayed on when you moved to a folder, a widget or an input. The layouts now follow the focused app too.
+- **The key hints fit in every language.** Close and Back were cut short in German and French. Home layout also opens on the layout you use, not on the first one.
 - **Input icons fit in Hive.** HDMI and console icons filled their cells; they are now the size of the icons around them.
 
 ## [0.15.0] — 2026-12-29

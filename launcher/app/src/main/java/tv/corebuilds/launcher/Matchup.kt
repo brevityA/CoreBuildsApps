@@ -10,7 +10,8 @@ import android.net.Uri
 
 /**
  * A game card's art when the feed sends the two teams' badges but no poster (Stadium Sync does,
- * for every game): both badges on a split field in each team's colour, home on the left.
+ * for every game): both badges on a split field in each team's colour, in the order the title names
+ * them ([AppFeeds] puts them in it: "home" here is only the left side).
  *
  * The card keeps a `core-matchup:` address in place of a poster URL, so it is cached, trimmed
  * and redrawn exactly as a poster is; [ContinueWatching.art] draws it through [draw].

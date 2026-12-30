@@ -64,6 +64,16 @@ internal fun LauncherActivity.page(title: String, items: List<PanelItem>, body: 
         items = items + listOfNotNull(reset, undoItem()))
 }
 
+/**
+ * The last row of a page that starts with its everyday settings: a page with the rest, [items]. [meta] names
+ * them, and the dot says one of them is changed, so nothing set there is out of sight.
+ */
+internal fun LauncherActivity.moreItem(meta: Int, items: () -> List<PanelItem>): PanelItem =
+    PanelItem(getString(R.string.more_title), meta = getString(meta), kind = ItemKind.NAV, icon = R.drawable.set_advanced, more = true,
+        changed = !panel.crawling && items().any { it.changed }) { panel.push { morePage(items) } }
+
+private fun LauncherActivity.morePage(items: () -> List<PanelItem>): PanelPage = page(getString(R.string.more_title), items())
+
 /** Every area with what it is set to now, so the first page already tells the story. */
 internal fun LauncherActivity.customisePage(): PanelPage {
     val s = state.settings
@@ -101,19 +111,18 @@ internal fun LauncherActivity.customisePage(): PanelPage {
         }
     } else {
         listOf(
-            search, yours, look, background, layoutItem(), apps,
+            search, yours, look, background, layoutItem(), topBarItem(), apps,
             PanelItem(getString(R.string.live_title), value = liveStatusLabel(), meta = getString(R.string.live_menu_meta), kind = ItemKind.NAV, icon = R.drawable.set_input) { panel.push { livePage() } },
-            PanelItem(getString(R.string.scores_title), value = scoresStatusLabel(), meta = getString(R.string.scores_menu_meta), kind = ItemKind.NAV, icon = R.drawable.set_info) { panel.push { scoresPage() } },
-            topBarItem(),
-            inputs,
-            PanelItem(getString(R.string.group_startup), value = startupSummary(), meta = getString(R.string.group_startup_meta),
-                kind = ItemKind.NAV, icon = R.drawable.set_motion) { panel.push { startupPage() } },
-            remote,
-            PanelItem(getString(R.string.qs_setting), value = qsSizeLabel(QsConfig.read(this).size), meta = getString(R.string.qs_setting_meta), kind = ItemKind.NAV, icon = R.drawable.set_tune) { panel.push { qsPage() } },
             PanelItem(getString(R.string.profiles_title), value = profilesValue(), meta = getString(R.string.profiles_meta), kind = ItemKind.NAV, icon = R.drawable.set_profiles) { panel.push { profilesPage() } },
-            system,
-            PanelItem(getString(R.string.group_advanced), meta = getString(R.string.group_advanced_meta), kind = ItemKind.NAV, icon = R.drawable.set_advanced) { panel.push { advancedPage() } },
-            simple,
+            inputs, remote, system,
+            moreItem(R.string.more_customise_meta) { listOf(
+                PanelItem(getString(R.string.scores_title), value = scoresStatusLabel(), meta = getString(R.string.scores_menu_meta), kind = ItemKind.NAV, icon = R.drawable.set_info) { panel.push { scoresPage() } },
+                PanelItem(getString(R.string.group_startup), value = startupSummary(), meta = getString(R.string.group_startup_meta),
+                    kind = ItemKind.NAV, icon = R.drawable.set_motion) { panel.push { startupPage() } },
+                PanelItem(getString(R.string.qs_setting), value = qsSizeLabel(QsConfig.read(this).size), meta = getString(R.string.qs_setting_meta), kind = ItemKind.NAV, icon = R.drawable.set_tune) { panel.push { qsPage() } },
+                PanelItem(getString(R.string.group_advanced), meta = getString(R.string.group_advanced_meta), kind = ItemKind.NAV, icon = R.drawable.set_advanced) { panel.push { advancedPage() } },
+                simple,
+            ) },
         )
     }
     return PanelPage(
@@ -302,30 +311,37 @@ internal fun LauncherActivity.wearLook(look: HomeSettings) = updateSettings { no
 internal fun LauncherActivity.lookPage(): PanelPage {
     val s = state.settings
     return page(getString(R.string.group_look), listOf(
-        PanelItem(getString(R.string.looks_title), meta = getString(R.string.looks_meta), kind = ItemKind.NAV, icon = R.drawable.set_theme,
-            value = (1..LauncherPreferences.LOOK_SLOTS).count { LauncherPreferences.lookSavedAt(this, it) != 0L }.let { n -> if (n == 0) getString(R.string.looks_empty) else resources.getQuantityString(R.plurals.looks_count, n, n) }) { panel.push { savedLooksPage() } },
         PanelItem(getString(R.string.setting_theme), value = themeLabel(s.theme), meta = getString(R.string.setting_theme_meta), kind = ItemKind.NAV, icon = R.drawable.set_theme) { panel.push { themePage() } },
         PanelItem(getString(R.string.group_colours), value = if (s.accent == AccentMode.CORE) colourThemeLabel(s.style.colourTheme) else accentLabel(s.accent), meta = getString(R.string.group_colours_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour) { panel.push { coloursPage() } },
         PanelItem(getString(R.string.group_text), value = fontLabel(s.style.headlineFont), meta = getString(R.string.group_text_meta), kind = ItemKind.NAV, icon = R.drawable.set_text) { panel.push { textPage() } },
         cycle(getString(R.string.card_shape), CardShape.entries, s.style.cardShape, this@lookPage::shapeLabel, getString(R.string.card_shape_meta), default = StyleSettings().cardShape) { v -> updateStyle { it.copy(cardShape = v) } },
-        cycle(getString(R.string.diamonds), DiamondStyle.entries, s.style.diamonds, this@lookPage::diamondLabel, getString(R.string.diamonds_meta), default = StyleSettings().diamonds) { v ->
-            updateStyle { it.copy(diamonds = v) }
-            railDiamond?.setImageDrawable(Diamonds.drawable(this))
-        },
         PanelItem(getString(R.string.setting_card_size), value = globalSizeLabel(), kind = ItemKind.NAV, icon = R.drawable.set_cards) { panel.push { cardSizePage() } },
-        cycle(getString(R.string.cards_plate), IconPlate.entries, s.iconPlate, this@lookPage::plateLabel, getString(R.string.cards_plate_meta), default = HomeSettings().iconPlate) { v -> updateSettings { it.copy(iconPlate = v) } },
-        PanelItem(getString(R.string.icon_fx_title), value = effectLabel(s.style.iconEffect), meta = getString(R.string.icon_fx_meta), kind = ItemKind.NAV, icon = R.drawable.set_cards) { panel.push { iconEffectsPage() } },
-        slider(getString(R.string.cards_opacity), s.cardOpacity, OPACITY_MIN, 100, 10, getString(R.string.cards_opacity_meta)) { v -> updateSettings { it.copy(cardOpacity = v) } },
         toggle(getString(R.string.rows_card_names), s.showNames, default = HomeSettings().showNames) { v -> updateSettings { it.copy(showNames = v) } },
         cycle(getString(R.string.setting_motion), MotionLevel.entries, s.style.motion, this@lookPage::motionLabel, getString(R.string.setting_motion_meta), default = StyleSettings().motion) { v -> updateStyle { it.copy(motion = v) } },
         cycle(getString(R.string.setting_launch), LaunchStyle.entries, s.style.launch, this@lookPage::launchLabel, getString(R.string.setting_launch_meta), default = StyleSettings().launch) { v -> updateStyle { it.copy(launch = v) } },
-        cycle(getString(R.string.setting_motion_feel), MotionFeel.entries, s.style.feel, this@lookPage::feelLabel, getString(R.string.setting_motion_feel_meta), default = StyleSettings().feel) { v ->
+        moreItem(R.string.more_look_meta) { lookMore() },
+    ))
+}
+
+private fun LauncherActivity.lookMore(): List<PanelItem> {
+    val s = state.settings
+    return listOf(
+        PanelItem(getString(R.string.looks_title), meta = getString(R.string.looks_meta), kind = ItemKind.NAV, icon = R.drawable.set_theme,
+            value = (1..LauncherPreferences.LOOK_SLOTS).count { LauncherPreferences.lookSavedAt(this, it) != 0L }.let { n -> if (n == 0) getString(R.string.looks_empty) else resources.getQuantityString(R.plurals.looks_count, n, n) }) { panel.push { savedLooksPage() } },
+        PanelItem(getString(R.string.icon_fx_title), value = effectLabel(s.style.iconEffect), meta = getString(R.string.icon_fx_meta), kind = ItemKind.NAV, icon = R.drawable.set_cards) { panel.push { iconEffectsPage() } },
+        cycle(getString(R.string.cards_plate), IconPlate.entries, s.iconPlate, this@lookMore::plateLabel, getString(R.string.cards_plate_meta), default = HomeSettings().iconPlate) { v -> updateSettings { it.copy(iconPlate = v) } },
+        slider(getString(R.string.cards_opacity), s.cardOpacity, OPACITY_MIN, 100, 10, getString(R.string.cards_opacity_meta)) { v -> updateSettings { it.copy(cardOpacity = v) } },
+        cycle(getString(R.string.diamonds), DiamondStyle.entries, s.style.diamonds, this@lookMore::diamondLabel, getString(R.string.diamonds_meta), default = StyleSettings().diamonds) { v ->
+            updateStyle { it.copy(diamonds = v) }
+            railDiamond?.setImageDrawable(Diamonds.drawable(this))
+        },
+        cycle(getString(R.string.setting_motion_feel), MotionFeel.entries, s.style.feel, this@lookMore::feelLabel, getString(R.string.setting_motion_feel_meta), default = StyleSettings().feel) { v ->
             updateStyle { it.copy(feel = v) }
             // Show it at once: the rows rise again in the new feel behind the panel.
             shelvesContent.post { riseRows(gentle = false, preview = true) }
         },
         toggle(getString(R.string.setting_boot_intro), s.bootIntro, getString(R.string.setting_boot_intro_meta), default = HomeSettings().bootIntro) { v -> updateSettings { it.copy(bootIntro = v) } },
-    ))
+    )
 }
 
 /** Transparent icons: the effect (each shown on Home as it gets focus), its colour and its strength. */
@@ -546,7 +562,8 @@ internal fun LauncherActivity.showCaption(text: String) {
 /** Which part of Home a page is about, by its title (the page builders stay as they are). */
 internal fun LauncherActivity.spotFor(page: PanelPage): Spot? {
     fun t(id: Int) = getString(id)
-    return when (page.title) {
+    // More is the rest of the page it opened from.
+    return when (if (page.title == t(R.string.more_title)) panel.parentTitle() else page.title) {
         t(R.string.group_top) -> Spot.TOP_BAR
         t(R.string.dream_setting) -> Spot.SAVER
         t(R.string.group_background), t(R.string.background_title), t(R.string.wallpaper_title), t(R.string.motion_title),

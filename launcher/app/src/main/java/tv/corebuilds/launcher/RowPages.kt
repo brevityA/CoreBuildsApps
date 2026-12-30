@@ -45,7 +45,19 @@ internal fun LauncherActivity.rowsPage(): PanelPage {
         cycle(getString(R.string.rows_place), RowsPlace.entries, s.rowsPlace, this@rowsPage::placeLabel, getString(R.string.rows_place_meta), default = HomeSettings().rowsPlace) { v ->
             updateSettings { it.copy(rowsPlace = v) }; panel.refresh()
         },
-        cycle(getString(R.string.rows_align), RowsAlign.entries, s.rowsAlign, this@rowsPage::alignLabel, getString(R.string.rows_align_meta), default = HomeSettings().rowsAlign) { v -> updateSettings { it.copy(rowsAlign = v) } },
+        cycle(getString(R.string.rows_spacing), RowSpacing.entries, s.rowSpacing, this@rowsPage::spacingLabel, default = HomeSettings().rowSpacing) { v -> updateSettings { it.copy(rowSpacing = v) } },
+        toggle(getString(R.string.rows_headline), s.showHeadline,
+            if (s.showHeadline && !headlineFits(s)) getString(R.string.rows_headline_no_room) else null, default = HomeSettings().showHeadline) { v -> updateSettings { it.copy(showHeadline = v) } },
+        cycle(getString(R.string.rows_all_apps_layout), listOf(true, false), s.allAppsGrid,
+            { grid -> getString(if (grid) R.string.rows_layout_grid else R.string.rows_layout_row) }, default = HomeSettings().allAppsGrid) { v -> updateSettings { it.copy(allAppsGrid = v) } },
+        moreItem(R.string.more_layout_meta) { rowsMore() },
+    ))
+}
+
+private fun LauncherActivity.rowsMore(): List<PanelItem> {
+    val s = state.settings
+    return listOfNotNull(
+        cycle(getString(R.string.rows_align), RowsAlign.entries, s.rowsAlign, this@rowsMore::alignLabel, getString(R.string.rows_align_meta), default = HomeSettings().rowsAlign) { v -> updateSettings { it.copy(rowsAlign = v) } },
         cycle(getString(R.string.scroll_mode), ScrollMode.entries, s.scrollMode, { getString(if (it == ScrollMode.SNAP) R.string.scroll_snap else R.string.scroll_glide) },
             getString(R.string.scroll_mode_meta), default = HomeSettings().scrollMode) { v -> updateSettings { it.copy(scrollMode = v) } },
         cycle(getString(R.string.rows_above), RowsAbove.entries, s.rowsAbove, { getString(when (it) {
@@ -62,17 +74,12 @@ internal fun LauncherActivity.rowsPage(): PanelPage {
         slider(getString(R.string.rows_position), s.rowsTop, ROWS_TOP_MIN, ROWS_TOP_MAX, 2,
             getString(if (s.rowsPlace == RowsPlace.HEADLINE) R.string.rows_position_meta else R.string.rows_position_unused)) { v -> updateSettings { it.copy(rowsTop = v) } },
         slider(getString(R.string.rows_side), s.sideMargin, SIDE_MIN, SIDE_MAX, 1, getString(R.string.rows_side_meta)) { v -> updateSettings { it.copy(sideMargin = v) } },
-        cycle(getString(R.string.rows_spacing), RowSpacing.entries, s.rowSpacing, this@rowsPage::spacingLabel, default = HomeSettings().rowSpacing) { v -> updateSettings { it.copy(rowSpacing = v) } },
-        toggle(getString(R.string.rows_headline), s.showHeadline,
-            if (s.showHeadline && !headlineFits(s)) getString(R.string.rows_headline_no_room) else null, default = HomeSettings().showHeadline) { v -> updateSettings { it.copy(showHeadline = v) } },
         toggle(getString(R.string.live_preview), s.livePreview, getString(R.string.live_preview_meta), default = HomeSettings().livePreview) { v ->
             updateSettings { it.copy(livePreview = v) }
             if (v) { recede(false); stage(true) } else { stage(false); recede(true) }
         },
         if (!s.showHeadline) null else toggle(getString(R.string.rows_hints), s.showHints, getString(R.string.rows_hints_meta),
             default = HomeSettings().showHints) { v -> updateSettings { it.copy(showHints = v) } },
-        cycle(getString(R.string.rows_all_apps_layout), listOf(true, false), s.allAppsGrid,
-            { grid -> getString(if (grid) R.string.rows_layout_grid else R.string.rows_layout_row) }, default = HomeSettings().allAppsGrid) { v -> updateSettings { it.copy(allAppsGrid = v) } },
         if (!s.allAppsGrid) null else cycle(getString(R.string.rows_frosted_grid), GridPanel.entries, s.gridPanel, { getString(when (it) {
             GridPanel.NONE -> R.string.grid_panel_none
             GridPanel.GLASS -> R.string.grid_panel_glass
@@ -83,7 +90,7 @@ internal fun LauncherActivity.rowsPage(): PanelPage {
                 rowsPlace = RowsPlace.HEADLINE, rowsAlign = RowsAlign.LEFT, scrollMode = ScrollMode.SNAP, rowsAbove = RowsAbove.SHOW,
                 edgeFade = EdgeFade.SOFT, fadeBottom = true) }
         },
-    ))
+    )
 }
 
 internal fun LauncherActivity.rowsShownPage(): PanelPage {

@@ -1578,7 +1578,7 @@
     <string name="scores_row_name">Ergebnisse · %1$s</string>
     <string name="scores_final">ENDE</string>
     <string name="scores_off">Ergebnisse sind aus</string>
-    <string name="scores_off_meta">Schalte sie unter Anpassen › Ergebnisse ein</string>
+    <string name="scores_off_meta">Schalte sie unter Anpassen › Mehr › Ergebnisse ein</string>
     <string name="scores_none">Gerade keine Spiele</string>
     <string name="scores_none_meta">In deinen Ligen läuft nichts</string>
     <string name="scores_widget_next">Danach  %1$s  ·  %2$d/%3$d</string>
@@ -1848,7 +1848,7 @@
     <string name="feat_undo">Rückgängig überall</string>
     <string name="feat_undo_where">Die Zeile Rückgängig unten auf jeder Seite von Anpassen</string>
     <string name="feat_tidy">Speicher im Leerlauf freigeben</string>
-    <string name="feat_tidy_where">Anpassen › System › Speicher im Leerlauf freigeben</string>
+    <string name="feat_tidy_where">Anpassen › System › Mehr › Speicher im Leerlauf freigeben</string>
     <string name="feat_opening">App-Öffnen</string>
     <string name="feat_opening_where">Anpassen › Aussehen › App-Öffnen oder die Seite einer App</string>
     <string name="feat_search">Einstellungen suchen</string>
@@ -2070,4 +2070,10 @@
     <string name="closed_copy">Details kopieren</string>
     <string name="closed_copy_meta">Der Fehler, die Version von Core und dein TV-Modell. Sie bleiben auf diesem TV, bis du sie irgendwo einfügst</string>
     <string name="closed_copied">Kopiert</string>
+    <string name="more_title">Mehr</string>
+    <string name="more_look_meta">Gespeicherte Looks, transparente Symbole, Deckkraft und Bewegungsgefühl</string>
+    <string name="more_layout_meta">Scrollen, Überblendung, Ränder, Beginn der Reihen und Live-Vorschau</string>
+    <string name="more_top_meta">Core Builds-Logo, Kurzinfo-Zeile, Wettereinheit, Netzwerk- und Bluetooth-Symbol</string>
+    <string name="more_system_meta">Speicher im Leerlauf, Rundgang, Look teilen, Start-App und Zurücksetzen</string>
+    <string name="more_customise_meta">Ergebnisse, Beim Start, Schnelleinstellungen, Erweitert und Einfach</string>
 </resources>
