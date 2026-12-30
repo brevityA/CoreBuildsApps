@@ -228,7 +228,7 @@ internal object Motion {
     /** Customise → Look → Motion feel. */
     var feel = MotionFeel.LOOK
     /** Customise → Look → App opening. */
-    var launch = LaunchStyle.GROW
+    var launch = LaunchStyle.LIFT
     val full get() = level == MotionLevel.FULL
     val off get() = level == MotionLevel.OFF
 

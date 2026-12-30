@@ -635,6 +635,20 @@ internal class SourceTile(context: Context, val source: StageSource, private val
     override val marks get() = true
     override var markAway = false
         set(v) { if (field != v) { field = v; invalidate() } }
+    /** While [LaunchMotion.picture] draws this tile: its art alone, with no glow, number or name. */
+    var bare = false
+
+    /** The part of the tile its art sits in, centred: what grows when the app opens. */
+    fun artWindow(): RectF {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val d = context.dp(1).toFloat()
+        if (banner) return RectF(BannerBus.FRAME_DP * d, BannerBus.FRAME_DP * d, w - BannerBus.FRAME_DP * d, h - BannerBus.LABEL_DP * d)
+        label.textSize = h * 0.19f
+        val pad = h * 0.12f
+        return RectF(0f, 0f, w, pad + (h - pad - label.descent() * 0.6f + label.ascent() - h * 0.05f))
+    }
+    private val glowing get() = isFocused && !bare
     /** In focus, with the mark arrived: filled with the accent, or underlined. */
     private val lit get() = isFocused && !markAway
 
@@ -668,7 +682,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         artRect.set(frame, frame, w - frame, h - labelH)
         val saved = canvas.save()
         HomeStage.outline(clip, artRect.left, artRect.top, artRect.right, artRect.bottom, min(8 * d, artRect.width() * 0.07f))
-        canvas.clipPath(clip)
+        if (!bare) canvas.clipPath(clip)
         // Transparent and Logo + glow leave a resting tile clear, here as in the frame.
         if (!clear && (focused || HomeStage.restFill() != null)) {
             fill.color = BANNER_GROUND
@@ -679,7 +693,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         markBox.set(artRect.left + pad, artRect.top + pad, artRect.right - pad, artRect.bottom - pad)
         when {
             // A banner with its own ground fills the window; a pack's logo on a clear ground is fitted.
-            clear -> { markBox.set(artRect); markBox.inset(artRect.width() * 0.04f, artRect.height() * 0.06f); canvas.drawFloating(this, art!!, markBox, artRect, this.art, isFocused, balance = ban == null) }
+            clear -> { markBox.set(artRect); markBox.inset(artRect.width() * 0.04f, artRect.height() * 0.06f); canvas.drawFloating(this, art!!, markBox, artRect, this.art, glowing, balance = ban == null) }
             ban != null && ArtBounds.of(ban).filled -> canvas.drawCover(ban, artRect, this.art)
             art != null && (ban != null || art.icon != null) -> canvas.drawMark(art, markBox, this.art)
             source.allApps -> {
@@ -697,7 +711,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
                 canvas.drawRect(markBox.centerX() - side / 2, markBox.centerY() - side / 2, markBox.centerX() + side / 2, markBox.centerY() + side / 2, fill)
             }
         }
-        number?.let {
+        number?.takeIf { !bare }?.let {
             val t = it.toString()
             small.textSize = 11 * d
             val tw = small.measureText(t)
@@ -708,6 +722,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
             canvas.drawText(t, tabR - tw - 5 * d, artRect.top + 4 * d + small.textSize + 2 * d, small)
         }
         canvas.restoreToCount(saved)
+        if (bare) return
         label.textSize = labelH * 0.5f
         label.color = ink
         val inset = 8 * d
@@ -759,7 +774,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
             // The soft light keeps to the art's own space; an effect may use the tile's edges too.
             markBox.set(artRect)
             if (IconFx.drawn) markBox.set(0f, 0f, w, artRect.bottom)
-            canvas.drawFloating(this, source.art!!, artRect, markBox, art, isFocused)
+            canvas.drawFloating(this, source.art!!, artRect, markBox, art, glowing)
         } else if (bmp != null) canvas.drawMark(source.art!!, artRect, art, onAccent = focused)
         else if (source.allApps) {
             // All apps: a 3 × 3 grid of small squares in the label's colour.
@@ -774,6 +789,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
             val half = artRect.height() * 0.4f
             canvas.drawRect(artRect.centerX() - half, artRect.centerY() - half, artRect.centerX() + half, artRect.centerY() + half, fill)
         }
+        if (bare) return
         number?.let {
             small.textSize = h * 0.13f
             small.color = if (focused) ink else HomeStage.TEXT2

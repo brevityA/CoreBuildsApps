@@ -219,11 +219,12 @@ internal enum class DiamondStyle { EMBER, FOCUS, OFF }
 
 /**
  * Customise › Look › App opening: how an app comes onto the screen from its card.
- * GROW is Android's scale-up from the card (the launcher's way before 0.12);
- * CARD scales a picture of the card itself; COVER is drawn by Core, so it plays
- * on any TV, and covers a slow app's start in its own colour.
+ * LIFT (the default) carries the card to the middle while its colour spreads, HEXAGON does
+ * so inside the mark, GROW fills the screen with the card: all drawn by Core (Android's own
+ * scale-up on Reduced animations and light TVs). COVER is the card's colour alone. These four
+ * play on any TV and cover a slow app's start.
  */
-internal enum class LaunchStyle { GROW, CARD, REVEAL, ZOOM, SLIDE, COVER, FADE }
+internal enum class LaunchStyle { LIFT, GROW, HEXAGON, CARD, REVEAL, ZOOM, SLIDE, COVER, FADE }
 
 /** The diamonds Home draws (row titles, the rail, the layouts), set from [StyleSettings.diamonds]. */
 internal object Diamonds {
@@ -387,7 +388,7 @@ internal data class StyleSettings(
     /** Customise › Look › Card shape: the look's own, or one shape for every look. */
     val cardShape: CardShape = CardShape.LOOK,
     val diamonds: DiamondStyle = DiamondStyle.EMBER,
-    val launch: LaunchStyle = LaunchStyle.GROW,
+    val launch: LaunchStyle = LaunchStyle.LIFT,
     /** Customise › Look › Transparent icons. */
     val iconEffect: IconEffect = IconEffect.SOFT,
     val effectColour: EffectColour = EffectColour.AUTO,

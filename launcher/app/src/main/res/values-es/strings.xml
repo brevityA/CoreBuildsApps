@@ -662,8 +662,10 @@
     <string name="motion_reduced">Reducidas</string>
     <string name="motion_off">No</string>
     <string name="setting_launch">Apertura de apps</string>
-    <string name="setting_launch_meta">Cómo llega una app a la pantalla desde su tarjeta. Cubrir lo dibuja Core, así funciona en cualquier TV y muestra el nombre mientras arranca una app lenta</string>
+    <string name="setting_launch_meta">Crecer, Elevar, Hexágono y Cubrir muestran el nombre de una app lenta</string>
     <string name="launch_grow">Crecer</string>
+    <string name="launch_lift">Elevar</string>
+    <string name="launch_hexagon">Hexágono</string>
     <string name="launch_card">Zoom de tarjeta</string>
     <string name="launch_reveal">Revelar</string>
     <string name="launch_zoom">Zoom</string>

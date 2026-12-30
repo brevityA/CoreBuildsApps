@@ -677,8 +677,10 @@
     <string name="motion_reduced">Reduced</string>
     <string name="motion_off">Off</string>
     <string name="setting_launch">App opening</string>
-    <string name="setting_launch_meta">How an app comes onto the screen from its card. Cover is drawn by Core, so it plays on every TV, and shows the app\'s name while a slow app starts</string>
+    <string name="setting_launch_meta">Grow, Lift, Hexagon and Cover show the name of an app that is slow to start</string>
     <string name="launch_grow">Grow</string>
+    <string name="launch_lift">Lift</string>
+    <string name="launch_hexagon">Hexagon</string>
     <string name="launch_card">Card zoom</string>
     <string name="launch_reveal">Reveal</string>
     <string name="launch_zoom">Zoom</string>

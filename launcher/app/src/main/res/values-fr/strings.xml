@@ -662,8 +662,10 @@
     <string name="motion_reduced">Réduites</string>
     <string name="motion_off">Désactivées</string>
     <string name="setting_launch">Ouverture des apps</string>
-    <string name="setting_launch_meta">Comment une app arrive à l\'écran depuis sa carte. Couvrir est dessiné par Core : il marche sur toutes les TV et affiche le nom pendant qu\'une app lente démarre</string>
+    <string name="setting_launch_meta">Agrandir, Soulever, Hexagone et Couvrir affichent le nom d\'une app lente</string>
     <string name="launch_grow">Agrandir</string>
+    <string name="launch_lift">Soulever</string>
+    <string name="launch_hexagon">Hexagone</string>
     <string name="launch_card">Zoom de carte</string>
     <string name="launch_reveal">Dévoiler</string>
     <string name="launch_zoom">Zoom</string>

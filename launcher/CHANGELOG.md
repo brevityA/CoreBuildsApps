@@ -12,9 +12,15 @@ first sentence after a lead is its detail line.
 - **Your own apps in Quick settings.** Customise › Quick settings › Your apps puts any app next to Picture, Sound and the rest. A locked app still asks for the PIN.
 - **Change any icon in Quick settings.** Each tile can wear one of Core's icons, one from an icon pack or your own picture. Every icon can sit on a circle, a hexagon or nothing, plain or in the accent colour.
 - **Hold OK on a Quick settings tile to change it.** Move it with the arrows, hide it or give it another icon, right in the menu.
+- **Two new ways for apps to open.** Lift carries the card to the middle of the screen while its colour spreads out behind it. Hexagon does it inside Core's hexagon. Lift is what new setups start with. If you already use Core, your choice stays: change it in Customise › Look › App opening, or for one app on its own page.
+
+### Changed
+
+- **Apps open out of their card.** With Grow, the card and its picture now fill the screen, and the app fades in over them. Before, an empty black window grew over a dark Home, so you hardly saw it. A slow app shows its name. With Animations on Reduced, and on the Light setting, it opens as before.
 
 ### Fixed
 
+- **Card zoom and Cover use the card.** Card zoom only faded, and Cover was often plain blue instead of the app's colour. Cover is now a darker shade, so it no longer glares.
 - **Locked inputs ask for the PIN in Quick settings.** An HDMI input behind the PIN opened from there without asking.
 - **Names fit in Quick settings.** Restart Core was cut off in the small size. A long name now shrinks a little or takes two lines.
 - **A console shows its controller in Quick settings.** Its tile had the plain input icon, while its card on Home had the controller.

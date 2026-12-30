@@ -53,7 +53,7 @@ internal object MakeItYours {
     fun apply(s: HomeSettings, moves: Moves): HomeSettings {
         val (level, feel, launch) = when (moves) {
             Moves.LIVELY -> Triple(MotionLevel.FULL, MotionFeel.SPRINGY, LaunchStyle.COVER)
-            Moves.SMOOTH -> Triple(MotionLevel.FULL, MotionFeel.LOOK, LaunchStyle.GROW)
+            Moves.SMOOTH -> Triple(MotionLevel.FULL, MotionFeel.LOOK, LaunchStyle.LIFT)
             Moves.QUICK -> Triple(MotionLevel.FULL, MotionFeel.SNAPPY, LaunchStyle.FADE)
             Moves.STILL -> Triple(MotionLevel.REDUCED, MotionFeel.CALM, LaunchStyle.FADE)
         }

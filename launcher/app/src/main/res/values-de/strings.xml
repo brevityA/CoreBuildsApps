@@ -651,8 +651,10 @@
     <string name="motion_reduced">Reduziert</string>
     <string name="motion_off">Aus</string>
     <string name="setting_launch">App-Öffnung</string>
-    <string name="setting_launch_meta">Wie eine App aus ihrer Karte auf den Bildschirm kommt. Abdecken zeichnet Core selbst, so läuft es auf jedem Fernseher und zeigt den Namen, während eine langsame App startet</string>
+    <string name="setting_launch_meta">Wachsen, Anheben, Hexagon und Abdecken zeigen den Namen einer langsamen App</string>
     <string name="launch_grow">Wachsen</string>
+    <string name="launch_lift">Anheben</string>
+    <string name="launch_hexagon">Hexagon</string>
     <string name="launch_card">Karten-Zoom</string>
     <string name="launch_reveal">Aufdecken</string>
     <string name="launch_zoom">Zoom</string>

@@ -3934,13 +3934,15 @@ class LauncherActivity : Activity() {
             .addCategory(if (app.tvOptimized) Intent.CATEGORY_LEANBACK_LAUNCHER else Intent.CATEGORY_LAUNCHER)
             .setComponent(ComponentName(app.packageName, app.activityName))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // A second OK while the card is still growing: the app is already on its way.
+        if (launchCover != null && !paused) return
         val card = launchFrom()
         // The app's own page can pick its opening; otherwise Look's.
         val style = AppTweaks.launch(this, app.packageName) ?: Motion.launch
         if (card != null && LaunchMotion.drawsCover(style)) {
-            // Cover: Core grows the card to the whole screen, then the app fades in over it.
+            // Grow and Cover: Core grows the card to the whole screen, and the app fades in over it.
             dropCover()
-            launchCover = LaunchMotion.cover(this, card, app.label) { startApp(app, intent, null, style) }
+            launchCover = LaunchMotion.cover(this, card, app.label, style) { startApp(app, intent, null, style, covered = true) }
             // An app that never shows leaves Home in front: uncover it after a while either way.
             // Once the app starts Home pauses, and the cover stays until Home is out of sight, however
             // slowly the app comes up. If nothing took over, Home is uncovered after a while.
@@ -3950,9 +3952,9 @@ class LauncherActivity : Activity() {
         startApp(app, intent, card, style)
     }
 
-    private fun startApp(app: LaunchableApp, intent: Intent, card: View?, style: LaunchStyle) {
+    private fun startApp(app: LaunchableApp, intent: Intent, card: View?, style: LaunchStyle, covered: Boolean = false) {
         try {
-            startActivity(intent, LaunchMotion.options(this, card, style))
+            startActivity(intent, LaunchMotion.options(this, card, style, covered))
             returningFromApp = true
             LauncherPreferences.recordLaunch(applicationContext, app.packageName)
         } catch (_: ActivityNotFoundException) {

@@ -260,7 +260,7 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
 
     /** A hex-cut card clips everything it draws (plate, art, focus) to the cut; the edge line covers the step. */
     override fun draw(canvas: Canvas) {
-        if (!Look.current.cut || width == 0) return super.draw(canvas)
+        if (bare || !Look.current.cut || width == 0) return super.draw(canvas)
         outlinePath(clip, 0f)
         val saved = canvas.save()
         canvas.clipPath(clip)
@@ -268,8 +268,12 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
         canvas.restoreToCount(saved)
     }
 
+    /** While [LaunchMotion.picture] draws this card: no cut corners, focus mark or edge, only the card itself. */
+    var bare = false
+
     override fun onDrawForeground(canvas: Canvas) {
         super.onDrawForeground(canvas)
+        if (bare) return
         val look = Look.current
         if (sweep in 0f..1f && width > 0) {
             // A soft diagonal light crossing the card once, left to right.
@@ -593,7 +597,7 @@ internal class AppCard(
     }
 
     override fun dispatchDraw(canvas: Canvas) {
-        if (glows && !fx && glow > 0f && width > 0) {
+        if (glows && !fx && !bare && glow > 0f && width > 0) {
             // An ellipse the card's shape that fades to nothing inside its edges, so no box shows.
             val a = IconFx.light(app.art.icon ?: app.art.banner, app.art.tint)
             val k = glow * IconFx.strength.factor

@@ -397,6 +397,8 @@ internal fun LauncherActivity.effectMeta(e: IconEffect) = getString(when (e) {
 
 internal fun LauncherActivity.launchLabel(l: LaunchStyle) = getString(when (l) {
     LaunchStyle.GROW -> R.string.launch_grow
+    LaunchStyle.LIFT -> R.string.launch_lift
+    LaunchStyle.HEXAGON -> R.string.launch_hexagon
     LaunchStyle.CARD -> R.string.launch_card
     LaunchStyle.REVEAL -> R.string.launch_reveal
     LaunchStyle.ZOOM -> R.string.launch_zoom
