@@ -1,53 +1,53 @@
 {
-  "versionCode": 32,
-  "versionName": "0.15.0",
-  "releaseDate": "2026-12-29",
-  "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "f2fe4e53005c789aa9470f35e3d2e5c5e461c5504f0a45aca03a214b66f76059",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.15.0",
+  "versionCode": 33,
+  "versionName": "0.15.1-test1",
+  "releaseDate": "2026-12-30",
+  "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher-test/core-builds-launcher.apk",
+  "apkSha256": "dc9d46da90fe6e8b33ea39f86195a816517ab690be54387bd5e9320cbbe7ecc2",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.15.1-test1",
   "minSdk": 28,
   "addon": {
-    "versionCode": 32,
-    "versionName": "0.15.0",
-    "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "305ca9f12f60019dc9ddf315e7066b43c5c683621b6d47cb14f8f6aeebf7e3b5"
+    "versionCode": 33,
+    "versionName": "0.15.1-test1",
+    "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher-test/core-keys.apk",
+    "apkSha256": "40ee9709098a8a720f35024fbb51ededbafabb964b2ab08b6945274835228d7f"
   },
   "highlights": [
-    "Show art.",
-    "A screensaver on Home.",
-    "Make each layout yours.",
-    "Update bell.",
-    "OLED protection.",
-    "Four animations.",
-    "Restart Core.",
-    "Works on Android 9 and up."
+    "Always a way back to the TV's own Home.",
+    "Why Core last closed.",
+    "Turn off the honeycomb on Continue watching.",
+    "Let the top bar fade away.",
+    "Steadier movement.",
+    "The focus frame glides.",
+    "You can feel the end of a row.",
+    "Shorter settings pages."
   ],
   "new": [
     {
-      "title": "Show art",
-      "detail": "The show you are on in Continue watching can fill the whole screen, with its year, kind, length, rating and story when its app shares them."
+      "title": "Always a way back to the TV's own Home",
+      "detail": "Hold Home for 3 seconds and the TV's own Home opens, even when Core has stopped answering."
     },
     {
-      "title": "A screensaver on Home",
-      "detail": "Leave Home alone for 5 minutes and Core shows the shows you are watching, with the time and what is next up for you."
+      "title": "Why Core last closed",
+      "detail": "Core on this TV says whether an error, a freeze or a full memory closed Core, and when."
     },
     {
-      "title": "Make each layout yours",
-      "detail": "Customise \u203a Layout now has a page for the layout you use."
+      "title": "Turn off the honeycomb on Continue watching",
+      "detail": "Customise \u203a Layout \u203a Row settings \u203a Continue watching has a Honeycomb switch for the hexagon lines over the show you are on, and over Show art."
     }
   ],
   "fixed": [
     {
-      "title": "Layouts stay put",
-      "detail": "Pressing Down at the bottom of Control Room, Now Line or Hive no longer drops you into the old rows."
+      "title": "Finished games no longer say Live",
+      "detail": "Some apps, Stadium included, leave a game marked live for hours after it ends, so it took a live game's place on Home."
     },
     {
-      "title": "Inputs have their icons",
-      "detail": "Control Room, Now Line and Hive showed a plain square for an HDMI input."
+      "title": "The screensaver dims on time",
+      "detail": "When the TV's own screensaver took over from the one on Home, the dim, black and off times started again and the screen lit back up."
     },
     {
-      "title": "Game pictures on Control Room",
-      "detail": "With a long title, the app's name sat on top of the teams' letters."
+      "title": "Updates that can't install are offered once",
+      "detail": "An app that came from another store is signed with a different key, so GitHub's version can't go over it."
     }
   ]
 }
