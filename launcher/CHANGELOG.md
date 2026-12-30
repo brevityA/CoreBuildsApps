@@ -12,6 +12,12 @@ first sentence after a lead is its detail line.
 - **Always a way back to the TV's own Home.** Hold Home for 3 seconds and the TV's own Home opens, even when Core has stopped answering. If Core fails to open 3 times within 5 minutes, Home goes to the TV's own Home by itself until you turn Core back on in Customise › System › Core on this TV, or the next update comes. A slow start does not count. Needs Core Keys.
 - **Why Core last closed.** Core on this TV says whether an error, a freeze or a full memory closed Core, and when. You can copy the details to show someone. They stay on your TV: nothing is sent, and web addresses are left out.
 
+### Changed
+
+- **Steadier movement.** Holding the D-pad now glides through Home's rows at an even speed and slows gently when you let go. Every press used to start the scroll again from the beginning.
+- **The focus frame glides.** On Home's rows the frame slides from card to card and stretches to fit, following your Motion feel. The next card is ready the moment you press. With Animations on Reduced or Off, and on the Light setting, it jumps as before.
+- **You can feel the end of a row.** The last card leans a little and comes back when there is nothing further that way.
+
 ### Fixed
 
 - **Finished games no longer say Live.** Some apps, Stadium included, leave a game marked live for hours after it ends, so it took a live game's place on Home. Core now shows it as Ended once the app has it under Results, or two hours past its end time, so extra time still counts as live.

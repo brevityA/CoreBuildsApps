@@ -1,6 +1,5 @@
 package tv.corebuilds.launcher
 
-import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -23,7 +22,6 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -2816,7 +2814,7 @@ class LauncherActivity : Activity() {
         if (s.open == kind) return
         s.open = kind
         openTabs[s.channel.id] = kind
-        scrolls.remove(s.scroller to "scrollX")?.first?.cancel()
+        scrolls[s.scroller to "scrollX"]?.stop()
         s.scroller.scrollX = 0
         fillSection(nav, s)
     }
@@ -2876,6 +2874,8 @@ class LauncherActivity : Activity() {
         // the panel swaps pages: it must not replace the card the panel was opened from.
         if (!panel.isOpen || panel.peeking) lastCard = card.kind to cardKey(card)
         updateInfo(card)
+        endNudge.moved()
+        glideTo(card)
         revealCard(card)
         syncHero(card)
     }
@@ -3408,6 +3408,11 @@ class LauncherActivity : Activity() {
      * comes back to the card you left.
      */
     internal fun navigate(focused: View?, direction: Int) {
+        glideFrom = focused as? FocusCard
+        try { step(focused, direction) } finally { glideFrom = null }
+    }
+
+    private fun step(focused: View?, direction: Int) {
         // The status capsule's buttons, left to right; hidden ones are skipped.
         val bar = listOf(statusIcons.networkButton, statusIcons.bluetoothButton, bellButton, profileButton, searchButton, quickButton, customiseButton)
             .filter { it.visibility == View.VISIBLE && (it.parent as? View)?.visibility != View.GONE }
@@ -3450,8 +3455,8 @@ class LauncherActivity : Activity() {
             stackedWidget(row, card, direction == View.FOCUS_DOWN)?.let { it.requestFocus(); return }
         }
         when (direction) {
-            View.FOCUS_LEFT -> (row.cards.getOrNull(col - 1) ?: row.cards.lastOrNull()?.takeIf { carousel(row) })?.requestFocus()
-            View.FOCUS_RIGHT -> (row.cards.getOrNull(col + 1) ?: row.cards.firstOrNull()?.takeIf { carousel(row) })?.requestFocus()
+            View.FOCUS_LEFT -> (row.cards.getOrNull(col - 1) ?: row.cards.lastOrNull()?.takeIf { carousel(row) })?.requestFocus() ?: endNudge.press(card, right = false)
+            View.FOCUS_RIGHT -> (row.cards.getOrNull(col + 1) ?: row.cards.firstOrNull()?.takeIf { carousel(row) })?.requestFocus() ?: endNudge.press(card, right = true)
             View.FOCUS_UP -> row.section?.openTab?.requestFocus() ?: leaveUp(rowIndex, card)
             View.FOCUS_DOWN -> navRows.getOrNull(rowIndex + 1)?.let { nearest(it, card)?.requestFocus() }
                 ?: if (state.settings.topBarPlace.bottom) customiseButton.requestFocus() else Unit
@@ -3570,7 +3575,7 @@ class LauncherActivity : Activity() {
         shelvesContent.offsetDescendantRectToMyCoords(card, whole)
         val targetY = maxOf(lined, minOf(whole.bottom + dp(CARD_PAD_DP), whole.centerY() + shelves.height / 2) - shelves.height).coerceIn(0, maxScroll)
         shelvesTarget = targetY
-        animateScroll(shelves, "scrollY", targetY)
+        animateScroll(shelves, "scrollY", targetY, step = rect.height())
 
         val scroller = row.scroller ?: return
         // A section's cards start inside its panel, which already stands in from the screen's edge.
@@ -3587,7 +3592,7 @@ class LauncherActivity : Activity() {
             else -> return
         }
         val maxX = ((scroller.getChildAt(0)?.width ?: 0) - visibleWidth).coerceAtLeast(0)
-        animateScroll(scroller, "scrollX", target.coerceIn(0, maxX))
+        animateScroll(scroller, "scrollX", target.coerceIn(0, maxX), step = card.width)
     }
 
     /** Brings a section's tabs back under the fade band when the card below them had pushed them off. */
@@ -3603,35 +3608,39 @@ class LauncherActivity : Activity() {
     /** A row set to Carousel in its row settings (a one-card row has nothing to carry round). */
     internal fun carousel(row: NavRow) = row.cards.size > 1 && state.settings.style.row(row.kind).carousel
 
-    /** The scroll running on each view and axis: a new key press takes it over instead of racing it. */
-    private val scrolls = HashMap<Pair<View, String>, Pair<ObjectAnimator, Int>>()
+    /** The scroll running on each view and axis: a new key press gives it a new target. */
+    private val scrolls = HashMap<Pair<View, String>, ScrollSpring>()
 
-    private fun animateScroll(view: View, property: String, target: Int) {
+    /** [step]: how far one press usually scrolls this view. */
+    private fun animateScroll(view: View, property: String, target: Int, step: Int = dp(200)) {
         val key = view to property
-        val (running, heading) = scrolls[key] ?: (null to 0)
-        if (running != null && running.isRunning) {
-            // Already heading there: let it finish rather than restart the curve.
-            if (heading == target) return
-            running.cancel()
-        }
-        val current = if (property == "scrollY") view.scrollY else view.scrollX
-        if (current == target) { scrolls.remove(key); return }
-        if (Motion.off) { if (property == "scrollY") view.scrollY = target else view.scrollX = target; return }
-        // A press that lands mid-scroll continues from where the row is, a little quicker,
-        // so a held D-pad glides instead of restarting a 320 ms ease on every card.
-        val dur = if (running != null && running.isRunning) 220L else 320L
-        val anim = ObjectAnimator.ofInt(view, property, current, target).apply {
-            duration = dur
-            interpolator = if (dur < 320L) DecelerateInterpolator(1.6f) else Motion.EASE
+        val vertical = property == "scrollY"
+        if (scrolls[key] == null && (if (vertical) view.scrollY else view.scrollX) == target) return
+        // Off here, or in Android's own animator speed.
+        if (Motion.off || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            scrolls[key]?.stop()
+            if (vertical) view.scrollY = target else view.scrollX = target
+            return
         }
         // Dropped when done, so a row rebuilt later is not held here.
-        anim.addListener(object : android.animation.AnimatorListenerAdapter() {
-            override fun onAnimationEnd(animation: android.animation.Animator) {
-                if (scrolls[key]?.first === animation) scrolls.remove(key)
-            }
-        })
-        scrolls[key] = anim to target
-        anim.start()
+        scrolls.getOrPut(key) { ScrollSpring(view, vertical) { scrolls.remove(key) } }.go(target, step)
+    }
+
+    /** The focus mark on its way between two cards in the rows. */
+    private var glide: FocusGlide? = null
+    /** The card a D-pad press is leaving, while the press is handled: only then does the mark glide. */
+    private var glideFrom: FocusCard? = null
+    internal val endNudge = EndNudge()
+
+    /** Full animations only: Light and Reduced keep the plain jump. */
+    private fun glideTo(card: FocusCard) {
+        val from = glideFrom
+        if (from == null || from === card || !Motion.full || !from.marks || !card.marks) { glide?.end(); return }
+        val row = navRows.firstOrNull { r -> r.cards.any { it === card } }
+        val same = row != null && row.cards.any { it === from }
+        // A carousel brings the next card to the mark; the mark stays where it is.
+        if (same && carousel(row!!)) { glide?.end(); return }
+        (glide ?: FocusGlide(shelvesContent).also { glide = it }).go(from, card, if (same) row!!.scroller else null)
     }
 
     // ---------------------------------------------------------------- launch + actions

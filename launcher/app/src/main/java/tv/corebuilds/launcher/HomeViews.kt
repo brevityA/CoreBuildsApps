@@ -65,6 +65,7 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
     private val chevron = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private var ringShader: Shader? = null
     private var ringShaderSize = 0
+    private val shaderFit = android.graphics.Matrix()
     private val rect = RectF()
     private val path = Path()
 
@@ -206,14 +207,14 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
     }
 
     /** The card's outline at [inset] from its edge: the look's hex cut, or a rounded rectangle. */
-    protected fun outlinePath(p: Path, inset: Float) {
+    protected fun outlinePath(p: Path, inset: Float, w: Float = width.toFloat(), h: Float = height.toFloat()) {
         p.reset()
         val l = inset
         val t = inset
-        val r = width - inset
-        val b = height - inset
+        val r = w - inset
+        val b = h - inset
         if (Look.current.cut) {
-            val cx = cutX()
+            val cx = cutX(w, h)
             val cy = cx * HEX_SLOPE
             p.moveTo(l + cx, t); p.lineTo(r - cx, t); p.lineTo(r, t + cy); p.lineTo(r, b - cy)
             p.lineTo(r - cx, b); p.lineTo(l + cx, b); p.lineTo(l, b - cy); p.lineTo(l, t + cy); p.close()
@@ -240,7 +241,7 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
     }
 
     /** How far the hex cut runs along each edge: the mark's corner, scaled down on small cards. */
-    private fun cutX() = minOf(context.dp(13).toFloat(), height * 0.16f, width * 0.16f)
+    private fun cutX(w: Float = width.toFloat(), h: Float = height.toFloat()) = minOf(context.dp(13).toFloat(), h * 0.16f, w * 0.16f)
 
     /** The colour of this card's edge light: the app's own colour where it has one. */
     open val edgeAccent: Int get() = Accent.primary
@@ -283,12 +284,30 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
             drawRest(canvas, look)
             return
         }
+        // On its way here: FocusGlide draws it.
+        if (!markAway || moving) drawMark(canvas, width.toFloat(), height.toFloat())
+    }
+
+    /** The focus mark is still gliding here from the last card. */
+    var markAway = false
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
+    /** This card has a mark that can travel: not the looks that only lift, nor cards that fill instead. */
+    val marks get() = showsRing && (Palette.boldFocus || Look.current.focus != FocusStyle.LIFT)
+
+    /** The focus mark, at [w] by [h]: the card's own size, or a size on the way to it. */
+    fun drawMark(canvas: Canvas, w: Float, h: Float) {
+        val look = Look.current
         if (!moving && !showsRing) return
         val bold = Palette.boldFocus
         if (!moving && !bold) when (look.focus) {
             FocusStyle.LIFT -> return
-            FocusStyle.UNDERLINE -> { drawUnderline(canvas); return }
-            FocusStyle.BRACKETS -> { drawBrackets(canvas); return }
+            FocusStyle.UNDERLINE -> { drawUnderline(canvas, w, h); return }
+            FocusStyle.BRACKETS -> { drawBrackets(canvas, w, h); return }
             else -> Unit
         }
         if (moving) {
@@ -325,11 +344,13 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
                 ring.shader = ringShader
             }
         }
+        // Built for the card's size; stretched while the mark is on its way from a card of another.
+        ring.shader?.setLocalMatrix(if (w == width.toFloat() && h == height.toFloat()) null else shaderFit.apply { setScale(w / width, h / height) })
         val inset = ringWidth / 2f
-        outlinePath(path, inset)
+        outlinePath(path, inset, w, h)
         canvas.drawPath(path, ring)
         if (bold && !moving) {
-            outlinePath(path, ringWidth + inner.strokeWidth / 2f)
+            outlinePath(path, ringWidth + inner.strokeWidth / 2f, w, h)
             canvas.drawPath(path, inner)
         }
         if (moving) {
@@ -376,23 +397,23 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
     }
 
     /** Line: an accent bar under the icon. */
-    private fun drawUnderline(canvas: Canvas) {
-        val w = width * 0.36f
-        val h = context.dp(3).toFloat()
-        val y = height - h - context.dp(3)
+    private fun drawUnderline(canvas: Canvas, w: Float, h: Float) {
+        val long = w * 0.36f
+        val thick = context.dp(3).toFloat()
+        val y = h - thick - context.dp(3)
         barPaint.color = Accent.primary
-        rect.set((width - w) / 2f, y, (width + w) / 2f, y + h)
-        canvas.drawRoundRect(rect, h / 2f, h / 2f, barPaint)
+        rect.set((w - long) / 2f, y, (w + long) / 2f, y + thick)
+        canvas.drawRoundRect(rect, thick / 2f, thick / 2f, barPaint)
     }
 
     /** Studio: four corner brackets, a viewfinder over the art. */
-    private fun drawBrackets(canvas: Canvas) {
+    private fun drawBrackets(canvas: Canvas, w: Float, h: Float) {
         ring.shader = null
         val stroke = context.dp(3).toFloat()
         val i = stroke / 2f + context.dp(2)
-        val len = minOf(width, height) * 0.2f
-        val r = width - i
-        val b = height - i
+        val len = minOf(w, h) * 0.2f
+        val r = w - i
+        val b = h - i
         path.reset()
         path.moveTo(i, i + len); path.lineTo(i, i); path.lineTo(i + len, i)
         path.moveTo(r - len, i); path.lineTo(r, i); path.lineTo(r, i + len)
