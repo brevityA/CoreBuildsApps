@@ -136,6 +136,74 @@ class WidgetLooksTest {
         }
     }
 
+    /** Every word and bar showing in the widget is whole inside it, drawn no smaller than it can be read. */
+    private fun wordsFit(card: WidgetCard, what: String, text: Int = 100) {
+        val inside = android.graphics.Rect()
+        val at = IntArray(2)
+        card.getLocationOnScreen(at)
+        val top = at[1]
+        val column = HomeHarness.descendants(card).filterIsInstance<FitColumn>().first()
+        for (i in 0 until column.inner.childCount) {
+            val v = column.inner.getChildAt(i)
+            if (v.visibility != View.VISIBLE || v.height == 0) continue
+            v.getLocationOnScreen(at)
+            inside.set(0, at[1] - top, 1, at[1] - top + (v.height * column.fit * card.scaleY).toInt())
+            assertTrue("$what: part $i is at ${inside.top}..${inside.bottom} of ${card.height * card.scaleY}", inside.top >= 2 && inside.bottom <= card.height * card.scaleY - 2)
+        }
+        // Against the standard size: words set larger may shrink back by as much.
+        assertTrue("$what is drawn at ${column.fit} of $text%", column.fit * text / 100f >= 0.7f)
+    }
+
+    /** The widget alone, as it is now: a whole Home would first put today's words back. */
+    private fun picture(card: WidgetCard, name: String) {
+        val bitmap = android.graphics.Bitmap.createBitmap(card.width, card.height, android.graphics.Bitmap.Config.ARGB_8888)
+        card.draw(android.graphics.Canvas(bitmap).apply { drawColor(0xFF070B0F.toInt()) })
+        java.io.File(System.getProperty("launcher.screens.dir") ?: "build/screens").apply { mkdirs() }.resolve("$name.png").outputStream()
+            .use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** RB3's TV reports its processor speed: a line more than the emulators have, and the widget's title and last bar were cut (2026-12-31). */
+    @Test
+    fun everyWidgetsWordsFitInsideIt() {
+        val gb = 1024L * 1024 * 1024
+        val rb3 = DeviceStats.Snapshot(1024, 1843, 1200, null, 3, 1, storageUsed = 0.66f, storageFreeBytes = 29 * gb / 10)
+        val worst = rb3.copy(tempC = 61f, thermal = android.os.PowerManager.THERMAL_STATUS_SEVERE)
+        val long = WidgetContent("Scores · NBA · Live", "Trail Blazers 118 – 121 Timberwolves", List(3) { "Next Buffalo Sabres 3 – 3 Florida Panthers · on ESPN+, KONG and KJZZ-TV" })
+        for ((place, hubLook) in listOf(WidgetPlace.FREE to HubLook.SHAPES) + HubLook.entries.map { WidgetPlace.HUB to it })
+            home(hub().copy(widgetPlace = place, hubLook = hubLook, widgets = listOf(WidgetKind.STATS, WidgetKind.SCORES, WidgetKind.UP_NEXT))) { activity ->
+                for (size in listOf(WidgetSize.SMALL, WidgetSize.MEDIUM, WidgetSize.WIDE)) for (text in listOf(100, WidgetLook.TEXT.max())) {
+                    change(activity) { it.copy(widgetLooks = listOf(WidgetKind.STATS, WidgetKind.SCORES, WidgetKind.UP_NEXT).associateWith { WidgetLook(size = size, text = text) }) }
+                    for ((name, content) in listOf("rb3" to Widgets.stats(activity, rb3), "worst" to Widgets.stats(activity, worst), "long" to long)) {
+                        val cards = if (name == "long") listOf(WidgetKind.SCORES, WidgetKind.UP_NEXT) else listOf(WidgetKind.STATS)
+                        cards.forEach { card(activity, it).show(content) }
+                        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                        if (text == 100 && size == WidgetSize.MEDIUM) HomeHarness.render(activity, "fit-$name-${place.name.lowercase()}-${hubLook.name.lowercase()}")
+                        // Home's own tick may have put today's words back while it was drawn.
+                        cards.forEach { card(activity, it).show(content) }
+                        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                        assertTrue(cards.all { card(activity, it).contentDescription.contains(content.headline) })
+                        cards.forEach { wordsFit(card(activity, it), "$name $it $place $hubLook $size $text%", text) }
+                        if (name != "long" && size == WidgetSize.MEDIUM && text == 100) picture(card(activity, WidgetKind.STATS), "card-$name-${place.name.lowercase()}-${hubLook.name.lowercase()}")
+                    }
+                }
+            }
+    }
+
+    /** Words that got smaller to fit are full size again once there is room. */
+    @Test
+    fun wordsGrowBackWhenThereIsRoom() = home(hub().copy(widgets = listOf(WidgetKind.UP_NEXT))) { activity ->
+        val card = card(activity, WidgetKind.UP_NEXT)
+        fun size(headline: String): Float {
+            card.show(WidgetContent("Up next", headline, listOf("Live games and shows land here")))
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            return HomeHarness.descendants(card).filterIsInstance<TextView>().first { it.text.toString() == headline }.textSize
+        }
+        val full = size("Hockey")
+        assertEquals(26 * activity.resources.displayMetrics.density, full, 1.5f)
+        assertTrue(size("Portland Trail Blazers at Minnesota Timberwolves") < full)
+        assertEquals(full, size("Hockey"), 0.5f)
+    }
+
     /** The words in the widget that are really showing: nothing above them is hidden either. */
     private fun seen(card: WidgetCard) = HomeHarness.descendants(card).filterIsInstance<android.widget.TextView>().filter { v ->
         generateSequence<android.view.View>(v) { if (it === card) null else it.parent as? android.view.View }.all { it.visibility == android.view.View.VISIBLE }
@@ -221,9 +289,15 @@ class WidgetLooksTest {
         assertTrue(seen(card(activity, WidgetKind.WEATHER)).contains(activity.getString(R.string.widget_weather_off)))
         activity.getSharedPreferences("weather", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         change(activity) { it.copy(weather = true) }
-        activity.updateHomeWidgets(listOf(card(activity, WidgetKind.WEATHER)))
-        assertTrue(seen(card(activity, WidgetKind.WEATHER)).contains(activity.getString(R.string.weather_location_looking)))
+        // A zone that names a city, whatever the computer running this is set to (GitHub's are on UTC).
         val zone = java.util.TimeZone.getDefault()
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/London"))
+            activity.updateHomeWidgets(listOf(card(activity, WidgetKind.WEATHER)))
+            assertTrue(seen(card(activity, WidgetKind.WEATHER)).contains(activity.getString(R.string.weather_location_looking)))
+        } finally {
+            java.util.TimeZone.setDefault(zone)
+        }
         try {
             java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("GMT"))
             activity.updateHomeWidgets(listOf(card(activity, WidgetKind.WEATHER)))

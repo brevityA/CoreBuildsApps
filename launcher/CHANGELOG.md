@@ -19,6 +19,10 @@ first sentence after a lead is its detail line.
 - **The clock widget holds its own settings.** Temperature, Weather location and Hours are on its page as well as under Top bar.
 - **Weather in the top bar.** It is left out only while a widget on Home shows it.
 
+### Fixed
+
+- **This TV widget cut off.** On TVs that report their processor speed, its title and storage bar ran past the edge of the card. A widget's words now always fit inside it.
+
 ## [0.15.1-test2] — 2026-12-31
 
 ### New

@@ -331,6 +331,93 @@ internal class HubBackdrop(context: Context) : android.view.View(context) {
 }
 
 /**
+ * A widget's words. Too tall for the widget they are all drawn a little smaller, so the first and
+ * last are never cut; under [SMALLEST] the last of the [spare] lines is left out instead.
+ */
+@SuppressLint("ViewConstructor")
+internal class FitColumn(context: Context, private val spare: List<TextView>) : android.view.ViewGroup(context) {
+    val inner = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
+    /** How much smaller the words are drawn: 1 when they fit as they are. */
+    var fit = 1f
+        private set
+
+    init { addView(inner) }
+
+    /**
+     * The smallest and largest each text may be, in pixels. The size is worked out here from the
+     * width alone: Android's own auto-sizing also looks at the last height, so measured more than
+     * once it only ever shrinks.
+     */
+    private val sizes = LinkedHashMap<TextView, Pair<Float, Float>>()
+
+    fun size(view: TextView, minSp: Float, maxSp: Float) {
+        val px = { sp: Float -> android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics) }
+        val next = px(minSp) to px(maxOf(minSp, maxSp))
+        if (sizes.put(view, next) != next) requestLayout()
+    }
+
+    private val ruler = android.text.TextPaint()
+
+    private fun sizeFor(view: TextView, width: Int): Float {
+        val (min, max) = sizes.getValue(view)
+        ruler.set(view.paint)
+        ruler.textSize = max
+        val wide = ruler.measureText(view.text, 0, view.text.length)
+        if (wide <= width) return max
+        val one = max * width / wide * 0.99f
+        // Too long for one line at its smallest: over two lines, with a little room for where it breaks.
+        return if (one < min && view.maxLines > 1) (max * width * 1.8f / wide).coerceIn(min, max) else maxOf(one, min)
+    }
+
+    /** The height the words need at [width]. */
+    private fun needs(width: Int): Int {
+        for (view in sizes.keys) {
+            val size = sizeFor(view, width)
+            if (kotlin.math.abs(view.textSize - size) > 0.4f) view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size)
+        }
+        inner.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+        return inner.measuredHeight
+    }
+
+    /** Drawn smaller there is more width too: measured again at it, as a line that wrapped may no longer. */
+    private fun fitFor(w: Int, h: Int): Float {
+        val first = needs(w)
+        if (first <= h) return 1f
+        val f = h.toFloat() / first
+        return minOf(1f, h.toFloat() / needs((w / f).toInt()).coerceAtLeast(1)).coerceAtMost(f)
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val w = MeasureSpec.getSize(widthMeasureSpec)
+        val h = MeasureSpec.getSize(heightMeasureSpec)
+        setMeasuredDimension(w, h)
+        fit = 1f
+        if (w > 0 && h > 0) {
+            fit = fitFor(w, h)
+            for (line in spare.asReversed()) {
+                if (fit >= SMALLEST) break
+                if (line.visibility != VISIBLE || line === spare[0]) continue
+                line.visibility = GONE
+                fit = fitFor(w, h)
+            }
+        }
+        inner.measure(MeasureSpec.makeMeasureSpec((w / fit).toInt(), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec((h / fit).toInt(), MeasureSpec.EXACTLY))
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        inner.layout(0, 0, inner.measuredWidth, inner.measuredHeight)
+        inner.pivotX = 0f
+        inner.pivotY = 0f
+        inner.scaleX = fit
+        inner.scaleY = fit
+    }
+
+    companion object {
+        const val SMALLEST = 0.8f
+    }
+}
+
+/**
  * A widget on Home, drawn for what it shows: the clock as large type, Now playing and Radio
  * over their app's art with level bars, Up next over its poster, the stats as bars. Free, each
  * sits as a card, as glass or bare on the wallpaper ([WidgetStyle]); in the hub the [HubLook]
@@ -362,7 +449,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     private val gauge = HexGauge(context)
     private val faceView = ClockFaceView(context)
     private val weatherView = WeatherView(context).apply { visibility = GONE }
-    private lateinit var column: LinearLayout
+    private lateinit var column: FitColumn
     private var shown: WidgetContent? = null
     private lateinit var body: LinearLayout
     private var styleKey: String? = null
@@ -395,17 +482,15 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         lead.addView(tileBars, android.widget.FrameLayout.LayoutParams(context.dp(26), context.dp(24), Gravity.CENTER))
         lead.addView(gauge, android.widget.FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         body.addView(lead, LinearLayout.LayoutParams(context.dp(56), context.dp(56)).apply { marginEnd = context.dp(14) })
-        column = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
+        column = FitColumn(context, lines)
+        val inner = column.inner
         val top = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(levels, LinearLayout.LayoutParams(context.dp(14), context.dp(11)).apply { marginEnd = context.dp(8) })
         top.addView(eyebrow, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        column.addView(top)
-        column.addView(headline, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(2) })
-        lines.forEach { column.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(1) }) }
-        column.addView(meterView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(6) })
+        inner.addView(top)
+        inner.addView(headline, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(2) })
+        lines.forEach { inner.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(1) }) }
+        inner.addView(meterView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(6) })
         body.addView(weatherView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
         body.addView(column, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
         addView(body, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -559,16 +644,14 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         eyebrow.setTextSize(sp, 10f * f)
         val max = HEAD_MAX[widget.ordinal] * (if (shapes && widget == WidgetKind.CLOCK) 1.35f else 1f)
         // Beside the gauge the stats' headline is one short word: a set size, so it sits snug on the lines under it.
-        if (shapes && widget == WidgetKind.STATS) {
-            headline.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE)
-            headline.setTextSize(sp, 20f * f)
-        } else headline.setAutoSizeTextTypeUniformWithConfiguration((15 * f).toInt().coerceAtLeast(9), (max * f).toInt().coerceAtLeast(12), 1, sp)
+        if (shapes && widget == WidgetKind.STATS) column.size(headline, 20f * f, 20f * f)
+        else column.size(headline, (15 * f).coerceAtLeast(9f), (max * f).coerceAtLeast(12f))
         // Padding shrinks with the widget, so a small free widget keeps room for its lines.
         val padX = (context.dp(if (small) 12 else 20) * f.coerceAtMost(1f)).toInt()
         val padY = (context.dp(12) * f.coerceAtMost(1f)).toInt()
         if (body.paddingLeft != padX || body.paddingTop != padY) body.setPadding(padX, padY, padX, padY)
         // A line too long for the widget shrinks, down to 10 sp at full size, before it is cut short.
-        lines.forEach { it.setAutoSizeTextTypeUniformWithConfiguration((10 * f).toInt().coerceAtLeast(8), (13 * f).toInt().coerceAtLeast(9), 1, sp) }
+        lines.forEach { column.size(it, (10 * f).coerceAtLeast(8f), (13 * f).coerceAtLeast(9f)) }
         meterView.scale = f
         weatherView.scale = f
         (levels.layoutParams as? LinearLayout.LayoutParams)?.let { it.width = (context.dp(14) * f).toInt(); it.height = (context.dp(11) * f).toInt(); levels.layoutParams = it }
@@ -589,7 +672,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
                 face == ClockFace.STANDARD -> Unit
                 face.alone -> body.addView(faceView, 0, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
                 face.beside -> body.addView(faceView, 0, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT))
-                else -> column.addView(faceView, 1, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+                else -> column.inner.addView(faceView, 1, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             }
         }
         val drawn = face != ClockFace.STANDARD
@@ -776,12 +859,12 @@ internal object Widgets {
         context.getString(R.string.widget_ram, DeviceStats.ramLine(s), s.ramPercent),
         // The clock and the network each on a line of their own: together they ran past the widget's edge.
         listOfNotNull(
+            // First, so it is never the line left out, and said whatever is switched off: it is why the TV is slow.
+            if (s.hot) context.getString(R.string.widget_hot) else null,
             s.cpuMhz?.takeIf { shows.has(WidgetPart.CPU) }?.let { String.format(Locale.ROOT, "CPU %.2f GHz", it / 1000f) },
             if (shows.has(WidgetPart.NETWORK) && s.downKbps != null && s.upKbps != null) "↓ ${DeviceStats.rate(s.downKbps)}  ↑ ${DeviceStats.rate(s.upKbps)}" else null,
             s.display?.takeIf { shows.has(WidgetPart.SCREEN) }?.let { DeviceStats.screenLine(it) },
             s.display?.takeIf { it.belowBest && shows.has(WidgetPart.SCREEN) }?.let { context.getString(R.string.widget_screen_below, "${it.bestWidth}×${it.bestHeight}") },
-            // Said whatever is switched off: it is why the TV is slow.
-            if (s.hot) context.getString(R.string.widget_hot) else null,
         ),
         meters = listOfNotNull(
             Meter(context.getString(R.string.widget_meter_memory), s.ramPercent / 100f, warn = s.ramPercent >= 90),
