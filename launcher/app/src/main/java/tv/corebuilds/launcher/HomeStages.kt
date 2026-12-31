@@ -612,8 +612,12 @@ private fun CardArt.mark(): Bitmap? = icon ?: banner
  * A source button: hex-cut, its art over its name, with a number in the corner when it has one.
  */
 @SuppressLint("ViewConstructor")
-internal class SourceTile(context: Context, val source: StageSource, private val number: Int?, private val banner: Boolean = false) : View(context), HomeStage.Keyed, GlideMark {
+internal class SourceTile(context: Context, val source: StageSource, private val number: Int?, private val banner: Boolean = false, names: Boolean = true) : View(context), HomeStage.Keyed, GlideMark {
     override val key get() = source.key
+    /** Control Room › Names under icons, off: a wide picture carries the app's name itself; a square icon, an input and All apps keep theirs. */
+    val named = names || source.art?.banner == null
+    /** The strip under a banner tile's art: its name, or only the frame. */
+    private val strip = if (named) BannerBus.LABEL_DP else BannerBus.FRAME_DP
     private val path = Path()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val art = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -643,7 +647,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         val w = width.toFloat()
         val h = height.toFloat()
         val d = context.dp(1).toFloat()
-        if (banner) return RectF(BannerBus.FRAME_DP * d, BannerBus.FRAME_DP * d, w - BannerBus.FRAME_DP * d, h - BannerBus.LABEL_DP * d)
+        if (banner) return RectF(BannerBus.FRAME_DP * d, BannerBus.FRAME_DP * d, w - BannerBus.FRAME_DP * d, h - strip * d)
         label.textSize = h * 0.19f
         val pad = h * 0.12f
         return RectF(0f, 0f, w, pad + (h - pad - label.descent() * 0.6f + label.ascent() - h * 0.05f))
@@ -678,7 +682,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
             else -> 0xFFC9D1D9.toInt()
         }
         val frame = BannerBus.FRAME_DP * d
-        val labelH = BannerBus.LABEL_DP * d
+        val labelH = strip * d
         artRect.set(frame, frame, w - frame, h - labelH)
         val saved = canvas.save()
         HomeStage.outline(clip, artRect.left, artRect.top, artRect.right, artRect.bottom, min(8 * d, artRect.width() * 0.07f))
@@ -721,8 +725,18 @@ internal class SourceTile(context: Context, val source: StageSource, private val
             small.color = 0xFFE6EDF3.toInt()
             canvas.drawText(t, tabR - tw - 5 * d, artRect.top + 4 * d + small.textSize + 2 * d, small)
         }
+        // With no name to sit beside, the play mark has a tab of its own, under the number's.
+        if (!named && source.playing && !bare) {
+            val side = 9 * d
+            val right = artRect.right - 4 * d
+            val bottom = artRect.bottom - 4 * d
+            fill.color = TAB_GROUND
+            canvas.drawRoundRect(right - side - 9 * d, bottom - side - 7 * d, right, bottom, 4 * d, 4 * d, fill)
+            drawPlay(canvas, right - side - 4 * d, bottom - (side + 7 * d) / 2f, side, Accent.primary)
+        }
         canvas.restoreToCount(saved)
         if (bare) return
+        if (!named) { if (clear && focused) drawMark(canvas, w, h); return }
         label.textSize = labelH * 0.5f
         label.color = ink
         val inset = 8 * d
@@ -1115,9 +1129,10 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
         val tileW = TileFit.width(m.sources.size, screenW - host.sideInset * 2, dpi(BannerBus.GAP_DP), dpi(BannerBus.MIN_DP),
             dpi(if (look.arrange == Arrange.WIDE) BannerBus.WIDE_MAX_DP else BannerBus.MAX_DP))
             .let { (it * host.tileScale).roundToInt() }
-        tileH = BannerBus.height(tileW, dpi(BannerBus.FRAME_DP), dpi(BannerBus.LABEL_DP))
+        // Without names the bar is lower; a tile that keeps its name makes room for it inside.
+        tileH = BannerBus.height(tileW, dpi(BannerBus.FRAME_DP), dpi(if (look.names) BannerBus.LABEL_DP else BannerBus.FRAME_DP))
         m.sources.forEachIndexed { i, s ->
-            val tile = SourceTile(context, s, if (look.numbers) i + 1 else null, banner = true)
+            val tile = SourceTile(context, s, if (look.numbers) i + 1 else null, banner = true, names = look.names)
             tile.setOnClickListener { host.openSource(s) }
             tile.setOnLongClickListener { host.sourceOptions(s); true }
             tile.setOnFocusChangeListener { v, has ->

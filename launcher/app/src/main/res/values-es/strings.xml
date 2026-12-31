@@ -2072,6 +2072,8 @@
     <string name="stage_tile_size_meta">Tu fila de favoritos usa el mismo tamaño</string>
     <string name="stage_shape">Forma de las casillas</string>
     <string name="stage_numbers">Números en las casillas</string>
+    <string name="stage_names">Nombres bajo los iconos</string>
+    <string name="stage_names_meta">Desactivado, se ocultan si la imagen ya lleva el nombre</string>
     <string name="stage_reset">Restablecer este diseño</string>
     <string name="stage_reset_meta">Todo lo de esta página menos el tamaño</string>
     <string name="coreapps_needs">Necesita Android %1$s</string>

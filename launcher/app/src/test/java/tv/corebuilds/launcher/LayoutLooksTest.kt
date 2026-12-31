@@ -76,13 +76,13 @@ class LayoutLooksTest {
 
     @Test
     fun whatIsStoredComesBackAndRubbishIsTheDefault() {
-        val look = StageLook(Arrange.WIDE, 2, 1, false, TileShape.ROUND, 5, false, false, true, false, false, setOf(WidgetKind.STATS, WidgetKind.CLOCK))
+        val look = StageLook(Arrange.WIDE, 2, 1, false, TileShape.ROUND, 5, false, false, false, true, false, false, setOf(WidgetKind.STATS, WidgetKind.CLOCK))
         val all = LayoutLooks().with(HomeLayout.CONTROL_ROOM, look).with(HomeLayout.HIVE, StageLook(headline = false))
         assertEquals(all, LayoutLooks.parse(all.stored()))
         assertEquals(look, LayoutLooks.parse(all.stored()).of(HomeLayout.CONTROL_ROOM))
         assertEquals(StageLook(), LayoutLooks.parse(all.stored()).of(HomeLayout.NOW_LINE))
         // Every field is stored: a new one left out of stored() would be lost at the next start.
-        assertEquals(12, look.stored().split(',').size)
+        assertEquals(13, look.stored().split(',').size)
         for (bad in listOf(null, "", ";;", "CONTROL_ROOM", ":x", "ROWS:next=1", "CONTROL_ROOM:next=99,arrange=UP,apps=7,sides=0,shape=,barTop=yes,off=RADIO+X", "NOPE:next=1"))
             assertEquals("$bad", LayoutLooks(), LayoutLooks.parse(bad))
         // Put back to the defaults, nothing is left behind to read as changed.
@@ -122,17 +122,55 @@ class LayoutLooksTest {
         }
     }
 
+    /** Names under icons, off: a wide picture stands alone, everything else keeps its name, and nothing is cut or overlaps. */
+    @Test
+    fun namesGoOnlyWhereThePictureHasThem() = home(HomeLayout.CONTROL_ROOM) { a ->
+        fun tiles() = HomeHarness.descendants(stage(a)).filterIsInstance<SourceTile>().toList()
+        val before = tiles()
+        assertTrue(before.all { it.named })
+        HomeHarness.render(a, "names-on")
+        for (arrange in Arrange.entries) for (top in listOf(false, true)) {
+            a.updateSettings { it.copy(layoutLooks = it.layoutLooks.with(HomeLayout.CONTROL_ROOM, StageLook(arrange = arrange, barTop = top, names = false))) }
+            HomeHarness.settle()
+            val now = tiles()
+            assertEquals(before.map { it.source.key }, now.map { it.source.key })
+            assertTrue(now.any { !it.named })
+            for (t in now) {
+                assertEquals(t.source.label, t.source.art?.banner == null, t.named)
+                assertEquals("said aloud either way", t.source.label, t.contentDescription.toString())
+                assertTrue("lower than with names", t.height < before.first().height)
+                val window = t.artWindow()
+                if (!t.named) assertEquals("16:9, so a banner's own words are not cut", 16f / 9f, window.width() / window.height(), 0.05f)
+            }
+            check("names off $arrange top=$top", a, null)
+            if (!top) HomeHarness.render(a, "names-off-${arrange.name.lowercase()}")
+        }
+    }
+
+    @Test
+    fun anAppThatPlaysStillShowsItWithoutItsName() {
+        val art = CardArt(picture(320, 180, 0xFF101820.toInt(), 0xFF101820.toInt()), null, 0, null, ArtSource.PACK)
+        fun drawn(playing: Boolean) = Bitmap.createBitmap(300, 172, Bitmap.Config.ARGB_8888).also { b ->
+            SourceTile(app, StageSource("k", "Films", art, playing = playing), 1, banner = true, names = false).apply {
+                measure(View.MeasureSpec.makeMeasureSpec(300, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(172, View.MeasureSpec.EXACTLY))
+                layout(0, 0, 300, 172)
+                draw(Canvas(b))
+            }
+        }
+        assertFalse(drawn(true).sameAs(drawn(false)))
+    }
+
     /** Presses faster than an app scan: each builds on the one before, and a scan begun earlier takes none of them back. */
     @Test
     fun quickChangesAreNotLostToAScanBegunBeforeThem() = home(HomeLayout.CONTROL_ROOM) { a ->
         fun press(t: Int) = a.stageLookPage(HomeLayout.CONTROL_ROOM).items.first { it.title == a.getString(t) }.onSelect()
-        for (t in listOf(R.string.stage_arrange, R.string.stage_numbers, R.string.stage_bar, R.string.stage_shape, R.string.stage_fill_opened)) {
+        for (t in listOf(R.string.stage_arrange, R.string.stage_numbers, R.string.stage_names, R.string.stage_bar, R.string.stage_shape, R.string.stage_fill_opened)) {
             press(t)
             Thread.sleep(15)
             HomeHarness.idle()
         }
         HomeHarness.waitForApps(a, expectCards = false)
-        val want = StageLook(arrange = Arrange.RIGHT, numbers = false, barTop = true, shape = TileShape.ROUND, opened = false)
+        val want = StageLook(arrange = Arrange.RIGHT, numbers = false, names = false, barTop = true, shape = TileShape.ROUND, opened = false)
         assertEquals(want, a.state.settings.layoutLooks.of(HomeLayout.CONTROL_ROOM))
         assertEquals(want, LauncherPreferences.readSettings(app).layoutLooks.of(HomeLayout.CONTROL_ROOM))
     }

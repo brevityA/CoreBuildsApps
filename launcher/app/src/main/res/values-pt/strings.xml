@@ -2072,6 +2072,8 @@
     <string name="stage_tile_size_meta">A linha de favoritos usa o mesmo tamanho</string>
     <string name="stage_shape">Forma dos blocos</string>
     <string name="stage_numbers">Números nos blocos</string>
+    <string name="stage_names">Nomes sob os ícones</string>
+    <string name="stage_names_meta">Desligado, somem quando a imagem já traz o nome</string>
     <string name="stage_reset">Redefinir este layout</string>
     <string name="stage_reset_meta">Tudo nesta página, menos o tamanho</string>
     <string name="coreapps_needs">Precisa do Android %1$s</string>

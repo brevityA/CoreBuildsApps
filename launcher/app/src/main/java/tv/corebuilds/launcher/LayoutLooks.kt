@@ -26,6 +26,8 @@ internal data class StageLook(
     /** HDMI inputs among the apps; the Inputs switch for the whole of Home comes first. */
     val inputs: Boolean = true,
     val numbers: Boolean = true,
+    /** Control Room: the name under an app whose picture is wide enough to carry it; the others always have theirs. */
+    val names: Boolean = true,
     /** The apps along the top instead of the bottom. */
     val barTop: Boolean = false,
     /** What the app in focus has on, as a picture; off shows the app alone. */
@@ -41,7 +43,7 @@ internal data class StageLook(
         return listOfNotNull(
             "arrange=${arrange.name}".takeIf { arrange != d.arrange }, "next=$next".takeIf { next != d.next }, "sides=$sides".takeIf { sides != d.sides },
             "opened=$opened".takeIf { opened != d.opened }, "shape=${shape.name}".takeIf { shape != d.shape }, "apps=$apps".takeIf { apps != d.apps },
-            "inputs=$inputs".takeIf { inputs != d.inputs }, "numbers=$numbers".takeIf { numbers != d.numbers }, "barTop=$barTop".takeIf { barTop != d.barTop },
+            "inputs=$inputs".takeIf { inputs != d.inputs }, "numbers=$numbers".takeIf { numbers != d.numbers }, "names=$names".takeIf { names != d.names }, "barTop=$barTop".takeIf { barTop != d.barTop },
             "art=$art".takeIf { art != d.art }, "headline=$headline".takeIf { headline != d.headline },
             "off=${off.joinToString("+") { it.name }}".takeIf { off.isNotEmpty() },
         ).joinToString(",")
@@ -67,6 +69,7 @@ internal data class StageLook(
                 apps = v["apps"]?.toIntOrNull()?.takeIf { it in APPS } ?: d.apps,
                 inputs = flag("inputs", d.inputs),
                 numbers = flag("numbers", d.numbers),
+                names = flag("names", d.names),
                 barTop = flag("barTop", d.barTop),
                 art = flag("art", d.art),
                 headline = flag("headline", d.headline),
@@ -144,7 +147,10 @@ internal fun LauncherActivity.stageLookPage(layout: HomeLayout): PanelPage {
                 TileShape.SQUARE -> R.string.shape_sharp
             }) }, default = d.shape) { v -> set { it.copy(shape = v) } })
         }
-        if (control) add(toggle(getString(R.string.stage_numbers), look.numbers, default = d.numbers) { v -> set { it.copy(numbers = v) } })
+        if (control) {
+            add(toggle(getString(R.string.stage_numbers), look.numbers, default = d.numbers) { v -> set { it.copy(numbers = v) } })
+            add(toggle(getString(R.string.stage_names), look.names, getString(R.string.stage_names_meta), default = d.names) { v -> set { it.copy(names = v) } })
+        }
         if (look != d || panel.crawling) add(PanelItem(getString(R.string.stage_reset), meta = getString(R.string.stage_reset_meta)) {
             set { StageLook() }
             toast(getString(R.string.page_reset_done, homeLayoutLabel(layout)))

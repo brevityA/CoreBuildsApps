@@ -2085,6 +2085,8 @@
     <string name="stage_tile_size_meta">Your Favourites row uses the same size</string>
     <string name="stage_shape">Tile shape</string>
     <string name="stage_numbers">Numbers on tiles</string>
+    <string name="stage_names">Names under icons</string>
+    <string name="stage_names_meta">Off hides them where the picture has the name</string>
     <string name="stage_reset">Reset this layout</string>
     <string name="stage_reset_meta">Everything on this page but the tile size</string>
     <string name="coreapps_needs">Needs Android %1$s</string>

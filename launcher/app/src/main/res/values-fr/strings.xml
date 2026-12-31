@@ -2072,6 +2072,8 @@
     <string name="stage_tile_size_meta">Ta rangée de favoris a la même taille</string>
     <string name="stage_shape">Forme des tuiles</string>
     <string name="stage_numbers">Numéros sur les tuiles</string>
+    <string name="stage_names">Noms sous les icônes</string>
+    <string name="stage_names_meta">Désactivé, masqués si l’image porte déjà le nom</string>
     <string name="stage_reset">Réinitialiser cette disposition</string>
     <string name="stage_reset_meta">Tout sur cette page sauf la taille des tuiles</string>
     <string name="coreapps_needs">Nécessite Android %1$s</string>
