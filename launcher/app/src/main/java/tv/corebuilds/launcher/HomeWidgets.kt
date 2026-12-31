@@ -14,7 +14,7 @@ import java.util.Locale
 
 /** The widgets the Widgets row can hold, in the order the user put them. */
 internal enum class WidgetKind {
-    CLOCK, NOW_PLAYING, STATS, UP_NEXT, RADIO, SCORES;
+    CLOCK, NOW_PLAYING, STATS, UP_NEXT, RADIO, SCORES, WEATHER;
 
     companion object {
         /** Shown when widgets are first switched on. Radio waits until a music app is chosen for it; Scores until scores are on. */
@@ -69,6 +69,10 @@ internal data class WidgetContent(
     val gaugeLine: String? = null,
     /** A few characters for a small cell (Hive): the score, "71–68", or when it starts. */
     val short: String? = null,
+    /** The moment a drawn [ClockFace] shows; 0 for everything else. */
+    val at: Long = 0L,
+    /** What the Weather widget draws; null while there is none to show. */
+    val forecast: Forecast? = null,
 )
 
 /** Thin bars, label over bar, for the stats widget. Draws only; no layout of its own. */
@@ -356,6 +360,9 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     }
     private val tileBars = LevelBars(context).apply { rest = floatArrayOf(0.4f, 0.85f, 0.6f, 1f) }
     private val gauge = HexGauge(context)
+    private val faceView = ClockFaceView(context)
+    private val weatherView = WeatherView(context).apply { visibility = GONE }
+    private lateinit var column: LinearLayout
     private var shown: WidgetContent? = null
     private lateinit var body: LinearLayout
     private var styleKey: String? = null
@@ -371,6 +378,8 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     private var artShown: android.graphics.Bitmap? = null
     private var textScale = 1f
     private var own = WidgetLook()
+    /** Small: the headline and one line under it. */
+    private var small = false
     /** The label's colour, readable on this widget's ground. */
     private var label = Accent.primary
 
@@ -386,7 +395,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         lead.addView(tileBars, android.widget.FrameLayout.LayoutParams(context.dp(26), context.dp(24), Gravity.CENTER))
         lead.addView(gauge, android.widget.FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         body.addView(lead, LinearLayout.LayoutParams(context.dp(56), context.dp(56)).apply { marginEnd = context.dp(14) })
-        val column = LinearLayout(context).apply {
+        column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
         }
@@ -397,6 +406,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         column.addView(headline, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(2) })
         lines.forEach { column.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(1) }) }
         column.addView(meterView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(6) })
+        body.addView(weatherView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
         body.addView(column, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
         addView(body, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         applyStyle(style, force = true)
@@ -409,7 +419,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         WidgetKind.NOW_PLAYING, WidgetKind.RADIO -> 0xFFA366FF.toInt()
         WidgetKind.UP_NEXT -> 0xFFFFB020.toInt()
         WidgetKind.SCORES -> 0xFFFF5A5F.toInt()
-        WidgetKind.CLOCK, WidgetKind.STATS -> Accent.primary
+        WidgetKind.CLOCK, WidgetKind.STATS, WidgetKind.WEATHER -> Accent.primary
     }
     override val castsShadow: Boolean get() = box == WidgetStyle.CARD && super.castsShadow
 
@@ -486,6 +496,11 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         headline.typeface = if (widget == WidgetKind.CLOCK && look.serif) Voice.display else Type.outfit(context, if (widget == WidgetKind.CLOCK) 300 else 600)
         headline.letterSpacing = if (widget == WidgetKind.CLOCK) -0.03f else 0f
         lead.background = GradientDrawable().apply { cornerRadius = context.dp(maxOf(6, look.radiusDp - 6)).toFloat(); setColor(CardArtFactory.mix(tint, 0xFF0A0D10.toInt(), 0.62f)) }
+        faceView.colours(main, label, onWallpaper || through && !light, if (look.serif) Voice.display else Type.outfit(context, 700), ownLook.text / 100f)
+        weatherView.colours(main, soft, label, onWallpaper || through && !light)
+        weatherView.size = if (nextHub != null) ownLook.size.inHub else ownLook.size
+        small = ownLook.size == WidgetSize.SMALL
+        placeFace(ownLook.face)
         showArt(artShown)
         fill()
         textScale(textScale, force = true)
@@ -496,14 +511,15 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     private fun refreshLead() {
         val tile = shapes && widget.media
         val gaugeOn = shapes && widget == WidgetKind.STATS
-        lead.visibility = if (tile || gaugeOn) VISIBLE else GONE
+        // Small: the gauge says it all, and a tile leaves the title no room.
+        lead.visibility = if ((tile || gaugeOn) && !small) VISIBLE else GONE
         lead.background = if (tile) lead.background else null
         tileArt.visibility = if (tile && artShown != null) VISIBLE else GONE
         tileBars.visibility = if (tile && artShown == null) VISIBLE else GONE
         gauge.visibility = if (gaugeOn) VISIBLE else GONE
         levels.visibility = if (widget.media && !tile) VISIBLE else GONE
         val meters = shown?.meters.orEmpty()
-        meterView.visibility = if (meters.isEmpty() || gaugeOn) GONE else VISIBLE
+        meterView.visibility = if (meters.isEmpty() || gaugeOn || small) GONE else VISIBLE
         meters.firstOrNull()?.let { gauge.fraction = it.fraction; gauge.warn = it.warn }
     }
 
@@ -548,36 +564,76 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
             headline.setTextSize(sp, 20f * f)
         } else headline.setAutoSizeTextTypeUniformWithConfiguration((15 * f).toInt().coerceAtLeast(9), (max * f).toInt().coerceAtLeast(12), 1, sp)
         // Padding shrinks with the widget, so a small free widget keeps room for its lines.
-        val padX = (context.dp(20) * f.coerceAtMost(1f)).toInt()
+        val padX = (context.dp(if (small) 12 else 20) * f.coerceAtMost(1f)).toInt()
         val padY = (context.dp(12) * f.coerceAtMost(1f)).toInt()
         if (body.paddingLeft != padX || body.paddingTop != padY) body.setPadding(padX, padY, padX, padY)
         // A line too long for the widget shrinks, down to 10 sp at full size, before it is cut short.
         lines.forEach { it.setAutoSizeTextTypeUniformWithConfiguration((10 * f).toInt().coerceAtLeast(8), (13 * f).toInt().coerceAtLeast(9), 1, sp) }
         meterView.scale = f
+        weatherView.scale = f
         (levels.layoutParams as? LinearLayout.LayoutParams)?.let { it.width = (context.dp(14) * f).toInt(); it.height = (context.dp(11) * f).toInt(); levels.layoutParams = it }
         val side = (context.dp(if (widget == WidgetKind.STATS) 64 else 56) * f).toInt()
         (lead.layoutParams as? LinearLayout.LayoutParams)?.let { if (it.width != side) { it.width = side; it.height = side; lead.layoutParams = it } }
     }
 
+    /** Its face moves every second: the once-a-second tick is kept only for that. */
+    val seconds: Boolean get() = widget == WidgetKind.CLOCK && own.face.seconds(Performance.light)
+
+    /** Puts a drawn clock face where it goes: alone, over the date and weather, or beside them. */
+    private fun placeFace(next: ClockFace) {
+        val face = if (widget == WidgetKind.CLOCK) next else ClockFace.STANDARD
+        if (faceView.face != face) {
+            (faceView.parent as? android.view.ViewGroup)?.removeView(faceView)
+            faceView.face = face
+            when {
+                face == ClockFace.STANDARD -> Unit
+                face.alone -> body.addView(faceView, 0, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+                face.beside -> body.addView(faceView, 0, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT))
+                else -> column.addView(faceView, 1, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            }
+        }
+        val drawn = face != ClockFace.STANDARD
+        eyebrow.visibility = if (drawn) GONE else VISIBLE
+        headline.visibility = if (drawn) GONE else VISIBLE
+    }
+
     fun show(content: WidgetContent) {
         if (content == shown) return
+        // Only the second moved on: the texts are the same, and setting them again would lay the widget out.
+        shown?.let { if (it.copy(at = content.at) == content) { shown = content; faceView.at = content.at; return } }
         shown = content
         fill()
     }
 
     /** Puts [shown] on the widget, as the current look lays it out. */
+    private var cramped = false
+
+    /** Under half the widget's inside is left for the words beside a face: this says when that is too little to read. */
+    private fun tooNarrow() = width > 0 && (width - body.paddingLeft - body.paddingRight) * (1 - FACE_SHARE) - context.dp(16) < context.dp(52)
+
     private fun fill() {
         val content = shown ?: return refreshLead()
         val gauged = shapes && content.gaugeHeadline != null
         eyebrow.text = content.eyebrow.uppercase(Locale.getDefault())
         eyebrow.setTextColor(if (content.live) 0xFFFF5A5F.toInt() else label)
         headline.text = if (gauged) content.gaugeHeadline else content.headline
-        val shownLines = if (gauged) listOfNotNull(content.gaugeLine) + content.lines else content.lines
+        val shownLines = (if (gauged) listOfNotNull(content.gaugeLine) + content.lines else content.lines).let { if (small) it.take(1) else it }
         lines.forEachIndexed { i, v ->
             val line = shownLines.getOrNull(i)
             v.text = line.orEmpty()
             v.visibility = if (line == null) GONE else VISIBLE
         }
+        faceView.at = content.at
+        val face = faceView.face
+        weatherView.forecast = content.forecast
+        weatherView.visibility = if (content.forecast != null) VISIBLE else GONE
+        // Small, or many widgets on one line: no width for words beside a face.
+        cramped = tooNarrow()
+        column.visibility = if (content.forecast != null || face.alone || face.beside && (small || cramped || shownLines.isEmpty())) GONE else VISIBLE
+        faceView.share = if (column.visibility == VISIBLE) FACE_SHARE else 1f
+        // With nothing beside it a face stands in the middle.
+        body.gravity = if (column.visibility == GONE) Gravity.CENTER else Gravity.CENTER_VERTICAL
+        (faceView.layoutParams as? LinearLayout.LayoutParams)?.let { it.marginEnd = if (face.beside && column.visibility == VISIBLE) context.dp(16) else 0; faceView.layoutParams = it }
         meterView.meters = content.meters
         levels.playing = content.playing
         tileBars.playing = content.playing
@@ -590,10 +646,13 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         super.onSizeChanged(w, h, oldw, oldh)
         if (h == 0) return
         val room = h >= context.dp(150)
+        if (faceView.face.beside && cramped != tooNarrow()) post { fill() }
         post { lines[2].maxLines = if (room) 1 else 0; if (!room) lines[2].visibility = GONE }
     }
 
     internal companion object {
+        private const val FACE_SHARE = 0.52f
+
         /** A card's two ends. With the wallpaper coming [through], a dark card is made darker first, so its text still reads over a white one. */
         private fun plate(tint: Int, edgeLight: Boolean, through: Int): IntArray {
             val ends = if (edgeLight) intArrayOf(Palette.plateTop(0xFF151923.toInt()), Palette.plateBottom(0xFF0D1117.toInt()))
@@ -632,11 +691,35 @@ internal object Widgets {
         WidgetKind.RADIO -> R.string.widget_radio
         WidgetKind.UP_NEXT -> R.string.widget_up_next
         WidgetKind.SCORES -> R.string.widget_scores
+        WidgetKind.WEATHER -> R.string.setting_weather
     })
+
+    /** The Weather widget: drawn from [Forecast]; the words are what a screen reader says, and what it shows until there is a reading. */
+    fun weather(context: Context, on: Boolean, now: Weather?, outlook: WeatherStore.Outlook?, place: String?, unit: TempUnit, at: Long, noCity: Boolean = false): WidgetContent {
+        val eyebrow = name(context, WidgetKind.WEATHER)
+        if (!on) return WidgetContent(eyebrow, context.getString(R.string.value_off), listOf(context.getString(R.string.widget_weather_off)))
+        if (now == null) return WidgetContent(eyebrow, "—", listOf(context.getString(if (noCity) R.string.weather_location_no_city else R.string.weather_location_looking)))
+        fun deg(c: Double) = Weather(c, 0).degrees(unit)
+        val calendar = Calendar.getInstance().apply { timeInMillis = at }
+        val today = java.time.LocalDate.of(calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH) + 1, calendar.get(Calendar.DAY_OF_MONTH)).toEpochDay()
+        val hour = calendar.get(Calendar.HOUR_OF_DAY)
+        val codes = outlook?.hours.orEmpty().zip(outlook?.codes.orEmpty()).toMap()
+        val forecast = Forecast(
+            symbol = now.symbol(), degrees = "${now.degrees(unit)}°", sky = now.label(context),
+            hiLo = outlook?.let { context.getString(R.string.widget_hi_lo, deg(it.highC), deg(it.lowC)) }.orEmpty(),
+            place = place?.substringBefore(',').orEmpty(),
+            hours = outlook?.hours.orEmpty().dropWhile { it.first == hour }.map { Forecast.Slot(hourLabel(context, it.first), Weather(it.second, codes[it] ?: -1).symbol(), "${deg(it.second)}°") },
+            days = outlook?.days.orEmpty().filter { it.epochDay > today }.map { d ->
+                Forecast.Slot(java.time.LocalDate.ofEpochDay(d.epochDay).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()), Weather(d.highC, d.code).symbol(), "${deg(d.highC)}°", "${deg(d.lowC)}°")
+            },
+        )
+        return WidgetContent(listOf(eyebrow, forecast.place).filter { it.isNotEmpty() }.joinToString(" · "), forecast.degrees,
+            listOf(forecast.sky, forecast.hiLo).filter { it.isNotEmpty() } + forecast.days.map { "${it.label} ${it.degrees} ${it.low}" }, forecast = forecast)
+    }
 
     fun clock(context: Context, weather: Weather?, outlook: WeatherStore.Outlook?, unit: TempUnit, now: Long = System.currentTimeMillis(), showDate: Boolean = true): WidgetContent {
         val date = Date(now)
-        val time = DateFormat.getTimeFormat(context).format(date)
+        val time = CoreTime.format(context).format(date)
         val day = DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), date).toString()
         val lines = ArrayList<String>()
         if (showDate) lines += day
@@ -657,7 +740,7 @@ internal object Widgets {
         hours.dropWhile { it.first == nowHour }.take(3)
 
     private fun hourLabel(context: Context, hour: Int): String =
-        if (DateFormat.is24HourFormat(context)) String.format(Locale.ROOT, "%02d:00", hour)
+        if (CoreTime.is24(context)) String.format(Locale.ROOT, "%02d:00", hour)
         else DateFormat.format("h a", Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, 0) }).toString()
 
     fun nowPlaying(context: Context, now: NowPlaying?, allowed: Boolean, appLabel: (String) -> String?): WidgetContent {
@@ -739,7 +822,7 @@ internal object Widgets {
         }
         val next = list.getOrNull((i + 1) % list.size)?.takeIf { list.size > 1 }
         val short = if (g.state != Scores.State.UPCOMING && g.away?.score != null && g.home?.score != null) "${g.away.score}–${g.home.score}"
-            else state ?: if (g.startMs > 0) DateFormat.getTimeFormat(context).format(Date(g.startMs)) else "—"
+            else state ?: if (g.startMs > 0) CoreTime.format(context).format(Date(g.startMs)) else "—"
         return WidgetContent(
             listOfNotNull(eyebrow, g.league, state).joinToString(" · "),
             g.line(),

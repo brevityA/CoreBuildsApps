@@ -344,7 +344,7 @@ internal fun LauncherActivity.watchMeta(item: WatchItem): String {
         val minutes = ((item.remainingMs + 59_999) / 60_000).toInt()
         // Each phrase holds together, so a long line breaks between them, never inside "12:59 AM".
         if (info.timeLeft) parts += getString(R.string.watch_left, minutes).replace(' ', '\u00A0')
-        val done = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(System.currentTimeMillis() + item.remainingMs))
+        val done = CoreTime.format(this).format(java.util.Date(System.currentTimeMillis() + item.remainingMs))
         if (info.doneBy) parts += getString(R.string.watch_done_by, done).replace(' ', '\u00A0')
     }
     if (info.appName) item.packageName?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.label }?.let(parts::add)

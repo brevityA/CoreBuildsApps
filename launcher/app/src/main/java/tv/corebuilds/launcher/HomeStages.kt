@@ -832,7 +832,7 @@ internal object BannerBus {
 
 /** What a layout says about a programme, in plain words: when it is on, whose it is, and one line for the large picture. */
 internal object StageWords {
-    fun clock(context: Context, ms: Long): String = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(ms))
+    fun clock(context: Context, ms: Long): String = CoreTime.format(context).format(java.util.Date(ms))
 
     private fun left(context: Context, p: StageProgram): String? =
         p.item?.takeIf { p.progress in 0f..1f && it.remainingMs > 0 }?.let { context.getString(R.string.watch_left, ((it.remainingMs + 59_999) / 60_000).toInt()) }

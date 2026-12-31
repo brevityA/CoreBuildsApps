@@ -332,7 +332,7 @@ internal class CoreClock(context: android.content.Context, private var pattern12
     }
 
     fun update() {
-        val pattern = if (android.text.format.DateFormat.is24HourFormat(context)) pattern24 else pattern12
+        val pattern = if (CoreTime.is24(context)) pattern24 else pattern12
         val now = android.text.format.DateFormat.format(pattern, System.currentTimeMillis())
         if (text?.toString() != now.toString()) text = now
     }

@@ -164,6 +164,7 @@ internal data class HomeSettings(
     val clockStyle: ClockStyle = ClockStyle.CAPSULE,
     val weatherPlace: WeatherPlace = WeatherPlace.RIGHT,
     val tempUnit: TempUnit = TempUnit.AUTO,
+    val hourFormat: HourFormat = HourFormat.AUTO,
     val weather: Boolean = true,
     /** Where the weather is for: a city, "City, State" or a postcode. Blank: the TV time zone's city. */
     val weatherLocation: String = "",
@@ -339,6 +340,7 @@ internal object LauncherPreferences {
     private const val KEY_CLOCK_STYLE = "clock_style"
     private const val KEY_WEATHER_PLACE = "weather_place"
     private const val KEY_TEMP_UNIT = "temp_unit"
+    private const val KEY_HOUR_FORMAT = "hour_format"
     private const val KEY_WEATHER = "weather"
     private const val KEY_WEATHER_LOCATION = "weather_location"
     private const val KEY_NOW_PLAYING = "now_playing"
@@ -456,7 +458,7 @@ internal object LauncherPreferences {
     }
 
     /** The Customise settings alone; the scan reads them first to size the card art. */
-    fun readSettings(context: Context): HomeSettings = settings(prefs(context))
+    fun readSettings(context: Context): HomeSettings = settings(prefs(context)).also { CoreTime.mode = it.hourFormat }
 
     /**
      * The stored Home layout. With none stored, settings saved by an earlier version mean an
@@ -509,6 +511,7 @@ internal object LauncherPreferences {
             clockStyle = enumValue(preferences.getString(KEY_CLOCK_STYLE, null), defaults.clockStyle),
             weatherPlace = enumValue(preferences.getString(KEY_WEATHER_PLACE, null), defaults.weatherPlace),
             tempUnit = enumValue(preferences.getString(KEY_TEMP_UNIT, null), defaults.tempUnit),
+            hourFormat = enumValue(preferences.getString(KEY_HOUR_FORMAT, null), defaults.hourFormat),
             weather = preferences.getBoolean(KEY_WEATHER, defaults.weather),
             weatherLocation = preferences.getString(KEY_WEATHER_LOCATION, null) ?: defaults.weatherLocation,
             nowPlaying = preferences.getBoolean(KEY_NOW_PLAYING, defaults.nowPlaying),
@@ -551,6 +554,7 @@ internal object LauncherPreferences {
         enumValues<T>().firstOrNull { it.name == name } ?: fallback
 
     fun saveSettings(context: Context, settings: HomeSettings) {
+        CoreTime.mode = settings.hourFormat
         write(prefs(context).edit(), settings).apply()
     }
 
@@ -617,6 +621,7 @@ internal object LauncherPreferences {
             .putString(KEY_CLOCK_STYLE, settings.clockStyle.name)
             .putString(KEY_WEATHER_PLACE, settings.weatherPlace.name)
             .putString(KEY_TEMP_UNIT, settings.tempUnit.name)
+            .putString(KEY_HOUR_FORMAT, settings.hourFormat.name)
             .putBoolean(KEY_WEATHER, settings.weather)
             .putString(KEY_WEATHER_LOCATION, settings.weatherLocation)
             .putBoolean(KEY_NOW_PLAYING, settings.nowPlaying)

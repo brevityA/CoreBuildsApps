@@ -427,7 +427,7 @@ internal class SaverView(context: Context) : FrameLayout(context) {
             val list = ArrayList<Line>()
             if (look.clock != SaverClock.OFF) {
                 val size = if (look.clock == SaverClock.LARGE) 85f else 52f
-                list += Line(DateFormat.format(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", at).toString(), size, 500, SOFT, 0f)
+                list += Line(DateFormat.format(if (CoreTime.is24(context)) "HH:mm" else "h:mm", at).toString(), size, 500, SOFT, 0f)
                 list += Line(DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), at).toString(), 17f, 400, FAINT, 10f)
                 weatherLine()?.let { list += Line(it, 15f, 400, FAINT, 5f) }
             }

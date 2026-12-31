@@ -5,6 +5,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class IdleTicksTest {
+    @Test
+    fun aClockFaceWithSecondsKeepsTheTickUntilNobodyIsThere() {
+        assertEquals(1000L, IdleTicks.next(listOf(WidgetKind.CLOCK), 90_000L, 0L, seconds = true))
+        assertEquals(IdleTicks.SLOW_TICK_MS, IdleTicks.next(listOf(WidgetKind.CLOCK), 90_000L, IdleTicks.SLOW_AFTER_MS, seconds = true))
+        assertEquals(30_050L, IdleTicks.next(listOf(WidgetKind.CLOCK), 90_000L))
+    }
+
     @Test fun statsOnScreenTicksEverySecond() {
         assertEquals(1000L, IdleTicks.next(listOf(WidgetKind.CLOCK, WidgetKind.STATS), 1_234L))
     }

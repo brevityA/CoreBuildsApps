@@ -341,7 +341,7 @@ internal object AppFeeds {
 
     /** "Today 19:30", "Tomorrow 19:30", "Sat 19:30", then "12 Dec 19:30". */
     fun whenText(context: Context, start: Long, now: Long): String {
-        val time = DateFormat.getTimeFormat(context).format(java.util.Date(start))
+        val time = CoreTime.format(context).format(java.util.Date(start))
         val day = Calendar.getInstance().apply { timeInMillis = now; truncate() }
         val then = Calendar.getInstance().apply { timeInMillis = start; truncate() }
         val days = ((then.timeInMillis - day.timeInMillis + 43_200_000L) / 86_400_000L).toInt()

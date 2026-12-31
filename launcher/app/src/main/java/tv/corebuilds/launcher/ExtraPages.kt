@@ -167,11 +167,15 @@ internal fun LauncherActivity.updateHomeWidgets(cards: List<WidgetCard>) {
     for (card in cards) updateWidgetArt(card)
     for (card in cards) card.show(when (card.widget) {
         WidgetKind.CLOCK -> (state.settings.weather && shows.has(WidgetPart.WEATHER)).let { weather ->
-            Widgets.clock(this, if (weather) WeatherStore.cached(this) else null, if (weather) WeatherStore.outlook(this) else null, state.settings.tempUnit, now, showDate = shows.has(WidgetPart.DATE))
+            Widgets.clock(this, if (weather) WeatherStore.cached(this) else null, if (weather) WeatherStore.outlook(this) else null, state.settings.tempUnit, now, showDate = shows.has(WidgetPart.DATE)).let { c ->
+                if (widgetLookOf(WidgetKind.CLOCK).face == ClockFace.STANDARD) c else (if (card.seconds) 1000L else 60_000L).let { c.copy(at = now - now % it) }
+            }
         }
         WidgetKind.NOW_PLAYING -> Widgets.nowPlaying(this, NowPlayingReader.current(this), NowPlayingReader.allowed(this)) { pkg -> apps.firstOrNull { it.packageName == pkg }?.label }
         WidgetKind.STATS -> Widgets.stats(this, DeviceStats.latest(this), shows)
         WidgetKind.UP_NEXT -> Widgets.upNext(this, nextUp(now, shows.next), now)
+        WidgetKind.WEATHER -> Widgets.weather(this, state.settings.weather, WeatherStore.cached(this), WeatherStore.outlook(this), WeatherStore.spotLabel(this), state.settings.tempUnit, now,
+            noCity = state.settings.weatherLocation.isBlank() && WeatherStore.zoneCity() == null)
         WidgetKind.SCORES -> Widgets.scores(this, Scores.enabled(this), widgetScores(), now)
         WidgetKind.RADIO -> state.settings.radioApp.let { pkg ->
             Widgets.radio(this, pkg, apps.firstOrNull { it.packageName == pkg }?.label, NowPlayingReader.current(this), NowPlayingReader.allowed(this))
@@ -219,7 +223,7 @@ internal fun LauncherActivity.updateWidgetArt(card: WidgetCard) {
                 }
             }
         }
-        WidgetKind.CLOCK, WidgetKind.STATS, WidgetKind.SCORES -> Unit
+        WidgetKind.CLOCK, WidgetKind.STATS, WidgetKind.SCORES, WidgetKind.WEATHER -> Unit
     }
 }
 
@@ -231,6 +235,7 @@ internal fun LauncherActivity.widgetClicked(widget: WidgetKind) {
         WidgetKind.UP_NEXT -> nextUp(System.currentTimeMillis()).firstOrNull()?.let { resume(it) }
         WidgetKind.STATS -> freeUpMemory()
         WidgetKind.CLOCK -> Unit
+        WidgetKind.WEATHER -> openPanel { widgetPage(WidgetKind.WEATHER) }
         // The game on screen: its channel in Live TV when the provider carries it.
         WidgetKind.SCORES -> Scores.widgetGame(widgetScores())?.takeIf { Scores.enabled(this) }?.let { openGame(it) } ?: openPanel { scoresPage() }
         WidgetKind.RADIO -> {

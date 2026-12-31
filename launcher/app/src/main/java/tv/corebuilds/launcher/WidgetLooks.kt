@@ -21,6 +21,9 @@ internal data class WidgetLook(
     val through: Int = 0,
     /** Text size, percent of the widget's own. */
     val text: Int = 100,
+    /** The clock only. */
+    val face: ClockFace = ClockFace.STANDARD,
+    val size: WidgetSize = WidgetSize.MEDIUM,
 ) {
     val plain get() = this == WidgetLook()
 
@@ -30,7 +33,8 @@ internal data class WidgetLook(
         val TEXT = listOf(85, 100, 115)
 
         fun stored(looks: Map<WidgetKind, WidgetLook>): String = looks.entries.filter { !it.value.plain }
-            .joinToString(",") { (k, l) -> "${k.name}:${l.box?.name.orEmpty()}/${l.tint.name}/${l.through}/${l.text}" }
+            .joinToString(",") { (k, l) -> "${k.name}:${l.box?.name.orEmpty()}/${l.tint.name}/${l.through}/${l.text}" +
+                if (l.size != WidgetSize.MEDIUM) "/${l.face.name}/${l.size.name}" else if (l.face != ClockFace.STANDARD) "/${l.face.name}" else "" }
 
         /** Unknown widgets are dropped; an unknown part falls back to the shared look. */
         fun parse(stored: String?): Map<WidgetKind, WidgetLook> = stored.orEmpty().split(',').mapNotNull { entry ->
@@ -41,6 +45,8 @@ internal data class WidgetLook(
                 tint = WidgetTint.entries.firstOrNull { it.name == part.getOrNull(1) } ?: WidgetTint.SAME,
                 through = part.getOrNull(2)?.toIntOrNull()?.takeIf { it in THROUGH } ?: 0,
                 text = part.getOrNull(3)?.toIntOrNull()?.takeIf { it in TEXT } ?: 100,
+                face = ClockFace.entries.firstOrNull { it.name == part.getOrNull(4) } ?: ClockFace.STANDARD,
+                size = WidgetSize.entries.firstOrNull { it.name == part.getOrNull(5) } ?: WidgetSize.MEDIUM,
             )
             if (look.plain) null else kind to look
         }.toMap()
@@ -130,6 +136,8 @@ internal fun LauncherActivity.widgetPage(kind: WidgetKind): PanelPage {
     } else cycle(getString(R.string.widget_box), WidgetStyle.entries, widgetStyleOf(kind), ::widgetStyleLabel, default = WidgetStyle.default(kind)) { v ->
         updateSettings { it.copy(widgetStyles = it.widgetStyles + (kind to v)) }
     }).copy(section = getString(R.string.widget_section_look))
+    if (kind == WidgetKind.CLOCK) items += clockFaceItem()
+    items += widgetSizeItem(kind)
     items += cycle(getString(R.string.colour_custom), WidgetTint.entries, look.tint, { widgetTintLabel(it) }, default = WidgetTint.SAME) { v -> setWidgetLook(kind) { it.copy(tint = v) } }
     // Only a card with no picture has a plate the wallpaper can show through.
     if (widgetCard(kind)?.takesThrough != false || look.through > 0) {
@@ -139,9 +147,12 @@ internal fun LauncherActivity.widgetPage(kind: WidgetKind): PanelPage {
     items += cycle(getString(R.string.text_size), WidgetLook.TEXT, look.text, { "$it%" }, default = 100) { v -> setWidgetLook(kind) { it.copy(text = v) } }
 
     val content = ArrayList<PanelItem>()
-    WidgetPart.entries.filter { it.kind == kind }.forEach { part ->
+    // Big is the time alone: nothing to leave out.
+    WidgetPart.entries.filter { it.kind == kind && !look.face.alone }.forEach { part ->
         content += toggle(getString(part.label), shows.has(part), default = true) { v -> setWidgetShows { it.copy(off = if (v) it.off - part else it.off + part) } }
     }
+    if (kind == WidgetKind.WEATHER) content += weatherWidgetItems()
+    if (kind == WidgetKind.CLOCK) content += if (s.weather && !shows.has(WidgetPart.WEATHER)) listOf(hourFormatItem()) else clockItems()
     if (kind == WidgetKind.UP_NEXT) content += cycle(getString(R.string.widget_next_count), (1..WidgetShows.NEXT_MAX).toList(), shows.next, { it.toString() }, default = WidgetShows.NEXT_MAX) { v ->
         setWidgetShows { it.copy(next = v) }
     }
@@ -163,6 +174,39 @@ internal fun LauncherActivity.widgetPage(kind: WidgetKind): PanelPage {
         updateSettings { it.copy(widgetLooks = it.widgetLooks - kind, widgetShows = it.widgetShows.without(kind)) }
     }
     return page(Widgets.name(this, kind), items)
+}
+
+/** Small to Wide for every widget; Tall only for the weather, which has the hours to fill it, and only where a widget has a height of its own. */
+internal fun LauncherActivity.widgetSizeItem(kind: WidgetKind): PanelItem {
+    val hub = state.settings.widgetPlace == WidgetPlace.HUB
+    val sizes = WidgetSize.entries.filter { it != WidgetSize.TALL || kind == WidgetKind.WEATHER && !hub }
+    val now = widgetLookOf(kind).size.let { if (it in sizes) it else it.inHub }
+    return cycle(getString(R.string.widget_size), sizes, now, { getString(when (it) {
+        WidgetSize.SMALL -> R.string.widget_size_small
+        WidgetSize.MEDIUM -> R.string.widget_size_medium
+        WidgetSize.WIDE -> R.string.widget_size_wide
+        WidgetSize.TALL -> R.string.widget_size_tall
+    }) }, default = WidgetSize.MEDIUM) { v -> setWidgetLook(kind) { it.copy(size = v) } }
+}
+
+/** The Weather widget's own settings; with weather off, the switch that starts it. */
+internal fun LauncherActivity.weatherWidgetItems(): List<PanelItem> = if (state.settings.weather) weatherItems().reversed()
+    else listOf(toggle(getString(R.string.setting_weather), false, getString(R.string.setting_weather_meta), default = HomeSettings().weather) { v ->
+        updateSettings { it.copy(weather = v) }
+        refreshWidgets()
+    })
+
+internal fun LauncherActivity.clockFaceItem() = cycle(getString(R.string.widget_face), ClockFace.entries, widgetLookOf(WidgetKind.CLOCK).face, { getString(it.label) },
+    default = ClockFace.STANDARD) { v -> setWidgetLook(WidgetKind.CLOCK) { it.copy(face = v) } }
+
+/** What people look for on the clock itself: its unit, place and hours. Weather off, its switch comes first. */
+internal fun LauncherActivity.clockItems(): List<PanelItem> {
+    val s = state.settings
+    return listOf(hourFormatItem()) + if (s.weather && s.widgetShows.has(WidgetPart.WEATHER)) weatherItems().reversed()
+        else listOf(toggle(getString(R.string.setting_weather), false, getString(R.string.setting_weather_meta), default = HomeSettings().weather) { v ->
+            updateSettings { it.copy(weather = it.weather || v, widgetShows = it.widgetShows.copy(off = it.widgetShows.off - WidgetPart.WEATHER)) }
+            refreshWidgets()
+        })
 }
 
 private fun LauncherActivity.widgetCard(kind: WidgetKind): WidgetCard? =

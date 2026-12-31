@@ -17,10 +17,10 @@ internal object IdleTicks {
     /**
      * The wait before the next widget tick: a second while one of [onScreen] needs it and a key
      * was pressed in the last [SLOW_AFTER_MS] ([idleMs] ago), every [SLOW_TICK_MS] after that,
-     * else to just past the next minute.
+     * else to just past the next minute. [seconds]: a clock face shows them.
      */
-    fun next(onScreen: List<WidgetKind>, now: Long, idleMs: Long = 0L): Long = when {
-        onScreen.none { it in PER_SECOND } -> 60_000L - now % 60_000L + 50L
+    fun next(onScreen: List<WidgetKind>, now: Long, idleMs: Long = 0L, seconds: Boolean = false): Long = when {
+        !seconds && onScreen.none { it in PER_SECOND } -> 60_000L - now % 60_000L + 50L
         idleMs < SLOW_AFTER_MS -> 1000L
         else -> SLOW_TICK_MS
     }

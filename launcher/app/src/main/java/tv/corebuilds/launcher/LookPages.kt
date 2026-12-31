@@ -379,6 +379,34 @@ internal fun LauncherActivity.appsPage(): PanelPage {
     ))
 }
 
+/** 12 or 24 hours, for every time Core writes. */
+internal fun LauncherActivity.hourFormatItem() = cycle(getString(R.string.setting_hours), HourFormat.entries, state.settings.hourFormat, { getString(when (it) {
+    HourFormat.AUTO -> R.string.hours_auto
+    HourFormat.H12 -> R.string.hours_12
+    HourFormat.H24 -> R.string.hours_24
+}) }, default = HomeSettings().hourFormat) { v ->
+    updateSettings { it.copy(hourFormat = v) }
+    refreshWidgets()
+}
+
+/** Where the weather is for and its unit: on the Top bar page, and on the clock widget that shows it. */
+internal fun LauncherActivity.weatherItems(): List<PanelItem> {
+    val s = state.settings
+    return listOf(
+        PanelItem(
+            getString(R.string.setting_weather_location),
+            value = s.weatherLocation.ifBlank { getString(R.string.weather_location_auto) },
+            meta = WeatherStore.spotLabel(this)?.let { getString(R.string.weather_location_for, it) }
+                ?: when {
+                    s.weatherLocation.isNotBlank() -> getString(R.string.weather_location_looking)
+                    else -> WeatherStore.zoneCity()?.let { getString(R.string.weather_location_auto_meta, it) } ?: getString(R.string.weather_location_no_city)
+                },
+        ) { askWeatherLocation() },
+        // Not under More: it was here before, and people look for it next to the weather.
+        cycle(getString(R.string.setting_temp_unit), TempUnit.entries, s.tempUnit, ::tempUnitLabel, default = HomeSettings().tempUnit) { v -> updateSettings { it.copy(tempUnit = v) } },
+    )
+}
+
 internal fun LauncherActivity.topBarPage(): PanelPage {
     val s = state.settings
     val items = buildList {
@@ -390,22 +418,13 @@ internal fun LauncherActivity.topBarPage(): PanelPage {
         add(toggle(getString(R.string.setting_search), s.showSearch, getString(R.string.search_meta), default = HomeSettings().showSearch) { v -> updateSettings { it.copy(showSearch = v) } })
         add(toggle(getString(R.string.setting_clock), s.showClock, default = HomeSettings().showClock) { v -> updateSettings { it.copy(showClock = v) } })
         if (s.showClock) add(cycle(getString(R.string.setting_clock_style), ClockStyle.entries, s.clockStyle, this@topBarPage::clockStyleLabel, default = HomeSettings().clockStyle) { v -> updateSettings { it.copy(clockStyle = v) } })
+        add(hourFormatItem())
         add(toggle(getString(R.string.setting_weather), s.weather, getString(R.string.setting_weather_meta), default = HomeSettings().weather) { v ->
             updateSettings { it.copy(weather = v) }
             refreshWidgets()
         })
         if (s.weather) {
-            add(PanelItem(
-                getString(R.string.setting_weather_location),
-                value = s.weatherLocation.ifBlank { getString(R.string.weather_location_auto) },
-                meta = WeatherStore.spotLabel(this@topBarPage)?.let { getString(R.string.weather_location_for, it) }
-                    ?: when {
-                        s.weatherLocation.isNotBlank() -> getString(R.string.weather_location_looking)
-                        else -> WeatherStore.zoneCity()?.let { getString(R.string.weather_location_auto_meta, it) } ?: getString(R.string.weather_location_no_city)
-                    },
-            ) { askWeatherLocation() })
-            // Not under More: it was here before, and people look for it next to the weather.
-            add(cycle(getString(R.string.setting_temp_unit), TempUnit.entries, s.tempUnit, this@topBarPage::tempUnitLabel, default = HomeSettings().tempUnit) { v -> updateSettings { it.copy(tempUnit = v) } })
+            addAll(weatherItems())
         }
         add(toggle(
             getString(R.string.setting_now_playing), s.nowPlaying,

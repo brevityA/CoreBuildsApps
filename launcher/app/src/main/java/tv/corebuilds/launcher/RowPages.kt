@@ -133,7 +133,8 @@ internal fun LauncherActivity.widgetsPage(): PanelPage {
     val order = chosen + WidgetKind.entries.filter { it !in chosen }
     return page(getString(R.string.widgets_choose), order.map { kind ->
         toggle(Widgets.name(this, kind), kind in chosen) { v ->
-            updateSettings { s -> s.copy(widgets = if (v) (s.widgets + kind).distinct() else s.widgets - kind) }
+            updateSettings { s -> s.copy(widgets = if (v) (s.widgets + kind).distinct() else s.widgets - kind, weather = s.weather || v && kind == WidgetKind.WEATHER) }
+            if (kind == WidgetKind.WEATHER) refreshWidgets()
         }
     } + chosen.mapIndexed { i, kind ->
         widgetPageItem(kind, Widgets.name(this, kind)).let { if (i == 0) it.copy(section = getString(R.string.widget_section_each)) else it }

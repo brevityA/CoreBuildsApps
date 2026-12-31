@@ -7,6 +7,18 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### New
+
+- **Six clock faces.** Hold OK on the clock widget › Clock face: Standard, Big, Outline, Stacked, Dial or Hexagon. Hexagon counts the seconds round its edge while Home is showing.
+- **A Weather widget.** Your place, the sky, the temperature and today's high and low; Wide adds the next five days and Tall the next hours.
+- **Widget sizes.** Hold OK on a widget › Size: Small, Medium or Wide. Your widgets stay Medium, the size they were, until you change them.
+- **12 or 24 hours.** Customise › Top bar › Hours, or the clock widget's own page, whatever the TV itself is set to.
+
+### Changed
+
+- **The clock widget holds its own settings.** Temperature, Weather location and Hours are on its page as well as under Top bar.
+- **Weather in the top bar.** It is left out only while a widget on Home shows it.
+
 ## [0.15.1-test2] — 2026-12-31
 
 ### New

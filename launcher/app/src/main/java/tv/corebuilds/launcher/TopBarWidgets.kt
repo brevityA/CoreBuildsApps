@@ -24,6 +24,23 @@ internal enum class BrandMark { ADAPTIVE, CLASSIC, OFF }
 /** Where the weather sits in the top bar. */
 internal enum class WeatherPlace { LEFT, CENTRE, RIGHT }
 
+/** The clock everywhere in Core. Automatic follows the TV, but many TVs have no such setting of their own. */
+internal enum class HourFormat { AUTO, H12, H24 }
+
+/** How Core writes a time of day, from the setting read last ([LauncherPreferences] keeps [mode] up to date). */
+internal object CoreTime {
+    @Volatile var mode = HourFormat.AUTO
+
+    fun is24(context: Context): Boolean = when (mode) {
+        HourFormat.AUTO -> android.text.format.DateFormat.is24HourFormat(context)
+        HourFormat.H12 -> false
+        HourFormat.H24 -> true
+    }
+
+    fun format(context: Context): java.text.DateFormat = if (mode == HourFormat.AUTO) android.text.format.DateFormat.getTimeFormat(context)
+        else Locale.getDefault().let { java.text.SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(it, if (mode == HourFormat.H24) "Hmm" else "hmma"), it) }
+}
+
 /** Automatic follows the region (Fahrenheit only where it is the everyday unit). */
 internal enum class TempUnit { AUTO, CELSIUS, FAHRENHEIT }
 
@@ -88,8 +105,12 @@ internal object WeatherStore {
         return Weather(p.getFloat("tc", 0f).toDouble(), p.getInt("c", -1))
     }
 
-    fun fresh(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains("tc") &&
-        System.currentTimeMillis() - context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("at", 0) < FRESH_MS
+    fun fresh(context: Context): Boolean {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        // Saved by a version that did not ask for the days: asked for again now, not in half an hour.
+        val old = p.getString("outlook", null)?.let { it.count { c -> c == ';' } < 3 } == true
+        return p.contains("tc") && !old && System.currentTimeMillis() - p.getLong("at", 0) < FRESH_MS
+    }
 
     /** The last reading, unless it is too old to call the weather now. */
     fun recent(context: Context): Weather? = cached(context)?.takeIf {
@@ -99,19 +120,34 @@ internal object WeatherStore {
     fun regionFahrenheit() = Locale.getDefault().country in setOf("US", "LR", "MM", "BS", "BZ", "KY", "PW")
 
     /** Today's high and low and the coming hours (hour of day, °C), from the last load. */
-    data class Outlook(val highC: Double, val lowC: Double, val hours: List<Pair<Int, Double>>) {
-        fun stored(): String = "$highC;$lowC;" + hours.joinToString(",") { "${it.first}:${it.second}" }
+    data class Outlook(
+        val highC: Double, val lowC: Double, val hours: List<Pair<Int, Double>>,
+        /** The sky for each of [hours], in step with it; empty in a reading an older version saved. */
+        val codes: List<Int> = emptyList(),
+        /** The days after today. */
+        val days: List<Day> = emptyList(),
+    ) {
+        fun stored(): String = "$highC;$lowC;" + hours.withIndex().joinToString(",") { (i, h) -> "${h.first}:${h.second}" + codes.getOrNull(i)?.let { ":$it" }.orEmpty() } +
+            ";" + days.joinToString(",") { "${it.epochDay}:${it.code}:${it.highC}:${it.lowC}" }
 
         companion object {
             fun parse(s: String?): Outlook? = try {
                 val parts = s?.split(';') ?: emptyList()
-                if (parts.size != 3) null else Outlook(parts[0].toDouble(), parts[1].toDouble(),
-                    parts[2].split(',').filter { it.isNotBlank() }.map { it.substringBefore(':').toInt() to it.substringAfter(':').toDouble() })
+                if (parts.size !in 3..4) null else {
+                    val hours = parts[2].split(',').filter { it.isNotBlank() }.map { it.split(':') }
+                    Outlook(parts[0].toDouble(), parts[1].toDouble(), hours.map { it[0].toInt() to it[1].toDouble() },
+                        hours.mapNotNull { it.getOrNull(2)?.toInt() }.takeIf { it.size == hours.size }.orEmpty(),
+                        parts.getOrNull(3).orEmpty().split(',').filter { it.isNotBlank() }.map { it.split(':') }.map { Day(it[0].toLong(), it[1].toInt(), it[2].toDouble(), it[3].toDouble()) })
+                }
             } catch (_: NumberFormatException) {
+                null
+            } catch (_: IndexOutOfBoundsException) {
                 null
             }
         }
     }
+
+    data class Day(val epochDay: Long, val code: Int, val highC: Double, val lowC: Double)
 
     fun outlook(context: Context): Outlook? =
         Outlook.parse(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("outlook", null))
@@ -126,9 +162,21 @@ internal object WeatherStore {
             daily.getJSONArray("temperature_2m_max").getDouble(0),
             daily.getJSONArray("temperature_2m_min").getDouble(0),
             (0 until minOf(times.length(), temps.length())).map { i -> times.getString(i).substring(11, 13).toInt() to temps.getDouble(i) },
+            hourly.optJSONArray("weather_code")?.let { c -> (0 until minOf(times.length(), temps.length())).map { i -> c.optInt(i, -1) } }.orEmpty(),
+            daysOf(daily),
         )
     } catch (_: Exception) {
         null
+    }
+
+    private fun daysOf(daily: JSONObject): List<Day> {
+        val dates = daily.optJSONArray("time") ?: return emptyList()
+        val codes = daily.optJSONArray("weather_code") ?: return emptyList()
+        val high = daily.getJSONArray("temperature_2m_max")
+        val low = daily.getJSONArray("temperature_2m_min")
+        return (1 until minOf(dates.length(), codes.length(), high.length(), low.length())).map { i ->
+            Day(java.time.LocalDate.parse(dates.getString(i)).toEpochDay(), codes.optInt(i, -1), high.getDouble(i), low.getDouble(i))
+        }
     }
 
     /** The place the shown weather is for ("Springfield, Ohio, US"), once found. */
@@ -218,9 +266,9 @@ internal object WeatherStore {
             p.edit().putString("key", key).putFloat("lat", lat).putFloat("lon", lon).putString("label", spot.label).apply()
         }
         // Always Celsius: the unit is a display choice, so switching it needs no new request.
-        // The same request also brings today's high and low and the next hours, for the Clock & weather widget.
+        // The same request also brings the next hours and days, for the Clock & weather and Weather widgets.
         val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code" +
-            "&hourly=temperature_2m&forecast_hours=4&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto"
+            "&hourly=temperature_2m,weather_code&forecast_hours=6&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=6&timezone=auto"
         val json = JSONObject(get(url))
         val current = json.getJSONObject("current")
         val w = Weather(current.getDouble("temperature_2m"), current.getInt("weather_code"))

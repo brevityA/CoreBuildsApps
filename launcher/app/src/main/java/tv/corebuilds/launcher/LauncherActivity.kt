@@ -425,11 +425,11 @@ class LauncherActivity : Activity() {
             // when the minute turns, or right after a key press.
             val now = System.currentTimeMillis()
             val minute = now / 60_000L
-            updateHomeWidgets(if (minute != widgetsMinute) shown else shown.filter { IdleTicks.perSecond(it.widget) })
+            updateHomeWidgets(if (minute != widgetsMinute) shown else shown.filter { it.seconds || IdleTicks.perSecond(it.widget) })
             widgetsMinute = minute
             // Home is in front: the leagues that are due are read (nothing when none is, or scores are off).
             Scores.refresh(this@LauncherActivity)
-            ticker.postDelayed(this, IdleTicks.next(onScreen.map { it.widget }, now, SystemClock.uptimeMillis() - lastKeyAt))
+            ticker.postDelayed(this, IdleTicks.next(onScreen.map { it.widget }, now, SystemClock.uptimeMillis() - lastKeyAt, onScreen.any { it.seconds }))
         }
     }
     /** The minute the widgets were last all rebuilt in; -1 rebuilds them all on the next tick. */
@@ -1687,13 +1687,13 @@ class LauncherActivity : Activity() {
         val bandTop = rowsTop - 8 - textDp
         val moving = placing as? Placing.Widget
         val beside = s.widgets.map { kind -> if (moving != null && moving.card.widget == kind) moving.spot else spotOf(kind) }
-            .filter { sp -> sp.y * screenH / 1000 + WidgetSpot.BASE_H * sp.scale / 100 > bandTop && sp.y * screenH / 1000 < rowsTop }
+            .filter { sp -> sp.y * screenH / 1000 + sp.hDp > bandTop && sp.y * screenH / 1000 < rowsTop }
         if (beside.isEmpty()) return INFO_WIDTH_DP
         val side = sideDp(s.sideMargin)
         val gap = 24
         return when (s.rowsAlign) {
             RowsAlign.LEFT -> minOf(INFO_WIDTH_DP, beside.minOf { it.x * screenW / 1000 } - side - gap)
-            RowsAlign.RIGHT -> minOf(INFO_WIDTH_DP, screenW - side - gap - beside.maxOf { it.x * screenW / 1000 + WidgetSpot.BASE_W * it.scale / 100 })
+            RowsAlign.RIGHT -> minOf(INFO_WIDTH_DP, screenW - side - gap - beside.maxOf { it.x * screenW / 1000 + it.wDp })
             RowsAlign.CENTRE -> 0
         }
     }
@@ -1812,9 +1812,10 @@ class LauncherActivity : Activity() {
         window.setBackgroundDrawable(null)
         motion.play(if (motionOn) CoreMotion.path(this) else null)
         applyClockStyle(settings.clockStyle)
+        (clockTime as? CoreClock)?.update()
         placeWeather(settings.weatherPlace)
         weatherShown?.let { showWeather(it) }
-        if (!settings.weather || clockOnHome(settings)) weatherText.visibility = View.GONE
+        if (!settings.weather || weatherOnHome(settings)) weatherText.visibility = View.GONE
         if (!settings.nowPlaying) nowText.visibility = View.GONE
         statusIcons.showNetwork = settings.statusNetwork
         statusIcons.showBluetooth = settings.statusBluetooth
@@ -2276,7 +2277,12 @@ class LauncherActivity : Activity() {
                             weatherRetryAt = android.os.SystemClock.elapsedRealtime() + WEATHER_BACKOFF_MS[weatherFailures.coerceAtMost(WEATHER_BACKOFF_MS.lastIndex)]
                             weatherFailures++
                         } else { weatherFailures = 0; weatherRetryAt = 0L }
-                        if (w != null && state.settings.weather) showWeather(w)
+                        if (w != null && state.settings.weather) {
+                            showWeather(w)
+                            // Now, not at the next minute or key press.
+                            updateHomeWidgets(navRows.firstOrNull { it.kind == RowKind.WIDGETS }?.cards.orEmpty().filterIsInstance<WidgetCard>()
+                                .filter { it.widget == WidgetKind.CLOCK || it.widget == WidgetKind.WEATHER })
+                        }
                         // The Weather location row names the place once it is found.
                         if (panel.isOpen) panel.refresh()
                     }
@@ -2292,7 +2298,7 @@ class LauncherActivity : Activity() {
         val sign = if (unit == TempUnit.AUTO) "°" else w.shortUnit(unit)
         weatherText.text = "${w.symbol()} ${w.degrees(unit)}$sign".trim()
         weatherText.contentDescription = getString(if (w.fahrenheit(unit)) R.string.weather_description_f else R.string.weather_description_c, w.degrees(unit), w.label(this))
-        weatherText.visibility = if (clockOnHome()) View.GONE else View.VISIBLE
+        weatherText.visibility = if (weatherOnHome()) View.GONE else View.VISIBLE
     }
 
     private var weatherPlaced: WeatherPlace? = null
@@ -2307,6 +2313,12 @@ class LauncherActivity : Activity() {
      */
     private fun clockOnHome(s: HomeSettings = state.settings) = s.showWidgets && WidgetKind.CLOCK in s.widgets &&
         (s.homeLayout == HomeLayout.ROWS || s.homeLayout == HomeLayout.HIVE)
+
+    /** A widget on Home says the weather, so the top bar need not: the Weather widget, or a clock that is not set to leave it out. */
+    private fun weatherOnHome(s: HomeSettings = state.settings) =
+        clockOnHome(s) && (s.homeLayout == HomeLayout.HIVE || s.widgetShows.has(WidgetPart.WEATHER) && s.widgetLooks[WidgetKind.CLOCK]?.face?.alone != true) ||
+            s.homeLayout == HomeLayout.ROWS && s.showWidgets && WidgetKind.WEATHER in s.widgets
+
     internal fun widgetsOnHome(s: HomeSettings = state.settings) = s.showWidgets && s.widgets.isNotEmpty()
 
     /**
@@ -3788,7 +3800,7 @@ class LauncherActivity : Activity() {
     /** The last tidy-up, as one line: "Freed 410 MB, 6 apps · 03:12 · screen off". */
     private fun tidyLastLine(): String {
         val r = IdleTidy.last(this) ?: return getString(R.string.tidy_never)
-        val time = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(r.at))
+        val time = CoreTime.format(this).format(java.util.Date(r.at))
         val why = getString(when (r.reason) {
             IdleTidy.Reason.IDLE -> R.string.tidy_reason_idle
             IdleTidy.Reason.SCREEN_OFF -> R.string.tidy_reason_screen
@@ -4964,12 +4976,13 @@ class LauncherActivity : Activity() {
         val s = state.settings
         val index = s.widgets.indexOf(kind).coerceAtLeast(0)
         if (s.widgetPlace == WidgetPlace.HUB) return hubSpots(s).getOrElse(index) { WidgetSpot(0, 0) }
-        return s.widgetSpots[kind] ?: Placement.defaultSpot(index, screenWDp(), screenHDp())
+        val size = widgetLookOf(kind).size
+        return s.widgetSpots[kind]?.copy(size = size) ?: Placement.defaultSpots(s.widgets.map { widgetLookOf(it).size }, screenWDp(), screenHDp()).getOrElse(index) { Placement.defaultSpot(index, screenWDp(), screenHDp(), size) }
     }
 
     /** The hub's spots, in widget order: one line under the top bar (or at the top, when the bar is at the bottom), lined up with the rows. */
     private fun hubSpots(s: HomeSettings): List<WidgetSpot> =
-        Placement.hubSpots(s.widgets.size, screenWDp(), screenHDp(), SAFE_Y + (if (s.topBarPlace.bottom) 0 else TOP_BAR_DP) + 8, sideDp(s.sideMargin), s.rowsAlign)
+        Placement.hubSpots(s.widgets.map { s.widgetLooks[it]?.size ?: WidgetSize.MEDIUM }, screenWDp(), screenHDp(), SAFE_Y + (if (s.topBarPlace.bottom) 0 else TOP_BAR_DP) + 8, sideDp(s.sideMargin), s.rowsAlign)
 
     /**
      * The widgets, in the hub or free: kept across renders (they update themselves), added and
@@ -4992,8 +5005,10 @@ class LauncherActivity : Activity() {
         }
         // Spots saved before the widget zone, or ones that overlap, are settled once and kept.
         if (free && placing == null && s.widgetSpots.isNotEmpty()) {
-            val settled = Placement.settle(want, s.widgetSpots, screenWDp(), screenHDp())
-            if (settled != s.widgetSpots) {
+            // With their sizes on: a widget made wider moves aside before it covers the next one.
+            val sized = s.widgetSpots.mapValues { (kind, spot) -> spot.copy(size = widgetLookOf(kind).size) }
+            val settled = Placement.settle(want, sized, screenWDp(), screenHDp())
+            if (settled != sized) {
                 state = state.copy(settings = s.copy(widgetSpots = settled))
                 LauncherPreferences.saveSettings(applicationContext, state.settings)
             }
@@ -5002,7 +5017,7 @@ class LauncherActivity : Activity() {
         val missing = want.filter { it !in state.settings.widgetSpots }
         if (free && missing.isNotEmpty() && state.settings.widgetSpots.isNotEmpty()) {
             val spots = state.settings.widgetSpots.toMutableMap()
-            missing.forEach { kind -> spots[kind] = Placement.openSpot(spots.filterKeys { it in want }.values.toList(), want.indexOf(kind), screenWDp(), screenHDp()) }
+            missing.forEach { kind -> spots[kind] = Placement.openSpot(spots.filterKeys { it in want }.map { (k, sp) -> sp.copy(size = widgetLookOf(k).size) }, want.indexOf(kind), screenWDp(), screenHDp(), widgetLookOf(kind).size) }
             state = state.copy(settings = state.settings.copy(widgetSpots = spots))
             LauncherPreferences.saveSettings(applicationContext, state.settings)
         }
@@ -5027,15 +5042,15 @@ class LauncherActivity : Activity() {
             val spot = spotOf(card.widget)
             val left = m.widthPixels * spot.x / 1000f
             val top = m.heightPixels * spot.y / 1000f
-            android.graphics.RectF(left, top, left + dp(WidgetSpot.BASE_W * spot.scale / 100), top + h)
+            android.graphics.RectF(left, top, left + dp(spot.wDp), top + h)
         }
         hubBackdrop.show(look, cells, cards.map { it.widget == WidgetKind.CLOCK })
     }
 
     private fun positionWidget(card: WidgetCard, spot: WidgetSpot) {
-        val w = dp(WidgetSpot.BASE_W * spot.scale / 100)
+        val w = dp(spot.wDp)
         // On one line, hub widgets are narrowed to fit but keep the full height for their lines of text.
-        val h = dp(if (state.settings.widgetPlace == WidgetPlace.HUB) Placement.hubHeight(hubSpots(state.settings)) else WidgetSpot.BASE_H * spot.scale / 100)
+        val h = dp(if (state.settings.widgetPlace == WidgetPlace.HUB) Placement.hubHeight(hubSpots(state.settings)) else spot.hDp)
         val lp = (card.layoutParams as? FrameLayout.LayoutParams) ?: FrameLayout.LayoutParams(w, h)
         lp.width = w; lp.height = h; lp.gravity = Gravity.TOP or Gravity.START
         lp.leftMargin = resources.displayMetrics.widthPixels * spot.x / 1000
@@ -5056,9 +5071,12 @@ class LauncherActivity : Activity() {
                     PanelItem(getString(R.string.widget_radio_choose), kind = ItemKind.NAV,
                         value = s.radioApp?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.label }) { panel.push { radioAppPage() } },
                 ) else emptyArray()),
+                *(if (card.widget == WidgetKind.CLOCK) (listOf(clockFaceItem()) + clockItems()).toTypedArray() else emptyArray()),
+                *(if (card.widget == WidgetKind.WEATHER) weatherWidgetItems().toTypedArray() else emptyArray()),
                 *(if (card.widget == WidgetKind.SCORES) scoresItems().toTypedArray() else emptyArray()),
                 PanelItem(getString(R.string.widget_move), meta = getString(R.string.widget_move_meta)) { startWidgetPlacing(card) },
                 widgetPageItem(card.widget),
+                widgetSizeItem(card.widget),
                 // In the hub one look covers them all, but for what this widget's page changes; a free widget's box is on its page.
                 *(if (s.widgetPlace == WidgetPlace.HUB) arrayOf(hubLookItem(s)) else emptyArray()),
                 PanelItem(getString(R.string.widget_remove)) {

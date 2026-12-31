@@ -49,7 +49,7 @@ internal class LiveGuide(context: Context) : FrameLayout(context) {
     private val main = Handler(Looper.getMainLooper())
     private val text = context.getColor(R.color.cb_text)
     private val text2 = context.getColor(R.color.cb_text2)
-    private val timeFormat = android.text.format.DateFormat.getTimeFormat(context)
+    private val timeFormat = CoreTime.format(context)
 
     private var lineup: LiveTv.Lineup? = null
     private var hasLogos = false

@@ -28,7 +28,7 @@ internal enum class SettingsGroup {
                 scrollMode = d.scrollMode, rowsAbove = d.rowsAbove, edgeFade = d.edgeFade, fadeBottom = d.fadeBottom,
                 allAppsGrid = d.allAppsGrid, gridPanel = d.gridPanel, rowGaps = d.rowGaps)
             TOP_BAR -> s.copy(showClock = d.showClock, showSearch = d.showSearch, glance = d.glance, clockStyle = d.clockStyle,
-                weatherPlace = d.weatherPlace, tempUnit = d.tempUnit, weather = d.weather, nowPlaying = d.nowPlaying,
+                weatherPlace = d.weatherPlace, tempUnit = d.tempUnit, hourFormat = d.hourFormat, weather = d.weather, nowPlaying = d.nowPlaying,
                 statusNetwork = d.statusNetwork, statusBluetooth = d.statusBluetooth, topBarPlace = d.topBarPlace, topBarFade = d.topBarFade)
         }
     }
