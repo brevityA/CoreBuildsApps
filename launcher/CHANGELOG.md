@@ -17,6 +17,7 @@ first sentence after a lead is its detail line.
 ### Changed
 
 - **Apps open out of their card.** With Grow, the card and its picture now fill the screen, and the app fades in over them. Before, an empty black window grew over a dark Home, so you hardly saw it. A slow app shows its name. With Animations on Reduced, and on the Light setting, it opens as before.
+- **Temperature is back on the Top bar page.** Celsius or Fahrenheit is under Weather location again, not behind More.
 
 ### Fixed
 

@@ -404,6 +404,8 @@ internal fun LauncherActivity.topBarPage(): PanelPage {
                         else -> WeatherStore.zoneCity()?.let { getString(R.string.weather_location_auto_meta, it) } ?: getString(R.string.weather_location_no_city)
                     },
             ) { askWeatherLocation() })
+            // Not under More: it was here before, and people look for it next to the weather.
+            add(cycle(getString(R.string.setting_temp_unit), TempUnit.entries, s.tempUnit, this@topBarPage::tempUnitLabel, default = HomeSettings().tempUnit) { v -> updateSettings { it.copy(tempUnit = v) } })
         }
         add(toggle(
             getString(R.string.setting_now_playing), s.nowPlaying,
@@ -424,7 +426,6 @@ private fun LauncherActivity.topBarMore(): List<PanelItem> {
         add(toggle(getString(R.string.setting_glance), s.glance, getString(if (widgetsOnHome(s)) R.string.setting_glance_widgets else R.string.setting_glance_meta), default = HomeSettings().glance) { v -> updateSettings { it.copy(glance = v) }; updateGlance() })
         if (s.weather) {
             add(cycle(getString(R.string.setting_weather_place), WeatherPlace.entries, s.weatherPlace, this@topBarMore::weatherPlaceLabel, default = HomeSettings().weatherPlace) { v -> updateSettings { it.copy(weatherPlace = v) } })
-            add(cycle(getString(R.string.setting_temp_unit), TempUnit.entries, s.tempUnit, this@topBarMore::tempUnitLabel, default = HomeSettings().tempUnit) { v -> updateSettings { it.copy(tempUnit = v) } })
         }
         add(toggle(getString(R.string.setting_status_network), s.statusNetwork, getString(R.string.setting_status_network_meta), default = HomeSettings().statusNetwork) { v ->
             updateSettings { it.copy(statusNetwork = v) }

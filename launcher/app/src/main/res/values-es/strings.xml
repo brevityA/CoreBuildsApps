@@ -2108,7 +2108,7 @@
     <string name="more_title">Más</string>
     <string name="more_look_meta">Estilos guardados, iconos transparentes, opacidad y sensación del movimiento</string>
     <string name="more_layout_meta">Desplazamiento, fundidos, márgenes, inicio de las filas y vista previa</string>
-    <string name="more_top_meta">Logo de Core Builds, línea de un vistazo, unidades del tiempo, iconos de red y Bluetooth</string>
+    <string name="more_top_meta">Logo de Core Builds, línea de un vistazo, posición del tiempo, iconos de red y Bluetooth</string>
     <string name="more_system_meta">Memoria en reposo, recorrido, compartir estilo, app de inicio y restablecer</string>
     <string name="more_customise_meta">Marcadores, Al encender, Ajustes rápidos, Avanzado y Sencillo</string>
     <string name="watch_honeycomb_meta">Las líneas hexagonales sobre el programa en el que estás y sobre su imagen a pantalla completa</string>

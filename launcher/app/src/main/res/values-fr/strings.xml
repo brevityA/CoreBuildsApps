@@ -2108,7 +2108,7 @@
     <string name="more_title">Plus</string>
     <string name="more_look_meta">Styles enregistrés, icônes transparentes, opacité et style de mouvement</string>
     <string name="more_layout_meta">Défilement, fondus, marges, début des rangées et aperçu en direct</string>
-    <string name="more_top_meta">Logo Core Builds, ligne d\'aperçu, unité météo, icônes réseau et Bluetooth</string>
+    <string name="more_top_meta">Logo Core Builds, ligne d\'aperçu, position de la météo, icônes réseau et Bluetooth</string>
     <string name="more_system_meta">Mémoire au repos, visite, partage du style, appli d\'accueil et réinitialisation</string>
     <string name="more_customise_meta">Scores, Au démarrage, Réglages rapides, Avancé et Simple</string>
     <string name="watch_honeycomb_meta">Les lignes hexagonales sur le programme sélectionné et sur son image en plein écran</string>

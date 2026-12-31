@@ -2122,7 +2122,7 @@
     <string name="more_title">More</string>
     <string name="more_look_meta">Saved looks, transparent icons, card opacity and how movement feels</string>
     <string name="more_layout_meta">Scrolling, fades, margins, where the rows start and the live preview</string>
-    <string name="more_top_meta">Core Builds logo, glance line, weather units, network and Bluetooth icons</string>
+    <string name="more_top_meta">Core Builds logo, glance line, weather position, network and Bluetooth icons</string>
     <string name="more_system_meta">Free memory when idle, the tour, sharing a look, Home app and reset</string>
     <string name="more_customise_meta">Scores, Start-up, Quick settings, Advanced and Simple</string>
     <string name="watch_honeycomb_meta">The hexagon lines over the show you are on, and over Show art</string>
