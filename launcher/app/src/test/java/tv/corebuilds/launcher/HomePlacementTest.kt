@@ -125,6 +125,11 @@ class HomePlacementTest {
         val gaps = mapOf(RowKind.FAVOURITES to 64, RowKind.CONTINUE to 0)
         assertEquals(mapOf(RowKind.FAVOURITES to 64), Placement.parseGaps(Placement.storeGaps(gaps)))
         assertEquals(mapOf(RowKind.ALL_APPS to Placement.GAP_MAX), Placement.parseGaps("ALL_APPS:9999,NOPE:3,CONTINUE:"))
+        // Landing: no space, a little, more than the window holds, and a row taller than the window.
+        assertEquals(500, Placement.landing(500, 800, 0, 600))
+        assertEquals(400, Placement.landing(500, 800, 100, 600))
+        assertEquals(200, Placement.landing(500, 800, 900, 600))
+        assertEquals(500, Placement.landing(500, 1400, 100, 600))
     }
 
     @Test

@@ -21,6 +21,7 @@ first sentence after a lead is its detail line.
 ### Fixed
 
 - **Card zoom and Cover use the card.** Card zoom only faded, and Cover was often plain blue instead of the app's colour. Cover is now a darker shade, so it no longer glares.
+- **Rows you move down stay down.** A row given space with Move up or down the screen went back to its old place as soon as you reached it. It now keeps its space, so with enough of it each press of Down shows one row at the bottom of the screen. Rows from your apps all get the space, not only the first.
 - **Locked inputs ask for the PIN in Quick settings.** An HDMI input behind the PIN opened from there without asking.
 - **Names fit in Quick settings.** Restart Core was cut off in the small size. A long name now shrinks a little or takes two lines.
 - **A console shows its controller in Quick settings.** Its tile had the plain input icon, while its card on Home had the controller.

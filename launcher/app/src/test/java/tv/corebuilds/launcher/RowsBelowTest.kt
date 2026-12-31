@@ -101,6 +101,45 @@ class RowsBelowTest {
         assertEquals(0f, stage.translationY)
     }
 
+    /**
+     * A tester's report: a row moved down the screen went back to its old place as soon as it was
+     * reached, as Home scrolled its space away. With enough space each Down shows one row, at the bottom.
+     */
+    @Test
+    fun rowsMovedDownStayDownOneAtATime() {
+        val mine = listOf("One" to "org.example.atlas", "Two" to "org.example.beacon", "Three" to "org.example.cinder").map { (name, pkg) ->
+            MyRows.create(app, name)!!.also { MyRows.save(app, it.copy(apps = listOf(pkg))) }.kind
+        }
+        fun tops(gap: Int): List<Int> {
+            LauncherPreferences.saveSettings(app, LauncherPreferences.readSettings(app).copy(showAllApps = false, showRecents = false,
+                showChannels = false, showContinue = false, showWidgets = false, rowOrder = mine, rowGaps = mine.associateWith { gap }))
+            val seen = ArrayList<Int>()
+            launch(HomeLayout.CONTROL_ROOM) { activity, stage ->
+                downOut(activity, stage)
+                mine.forEachIndexed { i, kind ->
+                    if (i > 0) HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_DOWN)
+                    HomeHarness.settle()
+                    val card = HomeHarness.focused(activity)!!
+                    assertSame("Down goes to row $i", HomeHarness.appCards(activity, kind).first(), card)
+                    val window = IntArray(2).also { activity.shelves.getLocationInWindow(it) }[1].let { it until it + activity.shelves.height }
+                    fun top(v: View) = IntArray(2).also { v.getLocationInWindow(it) }[1]
+                    seen += top(card)
+                    if (gap > 0) {
+                        assertTrue("row $i is whole on the screen", top(card) >= window.first && top(card) + card.height <= window.last + 1)
+                        for (other in mine - kind) HomeHarness.appCards(activity, other).first().let {
+                            assertTrue("only row $i shows, not $other", top(it) + it.height <= window.first || top(it) > window.last)
+                        }
+                    }
+                }
+            }
+            return seen
+        }
+        val usual = tops(0)
+        val moved = tops(320)
+        assertTrue("lower than usual: $moved, not $usual", moved.zip(usual).all { (m, u) -> m > u + 40 })
+        assertEquals("every row in the same place: $moved", 1, moved.distinct().size)
+    }
+
     @Test
     fun downLandsOnTheCardUnderTheTile() = launch(HomeLayout.CONTROL_ROOM) { activity, stage ->
         HomeHarness.press(activity, KeyEvent.KEYCODE_DPAD_RIGHT)

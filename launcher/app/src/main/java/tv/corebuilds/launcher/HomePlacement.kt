@@ -194,6 +194,14 @@ internal object Placement {
     const val GAP_STEP = 16
     const val GAP_MAX = 480
 
+    /**
+     * Where Home scrolls to for a row moved [gap] down the screen: [gap] short of [usual], where
+     * it would land otherwise, so its space stays above it. Never so far that its [bottom] leaves
+     * a [window] this tall: a large space puts the row on the screen's bottom edge. All in pixels.
+     */
+    fun landing(usual: Int, bottom: Int, gap: Int, window: Int): Int =
+        if (gap <= 0) usual else minOf(usual, maxOf(usual - gap, bottom - window))
+
     fun storeGaps(gaps: Map<RowKind, Int>): String =
         gaps.entries.filter { it.value > 0 }.joinToString(",") { (k, v) -> "${k.name}:$v" }
 

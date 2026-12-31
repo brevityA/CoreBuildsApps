@@ -2467,10 +2467,10 @@ class LauncherActivity : Activity() {
         if (homeStage != null && (kind == RowKind.FAVOURITES || kind == RowKind.INPUTS)) continue
         if (split && splitAt < 0 && navRows.isNotEmpty()) splitAt = shelvesContent.childCount
         // Space the user left above this row (Move up or down the screen): a spacer of its own, so rows are reused as built.
-        if (rowShown(kind) && kind != RowKind.WIDGETS) {
-            shelvesContent.addView(View(this).apply { tag = GAP_TAG + kind.name },
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(settings.rowGaps[kind] ?: 0)))
-        }
+        // Rows from your apps are several under one setting: each gets the space, not only the first.
+        fun addGap() = shelvesContent.addView(View(this).apply { tag = GAP_TAG + kind.name },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(settings.rowGaps[kind] ?: 0)))
+        if (rowShown(kind) && kind != RowKind.WIDGETS && kind != RowKind.CHANNELS) addGap()
         when (kind) {
             RowKind.FAVOURITES -> if (settings.showFavourites) reuseRow("fav|$look|${favouritesShown().joinToString { keyOf(byPackage[it]) }}|${apps.isEmpty()}", nextBuilt) {
                 val favouriteCards = favouritesShown().mapNotNull { byPackage[it] }.map { appCard(it, RowKind.FAVOURITES) }
@@ -2554,7 +2554,7 @@ class LauncherActivity : Activity() {
             }
             RowKind.CHANNELS -> if (settings.showChannels) {
                 // One row per app channel, Google TV style: wide artwork cards, the title beneath.
-                for (ch in channels) if (ch.tabs.isNotEmpty()) reuseRow("sec|$look|${ch.hashCode()}|${keyOf(byPackage[ch.packageName])}", nextBuilt) {
+                for (ch in channels) { addGap(); if (ch.tabs.isNotEmpty()) reuseRow("sec|$look|${ch.hashCode()}|${keyOf(byPackage[ch.packageName])}", nextBuilt) {
                     val (w, h, g) = sizeFor(kind, ch.tabs.maxOf { it.cards.size })
                     addSection(ch, byPackage[ch.packageName], w, h, g)
                 } else reuseRow("ch|$look|${rowArtOn()}|${ch.hashCode()}|${keyOf(byPackage[ch.packageName])}", nextBuilt) {
@@ -2565,7 +2565,7 @@ class LauncherActivity : Activity() {
                     val (w, h, g) = sizeFor(kind, cards.size).let { (w, h, g) -> if (posters) (h * POSTER_TALLER).toInt().let { Triple(it * 2 / 3, it, g) } else Triple(w, h, g) }
                     addShelf(channelTitle(ch), kind, cards, w, h, g)
                     loadWatchArt(cards)
-                }
+                } }
             }
             // Widgets are never a row: they sit in the hub above the rows, or free (renderFreeWidgets).
             RowKind.WIDGETS -> Unit
@@ -3633,6 +3633,9 @@ class LauncherActivity : Activity() {
         anchor.getDrawingRect(rect)
         shelvesContent.offsetDescendantRectToMyCoords(anchor, rect)
         val maxScroll = (shelvesContent.height - shelves.height).coerceAtLeast(0)
+        // Moved down the screen: it lands that much lower, or its space would scroll away as you reach it.
+        // A grid's space is above its first line only.
+        val gap = if (row.kind == RowKind.CHANNELS || row === navRows.firstOrNull { it.kind == row.kind }) dp(state.settings.rowGaps[row.kind] ?: 0) else 0
         // The row's top lands just under the fade band, where the first row sits unscrolled.
         // With the hero, or Glide, the rows above stay where they are: scroll only as far as the row needs.
         val lined = if (row.kind == RowKind.CHANNELS && heroWanted(card)) {
@@ -3641,14 +3644,14 @@ class LauncherActivity : Activity() {
         } else if (heroWanted(card) || state.settings.scrollMode == ScrollMode.GLIDE) {
             val current = shelves.scrollY
             when {
-                rect.top - dp(FADE_DP) < current -> rect.top - dp(FADE_DP)
+                rect.top - dp(FADE_DP) < current -> Placement.landing(rect.top - dp(FADE_DP), rect.bottom, gap, shelves.height)
                 rect.bottom > current + shelves.height -> rect.bottom - shelves.height
                 else -> current
             }.coerceIn(0, maxScroll)
         } else if (anchor !== row.anchor) {
             // The panel: its top under the fade band if it all fits there, else its bottom on the screen's edge.
-            maxOf(rect.top - dp(FADE_DP), rect.bottom - shelves.height).coerceIn(0, maxScroll)
-        } else (rect.top - dp(FADE_DP)).coerceIn(0, maxScroll)
+            Placement.landing(maxOf(rect.top - dp(FADE_DP), rect.bottom - shelves.height), rect.bottom, gap, shelves.height).coerceIn(0, maxScroll)
+        } else Placement.landing(rect.top - dp(FADE_DP), rect.bottom, gap, shelves.height).coerceIn(0, maxScroll)
         // Under a tall hub the rows' window can be shorter than a row: the title gives way, so the focused card shows whole.
         val whole = Rect()
         card.getDrawingRect(whole)
@@ -5232,10 +5235,11 @@ class LauncherActivity : Activity() {
         }
     }
 
-    /** The spacer above [kind]'s row takes [gapDp] at once; the row and those under it move with it. */
+    /** The spacer above each of [kind]'s rows takes [gapDp] at once; the row and those under it move with it. */
     private fun setRowGapLive(kind: RowKind, gapDp: Int) {
-        val spacer = shelvesContent.findViewWithTag<View>(GAP_TAG + kind.name) ?: return
-        spacer.layoutParams = spacer.layoutParams.apply { height = dp(gapDp) }
+        val spacers = (0 until shelvesContent.childCount).map { shelvesContent.getChildAt(it) }.filter { it.tag == GAP_TAG + kind.name }
+        if (spacers.isEmpty()) return
+        spacers.forEach { s -> s.layoutParams = s.layoutParams.apply { height = dp(gapDp) } }
         if (state.settings.rowsPlace == RowsPlace.BOTTOM) shelves.post { applyLayout(state.settings) }
     }
 
