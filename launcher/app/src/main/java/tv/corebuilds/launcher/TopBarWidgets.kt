@@ -137,7 +137,9 @@ internal object WeatherStore {
                     val hours = parts[2].split(',').filter { it.isNotBlank() }.map { it.split(':') }
                     Outlook(parts[0].toDouble(), parts[1].toDouble(), hours.map { it[0].toInt() to it[1].toDouble() },
                         hours.mapNotNull { it.getOrNull(2)?.toInt() }.takeIf { it.size == hours.size }.orEmpty(),
-                        parts.getOrNull(3).orEmpty().split(',').filter { it.isNotBlank() }.map { it.split(':') }.map { Day(it[0].toLong(), it[1].toInt(), it[2].toDouble(), it[3].toDouble()) })
+                        parts.getOrNull(3).orEmpty().split(',').filter { it.isNotBlank() }.map { it.split(':') }.map { Day(it[0].toLong(), it[1].toInt(), it[2].toDouble(), it[3].toDouble()) }
+                            // A day no calendar has would crash Home each time it drew the saved forecast.
+                            .filter { it.epochDay in 0L..100_000L })
                 }
             } catch (_: NumberFormatException) {
                 null

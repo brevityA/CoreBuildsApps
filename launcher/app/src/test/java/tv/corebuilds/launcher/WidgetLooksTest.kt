@@ -258,6 +258,51 @@ class WidgetLooksTest {
         }
     }
 
+    /** A damaged saved forecast is on disk: it must not stop Home each time it starts. Found by feeding it broken text. */
+    @Test
+    fun aForecastWithAnImpossibleDayIsLeftOut() {
+        val outlook = WeatherStore.Outlook.parse("31.4;-12.6;9:21.0:3;214748364820800:2:30.0:-10.0,20800:2:30.0:-10.0")!!
+        assertEquals(listOf(20800L), outlook.days.map { it.epochDay })
+        Widgets.weather(app, true, Weather(21.0, 2), outlook, "Leeds", TempUnit.CELSIUS, 1_797_000_000_000L)
+    }
+
+    /** Four bugs planted on purpose got past every other test; each line here notices one. */
+    @Test
+    fun plantedBugsAreNoticed() {
+        assertEquals("half a colour is no colour", emptyMap<WidgetKind, WidgetLook>(), WidgetLook.parse("CLOCK:/OWN/0/100/STANDARD/MEDIUM/SAME/SAME/0/7CF"))
+        assertTrue("a dark picture is still shaded", WidgetCard.pictureShade(0xFF000000.toInt(), -1) >= 0.33f)
+        assertEquals("skies out of step with the hours are left out", emptyList<Int>(), WeatherStore.Outlook.parse("31.4;-12.6;9:21.0:3,10:14.0")!!.codes)
+        home(hub().let { it.copy(style = it.style.copy(cardShape = CardShape.NONE), widgetLooks = mapOf(WidgetKind.STATS to WidgetLook(tint = WidgetTint.PINK, fill = true))) }) { activity ->
+            assertTrue("a coloured card is drawn where cards have no shape", card(activity, WidgetKind.STATS).showsEdge)
+            assertFalse("the others keep none", card(activity, WidgetKind.UP_NEXT).showsEdge)
+        }
+    }
+
+    /** The small name over a widget (Weather's place) was the accent as it is: bright cyan on a light card. Measured on what is drawn. */
+    @Test
+    fun namesReadOnLightCardsInEveryAccent() {
+        for (accent in listOf(0xFF22D3EE, 0xFF7CFC00, 0xFFFFFF00, 0xFFFFFFFF, 0xFF1E3A8A).map { it.toInt() }) {
+            val s = hub().copy(weather = true, accent = AccentMode.CUSTOM, widgets = listOf(WidgetKind.CLOCK, WidgetKind.STATS, WidgetKind.UP_NEXT, WidgetKind.WEATHER))
+            home(s.copy(style = s.style.copy(surface = SurfaceTone.LIGHT, accentColor = accent))) { activity ->
+                reading(activity)
+                activity.updateHomeWidgets(s.widgets.map { card(activity, it) })
+                HomeHarness.settle()
+                for (kind in s.widgets) {
+                    val card = card(activity, kind)
+                    if (!card.showsEdge) continue
+                    val pixels = drawn(card)
+                    for (text in HomeHarness.descendants(card).filterIsInstance<TextView>().filter { it.isShown && it.text.isNotBlank() }) {
+                        val at = android.graphics.Rect(0, 0, text.width, text.height).also { card.offsetDescendantRectToMyCoords(text, it) }
+                        val ground = pixels.getPixel((at.left - 4).coerceAtLeast(8), at.centerY())
+                        val ratio = Palette.contrast(text.currentTextColor, ground)
+                        assertTrue("$kind '${text.text}' in ${Integer.toHexString(accent)}: $ratio", ratio >= 4.5)
+                    }
+                }
+                if (accent == 0xFF22D3EE.toInt()) HomeHarness.render(activity, "names-light")
+            }
+        }
+    }
+
     /** However many widgets share the line, the words beside a face have room to be read, or are not there. */
     @Test
     fun wordsBesideAFaceAreNeverSquashed() {

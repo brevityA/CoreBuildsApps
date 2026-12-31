@@ -606,12 +606,12 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         val light = Palette.surface == SurfaceTone.LIGHT && !onWallpaper && !onPanel && shot == null
         val shade = shot?.let { pictureShade(it.brightest, main) } ?: 0f
         // A colour of its own is moved until it reads on what is under it, on dark and light cards alike.
-        val ground = if (shot != null) Palette.mix(shot.brightest, SHADE, shade) else if (fill != 0) filledGround(fill, if (box == WidgetStyle.GLASS) GLASS_THROUGH else ownLook.through, box == WidgetStyle.GLASS) else if (through) worstGround(tint, ownLook.through) else if (light) 0xFFDCE3EA.toInt() else 0xFF11161B.toInt()
+        val ground = if (shot != null) Palette.mix(shot.brightest, SHADE, shade) else if (fill != 0) filledGround(fill, if (box == WidgetStyle.GLASS) GLASS_THROUGH else ownLook.through, box == WidgetStyle.GLASS) else if (through || light && box == WidgetStyle.CARD) worstGround(tint, ownLook.through) else if (light) 0xFFDCE3EA.toInt() else 0xFF11161B.toInt()
         val quiet = if (onWallpaper) Palette.text2(context) else Palette.onSurface2(context)
-        val soft = if (through || shot != null || fill != 0 && Palette.contrast(quiet, ground) < 4.5) main else quiet
+        val soft = if (through || shot != null || (fill != 0 || light) && Palette.contrast(quiet, ground) < 4.5) main else quiet
         val ownTint = if (tinted) legibleOn(ownLook.argb, ground) else 0
-        liveTint = if (shot != null || fill != 0) legibleOn(LIVE, ground) else LIVE
-        label = if (tinted) ownTint else if (through || shot != null || fill != 0) legibleOn(Accent.primary, ground) else Accent.primary
+        liveTint = if (light || shot != null || fill != 0) legibleOn(LIVE, ground) else LIVE
+        label = if (tinted) ownTint else if (light || through || shot != null || fill != 0) legibleOn(Accent.primary, ground) else Accent.primary
         meterView.tint = ownTint
         gauge.tint = ownTint
         levels.tint = ownTint

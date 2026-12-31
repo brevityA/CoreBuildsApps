@@ -15,6 +15,8 @@ first sentence after a lead is its detail line.
 
 ### Fixed
 
+- **Widget names on light cards.** The small name at the top of a widget, such as Weather's place, is darkened until it reads on a light card, whatever your accent colour.
+- **A damaged saved forecast.** One with an impossible date no longer stops Home from starting.
 - **Settings search stays offline.** Searching the settings no longer reads the wallpaper and Motion lists from the internet; only opening them does.
 
 ## [0.15.1-test3] — 2026-12-31
