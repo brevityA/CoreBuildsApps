@@ -114,6 +114,28 @@ class HomeLayoutsTest {
     }
 
     @Test
+    fun withNothingOnNowTheTwoSidesStillKeepApart() {
+        val now = 1_000_000_000L
+        val minute = 60_000L
+        val w = 960f; val side = 48f; val gap = 12f
+        // Opened just now to 5 hours ago, starting in a moment to 5 hours: every mix, one and two a side.
+        val away = listOf(1L, 6L, 20L, 60L, 150L, 300L)
+        for ((sides, cardW) in listOf(1 to 200f, 2 to 152f)) {
+            val lefts = if (sides == 1) away.map { listOf(-it) } else away.flatMap { a -> away.filter { it >= a }.map { listOf(-it, -a) } }
+            for (l in lefts + listOf(emptyList())) for (r in lefts.map { x -> x.map { -it }.reversed() } + listOf(emptyList())) {
+                val times = (l + r).map { now + it * minute }
+                val xs = NowLineGeometry.xs(times, -1, now, w, side, cardW, 184f, gap)
+                val what = "$l $r: $xs"
+                for (i in 1 until xs.size) assertTrue("overlap $what", xs[i] - xs[i - 1] >= cardW + gap - 0.5f)
+                for ((i, x) in xs.withIndex()) {
+                    assertTrue("over the now line $what", if (i < l.size) x + cardW / 2 < w / 2 else x - cardW / 2 > w / 2)
+                    assertTrue("off the screen $what", x - cardW / 2 >= side - 0.5f && x + cardW / 2 <= w - side + 0.5f)
+                }
+            }
+        }
+    }
+
+    @Test
     fun theHiveClockMovesOnWithoutARebuild() {
         LauncherPreferences.saveSettings(app, LauncherPreferences.readSettings(app).copy(homeLayout = HomeLayout.HIVE))
         ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->

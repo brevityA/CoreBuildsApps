@@ -626,6 +626,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
     private val artRect = RectF()
     private val clip = Path()
     private val markBox = RectF()
+    private val numberBox = android.graphics.Rect()
 
     init {
         isFocusable = true
@@ -697,7 +698,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         markBox.set(artRect.left + pad, artRect.top + pad, artRect.right - pad, artRect.bottom - pad)
         when {
             // A banner with its own ground fills the window; a pack's logo on a clear ground is fitted.
-            clear -> { markBox.set(artRect); markBox.inset(artRect.width() * 0.04f, artRect.height() * 0.06f); canvas.drawFloating(this, art!!, markBox, artRect, this.art, glowing, balance = ban == null) }
+            clear -> { markBox.set(artRect); markBox.inset(artRect.width() * 0.04f, artRect.height() * 0.06f); if (number != null) markBox.top = max(markBox.top, NUMBER_CLEAR_DP * d); canvas.drawFloating(this, art!!, markBox, artRect, this.art, glowing, balance = ban == null) }
             ban != null && ArtBounds.of(ban).filled -> canvas.drawCover(ban, artRect, this.art)
             art != null && (ban != null || art.icon != null) -> canvas.drawMark(art, markBox, this.art)
             source.allApps -> {
@@ -715,7 +716,7 @@ internal class SourceTile(context: Context, val source: StageSource, private val
                 canvas.drawRect(markBox.centerX() - side / 2, markBox.centerY() - side / 2, markBox.centerX() + side / 2, markBox.centerY() + side / 2, fill)
             }
         }
-        number?.takeIf { !bare }?.let {
+        number?.takeIf { !bare && !clear }?.let {
             val t = it.toString()
             small.textSize = 11 * d
             val tw = small.measureText(t)
@@ -736,6 +737,15 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         }
         canvas.restoreToCount(saved)
         if (bare) return
+        // Clear art has no picture to put a tab on, and a tall logo reaches where the tab goes: the
+        // number stands in the tile's very corner instead, over the art's space.
+        if (clear) number?.let {
+            val t = it.toString()
+            small.textSize = 11 * d
+            small.color = 0xFFE6EDF3.toInt()
+            small.getTextBounds(t, 0, t.length, numberBox)
+            canvas.drawText(t, w - 5 * d - small.measureText(t), 0.5f * d - numberBox.top, small)
+        }
         if (!named) { if (clear && focused) drawMark(canvas, w, h); return }
         label.textSize = labelH * 0.5f
         label.color = ink
@@ -761,6 +771,8 @@ internal class SourceTile(context: Context, val source: StageSource, private val
         const val BANNER_GROUND = 0xFF0B0F14.toInt()
         /** The number's tab over the art. */
         const val TAB_GROUND = 0xCC07090C.toInt()
+        /** Where clear art starts under its number: 11 dp figures are 8 dp tall. */
+        const val NUMBER_CLEAR_DP = 9.5f
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -1958,9 +1970,10 @@ internal object NowLineGeometry {
         val xs = times.mapIndexed { i, t -> if (i == nowAt) mid else mid + ((t - nowMs).toFloat() / SPAN_MS).coerceIn(-1f, 1f) * half }.toMutableList()
         if (xs.isEmpty()) return xs
         val step = cardW + gap
-        // The edge of now's card (or the middle, when nothing is on now), each side.
-        val innerL = if (nowAt >= 0) mid - nowW / 2f - gap - cardW / 2f else mid
-        val innerR = if (nowAt >= 0) mid + nowW / 2f + gap + cardW / 2f else mid
+        // Clear of now's card, or with nothing on now, of the line itself: half a gap each side of it.
+        val clear = if (nowAt >= 0) nowW / 2f + gap + cardW / 2f else step / 2f
+        val innerL = mid - clear
+        val innerR = mid + clear
         val left = (0 until (if (nowAt >= 0) nowAt else xs.count { it < mid })).toList()
         val right = ((if (nowAt >= 0) nowAt + 1 else left.size) until xs.size).toList()
         // Left: from the inside out, each at most its time and a step left of its inner neighbour.

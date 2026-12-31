@@ -7,6 +7,11 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Now Line's cards no longer overlap.** With nothing on now, the last app you opened and the next show could sit on top of each other. Each side now keeps clear of the Now line.
+- **Control Room's numbers no longer cover a logo.** On a transparent icon the number stands in the tile's corner, over the logo instead of on it.
+
 ## [0.15.1] — 2027-01-01
 
 ### New

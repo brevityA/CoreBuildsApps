@@ -160,6 +160,34 @@ class LayoutLooksTest {
         assertFalse(drawn(true).sameAs(drawn(false)))
     }
 
+    /** VLC's pack icon reaches the top of its space, where the number used to cover its name. */
+    @Test
+    fun aNumberNeverCoversAClearLogo() {
+        // Tall and wide logos, red to their very edges on a clear ground.
+        for ((lw, lh) in listOf(200 to 170, 300 to 160, 120 to 175)) for (names in listOf(true, false)) for (w in listOf(240, 420)) {
+            val logo = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888)
+            val x = (320 - lw) / 2; val y = (180 - lh) / 2
+            // An open frame, so it is a logo and not a picture that fills its box.
+            Canvas(logo).drawRect(x + 5f, y + 5f, x + lw - 5f, y + lh - 5f, Paint().apply { color = Color.RED; style = Paint.Style.STROKE; strokeWidth = 10f })
+            val art = CardArt(logo, null, 0, null, ArtSource.PACK)
+            assertTrue("clear art", IconFx.floats(art, HomeStage.plate))
+            val h = BannerBus.height(w, 6, if (names) 52 else 6)
+            val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            SourceTile(app, StageSource("k", "VLC", art), 6, banner = true, names = names).apply {
+                measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+                layout(0, 0, w, h)
+                draw(Canvas(b))
+            }
+            fun rows(which: (Int) -> Boolean) = (0 until h / 2).filter { r -> (0 until w).any { which(b.getPixel(it, r)) } }
+            val number = rows { Color.alpha(it) > 60 && Color.blue(it) > 100 }
+            val red = rows { Color.alpha(it) > 60 && Color.red(it) > 100 && Color.blue(it) < 60 }
+            val what = "$lw×$lh names=$names w=$w: number $number, logo from ${red.firstOrNull()}"
+            assertTrue("both drawn $what", number.isNotEmpty() && red.isNotEmpty())
+            assertTrue("covered $what", number.last() < red.first())
+            assertTrue("number whole $what", number.first() > 0)
+        }
+    }
+
     /** Presses faster than an app scan: each builds on the one before, and a scan begun earlier takes none of them back. */
     @Test
     fun quickChangesAreNotLostToAScanBegunBeforeThem() = home(HomeLayout.CONTROL_ROOM) { a ->
