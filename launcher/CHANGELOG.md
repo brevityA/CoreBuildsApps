@@ -7,6 +7,8 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.15.1-test4] — 2027-01-01
+
 ### New
 
 - **Any colour for a widget.** Hold OK on a widget › Look and contents › Colour › Your own, then set its hue, strength and brightness. Coloured card carries a shade of it onto the card.
