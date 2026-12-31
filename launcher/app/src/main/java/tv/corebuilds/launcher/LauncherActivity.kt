@@ -53,8 +53,8 @@ class LauncherActivity : Activity() {
 
     internal val appLoader = java.util.concurrent.ThreadPoolExecutor(1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS, java.util.concurrent.LinkedBlockingQueue())
 
-    /** True while a catalog scan, cache write or artwork job is queued or running (tests wait on it). */
-    internal val loaderBusy get() = appLoader.activeCount > 0 || appLoader.queue.isNotEmpty()
+    /** True until a catalog scan is drawn, and while a cache write or artwork job is queued or running (tests wait on it). */
+    internal val loaderBusy get() = scanning || appLoader.activeCount > 0 || appLoader.queue.isNotEmpty()
 
     internal var apps = emptyList<LaunchableApp>()
     internal var state = HomeState(emptyList(), emptySet(), emptyList(), HomeSettings())
@@ -4963,6 +4963,8 @@ class LauncherActivity : Activity() {
     internal var settingIndex: List<SmartSearch.SettingRow>? = null
     /** The last complete read, kept while a fresh one is under way: names rarely change between reads. */
     internal var lastSettingIndex: List<SmartSearch.SettingRow> = emptyList()
+    /** The wallpaper last put behind a widget, as "widget:wallpaper": it is on the widget, so its row no longer shows it across Home. */
+    internal var pictureWall: String? = null
     internal var settingCrawl: SidePanel.Crawl? = null
     /** The read in [settingIndex] stopped at a page that failed: it serves this search, and the next one reads again. */
     internal var settingIndexPartial = false
@@ -5024,7 +5026,7 @@ class LauncherActivity : Activity() {
         applyLayout(state.settings)
         val moving = (placing as? Placing.Widget)?.card
         val hubLook = if (free) null else s.hubLook
-        cards.forEach { if (it !== moving) positionWidget(it, spotOf(it.widget)); it.applyStyle(widgetStyleOf(it.widget), hubLook, widgetLookOf(it.widget)) }
+        cards.forEach { if (it !== moving) positionWidget(it, spotOf(it.widget)); it.applyStyle(widgetStyleOf(it.widget), hubLook, widgetLookOf(it.widget)); updateWidgetPicture(it) }
         showHubBackdrop(cards, hubLook)
         if (cards.isEmpty()) return
         // For the remote they are one row above the first: left to right as they sit, then top to bottom.
@@ -5664,6 +5666,11 @@ class LauncherActivity : Activity() {
             } catch (_: RejectedExecutionException) { }
             return
         }
+        if (packageName.startsWith(WIDGET_ART)) {
+            val kind = WidgetKind.entries.firstOrNull { it.name == packageName.removePrefix(WIDGET_ART) } ?: return
+            if (uri != null) takeWidgetPicture(kind) { contentResolver.openInputStream(uri)?.use { WallpaperStore.readCapped(it) } }
+            return
+        }
         if (packageName.startsWith(QS_ART)) {
             try {
                 appLoader.execute {
@@ -5830,6 +5837,7 @@ class LauncherActivity : Activity() {
         /** Input icons share the custom-art store, keyed by the input's id under this prefix. */
         const val INPUT_ART = "input:"
         const val QS_ART = "quick:"
+        const val WIDGET_ART = "widget:"
         /** At most this many suggestions per pack for one app: banner, glyph and an alternate. */
         const val MAX_SUGGESTIONS = 3
         const val TITLE_MAX_SP = 34f

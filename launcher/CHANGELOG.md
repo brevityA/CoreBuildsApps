@@ -7,6 +7,16 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### New
+
+- **Any colour for a widget.** Hold OK on a widget › Look and contents › Colour › Your own, then set its hue, strength and brightness. Coloured card carries a shade of it onto the card.
+- **A picture behind a widget.** One of Core Builds' wallpapers or a picture on this TV. A bright one is darkened just enough for the words to read.
+- **Borders and corners for each widget.** No border, thin or thick, in the widget's colour; corners square, round, extra round or cut.
+
+### Fixed
+
+- **Settings search stays offline.** Searching the settings no longer reads the wallpaper and Motion lists from the internet; only opening them does.
+
 ## [0.15.1-test3] — 2026-12-31
 
 ### New

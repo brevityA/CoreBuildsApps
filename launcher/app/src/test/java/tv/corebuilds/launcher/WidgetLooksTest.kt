@@ -115,6 +115,149 @@ class WidgetLooksTest {
         assertTrue("Standard is back", seen(card(activity, WidgetKind.CLOCK)).any { it.contains(':') })
     }
 
+    @Test
+    fun coloursBordersCornersAndPicturesAreKept() {
+        val full = WidgetLook(WidgetStyle.CARD, WidgetTint.OWN, 10, 115, ClockFace.DIAL, WidgetSize.WIDE, WidgetBorder.THICK, WidgetCorners.CUT, true, 0xFF0A8F3C.toInt(), "widget-1767150000000.jpg")
+        val each = listOf(full, WidgetLook(border = WidgetBorder.NONE), WidgetLook(corners = WidgetCorners.EXTRA), WidgetLook(fill = true),
+            WidgetLook(tint = WidgetTint.OWN, colour = 0xFF000001.toInt()), WidgetLook(picture = "widget-7.jpg"))
+        for (look in each) assertEquals(mapOf(WidgetKind.CLOCK to look), WidgetLook.parse(WidgetLook.stored(mapOf(WidgetKind.CLOCK to look))))
+        val two = mapOf(WidgetKind.STATS to full, WidgetKind.RADIO to each[1])
+        assertEquals(two, WidgetLook.parse(WidgetLook.stored(two)))
+        // What 0.15.1-test3 wrote is written the same, and read the same.
+        for (old in listOf("CLOCK:/RED/0/100", "CLOCK:CARD/SAME/0/100/DIAL", "WEATHER:/SAME/0/100/STANDARD/TALL")) assertEquals(old, WidgetLook.stored(WidgetLook.parse(old)))
+        // A file name that is not one of ours never reaches the disk, and a colour that cannot be read is none.
+        val bad = WidgetLook.parse("CLOCK:/OWN/0/115/DIAL/WIDE/WAVY/OVAL/yes/ZZZZZZ/..").getValue(WidgetKind.CLOCK)
+        assertEquals(WidgetLook(text = 115, face = ClockFace.DIAL, size = WidgetSize.WIDE), bad)
+        assertFalse(WidgetPictures.named("../widget-1.jpg"))
+    }
+
+    /** The step before Your own is White: the hue must turn from there too. */
+    @Test
+    fun yourOwnColourCanBeTurnedFromAnyColour() = home(hub()) { activity ->
+        fun row(title: Int) = activity.widgetPage(WidgetKind.CLOCK).items.first { it.title == activity.getString(title) }
+        for (tint in WidgetTint.entries.filter { it != WidgetTint.OWN }) {
+            change(activity) { it.copy(widgetLooks = mapOf(WidgetKind.CLOCK to WidgetLook(tint = tint))) }
+            while (saved().widgetLooks[WidgetKind.CLOCK]?.tint != WidgetTint.OWN) row(R.string.colour_custom).onDirection!!(View.FOCUS_RIGHT)
+            for (title in listOf(R.string.colour_hue, R.string.colour_saturation, R.string.colour_brightness)) {
+                val before = saved().widgetLooks.getValue(WidgetKind.CLOCK).colour
+                row(title).onDirection!!(View.FOCUS_LEFT)
+                if (saved().widgetLooks.getValue(WidgetKind.CLOCK).colour == before) row(title).onDirection!!(View.FOCUS_RIGHT)
+                assertTrue("$tint: ${activity.getString(title)} moves", saved().widgetLooks.getValue(WidgetKind.CLOCK).colour != before)
+            }
+        }
+    }
+
+    /** Any colour there is on the card and on its words, and any picture behind them. */
+    @Test
+    fun everyColourAndPictureStaysReadable() {
+        val colours = (0..350 step 30).flatMap { h -> listOf(0.1f, 0.5f, 1f).flatMap { s -> listOf(0.3f, 0.6f, 1f).map { v -> android.graphics.Color.HSVToColor(floatArrayOf(h.toFloat(), s, v)) } } } +
+            WidgetTint.entries.map { it.argb }.filter { it != 0 }
+        for (surface in SurfaceTone.entries) for (text in TextTone.entries) for (high in listOf(false, true)) {
+            Palette.use(surface, text, highContrast = high)
+            for (c in colours) for (through in WidgetLook.THROUGH + -1) {
+                val ground = if (through < 0) WidgetCard.filledGround(c, WidgetCard.GLASS_THROUGH, glass = true) else WidgetCard.filledGround(c, through, glass = false)
+                assertTrue("$surface $text ${Integer.toHexString(c)} $through: text", Palette.contrast(Palette.onSurface(app), ground) >= 4.5)
+                assertTrue("$surface $text ${Integer.toHexString(c)} $through: label", Palette.contrast(legibleOn(c, ground), ground) >= 4.5)
+            }
+            for (bright in listOf(-1, 0xFFFFFF00.toInt(), 0xFF808080.toInt(), 0xFF000000.toInt()) + colours) {
+                val main = Palette.text(app)
+                val shade = WidgetCard.pictureShade(bright, main)
+                assertTrue("$text $high over ${Integer.toHexString(bright)}: $shade", Palette.contrast(main, Palette.mix(bright, WidgetCard.SHADE, shade)) >= if (high) 7.0 else 4.5)
+                assertTrue("something of it is left: $shade", shade <= 0.85f)
+            }
+        }
+    }
+
+    private fun jpeg(w: Int, h: Int, paint: (android.graphics.Canvas) -> Unit): ByteArray {
+        val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        paint(android.graphics.Canvas(b))
+        return java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
+    }
+
+    private fun sky() = jpeg(1920, 1080) { c ->
+        c.drawPaint(android.graphics.Paint().apply { shader = android.graphics.LinearGradient(0f, 0f, 1920f, 1080f, intArrayOf(0xFFFFC46B.toInt(), 0xFFFF7A59.toInt(), 0xFF3B2A7A.toInt()), null, android.graphics.Shader.TileMode.CLAMP) })
+        c.drawCircle(1500f, 260f, 140f, android.graphics.Paint().apply { color = -1 })
+    }
+
+    private fun drawn(card: WidgetCard) = android.graphics.Bitmap.createBitmap(card.width, card.height, android.graphics.Bitmap.Config.ARGB_8888).also { card.draw(android.graphics.Canvas(it)) }
+
+    private fun waitFor(what: String, test: () -> Boolean) {
+        repeat(200) { if (test()) return; Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
+        assertTrue(what, test())
+    }
+
+    @Test
+    fun bordersAndCornersAreDrawnOnThatWidgetAlone() {
+        for (theme in listOf(LauncherTheme.CORE, LauncherTheme.GOOGLE_TV)) home(hub().copy(theme = theme)) { activity ->
+            val pink = WidgetTint.PINK.argb
+            val before = drawn(card(activity, WidgetKind.NOW_PLAYING))
+            for (corners in WidgetCorners.entries.drop(1)) {
+                change(activity) { it.copy(widgetLooks = mapOf(WidgetKind.STATS to WidgetLook(box = WidgetStyle.CARD, tint = WidgetTint.PINK, border = WidgetBorder.THICK, corners = corners))) }
+                val b = drawn(card(activity, WidgetKind.STATS))
+                val d = activity.resources.displayMetrics.density
+                assertEquals("$theme $corners: border at the side", pink, b.getPixel((1 * d).toInt(), b.height / 2))
+                val at = (3 * d).toInt()
+                assertEquals("$theme $corners: the corner is ${if (corners == WidgetCorners.SQUARE) "filled" else "cut away"}", corners == WidgetCorners.SQUARE, android.graphics.Color.alpha(b.getPixel(at, at)) > 128)
+                picture(card(activity, WidgetKind.STATS), "own-${theme.name.lowercase()}-${corners.name.lowercase()}")
+            }
+            change(activity) { it.copy(widgetLooks = mapOf(WidgetKind.STATS to WidgetLook(border = WidgetBorder.NONE))) }
+            assertTrue("$theme: the others are as they were", before.sameAs(drawn(card(activity, WidgetKind.NOW_PLAYING))))
+        }
+    }
+
+    /** The clock stands on the wallpaper with no card: picking a picture or a coloured card gives it one. */
+    @Test
+    fun aPictureGoesBehindTheWordsAndComesOffAgain() {
+        for (place in WidgetPlace.entries) home(hub().copy(widgetPlace = place)) { activity ->
+            assertFalse(card(activity, WidgetKind.CLOCK).showsEdge)
+            activity.takeWidgetPicture(WidgetKind.CLOCK) { sky() }
+            waitFor("$place: the picture is up") { card(activity, WidgetKind.CLOCK).pictured }
+            HomeHarness.settle()
+            HomeHarness.render(activity, "widget-picture-${place.name.lowercase()}")
+            picture(card(activity, WidgetKind.CLOCK), "own-picture-${place.name.lowercase()}")
+            val first = saved().widgetLooks.getValue(WidgetKind.CLOCK).picture
+            val files = java.io.File(app.filesDir, "custom_art")
+            assertTrue(java.io.File(files, first).isFile)
+            val size = android.graphics.BitmapFactory.decodeFile(java.io.File(files, first).path)
+            assertEquals(960 to 540, size.width to size.height)
+            // Undo takes it off, and its file stays for as long as something names it.
+            activity.undoLast()
+            waitFor("$place: undone") { !card(activity, WidgetKind.CLOCK).pictured }
+            assertEquals("", saved().widgetLooks[WidgetKind.CLOCK]?.picture.orEmpty())
+            activity.takeWidgetPicture(WidgetKind.STATS) { ByteArray(40) }
+            HomeHarness.settle()
+            assertFalse("not a picture", card(activity, WidgetKind.STATS).pictured)
+            // One whose file is gone is a plain card, not a crash.
+            change(activity) { it.copy(widgetLooks = mapOf(WidgetKind.STATS to WidgetLook(picture = "widget-5.jpg"))) }
+            assertFalse(card(activity, WidgetKind.STATS).pictured)
+        }
+    }
+
+    @Test
+    fun onlyPicturesNothingNamesAreDeleted() {
+        val dir = java.io.File(app.filesDir, "custom_art").apply { mkdirs() }
+        for (n in listOf("widget-1.jpg", "widget-2.jpg", "widget-3.jpg", "folder-4.png")) java.io.File(dir, n).writeText("x")
+        app.getSharedPreferences("profiles", android.content.Context.MODE_PRIVATE).edit().putString("data:b", "CLOCK:/SAME/0/100/STANDARD/MEDIUM/SAME/SAME/0//widget-2.jpg").commit()
+        WidgetPictures.sweep(app) { it == "widget-3.jpg" }
+        assertEquals(setOf("widget-2.jpg", "widget-3.jpg", "folder-4.png"), dir.list().orEmpty().filter { it.matches(Regex(".*-[1-4]\\.(jpg|png)")) }.toSet())
+    }
+
+    /** Every widget with its own colour, card and border, in every look above the rows and on light cards. */
+    @Test
+    fun ownColoursOnEveryWidget() {
+        for (hubLook in HubLook.entries) for (surface in listOf(SurfaceTone.DARK, SurfaceTone.LIGHT)) {
+            val s = hub().copy(hubLook = hubLook, weather = true, widgets = listOf(WidgetKind.CLOCK, WidgetKind.STATS, WidgetKind.UP_NEXT, WidgetKind.WEATHER))
+            home(s.copy(style = s.style.copy(surface = surface), widgetLooks = mapOf(
+                WidgetKind.CLOCK to WidgetLook(box = WidgetStyle.CARD, tint = WidgetTint.PINK, fill = true, border = WidgetBorder.THICK, corners = WidgetCorners.CUT),
+                WidgetKind.STATS to WidgetLook(box = WidgetStyle.CARD, tint = WidgetTint.OWN, colour = 0xFF7CFC00.toInt(), fill = true, corners = WidgetCorners.EXTRA, border = WidgetBorder.THIN),
+                WidgetKind.UP_NEXT to WidgetLook(box = WidgetStyle.GLASS, tint = WidgetTint.OWN, colour = 0xFF2030A0.toInt(), fill = true, border = WidgetBorder.NONE, corners = WidgetCorners.SQUARE),
+            ))) { activity ->
+                reading(activity)
+                HomeHarness.render(activity, "own-colours-${hubLook.name.lowercase()}-${surface.name.lowercase()}")
+            }
+        }
+    }
+
     /** However many widgets share the line, the words beside a face have room to be read, or are not there. */
     @Test
     fun wordsBesideAFaceAreNeverSquashed() {
@@ -405,7 +548,7 @@ class WidgetLooksTest {
     fun everyWidgetHasAPageAndResetPutsItBack() = home(hub().copy(widgets = WidgetKind.entries.toList())) { activity ->
         for (kind in WidgetKind.entries) {
             val plain = activity.widgetPage(kind)
-            assertTrue("$kind", plain.items.size in 3..14)
+            assertTrue("$kind", plain.items.size in 3..18)
             assertFalse("nothing to put back", plain.items.any { it.title == activity.getString(R.string.widget_reset) })
         }
         change(activity) { it.copy(widgetLooks = mapOf(WidgetKind.CLOCK to WidgetLook(text = 115), WidgetKind.STATS to WidgetLook(text = 85)), widgetShows = WidgetShows(off = setOf(WidgetPart.DATE, WidgetPart.CPU))) }

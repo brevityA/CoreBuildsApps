@@ -33,6 +33,8 @@ internal class Undo<T>(
 
     fun pop(): Step<T>? = steps.removeLastOrNull()
 
+    fun any(test: (T) -> Boolean) = steps.any { test(it.before) }
+
     fun clear() = steps.clear()
 
     companion object {

@@ -58,6 +58,10 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
     open val showsRing: Boolean get() = true
     /** Corner radius of the card, its hairline and its focus ring. A pill card sets it to half its height. */
     var radius = context.dp(Look.current.radiusDp).toFloat()
+    /** Cut or round for this card alone; null follows the look. */
+    private var ownCut: Boolean? = null
+    private var outlinedCut: Boolean? = null
+    private val cut get() = ownCut ?: Look.current.cut
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = ringWidth
@@ -83,17 +87,7 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
         // The home scrolls rows itself so the focused row lands in one place;
         // the scroll views must not jump to reveal the card first.
         revealOnFocusHint = false
-        // A hex-cut card casts its shadow in its own shape; the others follow their plate.
-        outlineProvider = if (Look.current.cut) object : ViewOutlineProvider() {
-            override fun getOutline(view: View, outline: android.graphics.Outline) {
-                if (view.width == 0 || view.height == 0) return
-                outlinePath(outlineShape, 0f)
-                outline.setShape(outlineShape)
-            }
-        } else ViewOutlineProvider.BACKGROUND
-        // A hex-cut card already clips everything it draws to the cut in draw(); clipping to the
-        // path outline as well made the GPU build a second mask for every card on every frame.
-        clipToOutline = !Look.current.cut
+        cutCorners(null)
         // Plate-less looks still draw their focus mark in onDrawForeground.
         setWillNotDraw(false)
         // The active glow under the lifted card (Depth: violet over Ember).
@@ -110,6 +104,27 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
      * on the XGIMI (MT5896) cost most of a scroll frame.
      */
     override fun hasOverlappingRendering() = false
+
+    /** Hex-cut corners or round ones for this card, whatever the look's are; null is the look's. */
+    protected fun cutCorners(own: Boolean?) {
+        ownCut = own
+        if (outlinedCut == cut) return
+        outlinedCut = cut
+        // A hex-cut card casts its shadow in its own shape; the others follow their plate.
+        outlineProvider = if (cut) object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                if (view.width == 0 || view.height == 0) return
+                outlinePath(outlineShape, 0f)
+                outline.setShape(outlineShape)
+            }
+        } else ViewOutlineProvider.BACKGROUND
+        // A hex-cut card already clips everything it draws to the cut in draw(); clipping to the
+        // path outline as well made the GPU build a second mask for every card on every frame.
+        clipToOutline = !cut
+    }
+
+    /** Draws the resting border this card was given; false leaves it to the look. */
+    protected open fun drawBorder(canvas: Canvas): Boolean = false
 
     /** 0 to 1 while the light sweeps across a newly focused card; -1 when there is none. */
     private var sweep = -1f
@@ -213,7 +228,7 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
         val t = inset
         val r = w - inset
         val b = h - inset
-        if (Look.current.cut) {
+        if (cut) {
             val cx = cutX(w, h)
             val cy = cx * HEX_SLOPE
             p.moveTo(l + cx, t); p.lineTo(r - cx, t); p.lineTo(r, t + cy); p.lineTo(r, b - cy)
@@ -230,7 +245,7 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
         p.reset()
         val l = inset
         val r = width - inset
-        if (Look.current.cut) {
+        if (cut) {
             val cx = cutX()
             val cy = cx * HEX_SLOPE
             p.moveTo(l, inset + cy); p.lineTo(l + cx, inset); p.lineTo(r - cx, inset); p.lineTo(r, inset + cy)
@@ -254,13 +269,13 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        if (Look.current.cut) invalidateOutline()
+        if (cut) invalidateOutline()
         CardLayers.soon()
     }
 
     /** A hex-cut card clips everything it draws (plate, art, focus) to the cut; the edge line covers the step. */
     override fun draw(canvas: Canvas) {
-        if (bare || !Look.current.cut || width == 0) return super.draw(canvas)
+        if (bare || !cut || width == 0) return super.draw(canvas)
         outlinePath(clip, 0f)
         val saved = canvas.save()
         canvas.clipPath(clip)
@@ -376,8 +391,9 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
 
     /** At rest: a hairline round the card, and in Core Signal a line of the card's colour along its top edge. */
     private fun drawRest(canvas: Canvas, look: Look) {
+        if (drawBorder(canvas)) return
         if (!showsEdge || look.shape == CardShape.NONE) return
-        if (look.edges || look.cut) {
+        if (look.edges || cut) {
             hairline.color = when {
                 look.shape == CardShape.GLASS -> 0x2EE6EDF3
                 look.edgeLight -> 0x17E6EDF3

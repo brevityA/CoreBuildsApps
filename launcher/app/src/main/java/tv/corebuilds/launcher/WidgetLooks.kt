@@ -7,6 +7,19 @@ import android.view.View
 internal enum class WidgetTint(val argb: Int) {
     SAME(0), CYAN(0xFF22D3EE.toInt()), BLUE(0xFF5AA9FF.toInt()), GREEN(0xFF4ADE80.toInt()), AMBER(0xFFFFB020.toInt()),
     RED(0xFFFF6B6F.toInt()), PINK(0xFFFF7AC6.toInt()), PURPLE(0xFFB58CFF.toInt()), WHITE(0xFFFFFFFF.toInt()),
+    /** Any other colour, kept in [WidgetLook.colour]. */
+    OWN(0),
+}
+
+/** The line round a widget at rest. SAME is the look's own edge. */
+internal enum class WidgetBorder(val dp: Float, val label: Int) {
+    SAME(0f, R.string.widget_same), NONE(0f, R.string.widget_border_none), THIN(1.5f, R.string.widget_border_thin), THICK(3f, R.string.widget_border_thick),
+}
+
+/** A widget's corners. SAME follows the look's cards. */
+internal enum class WidgetCorners(val radiusDp: Int, val label: Int) {
+    SAME(0, R.string.widget_same), SQUARE(3, R.string.widget_corners_square), ROUND(16, R.string.widget_corners_round),
+    EXTRA(28, R.string.widget_corners_extra), CUT(2, R.string.widget_corners_cut),
 }
 
 /**
@@ -24,8 +37,27 @@ internal data class WidgetLook(
     /** The clock only. */
     val face: ClockFace = ClockFace.STANDARD,
     val size: WidgetSize = WidgetSize.MEDIUM,
+    val border: WidgetBorder = WidgetBorder.SAME,
+    val corners: WidgetCorners = WidgetCorners.SAME,
+    /** The card itself in a shade of the widget's colour. */
+    val fill: Boolean = false,
+    /** With [WidgetTint.OWN] only; 0 otherwise. */
+    val colour: Int = 0,
+    /** A picture behind the words: its file in [WidgetPictures], or empty. */
+    val picture: String = "",
 ) {
     val plain get() = this == WidgetLook()
+
+    /** The widget's own colour, 0 when it follows the look. */
+    val argb get() = if (tint == WidgetTint.OWN) colour else tint.argb
+
+    /** Parts after the first four are written only as far as the last one changed, so what older versions wrote stays the same. */
+    private fun stored(): String {
+        val d = WidgetLook()
+        val more = listOf(face.name, size.name, border.name, corners.name, if (fill) "1" else "0", if (tint == WidgetTint.OWN) "%06X".format(java.util.Locale.ROOT, colour and 0xFFFFFF) else "", picture)
+        val last = listOf(face != d.face, size != d.size, border != d.border, corners != d.corners, fill, tint == WidgetTint.OWN, picture.isNotEmpty()).lastIndexOf(true)
+        return (listOf(box?.name.orEmpty(), tint.name, through.toString(), text.toString()) + more.take(last + 1)).joinToString("/")
+    }
 
     companion object {
         /** No further than 30: past that, text no longer reads over a white wallpaper (WidgetLooksTest). */
@@ -33,20 +65,26 @@ internal data class WidgetLook(
         val TEXT = listOf(85, 100, 115)
 
         fun stored(looks: Map<WidgetKind, WidgetLook>): String = looks.entries.filter { !it.value.plain }
-            .joinToString(",") { (k, l) -> "${k.name}:${l.box?.name.orEmpty()}/${l.tint.name}/${l.through}/${l.text}" +
-                if (l.size != WidgetSize.MEDIUM) "/${l.face.name}/${l.size.name}" else if (l.face != ClockFace.STANDARD) "/${l.face.name}" else "" }
+            .joinToString(",") { (k, l) -> "${k.name}:${l.stored()}" }
 
         /** Unknown widgets are dropped; an unknown part falls back to the shared look. */
         fun parse(stored: String?): Map<WidgetKind, WidgetLook> = stored.orEmpty().split(',').mapNotNull { entry ->
             val kind = WidgetKind.entries.firstOrNull { it.name == entry.substringBefore(':') } ?: return@mapNotNull null
             val part = entry.substringAfter(':', "").split('/')
+            val tint = WidgetTint.entries.firstOrNull { it.name == part.getOrNull(1) } ?: WidgetTint.SAME
+            val colour = part.getOrNull(9)?.takeIf { tint == WidgetTint.OWN && it.length == 6 }?.toIntOrNull(16)
             val look = WidgetLook(
                 box = WidgetStyle.entries.firstOrNull { it.name == part.getOrNull(0) },
-                tint = WidgetTint.entries.firstOrNull { it.name == part.getOrNull(1) } ?: WidgetTint.SAME,
+                tint = if (tint == WidgetTint.OWN && colour == null) WidgetTint.SAME else tint,
                 through = part.getOrNull(2)?.toIntOrNull()?.takeIf { it in THROUGH } ?: 0,
                 text = part.getOrNull(3)?.toIntOrNull()?.takeIf { it in TEXT } ?: 100,
                 face = ClockFace.entries.firstOrNull { it.name == part.getOrNull(4) } ?: ClockFace.STANDARD,
                 size = WidgetSize.entries.firstOrNull { it.name == part.getOrNull(5) } ?: WidgetSize.MEDIUM,
+                border = WidgetBorder.entries.firstOrNull { it.name == part.getOrNull(6) } ?: WidgetBorder.SAME,
+                corners = WidgetCorners.entries.firstOrNull { it.name == part.getOrNull(7) } ?: WidgetCorners.SAME,
+                fill = part.getOrNull(8) == "1",
+                colour = colour?.let { it or 0xFF000000.toInt() } ?: 0,
+                picture = part.getOrNull(10)?.takeIf(WidgetPictures::named).orEmpty(),
             )
             if (look.plain) null else kind to look
         }.toMap()
@@ -118,6 +156,21 @@ private fun LauncherActivity.setWidgetLook(kind: WidgetKind, change: (WidgetLook
     s.copy(widgetLooks = if (next.plain) s.widgetLooks - kind else s.widgetLooks + (kind to next))
 }
 
+/** A change that needs a card to be seen on (its colour, a picture): a widget with no box is given one. */
+private fun LauncherActivity.setWidgetLookOnCard(kind: WidgetKind, change: (WidgetLook) -> WidgetLook) {
+    val boxed = widgetCard(kind)?.showsEdge ?: (widgetStyleOf(kind) != WidgetStyle.BARE)
+    val hub = state.settings.widgetPlace == WidgetPlace.HUB
+    updateSettings { s ->
+        val next = change(s.widgetLooks[kind] ?: WidgetLook()).let { if (!boxed && hub) it.copy(box = WidgetStyle.CARD) else it }
+        s.copy(widgetLooks = if (next.plain) s.widgetLooks - kind else s.widgetLooks + (kind to next),
+            widgetStyles = if (!boxed && !hub) s.widgetStyles + (kind to WidgetStyle.CARD) else s.widgetStyles)
+    }
+}
+
+internal fun LauncherActivity.setWidgetPicture(kind: WidgetKind, name: String) = recorded(getString(R.string.widget_picture)) {
+    if (name.isEmpty()) setWidgetLook(kind) { it.copy(picture = "") } else setWidgetLookOnCard(kind) { it.copy(picture = name) }
+}
+
 private fun LauncherActivity.setWidgetShows(change: (WidgetShows) -> WidgetShows) = updateSettings { it.copy(widgetShows = change(it.widgetShows)) }
 
 /** Opens [kind]'s own page: its look, then what it shows. */
@@ -138,7 +191,17 @@ internal fun LauncherActivity.widgetPage(kind: WidgetKind): PanelPage {
     }).copy(section = getString(R.string.widget_section_look))
     if (kind == WidgetKind.CLOCK) items += clockFaceItem()
     items += widgetSizeItem(kind)
-    items += cycle(getString(R.string.colour_custom), WidgetTint.entries, look.tint, { widgetTintLabel(it) }, default = WidgetTint.SAME) { v -> setWidgetLook(kind) { it.copy(tint = v) } }
+    items += cycle(getString(R.string.colour_custom), WidgetTint.entries, look.tint, { widgetTintLabel(it) }, default = WidgetTint.SAME) { v ->
+        setWidgetLook(kind) { it.copy(tint = v, colour = if (v == WidgetTint.OWN) ownStart(it.argb) else 0) }
+    }
+    if (look.tint == WidgetTint.OWN) items += ownColourItems(kind, look.colour)
+    items += toggle(getString(R.string.widget_fill), look.fill, getString(R.string.widget_fill_meta), default = false) { v ->
+        if (v) setWidgetLookOnCard(kind) { it.copy(fill = true) } else setWidgetLook(kind) { it.copy(fill = false) }
+    }
+    items += PanelItem(getString(R.string.widget_picture), value = getString(if (look.picture.isEmpty()) R.string.widget_picture_none else R.string.widget_picture_chosen),
+        kind = ItemKind.NAV, changed = look.picture.isNotEmpty(), reset = if (look.picture.isEmpty()) null else { { setWidgetPicture(kind, "") } }) { panel.push { widgetPicturePage(kind) } }
+    items += cycle(getString(R.string.widget_border), WidgetBorder.entries, look.border, { getString(it.label) }, default = WidgetBorder.SAME) { v -> setWidgetLook(kind) { it.copy(border = v) } }
+    items += cycle(getString(R.string.widget_corners), WidgetCorners.entries, look.corners, { getString(it.label) }, default = WidgetCorners.SAME) { v -> setWidgetLook(kind) { it.copy(corners = v) } }
     // Only a card with no picture has a plate the wallpaper can show through.
     if (widgetCard(kind)?.takesThrough != false || look.through > 0) {
         items += cycle(getString(R.string.widget_through), WidgetLook.THROUGH, look.through, { if (it == 0) getString(R.string.widget_through_none) else "$it%" },
@@ -176,6 +239,23 @@ internal fun LauncherActivity.widgetPage(kind: WidgetKind): PanelPage {
     return page(Widgets.name(this, kind), items)
 }
 
+/** Your own starts from the colour the widget [had]; from the accent when that was none or white, which have no hue to turn. */
+internal fun ownStart(had: Int): Int {
+    fun hued(c: Int) = c != 0 && FloatArray(3).also { Color.colorToHSV(c, it) }[1] >= 0.1f
+    return listOf(had, Accent.primary).firstOrNull(::hued) ?: WidgetTint.BLUE.argb
+}
+
+private fun LauncherActivity.ownColourItems(kind: WidgetKind, colour: Int): List<PanelItem> {
+    val hsv = FloatArray(3).also { Color.colorToHSV(colour, it) }
+    fun set(h: Float = hsv[0], sat: Float = hsv[1], v: Float = hsv[2]) = setWidgetLook(kind) { it.copy(colour = Color.HSVToColor(floatArrayOf(h, sat, v))) }
+    return listOf(
+        slider(getString(R.string.colour_hue), Math.round(hsv[0] / 10f) * 10 % 360, 0, 350, 10, getString(R.string.colour_hue_meta), label = { "$it°" }) { set(h = it.toFloat()) },
+        // Not down to 0: grey has no hue to come back to. White is a colour of its own above.
+        slider(getString(R.string.colour_saturation), Math.round(hsv[1] * 10f) * 10, 10, 100, 10, null) { set(sat = it / 100f) },
+        slider(getString(R.string.colour_brightness), Math.round(hsv[2] * 10f) * 10, 30, 100, 10, getString(R.string.colour_brightness_meta)) { set(v = it / 100f) },
+    )
+}
+
 /** Small to Wide for every widget; Tall only for the weather, which has the hours to fill it, and only where a widget has a height of its own. */
 internal fun LauncherActivity.widgetSizeItem(kind: WidgetKind): PanelItem {
     val hub = state.settings.widgetPlace == WidgetPlace.HUB
@@ -209,7 +289,7 @@ internal fun LauncherActivity.clockItems(): List<PanelItem> {
         })
 }
 
-private fun LauncherActivity.widgetCard(kind: WidgetKind): WidgetCard? =
+internal fun LauncherActivity.widgetCard(kind: WidgetKind): WidgetCard? =
     (0 until widgetLayer.childCount).map { widgetLayer.getChildAt(it) }.filterIsInstance<WidgetCard>().firstOrNull { it.widget == kind && it.visibility == View.VISIBLE }
 
 private fun LauncherActivity.widgetTintLabel(t: WidgetTint): String = getString(when (t) {
@@ -222,4 +302,5 @@ private fun LauncherActivity.widgetTintLabel(t: WidgetTint): String = getString(
     WidgetTint.PINK -> R.string.tint_pink
     WidgetTint.PURPLE -> R.string.tint_purple
     WidgetTint.WHITE -> R.string.icon_fx_colour_white
+    WidgetTint.OWN -> R.string.tint_own
 })

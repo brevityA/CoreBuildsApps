@@ -465,6 +465,15 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     private var artShown: android.graphics.Bitmap? = null
     private var textScale = 1f
     private var own = WidgetLook()
+    /** The file [picture] was read from, or is being read from. */
+    var pictureName = ""
+        private set
+    private var picture: WidgetPictures.Loaded? = null
+    /** How much of [SHADE] lies over [picture]. */
+    private var pictureScrim = 0f
+    private var liveTint = LIVE
+    private val borderPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.STROKE }
+    private val borderPath = android.graphics.Path()
     /** Small: the headline and one line under it. */
     private var small = false
     /** The label's colour, readable on this widget's ground. */
@@ -500,13 +509,40 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     override val showsEdge: Boolean get() = box != WidgetStyle.BARE
 
     /** Core Signal's edge light: each widget in its own brand colour. */
-    override val edgeAccent: Int get() = if (own.tint != WidgetTint.SAME) own.tint.argb else when (widget) {
+    override val edgeAccent: Int get() = if (own.tint != WidgetTint.SAME) own.argb else when (widget) {
         WidgetKind.NOW_PLAYING, WidgetKind.RADIO -> 0xFFA366FF.toInt()
         WidgetKind.UP_NEXT -> 0xFFFFB020.toInt()
         WidgetKind.SCORES -> 0xFFFF5A5F.toInt()
         WidgetKind.CLOCK, WidgetKind.STATS, WidgetKind.WEATHER -> Accent.primary
     }
     override val castsShadow: Boolean get() = box == WidgetStyle.CARD && super.castsShadow
+
+    override fun drawBorder(canvas: android.graphics.Canvas): Boolean {
+        if (own.border == WidgetBorder.SAME) return false
+        if (own.border == WidgetBorder.NONE) return true
+        borderPaint.color = edgeAccent
+        borderPaint.strokeWidth = own.border.dp * resources.displayMetrics.density
+        outlinePath(borderPath, borderPaint.strokeWidth / 2f)
+        canvas.drawPath(borderPath, borderPaint)
+        return true
+    }
+
+    /** The widget's own picture is on its way from [name]; what it showed before goes. Empty: none. */
+    fun awaitPicture(name: String) {
+        if (name == pictureName) return
+        pictureName = name
+        if (picture != null) { picture = null; applyStyle(style, hub, own, force = true) }
+    }
+
+    /** Null when the file is gone: the widget is a plain card. */
+    fun showPicture(name: String, loaded: WidgetPictures.Loaded?) {
+        if (name != pictureName || loaded == null) return
+        picture = loaded
+        applyStyle(style, hub, own, force = true)
+    }
+
+    /** Its own picture is behind the words. */
+    val pictured: Boolean get() = picture != null && box != WidgetStyle.BARE
 
     /** A card with no picture over its plate: the one kind the wallpaper can show through. */
     val takesThrough: Boolean get() = box == WidgetStyle.CARD && artView.visibility != VISIBLE
@@ -539,17 +575,21 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
             picked != null -> picked
             chosen != WidgetStyle.CARD -> chosen
             look.shape == CardShape.GLASS -> WidgetStyle.GLASS
-            look.shape == CardShape.NONE -> WidgetStyle.BARE
+            // A colour or picture picked for this card needs the card.
+            look.shape == CardShape.NONE && !ownLook.fill && ownLook.picture.isEmpty() -> WidgetStyle.BARE
             else -> chosen
         }
         onPanel = nextHub == HubLook.STRIP && box == WidgetStyle.BARE
-        radius = context.dp(look.radiusDp).toFloat()
+        val corners = ownLook.corners
+        radius = context.dp(if (corners == WidgetCorners.SAME) look.radiusDp else corners.radiusDp).toFloat()
+        cutCorners(if (corners == WidgetCorners.SAME) null else corners == WidgetCorners.CUT)
         val tint = Accent.primary
+        val fill = if (!ownLook.fill || box == WidgetStyle.BARE) 0 else if (ownLook.tint != WidgetTint.SAME) ownLook.argb else tint
         background = when (box) {
             // Core Signal: a Panel Ink plate falling to Night; the colour arrives as the edge light.
-            WidgetStyle.CARD -> GradientDrawable(if (look.edgeLight) GradientDrawable.Orientation.TOP_BOTTOM else GradientDrawable.Orientation.TL_BR, plate(tint, look.edgeLight, ownLook.through))
+            WidgetStyle.CARD -> GradientDrawable(if (look.edgeLight) GradientDrawable.Orientation.TOP_BOTTOM else GradientDrawable.Orientation.TL_BR, plate(tint, look.edgeLight, ownLook.through, fill))
                 .apply { cornerRadius = radius; alpha = 255 * (100 - ownLook.through) / 100 }
-            WidgetStyle.GLASS -> GradientDrawable().apply { cornerRadius = radius; setColor(Palette.glass(0x8C)) }
+            WidgetStyle.GLASS -> GradientDrawable().apply { cornerRadius = radius; setColor(if (fill != 0) Accent.withAlpha(plate(tint, false, 0, fill)[1], 255 * (100 - GLASS_THROUGH) / 100) else Palette.glass(0x8C)) }
             // Nothing behind it: the wallpaper (or the strip's panel) is the widget's ground; a faint fill shows only while it has focus.
             WidgetStyle.BARE -> android.graphics.drawable.StateListDrawable().apply {
                 addState(intArrayOf(android.R.attr.state_focused), GradientDrawable().apply { cornerRadius = radius; setColor(0x4D11161B) })
@@ -557,16 +597,21 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
             }
         }
         val onWallpaper = box == WidgetStyle.BARE && !onPanel
-        val main = if (onWallpaper) Palette.text(context) else Palette.onSurface(context)
+        val shot = picture?.takeIf { box != WidgetStyle.BARE }
+        // Over a picture the words are light whatever the cards are: the picture is darkened under them.
+        val main = if (onWallpaper || shot != null) Palette.text(context) else Palette.onSurface(context)
         // With the wallpaper showing through, the smaller lines take the main colour: the softer one no longer reads over a white one.
-        val through = box == WidgetStyle.CARD && ownLook.through > 0
-        val soft = if (through) main else if (onWallpaper) Palette.text2(context) else Palette.onSurface2(context)
+        val through = box == WidgetStyle.CARD && ownLook.through > 0 && shot == null
         val tinted = ownLook.tint != WidgetTint.SAME
-        val light = Palette.surface == SurfaceTone.LIGHT && !onWallpaper && !onPanel
+        val light = Palette.surface == SurfaceTone.LIGHT && !onWallpaper && !onPanel && shot == null
+        val shade = shot?.let { pictureShade(it.brightest, main) } ?: 0f
         // A colour of its own is moved until it reads on what is under it, on dark and light cards alike.
-        val ground = if (through) worstGround(tint, ownLook.through) else if (light) 0xFFDCE3EA.toInt() else 0xFF11161B.toInt()
-        val ownTint = if (tinted) legibleOn(ownLook.tint.argb, ground) else 0
-        label = if (tinted) ownTint else if (through) legibleOn(Accent.primary, ground) else Accent.primary
+        val ground = if (shot != null) Palette.mix(shot.brightest, SHADE, shade) else if (fill != 0) filledGround(fill, if (box == WidgetStyle.GLASS) GLASS_THROUGH else ownLook.through, box == WidgetStyle.GLASS) else if (through) worstGround(tint, ownLook.through) else if (light) 0xFFDCE3EA.toInt() else 0xFF11161B.toInt()
+        val quiet = if (onWallpaper) Palette.text2(context) else Palette.onSurface2(context)
+        val soft = if (through || shot != null || fill != 0 && Palette.contrast(quiet, ground) < 4.5) main else quiet
+        val ownTint = if (tinted) legibleOn(ownLook.argb, ground) else 0
+        liveTint = if (shot != null || fill != 0) legibleOn(LIVE, ground) else LIVE
+        label = if (tinted) ownTint else if (through || shot != null || fill != 0) legibleOn(Accent.primary, ground) else Accent.primary
         meterView.tint = ownTint
         gauge.tint = ownTint
         levels.tint = ownTint
@@ -575,17 +620,19 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         lines.forEach { it.setTextColor(soft) }
         meterView.textColor = soft
         gauge.textColor = main
+        val shadowed = onWallpaper || shot != null || through && !light
         // Text straight on the wallpaper sits on any wallpaper: a soft shadow keeps it readable on a bright one.
-        (listOf(headline, eyebrow) + lines).forEach { if (onWallpaper || through && !light) it.setShadowLayer(context.dp(6).toFloat(), 0f, context.dp(1).toFloat(), 0xCC000000.toInt()) else it.setShadowLayer(0f, 0f, 0f, 0) }
+        (listOf(headline, eyebrow) + lines).forEach { if (shadowed) it.setShadowLayer(context.dp(6).toFloat(), 0f, context.dp(1).toFloat(), 0xCC000000.toInt()) else it.setShadowLayer(0f, 0f, 0f, 0) }
         // The clock's time in the look's headline face (Core's serif), like the headline over the rows.
         headline.typeface = if (widget == WidgetKind.CLOCK && look.serif) Voice.display else Type.outfit(context, if (widget == WidgetKind.CLOCK) 300 else 600)
         headline.letterSpacing = if (widget == WidgetKind.CLOCK) -0.03f else 0f
         lead.background = GradientDrawable().apply { cornerRadius = context.dp(maxOf(6, look.radiusDp - 6)).toFloat(); setColor(CardArtFactory.mix(tint, 0xFF0A0D10.toInt(), 0.62f)) }
-        faceView.colours(main, label, onWallpaper || through && !light, if (look.serif) Voice.display else Type.outfit(context, 700), ownLook.text / 100f)
-        weatherView.colours(main, soft, label, onWallpaper || through && !light)
+        faceView.colours(main, label, shadowed, if (look.serif) Voice.display else Type.outfit(context, 700), ownLook.text / 100f)
+        weatherView.colours(main, soft, label, shadowed)
         weatherView.size = if (nextHub != null) ownLook.size.inHub else ownLook.size
         small = ownLook.size == WidgetSize.SMALL
         placeFace(ownLook.face)
+        pictureScrim = shade
         showArt(artShown)
         fill()
         textScale(textScale, force = true)
@@ -620,8 +667,15 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         if (tile) {
             if ((tileArt.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap !== bitmap) tileArt.setImageBitmap(bitmap)
         } else tileArt.setImageDrawable(null)
-        if (on) {
-            if (artView.drawable == null || (artView.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap !== bitmap) artView.setImageBitmap(bitmap)
+        val shot = picture?.bitmap.takeIf { pictured }
+        fun put(b: android.graphics.Bitmap?) { if (artView.drawable == null || (artView.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap !== b) artView.setImageBitmap(b) }
+        if (shot != null) {
+            // The widget's own picture stands in for the show's or the app's.
+            put(shot)
+            artView.alpha = 1f
+            scrim.background = android.graphics.drawable.ColorDrawable(Accent.withAlpha(SHADE, (pictureScrim * 255).toInt()))
+        } else if (on) {
+            put(bitmap)
             val poster = shapes && widget == WidgetKind.UP_NEXT
             artView.alpha = if (poster) 0.95f else if (box == WidgetStyle.GLASS) 0.45f else 0.7f
             val ground = if (Palette.surface == SurfaceTone.LIGHT) 0xFFEEF3F7.toInt() else 0xFF0A0D10.toInt()
@@ -630,8 +684,8 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
             else GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(Accent.withAlpha(ground, 0xF0), Accent.withAlpha(ground, 0xB0), Accent.withAlpha(ground, 0x40)))
         } else artView.setImageDrawable(null)
-        artView.visibility = if (on) VISIBLE else GONE
-        scrim.visibility = if (on) VISIBLE else GONE
+        artView.visibility = if (on || shot != null) VISIBLE else GONE
+        scrim.visibility = artView.visibility
         refreshLead()
     }
 
@@ -698,7 +752,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         val content = shown ?: return refreshLead()
         val gauged = shapes && content.gaugeHeadline != null
         eyebrow.text = content.eyebrow.uppercase(Locale.getDefault())
-        eyebrow.setTextColor(if (content.live) 0xFFFF5A5F.toInt() else label)
+        eyebrow.setTextColor(if (content.live) liveTint else label)
         headline.text = if (gauged) content.gaugeHeadline else content.headline
         val shownLines = (if (gauged) listOfNotNull(content.gaugeLine) + content.lines else content.lines).let { if (small) it.take(1) else it }
         lines.forEachIndexed { i, v ->
@@ -735,20 +789,40 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
 
     internal companion object {
         private const val FACE_SHARE = 0.52f
+        private const val LIVE = 0xFFFF5A5F.toInt()
+        /** Percent of the wallpaper coming through glass in a widget's own colour: less than plain glass, so any colour still reads. */
+        const val GLASS_THROUGH = 14
+        /** What a picture is darkened with. */
+        const val SHADE = 0xFF0A0D10.toInt()
+
+        /** How much of [SHADE] goes over a picture whose brightest part is [brightest]: never less than a third, and as much as [text] needs to read there. */
+        fun pictureShade(brightest: Int, text: Int): Float {
+            val need = if (Palette.highContrast) 7.0 else 4.5
+            var a = 0.34f
+            while (a < 0.94f && Palette.contrast(text, Palette.mix(brightest, SHADE, a)) < need) a += 0.04f
+            return a
+        }
 
         /** A card's two ends. With the wallpaper coming [through], a dark card is made darker first, so its text still reads over a white one. */
-        private fun plate(tint: Int, edgeLight: Boolean, through: Int): IntArray {
-            val ends = if (edgeLight) intArrayOf(Palette.plateTop(0xFF151923.toInt()), Palette.plateBottom(0xFF0D1117.toInt()))
+        private fun plate(tint: Int, edgeLight: Boolean, through: Int, fill: Int = 0): IntArray {
+            val base = if (Palette.surface == SurfaceTone.LIGHT) 0xFFF1F4F7.toInt() else 0xFF0B0E13.toInt()
+            val ends = if (fill != 0) intArrayOf(Palette.mix(fill, base, 0.72f), Palette.mix(fill, base, 0.82f)) else if (edgeLight) intArrayOf(Palette.plateTop(0xFF151923.toInt()), Palette.plateBottom(0xFF0D1117.toInt()))
                 else intArrayOf(Palette.plateTop(CardArtFactory.mix(tint, 0xFF11161B.toInt(), 0.7f)), Palette.plateBottom(tint))
             if (through == 0 || Palette.surface == SurfaceTone.LIGHT) return ends
             return IntArray(ends.size) { Palette.mix(ends[it], 0xFF050608.toInt(), 0.85f) }
         }
 
         /** What a card's plate looks like at its hardest to read on: [through] percent of a white wallpaper (black under a light card) coming through. */
-        fun worstGround(tint: Int, through: Int): Int {
+        fun worstGround(tint: Int, through: Int): Int = worst(plate(tint, false, through) + plate(tint, true, through), through)
+
+        /** The same for a card in its widget's colour, or for [glass] in it. */
+        fun filledGround(fill: Int, through: Int, glass: Boolean): Int =
+            if (glass) worst(intArrayOf(plate(fill, false, 0, fill)[1]), through) else worst(plate(fill, false, through, fill), through)
+
+        private fun worst(plate: IntArray, through: Int): Int {
             val dark = Palette.surface != SurfaceTone.LIGHT
             val behind = if (dark) android.graphics.Color.WHITE else android.graphics.Color.BLACK
-            val ends = (plate(tint, false, through) + plate(tint, true, through)).map { Palette.mix(it, behind, through / 100f) }
+            val ends = plate.map { Palette.mix(it, behind, through / 100f) }
             return if (dark) ends.maxBy(Palette::luminance) else ends.minBy(Palette::luminance)
         }
 

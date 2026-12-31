@@ -62,7 +62,7 @@ internal object WallpaperStore {
     }
 
     /** A picked file is read whole for its EXIF; anything over [MAX_PICK_BYTES] is not a wallpaper worth the memory. */
-    private fun readCapped(input: java.io.InputStream): ByteArray? {
+    internal fun readCapped(input: java.io.InputStream): ByteArray? {
         val out = java.io.ByteArrayOutputStream()
         val buf = ByteArray(64 * 1024)
         var total = 0L

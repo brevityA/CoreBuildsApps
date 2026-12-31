@@ -20,7 +20,7 @@ internal fun LauncherActivity.runLocal(work: () -> Unit) {
 internal fun LauncherActivity.motionPage(): PanelPage {
     if (!panel.crawling) backdrop.preview = null
     val list = motionCatalog
-    if (list == null && !motionLoading) {
+    if (list == null && !motionLoading && !panel.crawling) {
         motionLoading = true
         runNet {
             val loaded = CoreMotion.catalog(applicationContext)

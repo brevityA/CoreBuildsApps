@@ -494,10 +494,12 @@ internal fun LauncherActivity.startPicker(pick: Intent, request: Int, title: Str
     false
 }
 
-internal fun LauncherActivity.seriesPage(): PanelPage {
+/** [picture]: the widget a wallpaper is being picked for; null picks Home's own. */
+internal fun LauncherActivity.seriesPage(picture: WidgetKind? = null): PanelPage {
     backdrop.preview = null
     val list = catalog
-    if (list == null && !catalogLoading) {
+    // Settings search reads this page too: only opening it goes online.
+    if (list == null && !catalogLoading && !panel.crawling) {
         catalogLoading = true
         runNet {
             val loaded = WallpaperStore.catalog(applicationContext)
@@ -513,22 +515,24 @@ internal fun LauncherActivity.seriesPage(): PanelPage {
         eyebrow = getString(R.string.wallpaper_title).uppercase(),
         title = getString(R.string.wallpaper_core),
         items = series.map { (name, walls) ->
-            PanelItem(WallpaperStore.seriesLabel(name), value = walls.size.toString(), kind = ItemKind.NAV) { panel.push { wallsPage(name) } }
+            PanelItem(WallpaperStore.seriesLabel(name), value = walls.size.toString(), kind = ItemKind.NAV) { panel.push { wallsPage(name, picture) } }
         },
         empty = getString(if (list == null) R.string.wallpaper_loading else R.string.wallpaper_offline),
     )
 }
 
-internal fun LauncherActivity.wallsPage(series: String): PanelPage {
+internal fun LauncherActivity.wallsPage(series: String, picture: WidgetKind? = null): PanelPage {
     val walls = catalog.orEmpty().filter { it.series == series }
     return PanelPage(
         eyebrow = getString(R.string.wallpaper_core).uppercase(),
         title = WallpaperStore.seriesLabel(series),
         body = getString(R.string.wallpaper_browse_body),
         items = walls.map { wall ->
-            PanelItem(wall.name, onFocus = { previewWall(wall) }) {
+            val on = picture?.let { "${it.name}:${wall.key}" }
+            val chosen = on != null && on == pictureWall
+            PanelItem(wall.name, selected = chosen, onFocus = { if (chosen) { previewKey = null; backdrop.preview = null } else previewWall(wall) }) {
                 toast(getString(R.string.wallpaper_downloading))
-                runNet {
+                if (picture != null) takeWidgetPicture(picture, on) { WallpaperStore.fetch(wall.url) } else runNet {
                     val bitmap = WallpaperStore.importCore(applicationContext, wall)
                     runOnUiThread { if (!isDestroyed) applyWallpaper(bitmap) }
                 }

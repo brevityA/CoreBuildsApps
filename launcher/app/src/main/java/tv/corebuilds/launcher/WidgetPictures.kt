@@ -1,0 +1,121 @@
+package tv.corebuilds.launcher
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import java.io.File
+import tv.corebuilds.launcher.LauncherActivity.Companion.REQUEST_PICK_IMAGE
+import tv.corebuilds.launcher.LauncherActivity.Companion.WIDGET_ART
+
+/** Pictures put behind widgets: copied here at widget size, and named in [WidgetLook.picture]. */
+internal object WidgetPictures {
+    /** The widest widget at 1080p; a larger picture is only memory. */
+    private const val MAX_W = 960
+    private val NAME = Regex("widget-[0-9]{1,19}\\.jpg")
+
+    /** [brightest]: the average colour of its brightest part, which the words must read on. */
+    class Loaded(val bitmap: Bitmap, val brightest: Int)
+
+    fun named(name: String) = NAME.matches(name)
+
+    private fun dir(context: Context) = File(context.filesDir, "custom_art").apply { mkdirs() }
+
+    /** Saves [bytes] scaled down and the right way up; null when it is no picture. Disk work. */
+    fun save(context: Context, bytes: ByteArray): String? = try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_W) sample *= 2
+        val raw = if (bounds.outWidth <= 0) null else BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+        raw?.let { WallpaperStore.upright(it, bytes) }?.let { full ->
+            val sized = if (full.width <= MAX_W) full else Bitmap.createScaledBitmap(full, MAX_W, (full.height * MAX_W / full.width).coerceAtLeast(1), true)
+            val name = "widget-${System.currentTimeMillis()}.jpg"
+            val tmp = File(dir(context), "$name.tmp")
+            val ok = tmp.outputStream().use { sized.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+            if (ok && tmp.renameTo(File(dir(context), name))) name else { tmp.delete(); null }
+        }
+    } catch (_: Exception) {
+        null
+    } catch (_: OutOfMemoryError) {
+        null
+    }
+
+    /** Null when the file is gone (a look shared from another TV names a picture this one never had). Disk work. */
+    fun load(context: Context, name: String): Loaded? = try {
+        if (!named(name)) null else BitmapFactory.decodeFile(File(dir(context), name).path)?.let { bitmap ->
+            val brightest = brightest(bitmap)
+            Loaded(GpuBitmaps.of(bitmap) ?: bitmap, brightest)
+        }
+    } catch (_: Exception) {
+        null
+    } catch (_: OutOfMemoryError) {
+        null
+    }
+
+    /** Halved until each pixel stands for a patch about as large as a word, then the brightest of them. */
+    fun brightest(bitmap: Bitmap): Int {
+        var small = bitmap
+        while (small.width > 24 && small.height > 2) small = Bitmap.createScaledBitmap(small, small.width / 2, (small.height / 2).coerceAtLeast(1), true)
+        val pixels = IntArray(small.width * small.height)
+        small.getPixels(pixels, 0, small.width, 0, 0, small.width, small.height)
+        return pixels.maxBy(Palette::luminance) or 0xFF000000.toInt()
+    }
+
+    /** Deletes pictures no saved setting names (this Home, another profile, a saved look) and [keep] does not either. Disk work. */
+    fun sweep(context: Context, keep: (String) -> Boolean) {
+        val old = dir(context).listFiles().orEmpty().filter { named(it.name) && !keep(it.name) }
+        if (old.isEmpty()) return
+        val saved = File(context.dataDir, "shared_prefs").listFiles().orEmpty().map { it.readText() }
+        old.filter { f -> saved.none { f.name in it } }.forEach { it.delete() }
+    }
+}
+
+/** What goes behind a widget's words: nothing, one of Core Builds' wallpapers, or a picture on this TV. */
+internal fun LauncherActivity.widgetPicturePage(kind: WidgetKind): PanelPage {
+    if (!panel.crawling) backdrop.preview = null
+    val current = widgetLookOf(kind).picture
+    return PanelPage(Widgets.name(this, kind).uppercase(), getString(R.string.widget_picture), body = getString(R.string.widget_picture_body), items = listOf(
+        PanelItem(getString(R.string.widget_picture_none), selected = current.isEmpty()) { pictureWall = null; setWidgetPicture(kind, ""); panel.back() },
+        PanelItem(getString(R.string.wallpaper_core), meta = getString(R.string.wallpaper_core_meta), kind = ItemKind.NAV) { panel.push { seriesPage(kind) } },
+        PanelItem(getString(R.string.art_image)) {
+            pendingArtApp = WIDGET_ART + kind.name
+            if (!startPicker(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQUEST_PICK_IMAGE, getString(R.string.wallpaper_pick))) {
+                pendingArtApp = null
+                toast(getString(R.string.art_no_image_picker))
+            }
+        },
+    ))
+}
+
+/** Reads a picture off the main thread, keeps a copy and puts it behind [kind]; [wall] says which wallpaper it was, for its row. */
+internal fun LauncherActivity.takeWidgetPicture(kind: WidgetKind, wall: String? = null, read: () -> ByteArray?) = runNet {
+    val name = try { read() } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }?.let { WidgetPictures.save(applicationContext, it) }
+    runOnUiThread {
+        if (isFinishing || isDestroyed) return@runOnUiThread
+        if (name == null) { toast(getString(R.string.wallpaper_failed)); return@runOnUiThread }
+        previewKey = null
+        backdrop.preview = null
+        pictureWall = wall
+        setWidgetPicture(kind, name)
+        if (panel.isOpen) panel.refresh()
+        // Undo can still bring back the ones it remembers.
+        val now = state.settings.widgetLooks.values.map { it.picture }
+        val undoable = HashSet<String>().also { all ->
+            undo.any { step -> step[LauncherPreferences.FILE]?.get("widget_looks")?.let { v -> WidgetLook.parse(v.toString()).values.forEach { all += it.picture } }; false }
+        }
+        runLocal { WidgetPictures.sweep(applicationContext) { it in now || it in undoable } }
+    }
+}
+
+/** Reads [card]'s own picture when the choice has changed. */
+internal fun LauncherActivity.updateWidgetPicture(card: WidgetCard) {
+    val name = widgetLookOf(card.widget).picture
+    if (name == card.pictureName) return
+    card.awaitPicture(name)
+    if (name.isEmpty()) return
+    runLocal {
+        val loaded = WidgetPictures.load(applicationContext, name)
+        runOnUiThread { if (!isDestroyed) card.showPicture(name, loaded) }
+    }
+}

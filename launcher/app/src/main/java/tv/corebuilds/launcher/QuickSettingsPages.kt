@@ -327,7 +327,7 @@ internal fun LauncherActivity.rowShown(kind: RowKind): Boolean = when (kind) {
 }
 
 /** A Left/Right slider row: the value steps by [step] between [min] and [max], live. */
-internal fun LauncherActivity.slider(title: String, value: Int, min: Int, max: Int, step: Int, meta: String, label: (Int) -> String = { "$it%" }, set: (Int) -> Unit): PanelItem =
+internal fun LauncherActivity.slider(title: String, value: Int, min: Int, max: Int, step: Int, meta: String?, label: (Int) -> String = { "$it%" }, set: (Int) -> Unit): PanelItem =
     PanelItem(
         title,
         meta = meta,
