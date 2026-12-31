@@ -1,53 +1,53 @@
 {
-  "versionCode": 33,
-  "versionName": "0.15.1-test1",
-  "releaseDate": "2026-12-30",
+  "versionCode": 34,
+  "versionName": "0.15.1-test2",
+  "releaseDate": "2026-12-31",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher-test/core-builds-launcher.apk",
-  "apkSha256": "dc9d46da90fe6e8b33ea39f86195a816517ab690be54387bd5e9320cbbe7ecc2",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.15.1-test1",
+  "apkSha256": "d61582f8bdf075904da00c4174f8498d2d96589e99c2bdf01b96b17c1951647c",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.15.1-test2",
   "minSdk": 28,
   "addon": {
-    "versionCode": 33,
-    "versionName": "0.15.1-test1",
+    "versionCode": 34,
+    "versionName": "0.15.1-test2",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher-test/core-keys.apk",
-    "apkSha256": "40ee9709098a8a720f35024fbb51ededbafabb964b2ab08b6945274835228d7f"
+    "apkSha256": "13519249fa7d1717db4b35479d2c87672deaa81fadace3e13dbfb16108ce4b12"
   },
   "highlights": [
-    "Always a way back to the TV's own Home.",
-    "Why Core last closed.",
-    "Turn off the honeycomb on Continue watching.",
-    "Let the top bar fade away.",
-    "Steadier movement.",
-    "The focus frame glides.",
-    "You can feel the end of a row.",
-    "Shorter settings pages."
+    "Your own apps in Quick settings.",
+    "Change any icon in Quick settings.",
+    "Hold OK on a Quick settings tile to change it.",
+    "Two new ways for apps to open.",
+    "Apps open out of their card.",
+    "Temperature is back on the Top bar page.",
+    "Rows you move down stay down.",
+    "Card zoom and Cover use the card."
   ],
   "new": [
     {
-      "title": "Always a way back to the TV's own Home",
-      "detail": "Hold Home for 3 seconds and the TV's own Home opens, even when Core has stopped answering."
+      "title": "Your own apps in Quick settings",
+      "detail": "Customise \u203a Quick settings \u203a Your apps puts any app next to Picture, Sound and the rest."
     },
     {
-      "title": "Why Core last closed",
-      "detail": "Core on this TV says whether an error, a freeze or a full memory closed Core, and when."
+      "title": "Change any icon in Quick settings",
+      "detail": "Each tile can wear one of Core's icons, one from an icon pack or your own picture."
     },
     {
-      "title": "Turn off the honeycomb on Continue watching",
-      "detail": "Customise \u203a Layout \u203a Row settings \u203a Continue watching has a Honeycomb switch for the hexagon lines over the show you are on, and over Show art."
+      "title": "Hold OK on a Quick settings tile to change it",
+      "detail": "Move it with the arrows, hide it or give it another icon, right in the menu."
     }
   ],
   "fixed": [
     {
-      "title": "Finished games no longer say Live",
-      "detail": "Some apps, Stadium included, leave a game marked live for hours after it ends, so it took a live game's place on Home."
+      "title": "Rows you move down stay down",
+      "detail": "A row given space with Move up or down the screen went back to its old place as soon as you reached it."
     },
     {
-      "title": "The screensaver dims on time",
-      "detail": "When the TV's own screensaver took over from the one on Home, the dim, black and off times started again and the screen lit back up."
+      "title": "Card zoom and Cover use the card",
+      "detail": "Card zoom only faded, and Cover was often plain blue instead of the app's colour."
     },
     {
-      "title": "Updates that can't install are offered once",
-      "detail": "An app that came from another store is signed with a different key, so GitHub's version can't go over it."
+      "title": "Locked inputs ask for the PIN in Quick settings",
+      "detail": "An HDMI input behind the PIN opened from there without asking."
     }
   ]
 }
