@@ -7,6 +7,60 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.15.1] — 2027-01-01
+
+### New
+
+- **Always a way back to the TV's own Home.** Hold Home for 3 seconds and the TV's own Home opens, even when Core has stopped answering. If Core fails to open 3 times within 5 minutes, Home goes to the TV's own Home by itself until you turn Core back on in Customise › System › Core on this TV, or the next update comes. A slow start does not count. Needs Core Keys.
+- **Any colour for a widget.** Hold OK on a widget › Look and contents › Colour › Your own, then set its hue, strength and brightness. Coloured card carries a shade of it onto the card.
+- **Your own apps in Quick settings.** Customise › Quick settings › Your apps puts any app next to Picture, Sound and the rest. A locked app still asks for the PIN.
+- **Six clock faces.** Hold OK on the clock widget › Clock face: Standard, Big, Outline, Stacked, Dial or Hexagon. Hexagon counts the seconds round its edge while Home is showing.
+- **A Weather widget.** Your place, the sky, the temperature and today's high and low; Wide adds the next five days and Tall the next hours.
+- **A picture behind a widget.** One of Core Builds' wallpapers or a picture on this TV. A bright one is darkened just enough for the words to read.
+- **Borders and corners for each widget.** No border, thin or thick, in the widget's colour; corners square, round, extra round or cut.
+- **Widget sizes.** Hold OK on a widget › Size: Small, Medium or Wide. Your widgets stay Medium, the size they were, until you change them.
+- **12 or 24 hours.** Customise › Top bar › Hours, or the clock widget's own page, whatever the TV itself is set to.
+- **Hide the names in Control Room.** Customise › Layout › Control Room › Names under icons. Off hides the name under any app whose picture is a wide one, as the Core Builds Icon Pack's are. Square icons, HDMI inputs and All apps keep theirs.
+- **Change any icon in Quick settings.** Each tile can wear one of Core's icons, one from an icon pack or your own picture. Every icon can sit on a circle, a hexagon or nothing, plain or in the accent colour.
+- **Hold OK on a Quick settings tile to change it.** Move it with the arrows, hide it or give it another icon, right in the menu.
+- **Two new ways for apps to open.** Lift carries the card to the middle of the screen while its colour spreads out behind it. Hexagon does it inside Core's hexagon. Lift is what new setups start with. If you already use Core, your choice stays: change it in Customise › Look › App opening, or for one app on its own page.
+- **Why Core last closed.** Core on this TV says whether an error, a freeze or a full memory closed Core, and when. You can copy the details to show someone. They stay on your TV: nothing is sent, and web addresses are left out.
+- **Turn off the honeycomb on Continue watching.** Customise › Layout › Row settings › Continue watching has a Honeycomb switch for the hexagon lines over the show you are on, and over Show art. It is on until you turn it off.
+- **Let the top bar fade away.** Customise › Top bar › Fade when not in use hides the bar 5 seconds after you leave it, and it returns when you move to it or come back Home. It is off until you turn it on.
+
+### Changed
+
+- **The clock widget holds its own settings.** Temperature, Weather location and Hours are on its page as well as under Top bar.
+- **Apps open out of their card.** With Grow, the card and its picture now fill the screen, and the app fades in over them. Before, an empty black window grew over a dark Home, so you hardly saw it. A slow app shows its name. With Animations on Reduced, and on the Light setting, it opens as before.
+- **Steadier movement.** Holding the D-pad now glides through Home's rows at an even speed and slows gently when you let go. Every press used to start the scroll again from the beginning. The apps in Control Room and Now Line glide too, instead of jumping.
+- **The focus frame glides.** The frame slides from card to card and stretches to fit, following your Motion feel. It does so on the rows, Control Room, Now Line and Hive. The next card is ready the moment you press. With Animations on Reduced or Off, and on the Light setting, it jumps as before.
+- **You can feel the end of a row.** The last card leans a little and comes back when there is nothing further that way.
+- **Shorter settings pages.** Customise, Look, Layout, Top bar and System start with the settings people use most. The rest are one step away under More, which shows a dot when something in it is changed. Search settings still finds everything.
+
+### Fixed
+
+- **Rows you move down stay down.** A row given space with Move up or down the screen went back to its old place as soon as you reached it. It now keeps its space, so with enough of it each press of Down shows one row at the bottom of the screen. Rows from your apps all get the space, not only the first.
+- **Finished games no longer say Live.** Some apps, Stadium included, leave a game marked live for hours after it ends, so it took a live game's place on Home. Core now shows it as Ended once the app has it under Results, or two hours past its end time, so extra time still counts as live.
+- **One slow scroll no longer costs you the effects.** Automatic performance switched to lighter effects after a single slow stretch, often just the first scroll after an update. It now takes two in a row.
+- **Widget names on light cards.** The small name at the top of a widget, such as Weather's place, is darkened until it reads on a light card, whatever your accent colour.
+- **A damaged saved forecast.** One with an impossible date no longer stops Home from starting.
+- **Settings search stays offline.** Searching the settings no longer reads the wallpaper and Motion lists from the internet; only opening them does.
+- **This TV widget cut off.** On TVs that report their processor speed, its title and storage bar ran past the edge of the card. A widget's words now always fit inside it.
+- **Card zoom and Cover use the card.** Card zoom only faded, and Cover was often plain blue instead of the app's colour. Cover is now a darker shade, so it no longer glares.
+- **Locked inputs ask for the PIN in Quick settings.** An HDMI input behind the PIN opened from there without asking.
+- **Names fit in Quick settings.** Restart Core was cut off in the small size. A long name now shrinks a little or takes two lines.
+- **A console shows its controller in Quick settings.** Its tile had the plain input icon, while its card on Home had the controller.
+- **The screensaver dims on time.** When the TV's own screensaver took over from the one on Home, the dim, black and off times started again and the screen lit back up. They now count from when nobody was there.
+- **Updates that can't install are offered once.** An app that came from another store is signed with a different key, so GitHub's version can't go over it. Core now says so and stops offering it, in the bell and in App updates.
+- **Home redraws faster with many games.** Core compared every pair of games the slow way each time Home was drawn. It now takes a fraction of the work.
+- **Customise no longer closes by itself after a restart.** In the first 3 minutes after the TV started, Core Keys could reconnect and send you back to Home from Customise or an app. It now opens Core once per start.
+- **Nothing pokes out behind the Continue watching picture.** The edges of the widgets and rows behind the large picture showed around it. They now fade out while it is up.
+- **Each game shows once in what's next.** Control Room, Now Line, Hive and the Up next widget could list one game up to three times when two apps had it or named the teams differently. They now keep the copy with the best picture.
+- **Team logos match the names.** On game cards Core draws, the logos and colours now follow the order of the title and the score.
+- **The focus colour keeps up.** With Accent on From focused app, the last app's colour stayed on when you moved to a folder, a widget or an input. The layouts now follow the focused app too.
+- **The key hints fit in every language.** Close and Back were cut short in German and French. Home layout also opens on the layout you use, not on the first one.
+- **Input icons fit in Hive.** HDMI and console icons filled their cells; they are now the size of the icons around them.
+
 ## [0.15.1-test4] — 2027-01-01
 
 ### New

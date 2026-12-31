@@ -6,7 +6,7 @@ An installable, **private-use** Android TV / Google TV HOME launcher experiment.
 
 ## What 0.4 to 0.6 add
 
-The current beta is **0.15.0** (versionCode `32`). [CHANGELOG.md](CHANGELOG.md) has every change; the main ones since 0.3:
+The current beta is **0.15.1** (versionCode `37`). [CHANGELOG.md](CHANGELOG.md) has every change; the main ones since 0.3:
 
 - **Show art, layouts of your own and an update bell (0.15.0):** the show you are on can fill the screen; Control Room, Now Line and Hive are redrawn, each with a Customise page; a bell lists apps with an update; a screensaver with OLED protection comes on when Home is left alone. Core now runs on Android 9 and up from the same download, and offers a TV only what its Android can install.
 - **Make Home yours (0.4 to 0.5):** colour themes, your own colours and clear themes for colour-blind viewers; rows of your own (up to 3); move or remove any row from Home; Motion feel; share a look as a file; name an input after what is plugged in; PIN lock, App stacks, a Glance line and Core search.
