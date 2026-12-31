@@ -203,6 +203,9 @@ class LauncherActivity : Activity() {
         pendingArtApp = savedInstanceState?.getString(STATE_PENDING_ART_APP)
         // A widget waiting on Android's permission or its setup screen when Android closed Core.
         pendingWidget = savedInstanceState?.getInt(STATE_PENDING_WIDGET, -1) ?: -1
+        place = savedInstanceState?.getString(STATE_PLACE)?.let { key ->
+            Place(savedInstanceState.getString(STATE_PLACE_ROW)?.let { name -> RowKind.entries.firstOrNull { it.name == name } }, key, savedInstanceState.getBoolean(STATE_PLACE_STAYS))
+        }
         // How much this TV can take decides the costly effects, so it comes before anything is drawn.
         android.util.Log.i("CorePerf", "tier ${Performance.apply(this)} (${Performance.mode(this)}, hardware ${Performance.detect(this)})")
         perfWatch = Performance.Watch(this) { renderedKey = null; applySettings(state.settings); toast(getString(R.string.perf_stepped)) }
@@ -595,6 +598,39 @@ class LauncherActivity : Activity() {
         super.onSaveInstanceState(outState)
         pendingArtApp?.let { outState.putString(STATE_PENDING_ART_APP, it) }
         if (pendingWidget >= 0) outState.putInt(STATE_PENDING_WIDGET, pendingWidget)
+        placeNow()?.let {
+            outState.putString(STATE_PLACE, it.key)
+            outState.putString(STATE_PLACE_ROW, it.row?.name)
+            outState.putBoolean(STATE_PLACE_STAYS, it.stays)
+        }
+    }
+
+    /**
+     * Where the focus was on Home when Android closed Core, or it was made again for a new text size.
+     * [row] is null on a layout of Core's own; [stays] when the Home button leaves the focus where it is.
+     */
+    private class Place(val row: RowKind?, val key: String, val stays: Boolean)
+
+    /** Waiting for its card: Home comes in parts, and a show arrives after the apps. Any press ends the wait. */
+    private var place: Place? = null
+    /** The focus is back at its [place]: a later part of Home's start does not move it to the layout's own first card. */
+    private var placed = false
+
+    private fun placeNow(): Place? = place ?: homeStage?.takeIf { !rowsPage }?.let { st -> st.placeKey()?.let { Place(null, it, st is ControlRoomStage) } }
+        ?: (focusedIdentity() ?: lastCard)?.takeIf { homeStage == null }?.let { (row, key) -> key?.let { Place(row, it, false) } }
+
+    /** The view the focus goes back to, once; null when there is none, or it is not on Home yet. */
+    private fun takePlace(): View? {
+        val p = place ?: return null
+        if (since() > PLACE_WAIT_MS) { place = null; return null }
+        if (panel.isOpen || setup.isOpen || rowsPage) return null
+        // Only from where Home itself put the focus: not from a guide or a switcher opened meanwhile.
+        val at = window.currentFocus
+        val st = homeStage
+        if (at != null && at.isShown && at !== customiseButton && at !is FocusCard && !(st != null && st.isAncestorOf(at))) return null
+        val view = if (st != null) st.takeIf { p.row == null }?.findKeyed(p.key) else p.row?.let { cardFor(it to p.key) }
+        if (view != null) { place = null; placed = true }
+        return view
     }
 
     /**
@@ -687,6 +723,7 @@ class LauncherActivity : Activity() {
         if (quick.isOpen) quick.close()
         if (panel.isOpen) panel.close()
         finishMove()
+        if (place?.stays == false) place = null
         // Home (or Back) on a layout of Core's own: back to its sources.
         homeStage?.let { st ->
             if (rowsPage) showRowsPage(false, focusEntry = true) else st.entry()?.requestFocus()
@@ -2204,8 +2241,9 @@ class LauncherActivity : Activity() {
             stageKey = key
             st.bind(m)
         } else { st.tick(m); st.askForArt() }
+        takePlace()?.let { it.requestFocus(); return }
         val current = window.currentFocus
-        if (!rowsPage && (focus || current == null || !current.isShown || current is FocusCard)) {
+        if (!rowsPage && (focus && !placed || current == null || !current.isShown || current is FocusCard)) {
             if (!panel.isOpen && !setup.isOpen) st.entry()?.requestFocus()
         }
     }
@@ -2614,6 +2652,7 @@ class LauncherActivity : Activity() {
         if (firstRender && intro?.isPlaying != true) riseRows(gentle = false)
 
         if (panel.isOpen) return
+        takePlace()?.let { it.requestFocus(); return }
         val target = when {
             firstRender -> navRows.firstOrNull { it.anchor !== widgetLayer }?.cards?.firstOrNull()
             else -> restored()
@@ -3336,6 +3375,7 @@ class LauncherActivity : Activity() {
         intro?.takeIf { it.isPlaying }?.let { if (event.action == KeyEvent.ACTION_DOWN) it.skip(); return true }
         if (event.action == KeyEvent.ACTION_DOWN) {
             userInteracted = true
+            place = null; placed = false
             lastKeyAt = SystemClock.uptimeMillis()
             armIdleTidy()
             saver.arm()
@@ -5834,6 +5874,11 @@ class LauncherActivity : Activity() {
         const val REQUEST_PICK_FONT = 47
         const val STATE_PENDING_ART_APP = "pending_art_app"
         const val STATE_PENDING_WIDGET = "pending_widget"
+        const val STATE_PLACE = "place"
+        const val STATE_PLACE_ROW = "place_row"
+        const val STATE_PLACE_STAYS = "place_stays"
+        /** A card that has not come back by then would only pull the focus away from someone reading Home. */
+        const val PLACE_WAIT_MS = 20_000L
         /** Input icons share the custom-art store, keyed by the input's id under this prefix. */
         const val INPUT_ART = "input:"
         const val QS_ART = "quick:"

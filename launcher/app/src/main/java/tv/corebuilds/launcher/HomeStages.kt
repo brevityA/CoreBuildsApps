@@ -186,6 +186,9 @@ internal abstract class HomeStage(context: Context, protected val host: StageHos
 
     protected abstract fun build(m: StageModel)
 
+    /** What has focus here, or had it last where the layout keeps that: what [findKeyed] finds again. */
+    open fun placeKey(): String? = (findFocus() as? Keyed)?.key
+
     /**
      * The minute moved on but nothing else did: redraw only the time, without a rebuild, so focus
      * stays where it is. Layouts that show the time override this.
@@ -262,7 +265,7 @@ internal abstract class HomeStage(context: Context, protected val host: StageHos
     /** The views that carry a source or programme name themselves, so focus can be restored to the same one. */
     interface Keyed { val key: String }
 
-    protected fun findKeyed(key: String): View? {
+    internal fun findKeyed(key: String): View? {
         fun walk(v: View): View? {
             if (v is Keyed && v.key == key && v.isShown) return v
             if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))?.let { return it }
@@ -1300,6 +1303,8 @@ internal class ControlRoomStage(context: Context, host: StageHost) : HomeStage(c
     private var lastTile: SourceTile? = null
 
     override fun entry(): View? = bus.tiles.firstOrNull { it.isFocused } ?: lastTile?.takeIf { it.parent != null } ?: bus.tiles.firstOrNull()
+
+    override fun placeKey(): String? = super.placeKey() ?: lastTile?.key
 
     private val previewCards: List<View> get() = (0 until preview.childCount).map { preview.getChildAt(it) }
 
