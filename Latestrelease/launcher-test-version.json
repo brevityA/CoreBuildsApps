@@ -1,53 +1,45 @@
 {
-  "versionCode": 34,
-  "versionName": "0.15.1-test2",
+  "versionCode": 35,
+  "versionName": "0.15.1-test3",
   "releaseDate": "2026-12-31",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher-test/core-builds-launcher.apk",
-  "apkSha256": "d61582f8bdf075904da00c4174f8498d2d96589e99c2bdf01b96b17c1951647c",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.15.1-test2",
+  "apkSha256": "051a742ac2d99208d803c41fcf0942157a9b647523a4dc62764e074970989391",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.15.1-test3",
   "minSdk": 28,
   "addon": {
-    "versionCode": 34,
-    "versionName": "0.15.1-test2",
+    "versionCode": 35,
+    "versionName": "0.15.1-test3",
     "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher-test/core-keys.apk",
-    "apkSha256": "13519249fa7d1717db4b35479d2c87672deaa81fadace3e13dbfb16108ce4b12"
+    "apkSha256": "c64ebb8f23cfcbb4ee7572c247bd35157ac7f18559b4668502802031a6998ae3"
   },
   "highlights": [
-    "Your own apps in Quick settings.",
-    "Change any icon in Quick settings.",
-    "Hold OK on a Quick settings tile to change it.",
-    "Two new ways for apps to open.",
-    "Apps open out of their card.",
-    "Temperature is back on the Top bar page.",
-    "Rows you move down stay down.",
-    "Card zoom and Cover use the card."
+    "Six clock faces.",
+    "A Weather widget.",
+    "Widget sizes.",
+    "12 or 24 hours.",
+    "Hide the names in Control Room.",
+    "The clock widget holds its own settings.",
+    "Weather in the top bar.",
+    "This TV widget cut off."
   ],
   "new": [
     {
-      "title": "Your own apps in Quick settings",
-      "detail": "Customise \u203a Quick settings \u203a Your apps puts any app next to Picture, Sound and the rest."
+      "title": "Six clock faces",
+      "detail": "Hold OK on the clock widget \u203a Clock face: Standard, Big, Outline, Stacked, Dial or Hexagon."
     },
     {
-      "title": "Change any icon in Quick settings",
-      "detail": "Each tile can wear one of Core's icons, one from an icon pack or your own picture."
+      "title": "A Weather widget",
+      "detail": "Your place, the sky, the temperature and today's high and low; Wide adds the next five days and Tall the next hours."
     },
     {
-      "title": "Hold OK on a Quick settings tile to change it",
-      "detail": "Move it with the arrows, hide it or give it another icon, right in the menu."
+      "title": "Widget sizes",
+      "detail": "Hold OK on a widget \u203a Size: Small, Medium or Wide."
     }
   ],
   "fixed": [
     {
-      "title": "Rows you move down stay down",
-      "detail": "A row given space with Move up or down the screen went back to its old place as soon as you reached it."
-    },
-    {
-      "title": "Card zoom and Cover use the card",
-      "detail": "Card zoom only faded, and Cover was often plain blue instead of the app's colour."
-    },
-    {
-      "title": "Locked inputs ask for the PIN in Quick settings",
-      "detail": "An HDMI input behind the PIN opened from there without asking."
+      "title": "This TV widget cut off",
+      "detail": "On TVs that report their processor speed, its title and storage bar ran past the edge of the card."
     }
   ]
 }
