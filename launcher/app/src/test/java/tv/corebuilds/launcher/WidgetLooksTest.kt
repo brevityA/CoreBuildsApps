@@ -278,6 +278,40 @@ class WidgetLooksTest {
         }
     }
 
+    /** A TV rounds each letter up to whole pixels at every size (this PC does not), so "1:36 PM" came out as "1:36 P…". */
+    @Test
+    fun aLineFitsWithLettersRoundedAsOnATv() {
+        val letters = floatArrayOf(0.559f, 0.286f, 0.559f, 0.559f, 0.26f, 0.627f, 0.982f)
+        fun measure(size: Float) = letters.map { kotlin.math.ceil(it * size) }.sum()
+        var scaledAloneIsCut = 0
+        for (width in 100..500) {
+            val wide = measure(200f)
+            if (wide <= width) continue
+            if (measure(200f * width / wide * 0.99f) > width) scaledAloneIsCut++
+            val size = FitColumn.oneLine(200f, wide, width, ::measure)
+            assertTrue("$width: ${measure(size)} at $size", measure(size) <= width)
+            assertTrue("$width: not much smaller than it need be", measure(size) >= width * 0.9f)
+        }
+        assertTrue("the case is real: $scaledAloneIsCut", scaledAloneIsCut > 20)
+    }
+
+    /** The whole clock widget, at every minute of the day. */
+    @Test
+    fun theTimeIsWholeAtEveryMinute() {
+        for (hubLook in HubLook.entries) for (count in listOf(4, 6)) home(hub().copy(hubLook = hubLook, widgets = WidgetKind.entries.take(count))) { activity ->
+            val card = card(activity, WidgetKind.CLOCK)
+            val cut = mutableListOf<String>()
+            for (minute in 0 until 1440) {
+                val time = "${(minute / 60 + 11) % 12 + 1}:${"%02d".format(minute % 60)} ${if (minute < 720) "AM" else "PM"}"
+                card.show(WidgetContent("Clock & weather", time, listOf("Friday, January 1")))
+                org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                val text = HomeHarness.descendants(card).filterIsInstance<TextView>().first { it.text.toString() == time }
+                if ((0 until text.layout.lineCount).any { text.layout.getEllipsisCount(it) > 0 }) cut += "$time at ${text.textSize} in ${text.width}"
+            }
+            assertTrue("$hubLook with $count: ${cut.size} of 1440 cut, ${cut.take(3)}", cut.isEmpty())
+        }
+    }
+
     /** The small name over a widget (Weather's place) was the accent as it is: bright cyan on a light card. Measured on what is drawn. */
     @Test
     fun namesReadOnLightCardsInEveryAccent() {

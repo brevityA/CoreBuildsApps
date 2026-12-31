@@ -356,6 +356,15 @@ internal class FitColumn(context: Context, private val spare: List<TextView>) : 
         if (sizes.put(view, next) != next) requestLayout()
     }
 
+    /**
+     * After new words: a text as tall as before is not laid out again by Android, so it would keep the
+     * size worked out for the old words and a longer one would lose its end. Only when its size changes.
+     */
+    fun refit() {
+        val width = inner.width
+        if (width > 0 && sizes.keys.any { it.visibility == VISIBLE && sizeFor(it, width).let { size -> it.textSize > size || size - it.textSize > 0.4f } }) requestLayout()
+    }
+
     private val ruler = android.text.TextPaint()
 
     private fun sizeFor(view: TextView, width: Int): Float {
@@ -364,7 +373,7 @@ internal class FitColumn(context: Context, private val spare: List<TextView>) : 
         ruler.textSize = max
         val wide = ruler.measureText(view.text, 0, view.text.length)
         if (wide <= width) return max
-        val one = max * width / wide * 0.99f
+        val one = oneLine(max, wide, width) { size -> ruler.textSize = size; ruler.measureText(view.text, 0, view.text.length) }
         // Too long for one line at its smallest: over two lines, with a little room for where it breaks.
         return if (one < min && view.maxLines > 1) (max * width * 1.8f / wide).coerceIn(min, max) else maxOf(one, min)
     }
@@ -373,7 +382,7 @@ internal class FitColumn(context: Context, private val spare: List<TextView>) : 
     private fun needs(width: Int): Int {
         for (view in sizes.keys) {
             val size = sizeFor(view, width)
-            if (kotlin.math.abs(view.textSize - size) > 0.4f) view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size)
+            if (view.textSize > size || size - view.textSize > 0.4f) view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size)
         }
         inner.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
         return inner.measuredHeight
@@ -414,6 +423,20 @@ internal class FitColumn(context: Context, private val spare: List<TextView>) : 
 
     companion object {
         const val SMALLEST = 0.8f
+
+        /**
+         * The size a line [wide] at [max] fits [width] at. A TV rounds each letter to whole pixels at every
+         * size, so the scaled-down line can come out wider than its share and lose its end: measured again.
+         */
+        fun oneLine(max: Float, wide: Float, width: Int, measure: (Float) -> Float): Float {
+            var size = max * width / wide * 0.99f
+            for (i in 0 until 6) {
+                val now = measure(size)
+                if (now <= width) break
+                size *= width / now * 0.99f
+            }
+            return size
+        }
     }
 }
 
@@ -775,6 +798,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         levels.playing = content.playing
         tileBars.playing = content.playing
         refreshLead()
+        column.refit()
         contentDescription = listOf(content.eyebrow, content.headline).plus(content.lines).plus(content.meters.map { "${it.label} ${(it.fraction * 100).toInt()}%" }).joinToString(". ")
     }
 
