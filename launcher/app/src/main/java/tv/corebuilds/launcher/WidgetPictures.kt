@@ -95,7 +95,7 @@ internal fun LauncherActivity.widgetPicturePage(kind: WidgetKind): PanelPage {
 }
 
 /** Reads a picture off the main thread, keeps a copy and puts it behind [kind]; [wall] says which wallpaper it was, for its row. */
-internal fun LauncherActivity.takeWidgetPicture(kind: WidgetKind, wall: String? = null, read: () -> ByteArray?) = if (kind == WidgetKind.PHOTOS) { pictureWall = wall; addPhotos(listOf(read)) } else runNet {
+internal fun LauncherActivity.takeWidgetPicture(kind: WidgetKind, wall: String? = null, read: () -> ByteArray?) = if (kind.base == WidgetKind.PHOTOS) { pictureWall = wall; addPhotos(kind, listOf(read)) } else runNet {
     val name = try { read() } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }?.let { WidgetPictures.save(applicationContext, it) }
     runOnUiThread {
         if (isFinishing || isDestroyed) return@runOnUiThread
@@ -111,12 +111,13 @@ internal fun LauncherActivity.takeWidgetPicture(kind: WidgetKind, wall: String? 
 
 /** Deletes the pictures nothing uses any more. Undo can still bring back the ones it remembers. */
 internal fun LauncherActivity.sweepPictures() {
-    val now = state.settings.widgetLooks.values.map { it.picture } + state.settings.widgetPhotos.names
+    val now = state.settings.widgetLooks.values.map { it.picture } + state.settings.widgetPhotos.names + state.settings.photoSets.values.flatMap { it.names }
     WidgetPictures.fresh -= now.toSet()
     val undoable = HashSet<String>().also { all ->
         undo.any { step ->
             step[LauncherPreferences.FILE]?.get("widget_looks")?.let { v -> WidgetLook.parse(v.toString()).values.forEach { all += it.picture } }
-            step[LauncherPreferences.FILE]?.get(LauncherPreferences.KEY_WIDGET_PHOTOS)?.let { v -> all += WidgetPhotos.parse(v.toString()).names }
+            for (k in WidgetKind.entries) if (k.base == WidgetKind.PHOTOS)
+                step[LauncherPreferences.FILE]?.get(LauncherPreferences.copyKey(LauncherPreferences.KEY_WIDGET_PHOTOS, k))?.let { v -> all += WidgetPhotos.parse(v.toString()).names }
             false
         }
     }

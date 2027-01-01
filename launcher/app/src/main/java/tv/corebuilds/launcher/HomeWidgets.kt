@@ -14,11 +14,38 @@ import java.util.Locale
 
 /** The widgets the Widgets row can hold, in the order the user put them. */
 internal enum class WidgetKind {
-    CLOCK, NOW_PLAYING, STATS, UP_NEXT, RADIO, SCORES, WEATHER, COUNTDOWN, PHOTOS, APPS;
+    CLOCK, NOW_PLAYING, STATS, UP_NEXT, RADIO, SCORES, WEATHER, COUNTDOWN, PHOTOS, APPS,
+    /** Further ones of the same widget. Each has its own contents, look and place, saved under its own name. */
+    COUNTDOWN_2, COUNTDOWN_3, PHOTOS_2, PHOTOS_3, APPS_2, APPS_3;
+
+    /** The widget this is one of; itself for the first. */
+    val base: WidgetKind get() = when (this) {
+        COUNTDOWN_2, COUNTDOWN_3 -> COUNTDOWN
+        PHOTOS_2, PHOTOS_3 -> PHOTOS
+        APPS_2, APPS_3 -> APPS
+        else -> this
+    }
+
+    /** 1 for the first of its kind, then 2 and 3. */
+    val number: Int get() = if (base == this) 1 else name.last().digitToInt()
 
     companion object {
         /** Shown when widgets are first switched on. Radio waits until a music app is chosen for it; Scores until scores are on. */
         val DEFAULTS = listOf(CLOCK, NOW_PLAYING, STATS, UP_NEXT)
+
+        /** As many as fit above the rows (HomePlacementTest). */
+        const val MAX = 10
+
+        /** The next of [kind]'s siblings not among [chosen]; null when all are, or there is only ever one. */
+        fun another(kind: WidgetKind, chosen: List<WidgetKind>): WidgetKind? =
+            entries.filter { it.base == kind.base }.takeIf { it.size > 1 }?.firstOrNull { it !in chosen }
+
+        /** [chosen] with [kind] in it, beside the others of its kind. */
+        fun with(kind: WidgetKind, chosen: List<WidgetKind>): List<WidgetKind> {
+            if (kind in chosen) return chosen
+            val at = chosen.indexOfLast { it.base == kind.base }
+            return if (at < 0) chosen + kind else chosen.take(at + 1) + kind + chosen.drop(at + 1)
+        }
 
         /** A saved list, unknown names dropped (a widget removed in an update), no repeats. */
         fun parse(stored: String): List<WidgetKind> =
@@ -547,7 +574,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         WidgetKind.NOW_PLAYING, WidgetKind.RADIO -> 0xFFA366FF.toInt()
         WidgetKind.UP_NEXT -> 0xFFFFB020.toInt()
         WidgetKind.SCORES -> 0xFFFF5A5F.toInt()
-        WidgetKind.CLOCK, WidgetKind.STATS, WidgetKind.WEATHER, WidgetKind.COUNTDOWN, WidgetKind.PHOTOS, WidgetKind.APPS -> Accent.primary
+        WidgetKind.CLOCK, WidgetKind.STATS, WidgetKind.WEATHER, WidgetKind.COUNTDOWN, WidgetKind.COUNTDOWN_2, WidgetKind.COUNTDOWN_3, WidgetKind.PHOTOS, WidgetKind.PHOTOS_2, WidgetKind.PHOTOS_3, WidgetKind.APPS, WidgetKind.APPS_2, WidgetKind.APPS_3 -> Accent.primary
     }
     override val castsShadow: Boolean get() = box == WidgetStyle.CARD && super.castsShadow
 
@@ -607,7 +634,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         // The Glass and None card shapes carry over to widgets drawn as cards, in the hub too.
         box = when {
             // A picture is its own card: there is nothing of it to see without one.
-            widget == WidgetKind.PHOTOS -> WidgetStyle.CARD
+            widget.base == WidgetKind.PHOTOS -> WidgetStyle.CARD
             picked != null -> picked
             chosen != WidgetStyle.CARD -> chosen
             look.shape == CardShape.GLASS -> WidgetStyle.GLASS
@@ -653,7 +680,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         levels.tint = ownTint
         tileBars.tint = ownTint
         // The time left is the widget: in its colour, as the drawn clock faces have theirs.
-        headline.setTextColor(if (widget == WidgetKind.COUNTDOWN) label else main)
+        headline.setTextColor(if (widget.base == WidgetKind.COUNTDOWN) label else main)
         grid.ringColour = label
         lines.forEach { it.setTextColor(soft) }
         meterView.textColor = soft
@@ -700,7 +727,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
      */
     fun showArt(bitmap: android.graphics.Bitmap?) {
         artShown = bitmap
-        if (widget == WidgetKind.PHOTOS) {
+        if (widget.base == WidgetKind.PHOTOS) {
             artView.setImageBitmap(photo)
             artView.alpha = 1f
             artView.visibility = if (photo != null) VISIBLE else GONE
@@ -749,7 +776,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
     }
 
     /** App shortcuts: the one the arrows are on. */
-    val app: LaunchableApp? get() = if (widget == WidgetKind.APPS) grid.apps.getOrNull(grid.at) else null
+    val app: LaunchableApp? get() = if (widget.base == WidgetKind.APPS) grid.apps.getOrNull(grid.at) else null
 
     /** An arrow key inside the widget; false when it has nowhere to go there. */
     fun step(direction: Int): Boolean = (app != null && grid.step(direction)).also { if (it) describe() }
@@ -774,7 +801,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
         else column.size(headline, (15 * f).coerceAtLeast(9f), (max * f).coerceAtLeast(12f))
         // Padding shrinks with the widget, so a small free widget keeps room for its lines.
         // The app tiles are pictures: they may come nearer the edge than words.
-        val tiles = widget == WidgetKind.APPS
+        val tiles = widget.base == WidgetKind.APPS
         val padX = (context.dp(if (tiles) 10 else if (small) 12 else 20) * f.coerceAtMost(1f)).toInt()
         val padY = (context.dp(if (tiles) 8 else 12) * f.coerceAtMost(1f)).toInt()
         if (body.paddingLeft != padX || body.paddingTop != padY) body.setPadding(padX, padY, padX, padY)
@@ -914,7 +941,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
             intArrayOf(Accent.withAlpha(ground, 0xD8), Accent.withAlpha(ground, 0xD8), Accent.withAlpha(ground, 0xE8))
 
         /** The headline's largest size per widget: the clock's time is the big one. */
-        private val HEAD_MAX = WidgetKind.entries.map { when (it) { WidgetKind.CLOCK -> 46f; WidgetKind.COUNTDOWN -> 38f; else -> 26f } }
+        private val HEAD_MAX = WidgetKind.entries.map { when (it.base) { WidgetKind.CLOCK -> 46f; WidgetKind.COUNTDOWN -> 38f; else -> 26f } }
     }
 }
 
@@ -923,8 +950,11 @@ internal val WidgetKind.media: Boolean get() = this == WidgetKind.NOW_PLAYING ||
 
 /** The content of each widget, from what Core already reads: clock, Open-Meteo, Now playing, the stats card, home feeds. */
 internal object Widgets {
-    /** A widget's name, for its eyebrow, Customise and TalkBack. */
-    fun name(context: Context, kind: WidgetKind): String = context.getString(when (kind) {
+    /** A widget's name in Customise and for TalkBack: "Countdown", then "Countdown 2". */
+    fun name(context: Context, kind: WidgetKind): String = label(context, kind).let { if (kind.number == 1) it else context.getString(R.string.widget_numbered, it, kind.number) }
+
+    /** What the card itself says over its contents: every countdown is a Countdown. */
+    fun label(context: Context, kind: WidgetKind): String = context.getString(when (kind) {
         WidgetKind.CLOCK -> R.string.widget_clock
         WidgetKind.NOW_PLAYING -> R.string.widget_now_playing
         WidgetKind.STATS -> R.string.widget_stats
@@ -932,9 +962,9 @@ internal object Widgets {
         WidgetKind.UP_NEXT -> R.string.widget_up_next
         WidgetKind.SCORES -> R.string.widget_scores
         WidgetKind.WEATHER -> R.string.setting_weather
-        WidgetKind.COUNTDOWN -> R.string.widget_countdown
-        WidgetKind.PHOTOS -> R.string.widget_photos
-        WidgetKind.APPS -> R.string.widget_apps
+        WidgetKind.COUNTDOWN, WidgetKind.COUNTDOWN_2, WidgetKind.COUNTDOWN_3 -> R.string.widget_countdown
+        WidgetKind.PHOTOS, WidgetKind.PHOTOS_2, WidgetKind.PHOTOS_3 -> R.string.widget_photos
+        WidgetKind.APPS, WidgetKind.APPS_2, WidgetKind.APPS_3 -> R.string.widget_apps
     })
 
     /** The Weather widget: drawn from [Forecast]; the words are what a screen reader says, and what it shows until there is a reading. */

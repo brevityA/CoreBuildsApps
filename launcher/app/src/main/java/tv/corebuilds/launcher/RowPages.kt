@@ -127,16 +127,17 @@ internal fun LauncherActivity.rowsShownPage(): PanelPage {
     ))
 }
 
-/** Which widgets the Widgets row holds: one switch each, in the row's order. */
+/** Which widgets the Widgets row holds: one switch each. The order never changes, so a switch stays under the focus that turned it. */
 internal fun LauncherActivity.widgetsPage(): PanelPage {
     val chosen = state.settings.widgets
-    val order = chosen + WidgetKind.entries.filter { it !in chosen }
+    val order = WidgetKind.entries.filter { it in chosen || it.number == 1 }.sortedBy { it.base }
     return page(getString(R.string.widgets_choose), order.map { kind ->
         toggle(Widgets.name(this, kind), kind in chosen) { v ->
-            updateSettings { s -> s.copy(widgets = if (v) (s.widgets + kind).distinct() else s.widgets - kind, weather = s.weather || v && kind == WidgetKind.WEATHER) }
+            if (v && state.settings.widgets.size >= WidgetKind.MAX) { toast(getString(R.string.widgets_full, WidgetKind.MAX)); return@toggle }
+            updateSettings { s -> s.copy(widgets = if (v) WidgetKind.with(kind, s.widgets) else s.widgets - kind, weather = s.weather || v && kind == WidgetKind.WEATHER) }
             if (kind == WidgetKind.WEATHER) refreshWidgets()
         }
-    } + chosen.mapIndexed { i, kind ->
+    } + anotherWidgetItems(chosen) + chosen.mapIndexed { i, kind ->
         widgetPageItem(kind, Widgets.name(this, kind)).let { if (i == 0) it.copy(section = getString(R.string.widget_section_each)) else it }
     } + listOfNotNull(PanelItem(getString(R.string.widgets_reset), meta = getString(R.string.widget_reset_meta)) {
         updateSettings { it.copy(widgetLooks = emptyMap(), widgetShows = WidgetShows()) }

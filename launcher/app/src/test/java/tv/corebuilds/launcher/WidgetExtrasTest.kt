@@ -98,7 +98,96 @@ class WidgetExtrasTest {
         LauncherPreferences.saveSettings(app, s)
         assertEquals(s, saved())
         // What they show is this TV's: a look sent to another one leaves it out.
-        for (key in listOf("widget_countdown", "widget_photos", "widget_apps")) assertFalse(key, LookShare.isLookKey(key))
+        for (key in listOf("widget_countdown", "widget_photos", "widget_apps", "widget_countdown_2", "widget_photos_3", "widget_apps_2")) assertFalse(key, LookShare.isLookKey(key))
+    }
+
+    /** What 0.15 wrote is read as it was, and one Home with no copies writes the same keys as before. */
+    @Test
+    fun copiesAreSavedBesideTheFirstAndLeaveItAlone() {
+        val prefs = app.getSharedPreferences(LauncherPreferences.FILE, android.content.Context.MODE_PRIVATE)
+        val first = hub().copy(countdown = Countdown(Countdown.To.DATE, 0, 12, 25, 8, "Christmas"), widgetPhotos = WidgetPhotos(listOf("widget-1.jpg"), 15), widgetApps = listOf("a.b"))
+        LauncherPreferences.saveSettings(app, first)
+        val before = prefs.all.toMap()
+        assertEquals(emptyList<String>(), before.keys.filter { it.startsWith("widget_") && (it.endsWith("_2") || it.endsWith("_3")) })
+        val three = first.copy(widgets = newOnes + WidgetKind.COUNTDOWN_2 + WidgetKind.PHOTOS_2 + WidgetKind.APPS_3)
+            .withCountdown(WidgetKind.COUNTDOWN_2, Countdown(Countdown.To.DATE, 0, 3, 9, 0, "Mum"))
+            .withPhotos(WidgetKind.PHOTOS_2, WidgetPhotos(listOf("widget-2.jpg"), 60)).withApps(WidgetKind.APPS_3, listOf("c.d"))
+        LauncherPreferences.saveSettings(app, three)
+        assertEquals(three, saved())
+        for ((k, v) in before) if (k != "widgets") assertEquals(k, v, prefs.all[k])
+        // Put back as they came, nothing of them stays.
+        LauncherPreferences.saveSettings(app, first)
+        assertEquals(before, prefs.all.toMap())
+        // An older Core drops the names it does not know, as this one does.
+        assertEquals(listOf(WidgetKind.CLOCK, WidgetKind.COUNTDOWN), WidgetKind.parse("CLOCK,COUNTDOWN,COUNTDOWN_9"))
+    }
+
+    @Test
+    fun eachCopyHasItsOwnContentsAndName() {
+        val now = System.currentTimeMillis()
+        val two = hub().copy(widgets = newOnes + listOf(WidgetKind.COUNTDOWN_2, WidgetKind.APPS_2), countdown = Countdown(Countdown.To.DATE, 0, 12, 25, 0, "Christmas"))
+        home(two.withCountdown(WidgetKind.COUNTDOWN_2, Countdown(Countdown.To.DATE, 0, 3, 9, 0, "Mum"))) { a ->
+            assertTrue(words(card(a, WidgetKind.COUNTDOWN)).any { "Christmas" in it })
+            assertTrue(words(card(a, WidgetKind.COUNTDOWN_2)).any { "Mum" in it })
+            assertEquals("the card does not count itself", a.countdownContent(now).eyebrow, a.countdownContent(now, WidgetKind.COUNTDOWN_2).eyebrow)
+            assertEquals("Countdown 2", Widgets.name(a, WidgetKind.COUNTDOWN_2))
+            // Choosing an app for the second leaves the first's alone.
+            val first = a.widgetApps()
+            a.widgetAppsPage(WidgetKind.APPS_2).items.first { !it.selected }.onSelect()
+            assertEquals(first, a.widgetApps())
+            assertEquals(first.size + 1, a.widgetApps(WidgetKind.APPS_2).size)
+            // Resetting the second does not reach the first.
+            change(a) { it.withoutContents(WidgetKind.COUNTDOWN_2) }
+            assertEquals("Christmas", a.state.settings.countdown.name)
+            assertEquals(Countdown(), a.state.settings.countdownOf(WidgetKind.COUNTDOWN_2))
+        }
+    }
+
+    @Test
+    fun aCopysPicturesAreItsOwnAndAreKept() = home(hub().copy(widgets = newOnes + WidgetKind.PHOTOS_2)) { a ->
+        a.addPhotos(WidgetKind.PHOTOS_2, listOf({ jpeg(0xFF2266AA.toInt()) }))
+        waitFor("added") { a.state.settings.photosOf(WidgetKind.PHOTOS_2).names.size == 1 }
+        assertTrue(a.state.settings.widgetPhotos.names.isEmpty())
+        val file = File(app.filesDir, "custom_art/" + a.state.settings.photosOf(WidgetKind.PHOTOS_2).names.single())
+        WidgetPictures.fresh.clear()
+        a.sweepPictures()
+        repeat(20) { Thread.sleep(10); ShadowLooper.idleMainLooper() }
+        assertTrue("the clean-up knows the copy's pictures", file.exists())
+        waitFor("shown") { card(a, WidgetKind.PHOTOS_2).photoName == file.name }
+        assertNull(card(a, WidgetKind.PHOTOS).photoName)
+    }
+
+    @Test
+    fun anotherGoesBesideItsSiblingUntilThreeOrHomeIsFull() = home(hub().copy(widgets = listOf(WidgetKind.COUNTDOWN, WidgetKind.CLOCK))) { a ->
+        fun add() = a.anotherWidgetItems(listOf(WidgetKind.COUNTDOWN)).singleOrNull()?.onSelect?.invoke()
+        add()
+        assertEquals(listOf(WidgetKind.COUNTDOWN, WidgetKind.COUNTDOWN_2, WidgetKind.CLOCK), a.state.settings.widgets)
+        add()
+        assertEquals(listOf(WidgetKind.COUNTDOWN, WidgetKind.COUNTDOWN_2, WidgetKind.COUNTDOWN_3, WidgetKind.CLOCK), a.state.settings.widgets)
+        assertTrue("three is all", a.anotherWidgetItems(a.state.settings.widgets).isEmpty())
+        // The place a removed one leaves is used again.
+        change(a) { it.copy(widgets = it.widgets - WidgetKind.COUNTDOWN_2) }
+        add()
+        assertTrue(WidgetKind.COUNTDOWN_2 in a.state.settings.widgets)
+        change(a) { it.copy(widgets = WidgetKind.entries.take(WidgetKind.MAX)) }
+        add()
+        assertEquals(WidgetKind.MAX, a.state.settings.widgets.size)
+        // The switches elsewhere that put a widget on Home keep to it too.
+        val full = WidgetKind.entries.filter { it != WidgetKind.SCORES && it != WidgetKind.RADIO }.take(WidgetKind.MAX)
+        change(a) { it.copy(widgets = full) }
+        Scores.setEnabled(a, true)
+        a.scoresPage().items.first { it.title == a.getString(R.string.scores_widget) }.onSelect()
+        a.radioAppPage().items.first().onSelect()
+        assertEquals(full, a.state.settings.widgets)
+    }
+
+    @Test
+    fun tenWidgetsWithCopiesStayOnScreen() = home(hub().copy(widgets = listOf(WidgetKind.CLOCK) + WidgetKind.entries.filter { it.base in newOnes })) { a ->
+        val cards = a.state.settings.widgets.map { card(a, it) }
+        assertEquals(10, cards.size)
+        for (c in cards) assertTrue("${c.widget}", c.width > 0 && c.left >= 0 && c.right <= (c.parent as android.view.View).width)
+        for (i in cards.indices) for (j in 0 until i) { val (x, y) = cards[i] to cards[j]
+            assertFalse("${x.widget} over ${y.widget}", x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom) }
     }
 
     @Test
@@ -154,7 +243,7 @@ class WidgetExtrasTest {
         val c = card(a, WidgetKind.PHOTOS)
         assertTrue(words(c).toString(), app.getString(R.string.photos_none) in words(c))
         val colours = listOf(0xFFD02020.toInt(), 0xFF20A040.toInt(), 0xFF2040D0.toInt())
-        a.addPhotos(colours.map { { jpeg(it) } } + listOf { ByteArray(10) })
+        a.addPhotos(WidgetKind.PHOTOS, colours.map { { jpeg(it) } } + listOf { ByteArray(10) })
         waitFor("added") { saved().widgetPhotos.names.size == 3 }
         waitFor("shown") { card(a, WidgetKind.PHOTOS).let { it.photoName != null && words(it).isEmpty() } }
         HomeHarness.settle()
@@ -215,7 +304,7 @@ class WidgetExtrasTest {
     /** A picture taken off goes from the disk once Undo no longer has it; the ones in use stay. */
     @Test
     fun picturesInUseAreNeverSweptAway() = home { a ->
-        a.addPhotos(listOf({ jpeg(-1) }, { jpeg(0xFF000000.toInt()) }))
+        a.addPhotos(WidgetKind.PHOTOS, listOf({ jpeg(-1) }, { jpeg(0xFF000000.toInt()) }))
         waitFor("added") { saved().widgetPhotos.names.size == 2 }
         val dir = File(app.filesDir, "custom_art")
         val stray = File(dir, "widget-7.jpg").apply { writeText("x") }

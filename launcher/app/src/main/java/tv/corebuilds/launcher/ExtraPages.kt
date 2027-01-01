@@ -177,11 +177,11 @@ internal fun LauncherActivity.updateHomeWidgets(cards: List<WidgetCard>) {
         WidgetKind.WEATHER -> Widgets.weather(this, state.settings.weather, WeatherStore.cached(this), WeatherStore.outlook(this), WeatherStore.spotLabel(this), state.settings.tempUnit, now,
             noCity = state.settings.weatherLocation.isBlank() && WeatherStore.zoneCity() == null)
         WidgetKind.SCORES -> Widgets.scores(this, Scores.enabled(this), widgetScores(), now)
-        WidgetKind.COUNTDOWN -> countdownContent(now)
-        WidgetKind.PHOTOS -> { updatePhoto(card); photosContent(card) }
-        WidgetKind.APPS -> widgetApps().let { list ->
-            val name = Widgets.name(this, WidgetKind.APPS)
-            if (list.isEmpty()) WidgetContent(name, getString(R.string.widget_apps_none), listOf(getString(R.string.widget_radio_none_meta))) else WidgetContent(name, "", apps = list, app = widgetApp)
+        WidgetKind.COUNTDOWN, WidgetKind.COUNTDOWN_2, WidgetKind.COUNTDOWN_3 -> countdownContent(now, card.widget)
+        WidgetKind.PHOTOS, WidgetKind.PHOTOS_2, WidgetKind.PHOTOS_3 -> { updatePhoto(card); photosContent(card) }
+        WidgetKind.APPS, WidgetKind.APPS_2, WidgetKind.APPS_3 -> widgetApps(card.widget).let { list ->
+            val name = Widgets.label(this, WidgetKind.APPS)
+            if (list.isEmpty()) WidgetContent(name, getString(R.string.widget_apps_none), listOf(getString(R.string.widget_radio_none_meta))) else WidgetContent(name, "", apps = list, app = widgetApp[card.widget])
         }
         WidgetKind.RADIO -> state.settings.radioApp.let { pkg ->
             Widgets.radio(this, pkg, apps.firstOrNull { it.packageName == pkg }?.label, NowPlayingReader.current(this), NowPlayingReader.allowed(this))
@@ -229,7 +229,7 @@ internal fun LauncherActivity.updateWidgetArt(card: WidgetCard) {
                 }
             }
         }
-        WidgetKind.CLOCK, WidgetKind.STATS, WidgetKind.SCORES, WidgetKind.WEATHER, WidgetKind.COUNTDOWN, WidgetKind.PHOTOS, WidgetKind.APPS -> Unit
+        WidgetKind.CLOCK, WidgetKind.STATS, WidgetKind.SCORES, WidgetKind.WEATHER, WidgetKind.COUNTDOWN, WidgetKind.COUNTDOWN_2, WidgetKind.COUNTDOWN_3, WidgetKind.PHOTOS, WidgetKind.PHOTOS_2, WidgetKind.PHOTOS_3, WidgetKind.APPS, WidgetKind.APPS_2, WidgetKind.APPS_3 -> Unit
     }
 }
 
@@ -242,9 +242,9 @@ internal fun LauncherActivity.widgetClicked(widget: WidgetKind) {
         WidgetKind.STATS -> freeUpMemory()
         WidgetKind.CLOCK -> Unit
         WidgetKind.WEATHER -> openPanel { widgetPage(WidgetKind.WEATHER) }
-        WidgetKind.COUNTDOWN -> countdownItem(System.currentTimeMillis())?.let { resume(it) } ?: openPanel { widgetPage(WidgetKind.COUNTDOWN) }
-        WidgetKind.PHOTOS -> widgetCard(widget)?.takeIf { it.photoName != null }?.let { nextPhoto(it) } ?: openPanel { photosPage() }
-        WidgetKind.APPS -> widgetCard(widget)?.app?.let { tapCard(it) } ?: openPanel { widgetAppsPage() }
+        WidgetKind.COUNTDOWN, WidgetKind.COUNTDOWN_2, WidgetKind.COUNTDOWN_3 -> countdownItem(System.currentTimeMillis(), widget)?.let { resume(it) } ?: openPanel { widgetPage(widget) }
+        WidgetKind.PHOTOS, WidgetKind.PHOTOS_2, WidgetKind.PHOTOS_3 -> widgetCard(widget)?.takeIf { it.photoName != null }?.let { nextPhoto(it) } ?: openPanel { photosPage(widget) }
+        WidgetKind.APPS, WidgetKind.APPS_2, WidgetKind.APPS_3 -> widgetCard(widget)?.app?.let { tapCard(it) } ?: openPanel { widgetAppsPage(widget) }
         // The game on screen: its channel in Live TV when the provider carries it.
         WidgetKind.SCORES -> Scores.widgetGame(widgetScores())?.takeIf { Scores.enabled(this) }?.let { openGame(it) } ?: openPanel { scoresPage() }
         WidgetKind.RADIO -> {
@@ -271,7 +271,7 @@ internal fun LauncherActivity.radioAppPage(): PanelPage {
     val chosen = state.settings.radioApp
     val items = apps.sortedWith(compareBy<LaunchableApp> { it.packageName != chosen }.thenBy { it.label.lowercase(Locale.getDefault()) }).map { a ->
         PanelItem(a.label, art = a.art, selected = a.packageName == chosen) {
-            updateSettings { it.copy(radioApp = a.packageName, widgets = if (WidgetKind.RADIO in it.widgets) it.widgets else it.widgets + WidgetKind.RADIO) }
+            updateSettings { it.copy(radioApp = a.packageName, widgets = if (WidgetKind.RADIO in it.widgets || it.widgets.size >= WidgetKind.MAX) it.widgets else it.widgets + WidgetKind.RADIO) }
             panel.close()
         }
     }

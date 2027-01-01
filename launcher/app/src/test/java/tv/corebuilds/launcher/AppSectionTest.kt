@@ -264,7 +264,7 @@ class AppSectionTest {
     fun underATallHubTheFocusedCardAndTheTabsShowWhole() {
         FeedFilters.setLiveRow(context, AUTH, FeedLive.ALL, true)
         LauncherPreferences.saveSettings(context, LauncherPreferences.readSettings(context).copy(
-            showWidgets = true, widgets = WidgetKind.entries.toList(), widgetPlace = WidgetPlace.HUB, cardSize = CardSize.LARGE))
+            showWidgets = true, widgets = WidgetKind.entries.take(WidgetKind.MAX), widgetPlace = WidgetPlace.HUB, cardSize = CardSize.LARGE))
         val a = open()
         fun shown(v: android.view.View): Boolean {
             val y = IntArray(2).also { v.getLocationInWindow(it) }[1]

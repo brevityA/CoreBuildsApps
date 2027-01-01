@@ -2163,6 +2163,9 @@
     <string name="widget_apps_choose">Apps wählen</string>
     <string name="widget_apps_body">Bis zu %1$d. Bis du wählst, deine ersten Favoriten.</string>
     <string name="widget_apps_full">Es sind schon %1$d. Nimm zuerst eine heraus</string>
+    <string name="widget_another">Noch ein Widget: %1$s</string>
+    <string name="widget_another_meta">Ein zweites oder drittes mit eigenem Inhalt und Aussehen</string>
+    <string name="widgets_full">Auf Start passen %1$d Widgets. Schalte zuerst eines aus.</string>
     <string name="widget_apps_none">Wähle deine Apps</string>
     <string name="photos_none">Noch keine Bilder</string>
     <string name="photos_none_meta">OK fügt welche hinzu</string>

@@ -1482,8 +1482,8 @@ class LauncherActivity : Activity() {
     }
 
     /** Where App shortcuts and Photos were: kept here, as a card turned off and on again is a new one. */
-    internal var widgetApp: String? = null
-    internal var photoStep = 0
+    internal val widgetApp = HashMap<WidgetKind, String?>()
+    internal val photoStep = HashMap<WidgetKind, Int>()
 
     internal fun favouritesShown(): List<String> = ordered(state.favourites, state.settings.favOrder, state.favourites)
 
@@ -1520,7 +1520,7 @@ class LauncherActivity : Activity() {
         append(s.cardOpacity).append(s.iconPlate).append(s.theme).append(s.style)
         append(s.sideMargin).append(s.rowsAlign).append(resources.configuration.screenWidthDp).append('x').append(resources.configuration.screenHeightDp)
         append(s.hiddenWatchApps.sorted())
-        append(s.showWidgets).append(s.widgets).append(s.widgetPlace).append(s.rowGaps).append(s.radioApp).append(s.widgetStyles).append(s.widgetLooks).append(s.widgetShows).append(s.countdown).append(s.widgetPhotos).append(s.widgetApps).append(s.hubLook)
+        append(s.showWidgets).append(s.widgets).append(s.widgetPlace).append(s.rowGaps).append(s.radioApp).append(s.widgetStyles).append(s.widgetLooks).append(s.widgetShows).append(s.countdown).append(s.widgetPhotos).append(s.widgetApps).append(s.countdowns).append(s.photoSets).append(s.appSets).append(s.hubLook)
         watchingShown.forEach { append(it.id).append(':').append(it.positionMs).append(',') }
         channels.forEach { ch -> append('#').append(ch.id); ch.items.forEach { append(it.hashCode()).append(',') } }
     }
@@ -3289,7 +3289,7 @@ class LauncherActivity : Activity() {
                 backdrop.show(card.shown.firstOrNull()?.art)
             }
             card is WidgetCard -> {
-                val hint = getString(when (card.widget) { WidgetKind.STATS -> R.string.widget_stats_hint; WidgetKind.PHOTOS -> if (card.photoName != null) R.string.photos_hint else R.string.widget_open_hint; else -> R.string.widget_open_hint })
+                val hint = getString(when (card.widget.base) { WidgetKind.STATS -> R.string.widget_stats_hint; WidgetKind.PHOTOS -> if (card.photoName != null) R.string.photos_hint else R.string.widget_open_hint; else -> R.string.widget_open_hint })
                 showInfoText(card.app?.label ?: Widgets.name(this, card.widget), if (hints) hint else "", rowChip(RowKind.WIDGETS, getString(R.string.row_widgets)))
                 backdrop.show(null)
             }
@@ -3547,7 +3547,7 @@ class LauncherActivity : Activity() {
         glideFrom = focused as? FocusCard
         try { step(focused, direction) } finally { glideFrom = null }
         // App shortcuts start on the side focus came from.
-        (window.currentFocus as? WidgetCard)?.takeIf { it !== focused && it.app != null }?.let { it.enter(direction); widgetApp = it.app?.packageName; updateInfo(it) }
+        (window.currentFocus as? WidgetCard)?.takeIf { it !== focused && it.app != null }?.let { it.enter(direction); widgetApp[it.widget] = it.app?.packageName; updateInfo(it) }
     }
 
     private fun step(focused: View?, direction: Int) {
@@ -3588,7 +3588,7 @@ class LauncherActivity : Activity() {
         val row = navRows[rowIndex]
         val col = row.cards.indexOf(card)
         // App shortcuts: the arrows go through its apps before they leave it.
-        if (card is WidgetCard && card.step(direction)) { widgetApp = card.app?.packageName; updateInfo(card); return }
+        if (card is WidgetCard && card.step(direction)) { widgetApp[card.widget] = card.app?.packageName; updateInfo(card); return }
         // Free widgets can sit on two lines (a Scores widget under the clock): Up and Down go
         // to the widget above or below before leaving them.
         if (row.anchor === widgetLayer && (direction == View.FOCUS_UP || direction == View.FOCUS_DOWN)) {
@@ -5130,6 +5130,7 @@ class LauncherActivity : Activity() {
                 widgetSizeItem(card.widget),
                 // In the hub one look covers them all, but for what this widget's page changes; a free widget's box is on its page.
                 *(if (s.widgetPlace == WidgetPlace.HUB) arrayOf(hubLookItem(s)) else emptyArray()),
+                *anotherWidgetItems(listOf(card.widget)).toTypedArray(),
                 PanelItem(getString(R.string.widget_remove)) {
                     panel.close()
                     updateSettings { it.copy(widgets = it.widgets - card.widget) }
@@ -5718,7 +5719,7 @@ class LauncherActivity : Activity() {
         if (packageName.startsWith(WIDGET_ART)) {
             val kind = WidgetKind.entries.firstOrNull { it.name == packageName.removePrefix(WIDGET_ART) } ?: return
             val several = data?.clipData
-            if (kind == WidgetKind.PHOTOS) addPhotos((several?.let { c -> (0 until c.itemCount).mapNotNull { c.getItemAt(it).uri } } ?: listOfNotNull(uri))
+            if (kind.base == WidgetKind.PHOTOS) addPhotos(kind, (several?.let { c -> (0 until c.itemCount).mapNotNull { c.getItemAt(it).uri } } ?: listOfNotNull(uri))
                 .map { one -> { contentResolver.openInputStream(one)?.use { WallpaperStore.readCapped(it) } } })
             else if (uri != null) takeWidgetPicture(kind) { contentResolver.openInputStream(uri)?.use { WallpaperStore.readCapped(it) } }
             return

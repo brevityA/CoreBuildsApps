@@ -306,6 +306,9 @@ internal fun LauncherActivity.wearLook(look: HomeSettings) = updateSettings { no
         countdown = now.countdown,
         widgetPhotos = now.widgetPhotos,
         widgetApps = now.widgetApps,
+        countdowns = now.countdowns,
+        photoSets = now.photoSets,
+        appSets = now.appSets,
         homeButton = now.homeButton,
     )
 }

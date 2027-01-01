@@ -197,7 +197,7 @@ class HomePlacementTest {
     /** Five widgets once wrapped, and the row in focus was a strip at the foot of the screen. */
     @Test
     fun everyHubLeavesTheRowsRoomForACard() {
-        for (count in 1..WidgetKind.entries.size) for (align in RowsAlign.entries) {
+        for (count in 1..WidgetKind.MAX) for (align in RowsAlign.entries) {
             val spots = Placement.hubSpots(count, 960, 540, 89, 48, align)
             val h = Placement.hubHeight(spots)
             val w = WidgetSpot.BASE_W * spots[0].scale / 100

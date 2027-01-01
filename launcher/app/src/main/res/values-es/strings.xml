@@ -2196,6 +2196,9 @@
     <string name="widget_apps_choose">Elegir apps</string>
     <string name="widget_apps_body">Hasta %1$d. Tus primeros favoritos hasta que elijas.</string>
     <string name="widget_apps_full">Ya hay %1$d. Quita una primero</string>
+    <string name="widget_another">Otro widget: %1$s</string>
+    <string name="widget_another_meta">Un segundo o un tercero, con su propio contenido y aspecto</string>
+    <string name="widgets_full">En Inicio caben %1$d widgets. Quita uno primero.</string>
     <string name="widget_apps_none">Elige tus apps</string>
     <string name="photos_none">Aún no hay imágenes</string>
     <string name="photos_none_meta">OK añade algunas</string>

@@ -71,6 +71,7 @@ internal fun LauncherActivity.scoresPage(): PanelPage {
             }
         }
         items += toggle(getString(R.string.scores_widget), s.showWidgets && WidgetKind.SCORES in s.widgets, meta = getString(R.string.scores_widget_meta)) { v ->
+            if (v && WidgetKind.SCORES !in state.settings.widgets && state.settings.widgets.size >= WidgetKind.MAX) { toast(getString(R.string.widgets_full, WidgetKind.MAX)); return@toggle }
             updateSettings { st -> st.copy(showWidgets = st.showWidgets || v, widgets = if (v) (st.widgets + WidgetKind.SCORES).distinct() else st.widgets - WidgetKind.SCORES) }
             panel.refresh()
         }

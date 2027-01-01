@@ -628,7 +628,7 @@ class WidgetLooksTest {
     }
 
     @Test
-    fun everyWidgetHasAPageAndResetPutsItBack() = home(hub().copy(widgets = WidgetKind.entries.toList())) { activity ->
+    fun everyWidgetHasAPageAndResetPutsItBack() = home(hub().copy(widgets = WidgetKind.entries.take(WidgetKind.MAX))) { activity ->
         for (kind in WidgetKind.entries) {
             val plain = activity.widgetPage(kind)
             assertTrue("$kind", plain.items.size in 3..18)

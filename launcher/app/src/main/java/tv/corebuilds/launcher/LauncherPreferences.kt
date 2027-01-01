@@ -209,6 +209,10 @@ internal data class HomeSettings(
     val widgetPhotos: WidgetPhotos = WidgetPhotos(),
     /** App shortcuts' apps in order; empty: the first favourites. */
     val widgetApps: List<String> = emptyList(),
+    /** The same three for the further ones of each ([countdownOf], [photosOf], [appsOf]); one that is as it came is left out. */
+    val countdowns: Map<WidgetKind, Countdown> = emptyMap(),
+    val photoSets: Map<WidgetKind, WidgetPhotos> = emptyMap(),
+    val appSets: Map<WidgetKind, List<String>> = emptyMap(),
     /** How the hub draws its widgets; free widgets keep [widgetStyles]. */
     val hubLook: HubLook = HubLook.SHAPES,
     /** Where the top bar sits. */
@@ -304,6 +308,11 @@ internal object LauncherPreferences {
     private const val KEY_WIDGET_COUNTDOWN = "widget_countdown"
     const val KEY_WIDGET_PHOTOS = "widget_photos"
     private const val KEY_WIDGET_APPS = "widget_apps"
+    /** Where a further one of a widget is saved: "widget_photos_2". The first keeps the key it always had. */
+    fun copyKey(key: String, kind: WidgetKind) = if (kind.number == 1) key else "${key}_${kind.number}"
+    private fun <T> copies(p: android.content.SharedPreferences, base: WidgetKind, key: String, parse: (String?) -> T): Map<WidgetKind, T> =
+        WidgetKind.entries.filter { it.base == base && it.number > 1 }.mapNotNull { k -> p.getString(copyKey(key, k), null)?.let { k to parse(it) } }.toMap()
+    private fun appList(stored: String?) = stored.orEmpty().split(',').filter { it.isNotEmpty() }.distinct()
     private const val KEY_HUB_LOOK = "hub_look"
     private const val KEY_TOP_BAR_PLACE = "top_bar_place"
     private const val KEY_TOP_BAR_FADE = "top_bar_fade"
@@ -542,7 +551,10 @@ internal object LauncherPreferences {
             widgetShows = WidgetShows.parse(preferences.getString(KEY_WIDGET_SHOWS, null)),
             countdown = Countdown.parse(preferences.getString(KEY_WIDGET_COUNTDOWN, null)),
             widgetPhotos = WidgetPhotos.parse(preferences.getString(KEY_WIDGET_PHOTOS, null)),
-            widgetApps = preferences.getString(KEY_WIDGET_APPS, null).orEmpty().split(',').filter { it.isNotEmpty() }.distinct(),
+            widgetApps = appList(preferences.getString(KEY_WIDGET_APPS, null)),
+            countdowns = copies(preferences, WidgetKind.COUNTDOWN, KEY_WIDGET_COUNTDOWN, Countdown::parse).filterValues { it != Countdown() },
+            photoSets = copies(preferences, WidgetKind.PHOTOS, KEY_WIDGET_PHOTOS, WidgetPhotos::parse).filterValues { it != WidgetPhotos() },
+            appSets = copies(preferences, WidgetKind.APPS, KEY_WIDGET_APPS, ::appList).filterValues { it.isNotEmpty() },
             hubLook = enumValue(preferences.getString(KEY_HUB_LOOK, null), defaults.hubLook),
             topBarPlace = enumValue(preferences.getString(KEY_TOP_BAR_PLACE, null), defaults.topBarPlace),
             rowGaps = Placement.parseGaps(preferences.getString(KEY_ROW_GAPS, null)),
@@ -656,6 +668,14 @@ internal object LauncherPreferences {
             .putString(KEY_WIDGET_COUNTDOWN, settings.countdown.stored())
             .putString(KEY_WIDGET_PHOTOS, settings.widgetPhotos.stored())
             .putString(KEY_WIDGET_APPS, settings.widgetApps.joinToString(","))
+            .apply {
+                // Null takes the key away: one put back as it came leaves nothing behind.
+                for (k in WidgetKind.entries) if (k.number > 1) when (k.base) {
+                    WidgetKind.COUNTDOWN -> putString(copyKey(KEY_WIDGET_COUNTDOWN, k), settings.countdowns[k]?.stored())
+                    WidgetKind.PHOTOS -> putString(copyKey(KEY_WIDGET_PHOTOS, k), settings.photoSets[k]?.stored())
+                    else -> putString(copyKey(KEY_WIDGET_APPS, k), settings.appSets[k]?.joinToString(","))
+                }
+            }
             .putString(KEY_HUB_LOOK, settings.hubLook.name)
             .putString(KEY_TOP_BAR_PLACE, settings.topBarPlace.name)
             .putString(KEY_ROW_GAPS, Placement.storeGaps(settings.rowGaps))

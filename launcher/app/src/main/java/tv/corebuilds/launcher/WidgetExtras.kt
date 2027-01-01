@@ -221,9 +221,41 @@ internal fun LauncherActivity.countable(now: Long, max: Int = 40): List<WatchIte
 private fun LauncherActivity.pickedItem(c: Countdown): WatchItem? =
     channels.flatMap { it.items }.filter { it.title == c.name && it.startMs > 0 && abs(it.startMs - c.at) < 86_400_000L }.minByOrNull { abs(it.startMs - c.at) }
 
+/** What each Countdown, Photos and App shortcuts holds: the first's in the settings they always had, the others' in their own. */
+internal fun HomeSettings.countdownOf(kind: WidgetKind) = if (kind.number == 1) countdown else countdowns[kind] ?: Countdown()
+internal fun HomeSettings.photosOf(kind: WidgetKind) = if (kind.number == 1) widgetPhotos else photoSets[kind] ?: WidgetPhotos()
+internal fun HomeSettings.appsOf(kind: WidgetKind) = if (kind.number == 1) widgetApps else appSets[kind].orEmpty()
+internal fun HomeSettings.withCountdown(kind: WidgetKind, c: Countdown) = when {
+    kind.number == 1 -> copy(countdown = c)
+    c == Countdown() -> copy(countdowns = countdowns - kind)
+    else -> copy(countdowns = countdowns + (kind to c))
+}
+internal fun HomeSettings.withPhotos(kind: WidgetKind, p: WidgetPhotos) = when {
+    kind.number == 1 -> copy(widgetPhotos = p)
+    p == WidgetPhotos() -> copy(photoSets = photoSets - kind)
+    else -> copy(photoSets = photoSets + (kind to p))
+}
+internal fun HomeSettings.withApps(kind: WidgetKind, list: List<String>) = when {
+    kind.number == 1 -> copy(widgetApps = list)
+    list.isEmpty() -> copy(appSets = appSets - kind)
+    else -> copy(appSets = appSets + (kind to list))
+}
+
+private fun LauncherActivity.stepOf(kind: WidgetKind) = photoStep[kind] ?: 0
+
+/** One row for each of [kinds] that can be on Home again: it goes in beside its sibling and its page opens, to say what it is for. */
+internal fun LauncherActivity.anotherWidgetItems(kinds: List<WidgetKind>): List<PanelItem> = kinds.map { it.base }.distinct().mapNotNull { base ->
+    val next = WidgetKind.another(base, state.settings.widgets) ?: return@mapNotNull null
+    PanelItem(getString(R.string.widget_another, Widgets.label(this, base)), meta = getString(R.string.widget_another_meta)) {
+        if (state.settings.widgets.size >= WidgetKind.MAX) { toast(getString(R.string.widgets_full, WidgetKind.MAX)); return@PanelItem }
+        updateSettings { it.copy(widgets = WidgetKind.with(next, it.widgets)) }
+        panel.push { widgetPage(next) }
+    }
+}
+
 /** The entry the countdown is on, for OK; null for a date, or with nothing coming up. */
-internal fun LauncherActivity.countdownItem(now: Long): WatchItem? {
-    val c = state.settings.countdown
+internal fun LauncherActivity.countdownItem(now: Long, kind: WidgetKind = WidgetKind.COUNTDOWN): WatchItem? {
+    val c = state.settings.countdownOf(kind)
     if (c.to == Countdown.To.DATE) return null
     if (c.to == Countdown.To.PICKED) {
         val item = pickedItem(c)
@@ -232,16 +264,16 @@ internal fun LauncherActivity.countdownItem(now: Long): WatchItem? {
     return countable(now, 1).firstOrNull()
 }
 
-internal fun LauncherActivity.countdownContent(now: Long): WidgetContent {
-    val eyebrow = Widgets.name(this, WidgetKind.COUNTDOWN)
-    val c = state.settings.countdown
+internal fun LauncherActivity.countdownContent(now: Long, kind: WidgetKind = WidgetKind.COUNTDOWN): WidgetContent {
+    val eyebrow = Widgets.label(this, WidgetKind.COUNTDOWN)
+    val c = state.settings.countdownOf(kind)
     if (c.to == Countdown.To.DATE) {
         val at = c.date(now)
         val name = c.name.ifBlank { getString(R.string.countdown_date_name) }
         val day = DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), Date(at)).toString()
         return WidgetContent(eyebrow, if (at <= now) getString(R.string.countdown_today) else countdownLeft(this, at, now), listOf(name, day), live = at <= now)
     }
-    val item = countdownItem(now)
+    val item = countdownItem(now, kind)
     // A picked show its feed no longer lists still counts down: its name and start are kept.
     val kept = c.to == Countdown.To.PICKED && item == null && now - c.at < Countdown.STARTED_MS
     if (item == null && !kept) return WidgetContent(eyebrow, getString(R.string.countdown_nothing), listOf(getString(R.string.countdown_none)))
@@ -251,38 +283,38 @@ internal fun LauncherActivity.countdownContent(now: Long): WidgetContent {
         listOf(item?.title ?: c.name, AppFeeds.whenText(this, at, now)), live = started)
 }
 
-private fun LauncherActivity.setCountdown(change: (Countdown) -> Countdown) = updateSettings { it.copy(countdown = change(it.countdown)) }
+private fun LauncherActivity.setCountdown(kind: WidgetKind, change: (Countdown) -> Countdown) = updateSettings { it.withCountdown(kind, change(it.countdownOf(kind))) }
 
-internal fun LauncherActivity.countdownItems(): List<PanelItem> {
-    val c = state.settings.countdown
+internal fun LauncherActivity.countdownItems(kind: WidgetKind = WidgetKind.COUNTDOWN): List<PanelItem> {
+    val c = state.settings.countdownOf(kind)
     val items = ArrayList<PanelItem>()
     items += cycle(getString(R.string.countdown_to), Countdown.To.entries.filter { it != Countdown.To.PICKED || c.to == it }, c.to, { getString(it.label) }, default = Countdown.To.NEXT) { v ->
-        setCountdown { it.copy(to = v, name = if (v == it.to) it.name else "") }
+        setCountdown(kind) { it.copy(to = v, name = if (v == it.to) it.name else "") }
     }
-    items += PanelItem(getString(R.string.countdown_pick), value = c.name.takeIf { c.to == Countdown.To.PICKED }, kind = ItemKind.NAV) { panel.push { countdownPickPage() } }
+    items += PanelItem(getString(R.string.countdown_pick), value = c.name.takeIf { c.to == Countdown.To.PICKED }, kind = ItemKind.NAV) { panel.push { countdownPickPage(kind) } }
     if (c.to == Countdown.To.DATE) {
         items += PanelItem(getString(R.string.countdown_name), value = c.name.ifBlank { getString(R.string.countdown_date_name) }) {
             askRowName(c.name, R.string.countdown_name, R.string.countdown_name, R.string.countdown_name_hint, R.string.countdown_date_name) { name ->
-                setCountdown { it.copy(name = name) }
+                setCountdown(kind) { it.copy(name = name) }
                 if (panel.isOpen) panel.refresh()
             }
         }
         items += cycle(getString(R.string.countdown_month), (1..12).toList(), c.month, { Month.of(it).getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()) }) { v ->
-            setCountdown { it.copy(month = v, day = min(it.day, Countdown.days(v))) }
+            setCountdown(kind) { it.copy(month = v, day = min(it.day, Countdown.days(v))) }
         }
-        items += cycle(getString(R.string.countdown_day), (1..Countdown.days(c.month)).toList(), c.day, { it.toString() }) { v -> setCountdown { it.copy(day = v) } }
-        items += cycle(getString(R.string.countdown_hour), (0..23).toList(), c.hour, { Widgets.hourLabel(this, it) }) { v -> setCountdown { it.copy(hour = v) } }
+        items += cycle(getString(R.string.countdown_day), (1..Countdown.days(c.month)).toList(), c.day, { it.toString() }) { v -> setCountdown(kind) { it.copy(day = v) } }
+        items += cycle(getString(R.string.countdown_hour), (0..23).toList(), c.hour, { Widgets.hourLabel(this, it) }) { v -> setCountdown(kind) { it.copy(hour = v) } }
     }
     return items
 }
 
-private fun LauncherActivity.countdownPickPage(): PanelPage {
+private fun LauncherActivity.countdownPickPage(kind: WidgetKind): PanelPage {
     val now = System.currentTimeMillis()
-    val c = state.settings.countdown
-    return PanelPage(Widgets.name(this, WidgetKind.COUNTDOWN).uppercase(Locale.getDefault()), getString(R.string.countdown_pick), empty = getString(R.string.widget_up_next_none_meta),
+    val c = state.settings.countdownOf(kind)
+    return PanelPage(Widgets.name(this, kind).uppercase(Locale.getDefault()), getString(R.string.countdown_pick), empty = getString(R.string.widget_up_next_none_meta),
         items = countable(now).map { item ->
             PanelItem(item.title, meta = AppFeeds.whenText(this, item.startMs, now), selected = c.to == Countdown.To.PICKED && c.name == item.title && abs(c.at - item.startMs) < 60_000L) {
-                setCountdown { it.copy(to = Countdown.To.PICKED, at = item.startMs, name = item.title) }
+                setCountdown(kind) { it.copy(to = Countdown.To.PICKED, at = item.startMs, name = item.title) }
                 panel.back()
             }
         })
@@ -291,43 +323,43 @@ private fun LauncherActivity.countdownPickPage(): PanelPage {
 // ---------------------------------------------------------------- app shortcuts
 
 /** The apps picked for App shortcuts, or the first favourites until some are; hidden and uninstalled ones are left out. */
-internal fun LauncherActivity.widgetApps(): List<LaunchableApp> {
+internal fun LauncherActivity.widgetApps(kind: WidgetKind = WidgetKind.APPS): List<LaunchableApp> {
     val byPackage = apps.associateBy { it.packageName }
-    return state.settings.widgetApps.ifEmpty { favouritesShown() }.mapNotNull { byPackage[it] }.filter { it.packageName !in state.hidden }.take(AppGrid.MAX)
+    return state.settings.appsOf(kind).ifEmpty { favouritesShown() }.mapNotNull { byPackage[it] }.filter { it.packageName !in state.hidden }.take(AppGrid.MAX)
 }
 
 /** Every app, the chosen ones first and in their order; OK adds or takes away. */
-internal fun LauncherActivity.widgetAppsPage(): PanelPage {
-    val chosen = widgetApps()
+internal fun LauncherActivity.widgetAppsPage(kind: WidgetKind = WidgetKind.APPS): PanelPage {
+    val chosen = widgetApps(kind)
     val on = chosen.map { it.packageName }
     val rest = apps.filter { it.packageName !in on && it.packageName !in state.hidden }.sortedBy { it.label.lowercase(Locale.getDefault()) }
-    return PanelPage(Widgets.name(this, WidgetKind.APPS).uppercase(Locale.getDefault()), getString(R.string.widget_apps_choose), body = getString(R.string.widget_apps_body, AppGrid.MAX),
+    return PanelPage(Widgets.name(this, kind).uppercase(Locale.getDefault()), getString(R.string.widget_apps_choose), body = getString(R.string.widget_apps_body, AppGrid.MAX),
         items = (chosen + rest).map { app ->
             PanelItem(app.label, art = app.art, selected = app.packageName in on) {
                 when {
-                    app.packageName in on -> if (on.size > 1) updateSettings { it.copy(widgetApps = on - app.packageName) }
+                    app.packageName in on -> if (on.size > 1) updateSettings { it.withApps(kind, on - app.packageName) }
                     on.size >= AppGrid.MAX -> toast(getString(R.string.widget_apps_full, AppGrid.MAX))
-                    else -> updateSettings { it.copy(widgetApps = on + app.packageName) }
+                    else -> updateSettings { it.withApps(kind, on + app.packageName) }
                 }
             }
         })
 }
 
-internal fun LauncherActivity.widgetAppsItem() = PanelItem(getString(R.string.widget_apps_choose), value = widgetApps().size.toString(), kind = ItemKind.NAV) { panel.push { widgetAppsPage() } }
+internal fun LauncherActivity.widgetAppsItem(kind: WidgetKind = WidgetKind.APPS) = PanelItem(getString(R.string.widget_apps_choose), value = widgetApps(kind).size.toString(), kind = ItemKind.NAV) { panel.push { widgetAppsPage(kind) } }
 
 // ---------------------------------------------------------------- photos
 
 internal fun LauncherActivity.photosContent(card: WidgetCard): WidgetContent {
-    val p = state.settings.widgetPhotos
-    val name = Widgets.name(this, WidgetKind.PHOTOS)
-    val at = p.names.indexOf(p.at(System.currentTimeMillis(), photoStep, card.photosGone))
+    val p = state.settings.photosOf(card.widget)
+    val name = Widgets.label(this, WidgetKind.PHOTOS)
+    val at = p.names.indexOf(p.at(System.currentTimeMillis(), stepOf(card.widget), card.photosGone))
     return if (at < 0) WidgetContent(name, getString(R.string.photos_none), listOf(getString(R.string.photos_none_meta)))
         else WidgetContent(name, getString(R.string.photos_one, at + 1), emptyList())
 }
 
 /** Puts the picture whose turn it is on [card], read off the main thread; one whose file is gone is passed over. */
 internal fun LauncherActivity.updatePhoto(card: WidgetCard) {
-    val name = state.settings.widgetPhotos.at(System.currentTimeMillis(), photoStep, card.photosGone)
+    val name = state.settings.photosOf(card.widget).at(System.currentTimeMillis(), stepOf(card.widget), card.photosGone)
     if (name == card.photoName) return
     card.photoName = name
     if (name == null) { card.showPhoto(null); return }
@@ -344,38 +376,38 @@ internal fun LauncherActivity.updatePhoto(card: WidgetCard) {
 }
 
 internal fun LauncherActivity.nextPhoto(card: WidgetCard) {
-    photoStep++
+    photoStep[card.widget] = stepOf(card.widget) + 1
     updatePhoto(card)
     card.show(photosContent(card))
 }
 
-internal fun LauncherActivity.photosItems(): List<PanelItem> {
-    val p = state.settings.widgetPhotos
+internal fun LauncherActivity.photosItems(kind: WidgetKind = WidgetKind.PHOTOS): List<PanelItem> {
+    val p = state.settings.photosOf(kind)
     return listOf(
-        PanelItem(getString(R.string.photos_pictures), value = p.names.size.toString(), kind = ItemKind.NAV) { panel.push { photosPage() } },
+        PanelItem(getString(R.string.photos_pictures), value = p.names.size.toString(), kind = ItemKind.NAV) { panel.push { photosPage(kind) } },
         cycle(getString(R.string.photos_every), WidgetPhotos.MINUTES, p.minutes, { resources.getQuantityString(R.plurals.photos_minutes, it, it) }, default = WidgetPhotos().minutes) { v ->
-            updateSettings { it.copy(widgetPhotos = it.widgetPhotos.copy(minutes = v)) }
+            updateSettings { it.withPhotos(kind, it.photosOf(kind).copy(minutes = v)) }
         },
     )
 }
 
-internal fun LauncherActivity.photosPage(): PanelPage {
+internal fun LauncherActivity.photosPage(kind: WidgetKind = WidgetKind.PHOTOS): PanelPage {
     if (!panel.crawling) backdrop.preview = null
-    val names = state.settings.widgetPhotos.names
-    return PanelPage(Widgets.name(this, WidgetKind.PHOTOS).uppercase(Locale.getDefault()), getString(R.string.photos_pictures), body = getString(R.string.photos_body, WidgetPhotos.MAX), items = listOf(
+    val names = state.settings.photosOf(kind).names
+    return PanelPage(Widgets.name(this, kind).uppercase(Locale.getDefault()), getString(R.string.photos_pictures), body = getString(R.string.photos_body, WidgetPhotos.MAX), items = listOf(
         PanelItem(getString(R.string.photos_add)) {
-            pendingArtApp = WIDGET_ART + WidgetKind.PHOTOS.name
+            pendingArtApp = WIDGET_ART + kind.name
             val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             if (!startPicker(pick, REQUEST_PICK_IMAGE, getString(R.string.wallpaper_pick))) {
                 pendingArtApp = null
                 toast(getString(R.string.art_no_image_picker))
             }
         },
-        PanelItem(getString(R.string.wallpaper_core), meta = getString(R.string.wallpaper_core_meta), kind = ItemKind.NAV) { panel.push { seriesPage(WidgetKind.PHOTOS) } },
+        PanelItem(getString(R.string.wallpaper_core), meta = getString(R.string.wallpaper_core_meta), kind = ItemKind.NAV) { panel.push { seriesPage(kind) } },
     ) + names.mapIndexed { i, name ->
         PanelItem(getString(R.string.photos_one, i + 1), meta = getString(R.string.photos_remove), section = if (i == 0) getString(R.string.photos_added) else null,
-            onFocus = { widgetCard(WidgetKind.PHOTOS)?.let { card -> previewPhoto(card, name) } }) {
-            updateSettings { it.copy(widgetPhotos = it.widgetPhotos.copy(names = it.widgetPhotos.names - name)) }
+            onFocus = { widgetCard(kind)?.let { card -> previewPhoto(card, name) } }) {
+            updateSettings { it.withPhotos(kind, it.photosOf(kind).let { p -> p.copy(names = p.names - name) }) }
             panel.refresh()
         }
     })
@@ -383,19 +415,19 @@ internal fun LauncherActivity.photosPage(): PanelPage {
 
 /** Its row in the list has focus: the widget turns to it, so "Picture 3" can be told from the rest. */
 private fun LauncherActivity.previewPhoto(card: WidgetCard, name: String) {
-    val p = state.settings.widgetPhotos
+    val p = state.settings.photosOf(card.widget)
     val shown = p.names.filter { it !in card.photosGone }
     val want = shown.indexOf(name)
-    val now = shown.indexOf(p.at(System.currentTimeMillis(), photoStep, card.photosGone))
+    val now = shown.indexOf(p.at(System.currentTimeMillis(), stepOf(card.widget), card.photosGone))
     if (want < 0 || now < 0 || want == now) return
-    photoStep += want - now
+    photoStep[card.widget] = stepOf(card.widget) + want - now
     updatePhoto(card)
     card.show(photosContent(card))
 }
 
 /** Copies each picture [read] gives here and adds it, as far as there is room. */
-internal fun LauncherActivity.addPhotos(read: List<() -> ByteArray?>) {
-    val room = WidgetPhotos.MAX - state.settings.widgetPhotos.names.size
+internal fun LauncherActivity.addPhotos(kind: WidgetKind, read: List<() -> ByteArray?>) {
+    val room = WidgetPhotos.MAX - state.settings.photosOf(kind).names.size
     if (room <= 0) { toast(getString(R.string.photos_full, WidgetPhotos.MAX)); return }
     runNet {
         val added = read.take(room).mapNotNull { one ->
@@ -408,7 +440,7 @@ internal fun LauncherActivity.addPhotos(read: List<() -> ByteArray?>) {
             previewKey = null
             backdrop.preview = null
             recorded(getString(R.string.photos_add)) {
-                updateSettings { s -> s.copy(widgetPhotos = s.widgetPhotos.copy(names = (s.widgetPhotos.names + added).take(WidgetPhotos.MAX))) }
+                updateSettings { s -> s.withPhotos(kind, s.photosOf(kind).let { p -> p.copy(names = (p.names + added).take(WidgetPhotos.MAX)) }) }
             }
             if (panel.isOpen) panel.refresh()
             sweepPictures()

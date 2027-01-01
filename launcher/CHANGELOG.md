@@ -9,6 +9,7 @@ first sentence after a lead is its detail line.
 
 ### New
 
+- **More than one of the same widget.** Up to three Countdowns, Photos and App shortcuts, each with its own contents, look and place. Hold OK on one › Another. Home holds 10 widgets in all.
 - **Test versions wait for the next full one.** A test version no longer moves to the next test by itself. Customise › System › Updates › Test builds turns that back on, and an offer of a test now says so.
 
 ### Fixed

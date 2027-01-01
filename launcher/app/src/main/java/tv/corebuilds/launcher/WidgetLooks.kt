@@ -184,7 +184,7 @@ internal fun LauncherActivity.widgetPage(kind: WidgetKind): PanelPage {
     val same = getString(R.string.widget_same)
     val items = ArrayList<PanelItem>()
     // A picture fills the Photos widget: it has no box, words or plate to choose.
-    val photos = kind == WidgetKind.PHOTOS
+    val photos = kind.base == WidgetKind.PHOTOS
     if (!photos) items += (if (s.widgetPlace == WidgetPlace.HUB) {
         cycle(getString(R.string.widget_box), listOf<WidgetStyle?>(null) + WidgetStyle.entries, look.box, { it?.let(::widgetStyleLabel) ?: same }) { v -> setWidgetLook(kind) { it.copy(box = v) } }
             .copy(changed = look.box != null, reset = look.box?.let { { setWidgetLook(kind) { l -> l.copy(box = null) } } })
@@ -210,7 +210,7 @@ internal fun LauncherActivity.widgetPage(kind: WidgetKind): PanelPage {
             meta = getString(R.string.widget_through_meta), default = 0) { v -> setWidgetLook(kind) { it.copy(through = v) } }
     }
     // Photos and App shortcuts are pictures: no text to size.
-    if (!photos && kind != WidgetKind.APPS) items += cycle(getString(R.string.text_size), WidgetLook.TEXT, look.text, { "$it%" }, default = 100) { v -> setWidgetLook(kind) { it.copy(text = v) } }
+    if (!photos && kind.base != WidgetKind.APPS) items += cycle(getString(R.string.text_size), WidgetLook.TEXT, look.text, { "$it%" }, default = 100) { v -> setWidgetLook(kind) { it.copy(text = v) } }
 
     val content = ArrayList<PanelItem>()
     // Big is the time alone: nothing to leave out.
@@ -235,7 +235,11 @@ internal fun LauncherActivity.widgetPage(kind: WidgetKind): PanelPage {
             }
         }
     }
-    if (content.isNotEmpty()) { content[0] = content[0].copy(section = getString(R.string.widget_section_shows)); items += content }
+    if (content.isNotEmpty()) {
+        content[0] = content[0].copy(section = getString(R.string.widget_section_shows))
+        // What these hold is the first thing to choose, and the only thing that tells two of them apart.
+        if (ownWidgetItems(kind).isNotEmpty()) items.addAll(0, content) else items += content
+    }
 
     if (!look.plain || shows != shows.without(kind) || s != s.withoutContents(kind)) items += PanelItem(getString(R.string.widget_reset), meta = getString(R.string.widget_reset_meta)) {
         updateSettings { it.copy(widgetLooks = it.widgetLooks - kind, widgetShows = it.widgetShows.without(kind)).withoutContents(kind) }
@@ -244,18 +248,18 @@ internal fun LauncherActivity.widgetPage(kind: WidgetKind): PanelPage {
 }
 
 /** What the newer widgets show, on their page and in their own menu. */
-internal fun LauncherActivity.ownWidgetItems(kind: WidgetKind): List<PanelItem> = when (kind) {
-    WidgetKind.COUNTDOWN -> countdownItems()
-    WidgetKind.PHOTOS -> photosItems()
-    WidgetKind.APPS -> listOf(widgetAppsItem())
+internal fun LauncherActivity.ownWidgetItems(kind: WidgetKind): List<PanelItem> = when (kind.base) {
+    WidgetKind.COUNTDOWN -> countdownItems(kind)
+    WidgetKind.PHOTOS -> photosItems(kind)
+    WidgetKind.APPS -> listOf(widgetAppsItem(kind))
     else -> emptyList()
 }
 
 /** [kind]'s contents as they came. The pictures added to Photos stay: they are the user's, not a setting. */
-internal fun HomeSettings.withoutContents(kind: WidgetKind): HomeSettings = when (kind) {
-    WidgetKind.COUNTDOWN -> copy(countdown = Countdown())
-    WidgetKind.PHOTOS -> copy(widgetPhotos = widgetPhotos.copy(minutes = WidgetPhotos().minutes))
-    WidgetKind.APPS -> copy(widgetApps = emptyList())
+internal fun HomeSettings.withoutContents(kind: WidgetKind): HomeSettings = when (kind.base) {
+    WidgetKind.COUNTDOWN -> withCountdown(kind, Countdown())
+    WidgetKind.PHOTOS -> withPhotos(kind, photosOf(kind).copy(minutes = WidgetPhotos().minutes))
+    WidgetKind.APPS -> withApps(kind, emptyList())
     else -> this
 }
 
