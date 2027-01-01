@@ -7,6 +7,16 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### New
+
+- **A Countdown widget.** It counts down to the next game or show, one you pick, or a date of your own that comes round every year, such as a birthday. OK opens the game or show.
+- **A Photos widget.** Up to 20 of your own pictures or Core Builds' wallpapers take turns on Home. OK shows the next one; each stays for 1, 5, 15 or 60 minutes.
+- **An App shortcuts widget.** Up to six apps in one card. The arrows move between them and OK opens one. It shows your first favourites until you choose.
+
+### Fixed
+
+- **Many widgets leave room for your rows.** With so many above the rows that they needed a third line, the rows were pushed off the screen. They now get narrower to fit on two.
+
 ## [0.15.2-test1] — 2027-01-01
 
 ### Fixed

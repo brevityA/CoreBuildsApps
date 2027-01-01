@@ -183,37 +183,41 @@ internal fun LauncherActivity.widgetPage(kind: WidgetKind): PanelPage {
     val shows = s.widgetShows
     val same = getString(R.string.widget_same)
     val items = ArrayList<PanelItem>()
-    items += (if (s.widgetPlace == WidgetPlace.HUB) {
+    // A picture fills the Photos widget: it has no box, words or plate to choose.
+    val photos = kind == WidgetKind.PHOTOS
+    if (!photos) items += (if (s.widgetPlace == WidgetPlace.HUB) {
         cycle(getString(R.string.widget_box), listOf<WidgetStyle?>(null) + WidgetStyle.entries, look.box, { it?.let(::widgetStyleLabel) ?: same }) { v -> setWidgetLook(kind) { it.copy(box = v) } }
             .copy(changed = look.box != null, reset = look.box?.let { { setWidgetLook(kind) { l -> l.copy(box = null) } } })
     } else cycle(getString(R.string.widget_box), WidgetStyle.entries, widgetStyleOf(kind), ::widgetStyleLabel, default = WidgetStyle.default(kind)) { v ->
         updateSettings { it.copy(widgetStyles = it.widgetStyles + (kind to v)) }
     }).copy(section = getString(R.string.widget_section_look))
     if (kind == WidgetKind.CLOCK) items += clockFaceItem()
-    items += widgetSizeItem(kind)
+    items += widgetSizeItem(kind).let { if (photos) it.copy(section = getString(R.string.widget_section_look)) else it }
     items += cycle(getString(R.string.colour_custom), WidgetTint.entries, look.tint, { widgetTintLabel(it) }, default = WidgetTint.SAME) { v ->
         setWidgetLook(kind) { it.copy(tint = v, colour = if (v == WidgetTint.OWN) ownStart(it.argb) else 0) }
     }
     if (look.tint == WidgetTint.OWN) items += ownColourItems(kind, look.colour)
-    items += toggle(getString(R.string.widget_fill), look.fill, getString(R.string.widget_fill_meta), default = false) { v ->
+    if (!photos) items += toggle(getString(R.string.widget_fill), look.fill, getString(R.string.widget_fill_meta), default = false) { v ->
         if (v) setWidgetLookOnCard(kind) { it.copy(fill = true) } else setWidgetLook(kind) { it.copy(fill = false) }
     }
-    items += PanelItem(getString(R.string.widget_picture), value = getString(if (look.picture.isEmpty()) R.string.widget_picture_none else R.string.widget_picture_chosen),
+    if (!photos) items += PanelItem(getString(R.string.widget_picture), value = getString(if (look.picture.isEmpty()) R.string.widget_picture_none else R.string.widget_picture_chosen),
         kind = ItemKind.NAV, changed = look.picture.isNotEmpty(), reset = if (look.picture.isEmpty()) null else { { setWidgetPicture(kind, "") } }) { panel.push { widgetPicturePage(kind) } }
     items += cycle(getString(R.string.widget_border), WidgetBorder.entries, look.border, { getString(it.label) }, default = WidgetBorder.SAME) { v -> setWidgetLook(kind) { it.copy(border = v) } }
     items += cycle(getString(R.string.widget_corners), WidgetCorners.entries, look.corners, { getString(it.label) }, default = WidgetCorners.SAME) { v -> setWidgetLook(kind) { it.copy(corners = v) } }
     // Only a card with no picture has a plate the wallpaper can show through.
-    if (widgetCard(kind)?.takesThrough != false || look.through > 0) {
+    if (!photos && widgetCard(kind)?.takesThrough != false || look.through > 0) {
         items += cycle(getString(R.string.widget_through), WidgetLook.THROUGH, look.through, { if (it == 0) getString(R.string.widget_through_none) else "$it%" },
             meta = getString(R.string.widget_through_meta), default = 0) { v -> setWidgetLook(kind) { it.copy(through = v) } }
     }
-    items += cycle(getString(R.string.text_size), WidgetLook.TEXT, look.text, { "$it%" }, default = 100) { v -> setWidgetLook(kind) { it.copy(text = v) } }
+    // Photos and App shortcuts are pictures: no text to size.
+    if (!photos && kind != WidgetKind.APPS) items += cycle(getString(R.string.text_size), WidgetLook.TEXT, look.text, { "$it%" }, default = 100) { v -> setWidgetLook(kind) { it.copy(text = v) } }
 
     val content = ArrayList<PanelItem>()
     // Big is the time alone: nothing to leave out.
     WidgetPart.entries.filter { it.kind == kind && !look.face.alone }.forEach { part ->
         content += toggle(getString(part.label), shows.has(part), default = true) { v -> setWidgetShows { it.copy(off = if (v) it.off - part else it.off + part) } }
     }
+    content += ownWidgetItems(kind)
     if (kind == WidgetKind.WEATHER) content += weatherWidgetItems()
     if (kind == WidgetKind.CLOCK) content += if (s.weather && !shows.has(WidgetPart.WEATHER)) listOf(hourFormatItem()) else clockItems()
     if (kind == WidgetKind.UP_NEXT) content += cycle(getString(R.string.widget_next_count), (1..WidgetShows.NEXT_MAX).toList(), shows.next, { it.toString() }, default = WidgetShows.NEXT_MAX) { v ->
@@ -233,10 +237,26 @@ internal fun LauncherActivity.widgetPage(kind: WidgetKind): PanelPage {
     }
     if (content.isNotEmpty()) { content[0] = content[0].copy(section = getString(R.string.widget_section_shows)); items += content }
 
-    if (!look.plain || shows != shows.without(kind)) items += PanelItem(getString(R.string.widget_reset), meta = getString(R.string.widget_reset_meta)) {
-        updateSettings { it.copy(widgetLooks = it.widgetLooks - kind, widgetShows = it.widgetShows.without(kind)) }
+    if (!look.plain || shows != shows.without(kind) || s != s.withoutContents(kind)) items += PanelItem(getString(R.string.widget_reset), meta = getString(R.string.widget_reset_meta)) {
+        updateSettings { it.copy(widgetLooks = it.widgetLooks - kind, widgetShows = it.widgetShows.without(kind)).withoutContents(kind) }
     }
     return page(Widgets.name(this, kind), items)
+}
+
+/** What the newer widgets show, on their page and in their own menu. */
+internal fun LauncherActivity.ownWidgetItems(kind: WidgetKind): List<PanelItem> = when (kind) {
+    WidgetKind.COUNTDOWN -> countdownItems()
+    WidgetKind.PHOTOS -> photosItems()
+    WidgetKind.APPS -> listOf(widgetAppsItem())
+    else -> emptyList()
+}
+
+/** [kind]'s contents as they came. The pictures added to Photos stay: they are the user's, not a setting. */
+internal fun HomeSettings.withoutContents(kind: WidgetKind): HomeSettings = when (kind) {
+    WidgetKind.COUNTDOWN -> copy(countdown = Countdown())
+    WidgetKind.PHOTOS -> copy(widgetPhotos = widgetPhotos.copy(minutes = WidgetPhotos().minutes))
+    WidgetKind.APPS -> copy(widgetApps = emptyList())
+    else -> this
 }
 
 /** Your own starts from the colour the widget [had]; from the accent when that was none or white, which have no hue to turn. */

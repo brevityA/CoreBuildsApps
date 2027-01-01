@@ -296,13 +296,16 @@ internal fun LauncherActivity.lookSlotPage(slot: Int): PanelPage {
     })
 }
 
-/** Wears a saved look; what belongs to this TV rather than the look (hidden rows, weather place, Radio app, Home button) stays. */
+/** Wears a saved look; what belongs to this TV rather than the look (hidden rows, weather place, Radio app, what the widgets show of it, Home button) stays. */
 internal fun LauncherActivity.wearLook(look: HomeSettings) = updateSettings { now ->
     look.copy(
         hiddenChannels = now.hiddenChannels,
         hiddenWatchApps = now.hiddenWatchApps,
         weatherLocation = now.weatherLocation,
         radioApp = now.radioApp,
+        countdown = now.countdown,
+        widgetPhotos = now.widgetPhotos,
+        widgetApps = now.widgetApps,
         homeButton = now.homeButton,
     )
 }

@@ -17,6 +17,9 @@ internal object WidgetPictures {
     /** [brightest]: the average colour of its brightest part, which the words must read on. */
     class Loaded(val bitmap: Bitmap, val brightest: Int)
 
+    /** Saved a moment ago and not in any setting yet: another picture's [sweep] leaves these. */
+    val fresh: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
     fun named(name: String) = NAME.matches(name)
 
     private fun dir(context: Context) = File(context.filesDir, "custom_art").apply { mkdirs() }
@@ -30,10 +33,13 @@ internal object WidgetPictures {
         val raw = if (bounds.outWidth <= 0) null else BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
         raw?.let { WallpaperStore.upright(it, bytes) }?.let { full ->
             val sized = if (full.width <= MAX_W) full else Bitmap.createScaledBitmap(full, MAX_W, (full.height * MAX_W / full.width).coerceAtLeast(1), true)
-            val name = "widget-${System.currentTimeMillis()}.jpg"
+            // Several are saved one after another, some within the same millisecond.
+            val name = synchronized(fresh) {
+                generateSequence(System.currentTimeMillis()) { it + 1 }.map { "widget-$it.jpg" }.first { it !in fresh && !File(dir(context), it).exists() }.also { fresh += it }
+            }
             val tmp = File(dir(context), "$name.tmp")
             val ok = tmp.outputStream().use { sized.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-            if (ok && tmp.renameTo(File(dir(context), name))) name else { tmp.delete(); null }
+            if (ok && tmp.renameTo(File(dir(context), name))) name else { tmp.delete(); fresh -= name; null }
         }
     } catch (_: Exception) {
         null
@@ -64,7 +70,7 @@ internal object WidgetPictures {
 
     /** Deletes pictures no saved setting names (this Home, another profile, a saved look) and [keep] does not either. Disk work. */
     fun sweep(context: Context, keep: (String) -> Boolean) {
-        val old = dir(context).listFiles().orEmpty().filter { named(it.name) && !keep(it.name) }
+        val old = dir(context).listFiles().orEmpty().filter { named(it.name) && it.name !in fresh && !keep(it.name) }
         if (old.isEmpty()) return
         val saved = File(context.dataDir, "shared_prefs").listFiles().orEmpty().map { it.readText() }
         old.filter { f -> saved.none { f.name in it } }.forEach { it.delete() }
@@ -89,7 +95,7 @@ internal fun LauncherActivity.widgetPicturePage(kind: WidgetKind): PanelPage {
 }
 
 /** Reads a picture off the main thread, keeps a copy and puts it behind [kind]; [wall] says which wallpaper it was, for its row. */
-internal fun LauncherActivity.takeWidgetPicture(kind: WidgetKind, wall: String? = null, read: () -> ByteArray?) = runNet {
+internal fun LauncherActivity.takeWidgetPicture(kind: WidgetKind, wall: String? = null, read: () -> ByteArray?) = if (kind == WidgetKind.PHOTOS) { pictureWall = wall; addPhotos(listOf(read)) } else runNet {
     val name = try { read() } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }?.let { WidgetPictures.save(applicationContext, it) }
     runOnUiThread {
         if (isFinishing || isDestroyed) return@runOnUiThread
@@ -99,13 +105,22 @@ internal fun LauncherActivity.takeWidgetPicture(kind: WidgetKind, wall: String? 
         pictureWall = wall
         setWidgetPicture(kind, name)
         if (panel.isOpen) panel.refresh()
-        // Undo can still bring back the ones it remembers.
-        val now = state.settings.widgetLooks.values.map { it.picture }
-        val undoable = HashSet<String>().also { all ->
-            undo.any { step -> step[LauncherPreferences.FILE]?.get("widget_looks")?.let { v -> WidgetLook.parse(v.toString()).values.forEach { all += it.picture } }; false }
-        }
-        runLocal { WidgetPictures.sweep(applicationContext) { it in now || it in undoable } }
+        sweepPictures()
     }
+}
+
+/** Deletes the pictures nothing uses any more. Undo can still bring back the ones it remembers. */
+internal fun LauncherActivity.sweepPictures() {
+    val now = state.settings.widgetLooks.values.map { it.picture } + state.settings.widgetPhotos.names
+    WidgetPictures.fresh -= now.toSet()
+    val undoable = HashSet<String>().also { all ->
+        undo.any { step ->
+            step[LauncherPreferences.FILE]?.get("widget_looks")?.let { v -> WidgetLook.parse(v.toString()).values.forEach { all += it.picture } }
+            step[LauncherPreferences.FILE]?.get(LauncherPreferences.KEY_WIDGET_PHOTOS)?.let { v -> all += WidgetPhotos.parse(v.toString()).names }
+            false
+        }
+    }
+    runLocal { WidgetPictures.sweep(applicationContext) { it in now || it in undoable } }
 }
 
 /** Reads [card]'s own picture when the choice has changed. */

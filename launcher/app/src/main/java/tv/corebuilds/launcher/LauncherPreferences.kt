@@ -205,6 +205,10 @@ internal data class HomeSettings(
     val widgetLooks: Map<WidgetKind, WidgetLook> = emptyMap(),
     /** What the widgets leave out, and how much Up next and Scores show. */
     val widgetShows: WidgetShows = WidgetShows(),
+    val countdown: Countdown = Countdown(),
+    val widgetPhotos: WidgetPhotos = WidgetPhotos(),
+    /** App shortcuts' apps in order; empty: the first favourites. */
+    val widgetApps: List<String> = emptyList(),
     /** How the hub draws its widgets; free widgets keep [widgetStyles]. */
     val hubLook: HubLook = HubLook.SHAPES,
     /** Where the top bar sits. */
@@ -297,6 +301,9 @@ internal object LauncherPreferences {
     private const val KEY_WIDGET_STYLES = "widget_styles"
     private const val KEY_WIDGET_LOOKS = "widget_looks"
     private const val KEY_WIDGET_SHOWS = "widget_shows"
+    private const val KEY_WIDGET_COUNTDOWN = "widget_countdown"
+    const val KEY_WIDGET_PHOTOS = "widget_photos"
+    private const val KEY_WIDGET_APPS = "widget_apps"
     private const val KEY_HUB_LOOK = "hub_look"
     private const val KEY_TOP_BAR_PLACE = "top_bar_place"
     private const val KEY_TOP_BAR_FADE = "top_bar_fade"
@@ -533,6 +540,9 @@ internal object LauncherPreferences {
             widgetStyles = WidgetStyle.parse(preferences.getString(KEY_WIDGET_STYLES, null)),
             widgetLooks = WidgetLook.parse(preferences.getString(KEY_WIDGET_LOOKS, null)),
             widgetShows = WidgetShows.parse(preferences.getString(KEY_WIDGET_SHOWS, null)),
+            countdown = Countdown.parse(preferences.getString(KEY_WIDGET_COUNTDOWN, null)),
+            widgetPhotos = WidgetPhotos.parse(preferences.getString(KEY_WIDGET_PHOTOS, null)),
+            widgetApps = preferences.getString(KEY_WIDGET_APPS, null).orEmpty().split(',').filter { it.isNotEmpty() }.distinct(),
             hubLook = enumValue(preferences.getString(KEY_HUB_LOOK, null), defaults.hubLook),
             topBarPlace = enumValue(preferences.getString(KEY_TOP_BAR_PLACE, null), defaults.topBarPlace),
             rowGaps = Placement.parseGaps(preferences.getString(KEY_ROW_GAPS, null)),
@@ -643,6 +653,9 @@ internal object LauncherPreferences {
             .putString(KEY_WIDGET_STYLES, WidgetStyle.stored(settings.widgetStyles))
             .putString(KEY_WIDGET_LOOKS, WidgetLook.stored(settings.widgetLooks))
             .putString(KEY_WIDGET_SHOWS, settings.widgetShows.stored())
+            .putString(KEY_WIDGET_COUNTDOWN, settings.countdown.stored())
+            .putString(KEY_WIDGET_PHOTOS, settings.widgetPhotos.stored())
+            .putString(KEY_WIDGET_APPS, settings.widgetApps.joinToString(","))
             .putString(KEY_HUB_LOOK, settings.hubLook.name)
             .putString(KEY_TOP_BAR_PLACE, settings.topBarPlace.name)
             .putString(KEY_ROW_GAPS, Placement.storeGaps(settings.rowGaps))

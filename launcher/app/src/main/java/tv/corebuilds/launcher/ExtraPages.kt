@@ -177,6 +177,12 @@ internal fun LauncherActivity.updateHomeWidgets(cards: List<WidgetCard>) {
         WidgetKind.WEATHER -> Widgets.weather(this, state.settings.weather, WeatherStore.cached(this), WeatherStore.outlook(this), WeatherStore.spotLabel(this), state.settings.tempUnit, now,
             noCity = state.settings.weatherLocation.isBlank() && WeatherStore.zoneCity() == null)
         WidgetKind.SCORES -> Widgets.scores(this, Scores.enabled(this), widgetScores(), now)
+        WidgetKind.COUNTDOWN -> countdownContent(now)
+        WidgetKind.PHOTOS -> { updatePhoto(card); photosContent(card) }
+        WidgetKind.APPS -> widgetApps().let { list ->
+            val name = Widgets.name(this, WidgetKind.APPS)
+            if (list.isEmpty()) WidgetContent(name, getString(R.string.widget_apps_none), listOf(getString(R.string.widget_radio_none_meta))) else WidgetContent(name, "", apps = list, app = widgetApp)
+        }
         WidgetKind.RADIO -> state.settings.radioApp.let { pkg ->
             Widgets.radio(this, pkg, apps.firstOrNull { it.packageName == pkg }?.label, NowPlayingReader.current(this), NowPlayingReader.allowed(this))
         }
@@ -223,7 +229,7 @@ internal fun LauncherActivity.updateWidgetArt(card: WidgetCard) {
                 }
             }
         }
-        WidgetKind.CLOCK, WidgetKind.STATS, WidgetKind.SCORES, WidgetKind.WEATHER -> Unit
+        WidgetKind.CLOCK, WidgetKind.STATS, WidgetKind.SCORES, WidgetKind.WEATHER, WidgetKind.COUNTDOWN, WidgetKind.PHOTOS, WidgetKind.APPS -> Unit
     }
 }
 
@@ -236,6 +242,9 @@ internal fun LauncherActivity.widgetClicked(widget: WidgetKind) {
         WidgetKind.STATS -> freeUpMemory()
         WidgetKind.CLOCK -> Unit
         WidgetKind.WEATHER -> openPanel { widgetPage(WidgetKind.WEATHER) }
+        WidgetKind.COUNTDOWN -> countdownItem(System.currentTimeMillis())?.let { resume(it) } ?: openPanel { widgetPage(WidgetKind.COUNTDOWN) }
+        WidgetKind.PHOTOS -> widgetCard(widget)?.takeIf { it.photoName != null }?.let { nextPhoto(it) } ?: openPanel { photosPage() }
+        WidgetKind.APPS -> widgetCard(widget)?.app?.let { tapCard(it) } ?: openPanel { widgetAppsPage() }
         // The game on screen: its channel in Live TV when the provider carries it.
         WidgetKind.SCORES -> Scores.widgetGame(widgetScores())?.takeIf { Scores.enabled(this) }?.let { openGame(it) } ?: openPanel { scoresPage() }
         WidgetKind.RADIO -> {

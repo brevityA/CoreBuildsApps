@@ -69,12 +69,12 @@ internal object Placement {
      * [HUB_H]: two full lines left the rows under them only a strip at the foot of the screen.
      */
     fun hubHeight(spots: List<WidgetSpot>): Int =
-        if (spots.distinctBy { it.y }.size > 1) WidgetSpot.BASE_H * spots[0].scale / 100 else HUB_H
+        if (spots.distinctBy { it.y }.size > 1) WidgetSpot.BASE_H * maxOf(spots[0].scale, WidgetSpot.MIN_SCALE) / 100 else HUB_H
 
     /**
      * The hub: [count] widgets in one line starting [topDp] down, lined up to [align] inside the
      * side margins ([sideDp]). They share the base size, narrowed until the line fits but no
-     * smaller than [HUB_MIN_SCALE]; past that the line wraps, at [WidgetSpot.MIN_SCALE]. On one line
+     * smaller than [HUB_MIN_SCALE]; past that the line wraps, at [WidgetSpot.MIN_SCALE] or as far under it as two lines need. On one line
      * they keep [HUB_H] whatever their width, so their smaller text still has room for every line.
      */
     fun hubSpots(count: Int, screenW: Int, screenH: Int, topDp: Int, sideDp: Int, align: RowsAlign): List<WidgetSpot> =
@@ -86,15 +86,20 @@ internal object Placement {
         if (count <= 0 || screenW <= 0 || screenH <= 0) return emptyList()
         val avail = (screenW - 2 * sideDp).coerceAtLeast(WidgetSpot.BASE_W * WidgetSpot.MIN_SCALE / 100)
         val oneLine = (avail - HUB_GAP * (count - 1)) * 100 / sizes.sumOf { it.inHub.w }
-        val scale = if (oneLine >= HUB_MIN_SCALE) minOf(oneLine, 100) else WidgetSpot.MIN_SCALE
         // Filled line by line: the next widget goes down when it no longer fits.
-        val lines = ArrayList<MutableList<WidgetSize>>()
-        var used = 0
-        for (size in sizes.map { it.inHub }) {
-            val w = size.w * scale / 100
-            if (lines.isEmpty() || used + HUB_GAP + w > avail) { lines += mutableListOf(size); used = w } else { lines.last() += size; used += HUB_GAP + w }
+        fun lined(scale: Int): List<List<WidgetSize>> {
+            val lines = ArrayList<MutableList<WidgetSize>>()
+            var used = 0
+            for (size in sizes.map { it.inHub }) {
+                val w = size.w * scale / 100
+                if (lines.isEmpty() || used + HUB_GAP + w > avail) { lines += mutableListOf(size); used = w } else { lines.last() += size; used += HUB_GAP + w }
+            }
+            return lines
         }
-        val lineH = if (lines.size > 1) WidgetSpot.BASE_H * scale / 100 else HUB_H
+        // A third line would push the rows off the screen: that many widgets are narrowed until two hold them.
+        val scale = if (oneLine >= HUB_MIN_SCALE) minOf(oneLine, 100) else (WidgetSpot.MIN_SCALE downTo 20).firstOrNull { lined(it).size <= 2 } ?: 20
+        val lines = lined(scale)
+        val lineH = if (lines.size > 1) WidgetSpot.BASE_H * maxOf(scale, WidgetSpot.MIN_SCALE) / 100 else HUB_H
         return lines.flatMapIndexed { line, on ->
             val lineW = on.sumOf { it.w * scale / 100 } + (on.size - 1) * HUB_GAP
             var x = when (align) {
