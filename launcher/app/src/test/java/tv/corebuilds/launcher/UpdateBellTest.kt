@@ -63,6 +63,31 @@ class UpdateBellTest {
         assertEquals("1.7.0", UpdateBell.waiting(context).single().to)
     }
 
+    /** A full version that was a test before still holds what it last heard on the test feed. */
+    @Test
+    fun aSavedTestIsNotOfferedToAFullVersion() {
+        val have = Updates.installedCode(context)
+        fun body(name: String) = JSONObject().put("versionName", name).put("versionCode", have + 1).put("apkUrl", UpdateRules.APK_PREFIX + "launcher/x.apk").toString()
+        fun own(name: String) = shadowOf(context.packageManager).getInternalMutablePackageInfo(context.packageName).let { it.versionName = name }
+        own("0.16.0-beta")
+        assertNull(Updates.savedOffer(context, body("0.17.0-test1")))
+        assertEquals("0.17.0", Updates.savedOffer(context, body("0.17.0"))?.versionName)
+        own("0.16.0-test1-beta")
+        assertNull("waits for the full one", Updates.savedOffer(context, body("0.16.0-test2")))
+        context.getSharedPreferences("updates", Context.MODE_PRIVATE).edit().putBoolean("tests", true).commit()
+        assertEquals("0.16.0-test2", Updates.savedOffer(context, body("0.16.0-test2"))?.versionName)
+        Updates.parseFeed(context, JSONObject(body("0.17.0")), have + 1)
+    }
+
+    /** Waiting for the full release keeps the Core Keys made for this test, and takes the release's with the release. */
+    @Test
+    fun aTestThatWaitsKeepsItsOwnCoreKeys() {
+        fun feed(code: Long, keys: Long) = JSONObject().put("versionCode", code).put("addon", JSONObject().put("versionCode", keys))
+        fun keys(j: JSONObject) = j.getJSONObject("addon").getLong("versionCode")
+        assertEquals(39, keys(UpdateRules.withoutTests(feed(37, 37), feed(39, 39), installed = 39)))
+        assertEquals(40, keys(UpdateRules.withoutTests(feed(40, 40), feed(41, 41), installed = 39)))
+    }
+
     @Test
     fun coresOwnFeedIsKeptAndOfferedUntilPutOff() {
         fun feed(code: Long) = JSONObject().put("versionName", "9.9.9").put("versionCode", code).put("apkUrl", UpdateRules.APK_PREFIX + "launcher/x.apk")

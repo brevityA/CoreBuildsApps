@@ -7,6 +7,14 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### New
+
+- **Test versions wait for the next full one.** A test version no longer moves to the next test by itself. Customise › System › Updates › Test builds turns that back on, and an offer of a test now says so.
+
+### Fixed
+
+- **No test offered to a full version.** Going back from a test to a full version could still offer the test Core had last heard of.
+
 ## [0.15.2-test2] — 2027-01-01
 
 ### New

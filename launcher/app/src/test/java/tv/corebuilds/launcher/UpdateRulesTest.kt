@@ -22,6 +22,11 @@ class UpdateRulesTest {
         // Only a test build leaves the feed everyone reads.
         assertEquals(UpdateRules.TEST_FEED_URL, UpdateRules.feedFor("0.14.1-test1-beta"))
         assertEquals(UpdateRules.FEED_URL, UpdateRules.feedFor("0.14.0-beta"))
+        // A test goes only to someone on a test who asked for more; a full release goes to everyone.
+        assertFalse(UpdateRules.mayOffer("0.16.0-test2", "0.16.0-test1-beta", wantsTests = false))
+        assertTrue(UpdateRules.mayOffer("0.16.0-test2", "0.16.0-test1-beta", wantsTests = true))
+        assertFalse(UpdateRules.mayOffer("0.16.0-test2", "0.15.1-beta", wantsTests = true))
+        assertTrue(UpdateRules.mayOffer("0.16.0", "0.16.0-test1-beta", wantsTests = false))
         assertFalse(UpdateRules.isApprovedManifestUrl("https://raw.githubusercontent.com/someone/else/main/launcher-version.json"))
         assertFalse(UpdateRules.isApprovedManifestUrl("http://raw.githubusercontent.com/brevityA/CoreBuildsApps/main/x.json"))
         assertTrue(UpdateRules.isApprovedApkUrl("https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk"))

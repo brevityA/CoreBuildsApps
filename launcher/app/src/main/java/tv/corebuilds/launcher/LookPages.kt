@@ -867,6 +867,10 @@ internal fun LauncherActivity.updateItems(): List<PanelItem> {
         Updates.setAutoCheck(applicationContext, on)
         panel.refresh()
     }
+    if (UpdateRules.isTest(installed)) items += toggle(getString(R.string.update_tests), Updates.testBuilds(this), getString(R.string.update_tests_meta)) { on ->
+        Updates.setTestBuilds(applicationContext, on)
+        panel.refresh()
+    }
     return items
 }
 
@@ -1061,7 +1065,7 @@ internal fun LauncherActivity.promptUpdate(offer: Updates.Offer) {
     Updates.markPrompted(applicationContext, offer)
     if (panel.isOpen) panel.close()
     updatePrompt.show(
-        eyebrow = getString(R.string.update_prompt_eyebrow),
+        eyebrow = getString(if (UpdateRules.isTest(offer.versionName)) R.string.update_prompt_eyebrow_test else R.string.update_prompt_eyebrow),
         title = getString(R.string.update_prompt_title, offer.versionName),
         subtitle = getString(R.string.update_prompt_sub, Updates.installedName(this)),
         added = offer.added,

@@ -913,6 +913,9 @@
     <string name="update_later_meta">No recordarme %1$s</string>
     <string name="update_auto">Comprobar automáticamente</string>
     <string name="update_auto_meta">Busca una beta nueva como mucho dos veces al día al abrir Inicio.</string>
+    <string name="update_tests">Versiones de prueba</string>
+    <string name="update_tests_meta">Esta es una versión de prueba. Activado ofrece también la siguiente prueba; desactivado espera a la próxima versión completa.</string>
+    <string name="update_prompt_eyebrow_test">Versión de prueba</string>
     <string name="update_failed">La actualización falló: %1$s</string>
     <string name="update_failed_value">No se pudo comprobar</string>
     <string name="update_not_channel">Las actualizaciones llegan con la beta de GitHub</string>

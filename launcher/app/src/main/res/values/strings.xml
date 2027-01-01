@@ -935,6 +935,9 @@
     <string name="update_later_meta">Don’t remind me about %1$s</string>
     <string name="update_auto">Check automatically</string>
     <string name="update_auto_meta">Looks for a new beta at most twice a day when Home opens.</string>
+    <string name="update_tests">Test builds</string>
+    <string name="update_tests_meta">This is a test version. On offers you the next test too; off waits for the next full version.</string>
+    <string name="update_prompt_eyebrow_test">Test version</string>
     <string name="update_failed">Update failed: %1$s</string>
     <string name="update_failed_value">Couldn’t check</string>
     <string name="update_not_channel">Updates come with the GitHub beta</string>

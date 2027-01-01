@@ -913,6 +913,9 @@
     <string name="update_later_meta">Ne plus me rappeler %1$s</string>
     <string name="update_auto">Vérifier automatiquement</string>
     <string name="update_auto_meta">Cherche une nouvelle bêta au plus deux fois par jour à l\'ouverture de l\'accueil.</string>
+    <string name="update_tests">Versions de test</string>
+    <string name="update_tests_meta">Ceci est une version de test. Activé propose aussi le prochain test ; désactivé attend la prochaine version complète.</string>
+    <string name="update_prompt_eyebrow_test">Version de test</string>
     <string name="update_failed">Échec de la mise à jour : %1$s</string>
     <string name="update_failed_value">Vérification impossible</string>
     <string name="update_not_channel">Les mises à jour arrivent avec la bêta GitHub</string>

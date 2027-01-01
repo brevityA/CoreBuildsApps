@@ -34,7 +34,20 @@ internal object UpdateRules {
 
     /** Test builds (`0.14.1-test1`) follow their own feed: their Core Keys, and the next test. A full release goes into both. */
     const val TEST_FEED_URL = "https://raw.githubusercontent.com/brevityA/CoreBuildsApps/main/Latestrelease/launcher-test-version.json"
-    fun feedFor(versionName: String) = if ("-test" in versionName) TEST_FEED_URL else FEED_URL
+    fun isTest(versionName: String) = "-test" in versionName
+    fun feedFor(versionName: String) = if (isTest(versionName)) TEST_FEED_URL else FEED_URL
+
+    /** Whether the build a feed names may be offered: a test only to someone on a test who asked for more of them. */
+    fun mayOffer(remoteName: String, installedName: String, wantsTests: Boolean) = !isTest(remoteName) || isTest(installedName) && wantsTests
+
+    /**
+     * What a test that waits for the next full release reads: the full release's own feed, with the
+     * Core Keys of the test it is on, since the full release's may be older than this Core.
+     */
+    fun withoutTests(full: JSONObject, test: JSONObject, installed: Long): JSONObject {
+        if (test.optLong("versionCode") == installed) test.optJSONObject("addon")?.let { full.put("addon", it) }
+        return full
+    }
     const val MANIFEST_PREFIX = "https://raw.githubusercontent.com/brevityA/CoreBuildsApps/"
     const val APK_PREFIX = "https://github.com/brevityA/CoreBuildsApps/releases/download/"
 
@@ -218,6 +231,14 @@ internal object Updates {
     private fun prefs(context: Context) = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
     fun autoCheck(context: Context) = prefs(context).getBoolean("auto", true)
     fun setAutoCheck(context: Context, on: Boolean) = prefs(context).edit().putBoolean("auto", on).apply()
+
+    /** A test build is offered the next test only when its user turns this on; otherwise it waits for the next full release. */
+    fun testBuilds(context: Context) = prefs(context).getBoolean("tests", false)
+    fun setTestBuilds(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean("tests", on).remove("feed").apply()
+        newest = null
+        check(context)
+    }
     fun dismissed(context: Context) = prefs(context).getLong("dismissed", 0L)
     fun dismiss(context: Context, code: Long) = prefs(context).edit().putLong("dismissed", code).apply()
 
@@ -247,7 +268,7 @@ internal object Updates {
             if (newest == null && status is Status.Idle) {
                 // Started again since the last check: what that one said, read back.
                 io.execute {
-                    val saved = try { p.getString("feed", null)?.let { parseFeed(app, JSONObject(it), installedCode(app)) } } catch (e: Exception) { Log.w(TAG, "saved feed unreadable", e); null }
+                    val saved = try { p.getString("feed", null)?.let { savedOffer(app, it) } } catch (e: Exception) { Log.w(TAG, "saved feed unreadable", e); null }
                     if (saved != null && status is Status.Idle) set(Status.Available(saved)) else main.post { listener?.invoke() }
                     if (saved != null) main.post { offer(app)?.let(onOffer) }
                 }
@@ -277,24 +298,37 @@ internal object Updates {
         }
     }
 
+    /** The last check's answer, unless it names a test this Core is not to be offered: it may have been saved by one that was. */
+    internal fun savedOffer(context: Context, body: String): Offer? {
+        val json = JSONObject(body)
+        if (!UpdateRules.mayOffer(json.optString("versionName"), installedName(context), testBuilds(context))) return null
+        return parseFeed(context, json, installedCode(context))
+    }
+
     private fun fetchOffer(context: Context, installed: Long): Offer? {
-        val feed = UpdateRules.feedFor(installedName(context))
+        val own = installedName(context)
+        var json = JSONObject(readFeed(UpdateRules.feedFor(own)))
+        if (!UpdateRules.mayOffer(json.optString("versionName"), own, testBuilds(context)))
+            json = UpdateRules.withoutTests(JSONObject(readFeed(UpdateRules.FEED_URL)), json, installed)
+        val offer = parseFeed(context, json, installed)
+        prefs(context).edit().putString("feed", json.toString()).apply()
+        return offer
+    }
+
+    private fun readFeed(feed: String): String {
         require(UpdateRules.isApprovedManifestUrl(feed)) { "update feed is not the suite's" }
         val conn = URL(feed).openConnection() as HttpURLConnection
-        val body = try {
+        try {
             conn.connectTimeout = TIMEOUT_MS
             conn.readTimeout = TIMEOUT_MS
             conn.setRequestProperty("Accept", "application/json")
             conn.setRequestProperty("User-Agent", "CoreLauncher-Updater")
             val code = conn.responseCode
             check(code == 200) { "update feed returned HTTP $code" }
-            String(readBounded(conn, MAX_FEED_BYTES.toLong()), Charsets.UTF_8)
+            return String(readBounded(conn, MAX_FEED_BYTES.toLong()), Charsets.UTF_8)
         } finally {
             conn.disconnect()
         }
-        val offer = parseFeed(context, JSONObject(body), installed)
-        prefs(context).edit().putString("feed", body).apply()
-        return offer
     }
 
     /** What the feed offers a Core at version [installed], or null; Core Keys' part goes to [addon]. */

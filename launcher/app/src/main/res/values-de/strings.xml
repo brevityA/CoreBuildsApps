@@ -902,6 +902,9 @@
     <string name="update_later_meta">Nicht mehr an %1$s erinnern</string>
     <string name="update_auto">Automatisch prüfen</string>
     <string name="update_auto_meta">Sucht höchstens zweimal am Tag nach einer neuen Beta, wenn Start öffnet.</string>
+    <string name="update_tests">Testversionen</string>
+    <string name="update_tests_meta">Dies ist eine Testversion. An bietet auch den nächsten Test an; Aus wartet auf die nächste volle Version.</string>
+    <string name="update_prompt_eyebrow_test">Testversion</string>
     <string name="update_failed">Update fehlgeschlagen: %1$s</string>
     <string name="update_failed_value">Prüfung fehlgeschlagen</string>
     <string name="update_not_channel">Updates kommen mit der GitHub-Beta</string>
