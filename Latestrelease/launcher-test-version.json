@@ -1,53 +1,35 @@
 {
-  "versionCode": 37,
-  "versionName": "0.15.1",
+  "versionCode": 38,
+  "versionName": "0.15.2-test1",
   "releaseDate": "2027-01-01",
-  "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
-  "apkSha256": "7dfd964cb5a71e81df970fe81059b5e5ca29f73c4708a9495c1fb8ea94c2d19b",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.15.1",
+  "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher-test/core-builds-launcher.apk",
+  "apkSha256": "4fb25ed13cc37ae7f51717a7271062b37d86600d44af42fbb255a7c15dfa1bce",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.15.2-test1",
   "minSdk": 28,
   "addon": {
-    "versionCode": 37,
-    "versionName": "0.15.1",
-    "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
-    "apkSha256": "62296ae68e0cfacd395f3b0f765dfc3834da70c54877a2209c722ae4383ee4d6"
+    "versionCode": 38,
+    "versionName": "0.15.2-test1",
+    "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher-test/core-keys.apk",
+    "apkSha256": "d2283a095f5501db53d61fcbda58fbd4bee280fd590ae098c4c837800001a712"
   },
   "highlights": [
-    "Always a way back to the TV's own Home.",
-    "Any colour for a widget.",
-    "Your own apps in Quick settings.",
-    "Six clock faces.",
-    "A Weather widget.",
-    "A picture behind a widget.",
-    "Borders and corners for each widget.",
-    "Widget sizes."
+    "Home remembers where you were.",
+    "Now Line's cards no longer overlap.",
+    "Control Room's numbers no longer cover a logo."
   ],
-  "new": [
-    {
-      "title": "Always a way back to the TV's own Home",
-      "detail": "Hold Home for 3 seconds and the TV's own Home opens, even when Core has stopped answering."
-    },
-    {
-      "title": "Any colour for a widget",
-      "detail": "Hold OK on a widget \u203a Look and contents \u203a Colour \u203a Your own, then set its hue, strength and brightness."
-    },
-    {
-      "title": "Your own apps in Quick settings",
-      "detail": "Customise \u203a Quick settings \u203a Your apps puts any app next to Picture, Sound and the rest."
-    }
-  ],
+  "new": [],
   "fixed": [
     {
-      "title": "Rows you move down stay down",
-      "detail": "A row given space with Move up or down the screen went back to its old place as soon as you reached it."
+      "title": "Home remembers where you were",
+      "detail": "When the TV closes Core to free memory while you watch something, or you change the TV's text size, you come back to the card you were on, not the first one."
     },
     {
-      "title": "Finished games no longer say Live",
-      "detail": "Some apps, Stadium included, leave a game marked live for hours after it ends, so it took a live game's place on Home."
+      "title": "Now Line's cards no longer overlap",
+      "detail": "With nothing on now, the last app you opened and the next show could sit on top of each other."
     },
     {
-      "title": "One slow scroll no longer costs you the effects",
-      "detail": "Automatic performance switched to lighter effects after a single slow stretch, often just the first scroll after an update."
+      "title": "Control Room's numbers no longer cover a logo",
+      "detail": "On a transparent icon the number stands in the tile's corner, above the logo."
     }
   ]
 }
