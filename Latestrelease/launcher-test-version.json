@@ -1,45 +1,53 @@
 {
-  "versionCode": 35,
-  "versionName": "0.15.1-test3",
-  "releaseDate": "2026-12-31",
-  "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher-test/core-builds-launcher.apk",
-  "apkSha256": "051a742ac2d99208d803c41fcf0942157a9b647523a4dc62764e074970989391",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.15.1-test3",
+  "versionCode": 37,
+  "versionName": "0.15.1",
+  "releaseDate": "2027-01-01",
+  "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
+  "apkSha256": "7dfd964cb5a71e81df970fe81059b5e5ca29f73c4708a9495c1fb8ea94c2d19b",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.15.1",
   "minSdk": 28,
   "addon": {
-    "versionCode": 35,
-    "versionName": "0.15.1-test3",
-    "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher-test/core-keys.apk",
-    "apkSha256": "c64ebb8f23cfcbb4ee7572c247bd35157ac7f18559b4668502802031a6998ae3"
+    "versionCode": 37,
+    "versionName": "0.15.1",
+    "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
+    "apkSha256": "62296ae68e0cfacd395f3b0f765dfc3834da70c54877a2209c722ae4383ee4d6"
   },
   "highlights": [
+    "Always a way back to the TV's own Home.",
+    "Any colour for a widget.",
+    "Your own apps in Quick settings.",
     "Six clock faces.",
     "A Weather widget.",
-    "Widget sizes.",
-    "12 or 24 hours.",
-    "Hide the names in Control Room.",
-    "The clock widget holds its own settings.",
-    "Weather in the top bar.",
-    "This TV widget cut off."
+    "A picture behind a widget.",
+    "Borders and corners for each widget.",
+    "Widget sizes."
   ],
   "new": [
     {
-      "title": "Six clock faces",
-      "detail": "Hold OK on the clock widget \u203a Clock face: Standard, Big, Outline, Stacked, Dial or Hexagon."
+      "title": "Always a way back to the TV's own Home",
+      "detail": "Hold Home for 3 seconds and the TV's own Home opens, even when Core has stopped answering."
     },
     {
-      "title": "A Weather widget",
-      "detail": "Your place, the sky, the temperature and today's high and low; Wide adds the next five days and Tall the next hours."
+      "title": "Any colour for a widget",
+      "detail": "Hold OK on a widget \u203a Look and contents \u203a Colour \u203a Your own, then set its hue, strength and brightness."
     },
     {
-      "title": "Widget sizes",
-      "detail": "Hold OK on a widget \u203a Size: Small, Medium or Wide."
+      "title": "Your own apps in Quick settings",
+      "detail": "Customise \u203a Quick settings \u203a Your apps puts any app next to Picture, Sound and the rest."
     }
   ],
   "fixed": [
     {
-      "title": "This TV widget cut off",
-      "detail": "On TVs that report their processor speed, its title and storage bar ran past the edge of the card."
+      "title": "Rows you move down stay down",
+      "detail": "A row given space with Move up or down the screen went back to its old place as soon as you reached it."
+    },
+    {
+      "title": "Finished games no longer say Live",
+      "detail": "Some apps, Stadium included, leave a game marked live for hours after it ends, so it took a live game's place on Home."
+    },
+    {
+      "title": "One slow scroll no longer costs you the effects",
+      "detail": "Automatic performance switched to lighter effects after a single slow stretch, often just the first scroll after an update."
     }
   ]
 }
