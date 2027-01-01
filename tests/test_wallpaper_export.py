@@ -247,7 +247,7 @@ class KotlinWiringTests(unittest.TestCase):
         The first chip ("All") must take focus once it is laid out.
         """
         src = self.files["WallpapersActivity.kt"]
-        self.assertIn("findViewByPosition(0)", src)
+        self.assertIn("findViewByPosition(if (premium) 1 else 0)", src)
         self.assertRegex(src, r"\(firstChip \?[:] chips\)\.requestFocus\(\)")
 
     def test_wallpaper_tile_requests_item_focus(self):

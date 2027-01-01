@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
-  <g transform="translate(-6.5,14.0)">
-  <g transform="translate(244,152) scale(0.81250)"><path d="M 88.0 191.5 L 173.1 320.5 M 173.1 191.5 L 88.0 320.5 M 212.1 191.5 L 294.7 191.5 M 253.4 191.5 L 253.4 320.5 M 333.7 191.5 L 378.8 320.5 L 424.0 191.5" fill="none" stroke="#34EB7A" stroke-width="26.2" stroke-linecap="round" stroke-linejoin="round"/></g>
-  <path d="M 681.8 290.8 L 694.0 256.8 L 706.2 290.8 M 686.2 279.2 L 701.8 279.2 M 726.6 290.8 L 726.6 256.8 L 736.2 256.8 C 745.7 256.8 745.7 275.1 736.2 275.1 L 726.6 275.1 M 763.7 290.8 L 763.7 256.8 L 773.3 256.8 C 782.8 256.8 782.8 275.1 773.3 275.1 L 763.7 275.1" fill="none" stroke="#34EB7A" stroke-width="9.0" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M 681.8 330.2 L 747.8 430.3 M 747.8 330.2 L 681.8 430.3 M 813.9 330.2 L 878.0 330.2 M 845.9 330.2 L 845.9 430.3 M 908.0 330.2 L 943.0 430.3 L 978.1 330.2" fill="none" stroke="#E6EDF3" stroke-width="19.0" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g transform="translate(0.0,38.5)">
+  <g transform="translate(320,40) scale(1.25000)"><path d="M 88.0 191.5 L 173.1 320.5 M 173.1 191.5 L 88.0 320.5 M 212.1 191.5 L 294.7 191.5 M 253.4 191.5 L 253.4 320.5 M 333.7 191.5 L 378.8 320.5 L 424.0 191.5" fill="none" stroke="#34EB7A" stroke-width="26.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <path d="M 589.5 224.8 L 601.7 190.8 L 614.0 224.8 M 593.9 213.2 L 609.6 213.2 M 634.4 224.8 L 634.4 190.8 L 643.9 190.8 C 653.4 190.8 653.4 209.1 643.9 209.1 L 634.4 209.1 M 671.5 224.8 L 671.5 190.8 L 681.0 190.8 C 690.5 190.8 690.5 209.1 681.0 209.1 L 671.5 209.1" fill="none" stroke="#34EB7A" stroke-width="9.0" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
 </svg>

@@ -18,11 +18,5 @@
     <string name="about_update_sub">Google Play updates this app. Press to open its listing.</string>
 
     <string name="support_label">Premium</string>
-    <string name="support_kicker">PREMIUM</string>
     <string name="support_title">Core Premium</string>
-    <!-- 2.6.0: the six extras are a list on the screen (plus_feature_* in
-         main), so the body is the sentence over it. -->
-    <string name="support_body">One purchase through Google Play adds six things:</string>
-    <string name="support_mode">Optional. Every icon, the main wallpaper collection (in Projectivy\'s rotation too) and every screen ship to everyone; Premium adds the six things above.</string>
-    <string name="support_footer">Price and payment come from Google Play. Core Builds never sees your card or your Google account.</string>
 </resources>

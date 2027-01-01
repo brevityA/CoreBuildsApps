@@ -63,15 +63,25 @@ object AppAudit {
         val mapped: Boolean get() = kind == Kind.NOT_APPLYING
     }
 
-    /** [items] the pack does not cover, in display order, out of [checked] launchable apps. */
-    data class Result(val items: List<Item>, val checked: Int)
+    /**
+     * [items] the pack does not cover, in display order, out of [checked]
+     * launchable apps. [icons] is the art the others get: drawable names
+     * without the banner suffix, which is what Home's On this TV filter lists.
+     * [art] is the same by package.
+     */
+    data class Result(val items: List<Item>, val checked: Int, val art: Map<String, String> = emptyMap()) {
+        val icons: Set<String> = art.values.toSet()
+    }
 
+    @Volatile private var artCache: Map<String, String>? = null
     @Volatile private var mappedCache: Map<String, List<String>>? = null
 
     /** Launchable apps on this TV, other than this pack, checked against appfilter. */
     fun scan(context: Context): Result {
         val pm = context.packageManager
         val mapped = mappedByPackage(context.assets)
+        val art = artByComponent(context.assets)
+        val covered = HashMap<String, String>()
         val found = ArrayList<Item>()
         val seen = HashSet<String>()
         for ((category, tv) in listOf(
@@ -85,7 +95,10 @@ object AppAudit {
                 if (!seen.add(pkg)) continue
                 val activity = normalize(pkg, info.activityInfo.name)
                 val names = mapped[pkg]
-                if (names != null && activity in names) continue
+                if (names != null && activity in names) {
+                    art["$pkg/$activity"]?.let { covered[pkg] = it }
+                    continue
+                }
                 val flags = info.activityInfo.applicationInfo?.flags ?: 0
                 found += Item(
                     label = info.loadLabel(pm).toString().trim().ifEmpty { pkg },
@@ -99,7 +112,7 @@ object AppAudit {
                 )
             }
         }
-        return Result(sorted(found), seen.size)
+        return Result(sorted(found), seen.size, covered)
     }
 
     /**
@@ -135,6 +148,24 @@ object AppAudit {
             val activity = normalize(pkg, m.groupValues[2].trim())
             val list = out.getOrPut(pkg) { ArrayList() }
             if (activity !in list) list += activity
+        }
+        return out
+    }
+
+    /** The art `appfilter.xml` gives each component. Read once per process. */
+    private fun artByComponent(assets: AssetManager): Map<String, String> =
+        artCache ?: parseArt(assets.open("appfilter.xml").bufferedReader().use { it.readText() })
+            .also { artCache = it }
+
+    /** `pkg/activity` to drawable, the `_banner` suffix dropped: one name per icon, either shape. */
+    fun parseArt(xml: String): Map<String, String> {
+        val out = HashMap<String, String>()
+        val row = Regex("ComponentInfo\\{([^/]+)/([^}]+)\\}\"\\s+drawable=\"([^\"]+)\"")
+        for (m in row.findAll(xml)) {
+            val pkg = m.groupValues[1].trim()
+            val key = "$pkg/${normalize(pkg, m.groupValues[2].trim())}"
+            // The first mapping wins, as it does for a launcher reading the file.
+            if (key !in out) out[key] = m.groupValues[3].removeSuffix("_banner")
         }
         return out
     }

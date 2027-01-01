@@ -7,16 +7,13 @@
          here. This string shipped "pack v1.5.1" hardcoded for every release
          from 1.5.1 to 1.8.8. -->
     <string name="icon_count_fmt">%1$d icons installed · pack v%2$s</string>
-    <string name="icon_filter_fmt">%1$d of %2$d icons</string>
 
     <!-- Home screen, design-sheet grammar (docs/design/app-ui-apply-wallpapers.png):
-         the header count names icons and mapped components, the search field
+         the search field
          carries the catalogue size as its hint, and the launcher row sits under
          an ALSO APPLIES TO kicker. -->
-    <string name="pack_stats_fmt">%1$d icons - %2$d components</string>
     <string name="search_hint_fmt">Search %1$d icons</string>
     <string name="cta_also_applies">ALSO APPLIES TO</string>
-    <string name="wp_sub_fmt">%1$d walls</string>
 
     <!-- Empty state. Without it a filter with no match renders a blank grid
          and gives the user nothing to undo. -->
@@ -30,18 +27,36 @@
     <string name="empty_clear_filter">Show all %1$d icons</string>
     <string name="search_hint">Find an app by name</string>
     <string name="chip_all">All</string>
+    <string name="chip_on_tv">On this TV</string>
+    <string name="chip_new">New</string>
+    <!-- The line over the grid. -->
+    <string name="heading_on_tv_checking">Checking the apps on this TV…</string>
+    <string name="heading_on_tv_fmt">%1$d of your %2$d apps have an icon</string>
+    <string name="heading_missing_fmt">%1$d missing</string>
+    <string name="heading_none_missing">None missing</string>
+    <string name="heading_all">Every icon, A to Z</string>
+    <string name="heading_new_fmt">New or redrawn since %1$s</string>
+    <string name="heading_search_in_fmt">In %1$s</string>
+    <plurals name="heading_search_fmt">
+        <item quantity="one">%1$s icon for “%2$s”</item>
+        <item quantity="other">%1$s icons for “%2$s”</item>
+    </plurals>
+    <plurals name="heading_icons_fmt">
+        <item quantity="one">%1$s icon</item>
+        <item quantity="other">%1$s icons</item>
+    </plurals>
+    <string name="letters_cd_fmt">Letters, %1$s. Up and down to change, OK to go there.</string>
     <string name="chip_new_fmt">New (%1$d)</string>
     <string name="chip_live">Live</string>
     <string name="chip_plus">Premium</string>
     <string name="chip_favourites_fmt">Favourites (%1$d)</string>
-    <string name="chip_brandmarks">Brandmarks</string>
     <string name="icon_selected_fmt">%1$s · %2$s. Assign it from the launcher icon picker if it did not auto-apply.</string>
     <string name="picker_hint">Tap an icon to assign it to the app.</string>
-    <string name="picker_hint_banner">Assigning the 16:9 banner. Switch to Square for the 1:1 glyph.</string>
-    <string name="picker_hint_square">Assigning the 1:1 glyph. Switch to Banner for the 16:9 card.</string>
-    <string name="picker_hint_glyphs_only">Assigning the 1:1 glyph. For the 16:9 banner, pick from Core Builds Icon Pack in your launcher.</string>
-    <string name="picker_hint_square_by_style">Assigning the 1:1 glyph. For the 16:9 banner, set Art style to Banners on the Core Builds home screen.</string>
-    <string name="picker_hint_banners_only">Assigning the 16:9 banner. For the 1:1 glyph, pick from Core Builds Glyphs Pack in your launcher.</string>
+    <string name="picker_hint_banner">Choosing a wide banner. Switch to Square for the square icon.</string>
+    <string name="picker_hint_square">Choosing a square icon. Switch to Banner for the wide one.</string>
+    <string name="picker_hint_glyphs_only">Choosing a square icon. For wide banners, pick from Core Builds Icon Pack in your launcher.</string>
+    <string name="picker_hint_square_by_style">Choosing a square icon. For wide banners, turn on Icon shape on the Core Builds home screen.</string>
+    <string name="picker_hint_banners_only">Choosing a wide banner. For square icons, pick from Core Builds Glyphs Pack in your launcher.</string>
     <string name="picker_chip_banner">Banner</string>
     <string name="picker_chip_square">Square</string>
     <string name="picker_failed_fmt">Could not deliver %1$s to the launcher.</string>
@@ -55,7 +70,7 @@
     <string name="cta_sub_apply_fmt">Sets Core Builds as the icon pack in %1$s. Reversible — pick another pack any time.</string>
     <string name="cta_sub_home_fmt">%1$s is your Home launcher. Other installed launchers are listed below.</string>
     <string name="cta_no_launcher">No supported launcher</string>
-    <string name="cta_sub_no_launcher">Google TV Home does not accept third-party packs directly. Install Projectivy or another supported launcher to apply CoreBuilds.</string>
+    <string name="cta_sub_no_launcher">Google TV\'s own home screen can\'t use icon packs. Install Projectivy or another launcher first.</string>
     <string name="apply_handed_off_fmt">Sent to %1$s. If the icons don\'t change, restart the launcher.</string>
     <string name="apply_not_installed_fmt">%1$s is not installed.</string>
     <string name="apply_manual_fmt">%1$s didn\'t accept direct apply. Set it here: %2$s</string>
@@ -65,7 +80,6 @@
          steps name one pack and one pack only: the old toast appended a
          companion clause to a path that already ended in a pack name. -->
     <string name="setup_label">Launcher setup</string>
-    <string name="setup_kicker">SET UP</string>
     <string name="setup_title_fmt">Set up in %1$s</string>
     <string name="setup_why_fmt">%1$s has no apply action an app can send, so the pack is picked in its own settings. These steps are that walk.</string>
     <string name="setup_why_probe_fmt">Direct apply didn\'t reach %1$s on this box, so the pack is picked in its own settings. These steps are that walk.</string>
@@ -83,15 +97,14 @@
          cannot drift from what the apply flow would have done. The facts the
          notes paraphrase: docs/research/launcher-style-audit-2026-09.md,
          docs/MONET_LAUNCHER.md, the ApplyIconPack comments. -->
-    <string name="launcher_compat_label">Launcher compatibility</string>
-    <string name="launcher_compat_kicker">COMPATIBILITY</string>
-    <string name="launcher_compat_title">Launcher compatibility</string>
+    <string name="launcher_compat_label">Launchers that work</string>
+    <string name="launcher_compat_title">Launchers that work</string>
     <string name="launcher_compat_here_fmt">On this TV: %1$s — %2$s</string>
-    <string name="launcher_compat_here_unknown">This TV\'s launcher isn\'t in the list below. Pick it from the list, and name it in a report.</string>
-    <string name="launcher_compat_sub_fmt">How each launcher on this TV applies the pack — %1$d known</string>
-    <string name="launcher_compat_art_banners">applies the 16:9 banners from the appfilter</string>
-    <string name="launcher_compat_art_glyphs">applies the square glyphs — use Core Builds Glyphs</string>
-    <string name="launcher_compat_art_none">applies no pack art</string>
+    <string name="launcher_compat_here_unknown">This TV\'s launcher is not one we have tested. Tell us its name in a report.</string>
+    <string name="launcher_compat_sub_fmt">%1$d launchers tested, and how each one uses the pack</string>
+    <string name="launcher_compat_art_banners">uses the wide banners</string>
+    <string name="launcher_compat_art_glyphs">uses the square icons, from Core Builds Glyphs</string>
+    <string name="launcher_compat_art_none">cannot use icon packs</string>
     <string name="launcher_compat_mode_auto">Auto-apply</string>
     <string name="launcher_compat_mode_walk">Launcher settings</string>
     <string name="launcher_compat_mode_per_app">Per app</string>
@@ -101,11 +114,11 @@
     <string name="launcher_compat_note_cd">This TV\'s launcher and what it applies - opens the launcher compatibility screen</string>
     <string name="cta_set_up_fmt">Set up in %1$s</string>
     <string name="glyphs_downloading">Downloading Core Builds Glyphs Pack, the square art your launcher applies</string>
-    <string name="glyphs_install_permission">Allow installs from Core Builds, then switch to Glyphs again to fetch Core Builds Glyphs Pack</string>
-    <string name="glyphs_failed_fmt">Couldn\'t fetch Core Builds Glyphs Pack: %1$s. Art style is back to Banners.</string>
-    <string name="glyphs_declined">Core Builds Glyphs Pack wasn\'t installed, so your launcher keeps the banners. Art style is back to Banners.</string>
+    <string name="glyphs_install_permission">Allow installs from Core Builds, then turn Icon shape off again to get Core Builds Glyphs Pack</string>
+    <string name="glyphs_failed_fmt">Couldn\'t fetch Core Builds Glyphs Pack: %1$s. Icon shape is back to wide banners.</string>
+    <string name="glyphs_declined">Core Builds Glyphs Pack wasn\'t installed, so your launcher keeps the banners. Icon shape is back to wide banners.</string>
     <string name="glyphs_play_listing">Install Core Builds Glyphs Pack from Google Play, then come back here: your launcher switches to the square pack</string>
-    <string name="glyphs_no_store">Google Play isn\'t available on this device, so your launcher keeps the banners. Art style is back to Banners.</string>
+    <string name="glyphs_no_store">Google Play isn\'t available on this device, so your launcher keeps the banners. Icon shape is back to wide banners.</string>
     <string name="update_available_fmt">Update available — v%1$s · %2$d icons</string>
     <string name="update_current_fmt">Up to date — v%1$s.</string>
     <string name="update_failed_fmt">Update failed: %1$s</string>
@@ -126,7 +139,6 @@
          carries the count underneath. The old single long label made the
          affordance read as a sentence. -->
     <string name="wp_entry">Wallpapers</string>
-    <string name="wp_kicker">CORE BUILDS · WALLPAPERS</string>
     <string name="wp_title">Wallpapers</string>
     <string name="wp_hint">Select a wallpaper to preview it full-screen, then press Set.</string>
     <string name="wp_count_fmt">%1$d wallpapers</string>
@@ -134,28 +146,28 @@
     <!-- No resolution claim here on purpose. 40 walls are 3840x2160 and the 10
          series-6 walls are 1376x768; a blanket "4K" was false for a fifth of
          the collection. Each preview states its own real resolution. -->
-    <string name="wp_entry_sub_fmt">%1$d walls · set or export</string>
-    <string name="wp_entry_sub_new_fmt">%1$d walls · %2$d new</string>
+    <string name="wp_entry_sub_fmt">%1$d to choose from</string>
+    <string name="wp_entry_sub_new_fmt">%1$d to choose from · %2$d new</string>
     <string name="wp_downloading_fmt">Downloading… %1$d KB</string>
     <string name="wp_downloading_of_fmt">Downloading… %1$d of %2$d KB</string>
     <string name="wp_download_failed_fmt">Download failed: %1$s</string>
     <string name="wp_back">Back</string>
     <!-- The Wallpapers rail (2.6.0): the heading over the series, and the
          export pill at its foot (the paragraph under it names the folder). -->
-    <string name="wp_series_heading">Series</string>
-    <string name="wp_export_rail">Export to Pictures</string>
+    <string name="wp_series_heading">Collections</string>
+    <string name="wp_export_rail">Save to Pictures</string>
     <string name="wp_position_fmt">%1$d of %2$d</string>
     <string name="wp_set_wallpaper">Set wallpaper</string>
     <string name="wp_applying">Applying…</string>
-    <string name="wp_sub_set">Sets the system home wallpaper. Your launcher re-themes its tiles from it.</string>
-    <string name="wp_sub_save">Saves to Pictures and opens the system setter (Fire TV fallback).</string>
-    <string name="wp_seed_label">Launcher seed</string>
-    <string name="wp_floor_calm_fmt">Card floor · calm · %1$d%% dark</string>
-    <string name="wp_floor_mixed_fmt">Card floor · mixed · %1$d%% dark</string>
-    <string name="wp_floor_busy_fmt">Card floor · busy · %1$d%% dark</string>
-    <string name="wp_seed_desc">Seed colours this wallpaper gives a launcher to theme tiles from.</string>
+    <string name="wp_sub_set">Sets your home screen wallpaper.</string>
+    <string name="wp_sub_save">Saves it, then opens your TV\'s wallpaper setting.</string>
+    <string name="wp_seed_label">Colours</string>
+    <string name="wp_floor_calm">Calm behind your apps</string>
+    <string name="wp_floor_mixed">Some detail behind your apps</string>
+    <string name="wp_floor_busy">Busy behind your apps</string>
+    <string name="wp_seed_desc">The main colours in this wallpaper.</string>
     <string name="wp_set_done">Wallpaper set.</string>
-    <string name="wp_saved">Saved to Pictures. Confirm in the system setter.</string>
+    <string name="wp_saved">Saved to Pictures. Confirm it in the TV setting.</string>
     <string name="wp_saved_hint">Saved to Pictures/CoreBuilds. Set it from your launcher settings.</string>
     <string name="wp_load_failed">Could not load that wallpaper.</string>
     <string name="wp_permission_denied">Wallpaper permission is required to set it.</string>
@@ -172,18 +184,18 @@
     <string name="wp_after_export_hint_monet">Send them to Monet, or pick the CoreBuilds folder under Monet Settings → Background → Sources.</string>
 
     <!-- Wallpaper export to Pictures (for launcher auto-rotation) -->
-    <string name="wp_export">Export to Pictures/CoreBuilds</string>
-    <string name="wp_export_sub">Export copies the masters into Pictures/CoreBuilds - launchers like Monet rotate that folder as a background source (Monet Settings - Background - Sources).</string>
+    <string name="wp_export">Save to Pictures</string>
+    <string name="wp_export_sub">Copies them to your Pictures folder, so your launcher can change them for you.</string>
     <string name="wp_select">Select</string>
     <string name="wp_cancel">Cancel</string>
     <string name="wp_select_all">Select all</string>
     <string name="wp_clear">Clear</string>
-    <string name="wp_export_n_fmt">Export %1$d</string>
+    <string name="wp_export_n_fmt">Save %1$d</string>
     <string name="wp_selected_fmt">%1$d selected</string>
     <string name="wp_save">Save</string>
     <string name="wp_saving">Saving…</string>
     <string name="wp_save_done">Saved to Pictures/CoreBuilds.</string>
-    <string name="wp_export_title">Exporting wallpapers</string>
+    <string name="wp_export_title">Saving wallpapers</string>
     <string name="wp_export_progress_fmt">%1$d of %2$d · %3$s</string>
     <string name="wp_export_done_fmt">%1$d saved to Pictures/CoreBuilds</string>
     <string name="wp_export_loops_done_fmt">%1$d loops saved to Movies/CoreBuilds</string>
@@ -215,7 +227,7 @@
     <string name="wp_plus_save_needs_purchase">Saving a Premium wall to Pictures comes with buying Core Premium. The trial can still set it.</string>
     <string name="wp_set_live">Set live wallpaper</string>
     <string name="wp_save_for_monet">Save for Monet</string>
-    <string name="wp_live_sub">Plays on the home screen. Downloads once, then runs offline.</string>
+    <string name="wp_live_sub">Moves on your home screen. Downloads once, then works offline.</string>
     <string name="wp_live_set_done">Opening the live wallpaper picker — pick Core Builds.</string>
     <string name="wp_live_no_picker">This device has no live wallpaper picker to open.</string>
     <string name="wp_live_download_needed">Downloading the loop first…</string>
@@ -228,62 +240,62 @@
 
     <!-- Settings -->
     <string name="settings_label">Settings</string>
-    <string name="art_style_label">Art style</string>
-    <string name="art_style_glyphs">Glyphs: square icons</string>
-    <string name="art_style_banners">Banners: 16:9 cards</string>
-    <string name="settings_kicker">SETTINGS</string>
-    <string name="settings_title">Worth storing, worth knowing</string>
-    <string name="settings_group_updates">UPDATES</string>
-    <string name="settings_updates_title">Check for updates automatically</string>
-    <string name="settings_updates_sub">Looks once per launch. Never downloads or installs without asking first.</string>
-    <string name="settings_group_display">DISPLAY</string>
+    <string name="art_style_label">Icon shape</string>
+    <string name="art_style_glyphs">Square icons</string>
+    <string name="art_style_banners">Wide banners</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_group_icons">Icons</string>
+    <string name="settings_group_look">Look</string>
+    <string name="settings_group_apps">More Core Builds apps</string>
+    <string name="settings_group_updates">Updates</string>
+    <string name="settings_updates_title">Check for updates</string>
+    <string name="settings_updates_sub">Looks when you open the app. Always asks before downloading.</string>
     <string name="settings_motion_title">Reduce motion</string>
-    <string name="settings_motion_sub">Turn on if the filter chips lag behind the remote on an older box.</string>
-    <string name="settings_amoled_title">AMOLED chrome</string>
-    <string name="settings_amoled_sub">Pure black app background, to match the AMOLED wallpaper series.</string>
-    <string name="settings_banner_title">Art style: Banners or Glyphs</string>
-    <string name="settings_banner_sub">16:9 banner cards when on (the default on a TV launcher), square glyphs when off (the default when a phone launcher is HOME). Switches the catalogue, the icon picker and the icons your launcher applies to every app.</string>
-    <string name="settings_group_storage">STORAGE</string>
-    <string name="settings_cache_title">Wallpaper cache</string>
-    <string name="settings_cache_sub">Wallpapers you downloaded. Clearing re-fetches them on demand.</string>
+    <string name="settings_motion_sub">Turn on if the app feels slow on an older box.</string>
+    <string name="settings_amoled_title">Pure black background</string>
+    <string name="settings_amoled_sub">Best on OLED TVs.</string>
+    <string name="settings_banner_title">Icon shape</string>
+    <string name="settings_banner_sub">Wide banners. Turn off for square icons.</string>
+    <string name="settings_group_storage">Storage</string>
+    <string name="settings_cache_title">Downloaded wallpapers</string>
+    <string name="settings_cache_sub">You can download them again at any time.</string>
     <string name="settings_cache_clear">Clear</string>
     <string name="settings_cache_empty">Empty</string>
-    <string name="settings_group_launcher">LAUNCHER</string>
-    <string name="settings_refresh_title">Refresh launcher icons</string>
-    <string name="settings_refresh_sub">Re-sends the apply contract to the detected launcher, for cards still showing yesterday\'s bitmaps after a pack update.</string>
-    <string name="settings_appinfo_title">Launcher app info</string>
-    <string name="settings_appinfo_sub">The system page for the detected launcher. Force Stop there clears a bitmap cache re-applying cannot reach.</string>
-    <string name="settings_group_suite">SUITE</string>
-    <string name="settings_group_plus">CORE PREMIUM</string>
+    <string name="settings_refresh_title">Refresh icons</string>
+    <string name="settings_refresh_sub">Use this if your launcher still shows old icons.</string>
+    <string name="settings_appinfo_title">Icons still wrong?</string>
+    <string name="settings_appinfo_sub">Opens your launcher\'s system page. Force stop clears its saved icons.</string>
+    <string name="settings_launchers_title">Launchers that work</string>
+    <string name="settings_launchers_sub">See how each launcher uses the pack.</string>
+    <string name="settings_group_plus">Core Premium</string>
     <string name="settings_plus_title">Core Premium</string>
-    <string name="settings_plus_sub">One purchase: priority requests (one or up to 10 at once), My requests, loop rotation, a night loop, Projectivy walls and the Spectra and Aurum wallpapers.</string>
+    <string name="settings_plus_sub">One purchase for priority requests, rotating loops and 24 more wallpapers.</string>
     <string name="settings_plus_owned">Owned</string>
     <string name="settings_plus_buy">See it</string>
     <string name="settings_plus_trial_fmt">Trial · %1$s</string>
-    <string name="settings_rotate_title">Rotate live loops</string>
-    <string name="settings_rotate_sub">The live wallpaper moves to your next downloaded loop when you come back home after this long.</string>
+    <string name="settings_rotate_title">Change live wallpaper</string>
+    <string name="settings_rotate_sub">Moves to your next downloaded loop after this long.</string>
     <string name="settings_rotate_off">Off</string>
     <string name="settings_rotate_hour">Every hour</string>
     <string name="settings_rotate_6h">Every 6 hours</string>
     <string name="settings_rotate_day">Every day</string>
     <string name="settings_night_title">Night loop</string>
-    <string name="settings_night_sub">Plays instead of your live loop during night hours, then hands back. Offers the loops already on this TV.</string>
-    <string name="settings_night_none">Download a loop in Wallpapers first. The night loop plays only what is already on this TV.</string>
+    <string name="settings_night_sub">A different live wallpaper at night. Uses loops already on this TV.</string>
+    <string name="settings_night_none">Download a loop in Wallpapers first.</string>
     <string name="settings_hours_title">Night hours</string>
-    <string name="settings_hours_sub">When the night loop and the night walls take over, by this TV\'s clock.</string>
+    <string name="settings_hours_sub">When your night choices take over.</string>
     <string name="settings_hours_fmt">%1$02d:00\u2013%2$02d:00</string>
-    <string name="settings_walls_title">Projectivy walls</string>
-    <string name="settings_walls_sub">What Projectivy rotates with this pack as its wallpaper source: all walls, your favourites or one series.</string>
-    <string name="settings_walls_night_title">Projectivy walls at night</string>
-    <string name="settings_walls_night_sub">What it rotates during night hours instead.</string>
+    <string name="settings_walls_title">Projectivy wallpapers</string>
+    <string name="settings_walls_sub">Which wallpapers Projectivy shows when it uses this app.</string>
+    <string name="settings_walls_night_title">Projectivy wallpapers at night</string>
+    <string name="settings_walls_night_sub">Which ones it shows during night hours.</string>
     <string name="settings_walls_all">All walls</string>
     <string name="settings_walls_favourites">Favourites (%1$d)</string>
     <string name="settings_requests_title">My requests</string>
-    <string name="settings_requests_sub">Every icon you requested from this TV, and how far each one has got.</string>
+    <string name="settings_requests_sub">The icons you asked for, and how far each one has got.</string>
     <string name="settings_requests_open">Open</string>
     <string name="settings_plus_locked">Premium</string>
     <string name="requests_label">My requests</string>
-    <string name="requests_kicker">CORE PREMIUM</string>
     <string name="requests_summary_fmt">Requested from this TV: %1$d \u00b7 in this pack: %2$d \u00b7 drawn, waiting for an update: %3$d</string>
     <string name="requests_empty">Nothing requested from this TV yet. Press an app under Missing icons and its request appears here.</string>
     <string name="requests_issue_fmt">#%1$d \u00b7 %2$s</string>
@@ -295,47 +307,49 @@
     <string name="requests_state_closed">Closed without an icon</string>
     <string name="requests_state_unknown">GitHub did not answer</string>
     <string name="requests_state_later">Checked on a later visit</string>
-    <string name="settings_group_help">HELP</string>
-    <string name="settings_faq_title">Troubleshooting and FAQ</string>
-    <string name="settings_faq_sub">Stale icons, manual overrides, Monet handoffs, unmapped apps. The repo docs, readable from the sofa.</string>
+    <string name="settings_group_help">Help</string>
+    <string name="settings_faq_title">Common questions</string>
+    <string name="settings_faq_sub">Old icons, icons you picked yourself, and apps with no icon.</string>
     <string name="settings_about_title">About</string>
-    <string name="settings_about_sub">Version, build, and everything this app sends anywhere.</string>
+    <string name="settings_about_sub">Version, privacy and links.</string>
     <string name="settings_support_title">Support Core Builds</string>
-    <string name="settings_support_sub">Ko-fi, Discord and the source. The pack is free; this is the tip jar.</string>
-    <string name="refresh_applied_fmt">Apply re-sent to %1$s. If cards are still stale, force-stop the launcher from its app info page.</string>
-    <string name="refresh_manual_fmt">%1$s has no apply contract: %2$s</string>
-    <string name="refresh_no_launcher">No supported launcher detected on this TV.</string>
-    <string name="appinfo_missing">No supported launcher detected to open.</string>
-    <string name="settings_footer">The switches above are stored on this device only. Nothing here is reported anywhere.</string>
+    <string name="settings_support_sub">The apps are free. Chip in if you would like to.</string>
+    <string name="refresh_applied_fmt">Sent to %1$s. If icons are still old, use Icons still wrong? to force stop it.</string>
+    <string name="refresh_manual_fmt">%1$s needs setting by hand: %2$s</string>
+    <string name="refresh_no_launcher">No launcher on this TV can use the pack.</string>
+    <string name="appinfo_missing">No launcher on this TV can use the pack.</string>
+    <string name="settings_footer">Your settings stay on this TV.</string>
 
     <!-- Troubleshooting / FAQ -->
-    <string name="faq_label">Troubleshooting and FAQ</string>
-    <string name="faq_kicker">HELP</string>
-    <string name="faq_title">Answers from the sofa</string>
-    <string name="faq_cache_title">Icons not updating after a pack update?</string>
-    <string name="faq_cache_body">Launchers cache rendered cards in memory and on disk, so a fresh pack can sit behind yesterday\'s bitmaps. Settings → Refresh launcher icons re-sends the apply contract; if that is not enough, Settings → Launcher app info opens the system page where Force Stop clears the cache without rebooting the TV.</string>
-    <string name="faq_override_title">Manual icon overrides win over the pack</string>
-    <string name="faq_override_body">Projectivy keeps an icon you picked by hand until you pick again, so a per-app override survives every pack update. Re-assign the tile from the launcher\'s icon picker, or choose the pack default there, to hand the tile back to Core Builds.</string>
-    <string name="faq_monet_title">Send to Monet: what it can and cannot take</string>
-    <string name="faq_monet_body">Wallpapers go to Monet straight from Preview or Export (Send to Monet, Monet 1.0.72 or newer, Premium). The icon pack does not: Monet has no apply intent. It discovers packs through the standard discovery actions, and you choose Core Builds under Monet Settings → Apps → Icon pack.</string>
-    <string name="faq_projectivy_title">Projectivy can rotate these walls itself</string>
-    <string name="faq_projectivy_body">Projectivy 4.51 or newer lists this pack as a wallpaper source (wallpaper sources are a Projectivy Premium feature). Choose it in Projectivy\'s wallpaper settings and the main collection rotates on Projectivy\'s own interval; Projectivy downloads each one from the same public address this app uses. With Core Premium (Google Play build), Settings → Projectivy walls picks favourites, one series or Spectra, with a second choice for night hours.</string>
-    <string name="faq_unmapped_title">An installed app has no icon</string>
-    <string name="faq_unmapped_body">Auto-assign needs the exact activity your box launches, and some apps ship different mobile and Leanback activities. Read the component off the device with the ADB scanning guide in the repo docs and send a mapping request; the next tranche picks it up.</string>
-    <string name="chip_count_fmt">%1$s (%2$d)</string>
+    <string name="faq_label">Common questions</string>
+    <string name="faq_title">Common questions</string>
+    <string name="faq_cache_title">Still seeing old icons after an update?</string>
+    <string name="faq_cache_body">Launchers keep saved copies of icons. Go to Settings → Icons → Refresh icons. If that does not help, choose Icons still wrong? and press Force stop.</string>
+    <string name="faq_override_title">An icon you picked yourself does not change</string>
+    <string name="faq_override_body">Projectivy keeps any icon you chose by hand, even after an update. Reset that app\'s icon in Projectivy and it goes back to Core Builds.</string>
+    <string name="faq_monet_title">Using Monet?</string>
+    <string name="faq_monet_body">Choose the icons in Monet Settings → Apps → Icon pack → Core Builds. Wallpapers go straight there: open one and press Send to Monet (Monet 1.0.72 or newer, with Monet Premium).</string>
+    <string name="faq_projectivy_title">Can Projectivy change the wallpaper for me?</string>
+    <string name="faq_projectivy_body">Yes, with Projectivy 4.51 or newer and Projectivy Premium. Choose Core Builds in Projectivy\'s wallpaper settings. With Core Premium you can also pick which wallpapers it shows, by day and by night.</string>
+    <string name="faq_unmapped_title">An app has no icon</string>
+    <string name="faq_unmapped_body">Open Missing icons on the home screen and choose the app. That sends us the details we need to add it.</string>
 
     <!-- On-device auditor -->
     <string name="settings_audit_title">Missing icons</string>
-    <string name="settings_audit_sub">Lists the apps on this TV with no Core Builds icon, or one that is not applying, and sends a request or a report for any of them. Also on the home screen.</string>
-    <string name="audit_kicker">AUDIT</string>
-    <string name="audit_label">Unmapped apps</string>
-    <string name="audit_title">Apps without a Core Builds icon</string>
-    <string name="audit_count_fmt">Checked %1$d launchable apps on this TV. Press one to send what it needs.</string>
-    <string name="audit_empty_fmt">All %1$d launchable apps on this TV have a Core Builds icon. Nothing to request.</string>
-    <string name="audit_section_not_applying_fmt">ICON NOT APPLYING · %1$d</string>
-    <string name="audit_section_not_applying_sub">The pack has art for these under another activity, usually one an app update renamed. A report fixes the mapping.</string>
+    <string name="settings_audit_sub">Apps on this TV with no icon yet.</string>
+    <string name="settings_audit_none">Every app on this TV has an icon.</string>
+    <plurals name="settings_audit_count_fmt">
+        <item quantity="one">%1$d app on this TV needs an icon.</item>
+        <item quantity="other">%1$d apps on this TV need an icon.</item>
+    </plurals>
+    <string name="audit_label">Missing icons</string>
+    <string name="audit_title">Missing icons</string>
+    <string name="audit_count_fmt">Checked %1$d apps on this TV. Choose one to ask for its icon.</string>
+    <string name="audit_empty_fmt">All %1$d apps on this TV have an icon.</string>
+    <string name="audit_section_not_applying_fmt">ICON NOT SHOWING · %1$d</string>
+    <string name="audit_section_not_applying_sub">We have an icon for these, but the app has changed. A report lets us fix it.</string>
     <string name="audit_section_no_icon_fmt">NO ICON YET · %1$d</string>
-    <string name="audit_section_no_icon_sub">Nothing in the pack for these yet. A request asks for a new icon.</string>
+    <string name="audit_section_no_icon_sub">Ask for one and we will draw it.</string>
     <string name="audit_tag_tv">TV APP</string>
     <string name="audit_tag_phone">PHONE APP</string>
     <string name="audit_tag_system">PREINSTALLED</string>
@@ -347,10 +361,10 @@
     <string name="audit_qr_kind_request">New icon request</string>
     <string name="audit_qr_kind_report">Icon not applying</string>
     <string name="missing_entry">Missing icons</string>
-    <string name="missing_entry_scanning">Checking the apps on this TV…</string>
-    <string name="missing_entry_none">Every app on this TV is covered</string>
-    <string name="missing_entry_failed">Open to scan the apps on this TV</string>
-    <string name="missing_entry_sub">Apps with no icon yet</string>
+    <string name="missing_entry_scanning">Checking your apps…</string>
+    <string name="missing_entry_none">None on this TV</string>
+    <string name="missing_entry_failed">Open to check</string>
+    <string name="missing_entry_sub">Ask for an icon</string>
     <string name="missing_entry_count_cd_fmt">%1$d apps without an icon</string>
     <string name="audit_scanning">Scanning the apps on this TV…</string>
     <string name="audit_scan_failed_fmt">The scan stopped before it finished (%1$s). Nothing was sent. Press Back and open it again; if it stops the same way, report this message.</string>
@@ -360,46 +374,64 @@
     <string name="audit_request_sent_fmt">Request filed — issue #%1$d. Thank you.</string>
     <string name="audit_request_all_fmt">Request all (%1$d)</string>
     <string name="audit_request_all_locked">Request all · Premium</string>
-    <string name="audit_request_all_confirm_fmt">Press again: send %1$d</string>
-    <string name="audit_request_all_explain_fmt">Press again to send %1$d priority requests at once: each app\'s name and component and this TV\'s device note, as one press on each would. Up to %2$d apps a press, %3$d presses a day.</string>
+    <!-- The confirm panel, before anything is sent. -->
+    <string name="audit_confirm_batch_fmt">%1$d priority requests (up to %2$d a press, %3$d presses a day)</string>
+    <string name="audit_confirm_public">Everything above goes to Core Builds and becomes a public issue on GitHub that anyone can read. Nothing is sent until you press Send.</string>
+    <string name="audit_confirm_premium">Your Google Play purchase token goes with it, to confirm Core Premium. It is checked with Google, never stored and never made public.</string>
+    <string name="audit_confirm_send">Send</string>
+    <string name="audit_confirm_cancel">Cancel</string>
     <string name="audit_request_all_done_fmt">%1$d filed as priority, %2$d already open and +1ed, %3$d not filed.</string>
     <string name="audit_request_all_refused_fmt">Request all did not go through: %1$s</string>
     <string name="audit_request_all_offline">Request all needs the network. Nothing was sent.</string>
     <string name="audit_request_offline">Direct request unavailable — scan the code with your phone instead.</string>
 
     <!-- Icon inspector -->
-    <string name="inspector_kicker">INSPECT</string>
-    <string name="inspector_label">Icon inspector</string>
-    <string name="inspector_meta_fmt">Category %1$s · drawable %2$s</string>
-    <string name="inspector_export">Export PNG to Pictures</string>
-    <string name="inspector_launch">Launch app</string>
+    <string name="inspector_label">Icon</string>
+    <string name="inspector_banner">Wide banner</string>
+    <string name="inspector_square">Square</string>
+    <string name="inspector_open_fmt">Open %1$s</string>
+    <string name="inspector_report">Report a problem</string>
+    <string name="inspector_matched">Matched to the app on this TV</string>
+    <string name="inspector_unmatched">On this TV, but the icon does not match it yet. Report it and we will fix it.</string>
+    <string name="inspector_absent">This app is not on this TV</string>
+    <string name="inspector_more_fmt">More in %1$s</string>
+    <string name="inspector_details">Technical details</string>
+    <plurals name="inspector_details_fmt">
+        <item quantity="one">%1$d app address, file name %2$s</item>
+        <item quantity="other">%1$d app addresses, file name %2$s</item>
+    </plurals>
+    <string name="inspector_export">Save as picture</string>
     <string name="inspector_exported_fmt">Saved to Pictures/CoreBuilds/Icons/%1$s</string>
-    <string name="inspector_export_failed_fmt">Export failed: %1$s</string>
-    <string name="inspector_storage_denied">Storage permission denied — the icon stays in the pack.</string>
-    <string name="inspector_not_mapped">No component maps to this drawable in appfilter.xml.</string>
-    <string name="inspector_not_installed_fmt">%1$s is not installed on this TV, or hides its launcher activity from the pack.</string>
+    <string name="inspector_export_failed_fmt">Could not save it: %1$s</string>
+    <string name="inspector_storage_denied">Saving needs storage permission.</string>
+    <string name="inspector_not_installed_fmt">%1$s could not be opened.</string>
 
     <!-- Suite hub -->
-    <string name="settings_suite_title">Core Builds Suite</string>
-    <string name="settings_suite_sub">What else from the living-room suite is on this TV, which version, and each app\'s Downloader code.</string>
+    <string name="settings_suite_title">More Core Builds apps</string>
+    <string name="settings_suite_sub">See what is on this TV and get the others.</string>
     <string name="settings_whatsnew_title">What\'s new</string>
-    <string name="settings_whatsnew_sub">See what shipped in this build</string>
-    <string name="whats_new_kicker">WHAT\'S NEW</string>
+    <string name="settings_whatsnew_sub">See what changed in this version.</string>
     <string name="whats_new_title_fmt">What\'s new in %1$s</string>
     <string name="whats_new_title_plain">What\'s new</string>
     <string name="whats_new_count_fmt">%1$d icons, %2$d components</string>
     <string name="whats_new_item_fmt">•  %1$s</string>
     <string name="whats_new_done">Done</string>
+    <plurals name="whats_new_icons_fmt">
+        <item quantity="one">%1$d new or redrawn icon for your apps</item>
+        <item quantity="other">%1$d new or redrawn icons for your apps</item>
+    </plurals>
+    <string name="whats_new_icons_more_fmt">Also: %1$s</string>
+    <string name="whats_new_icons_help">Still see an old icon on your home screen? Refresh it below. If you picked an app\'s icon by hand, reset that app\'s icon in your launcher.</string>
+    <string name="whats_new_refresh_fmt">Refresh icons in %1$s</string>
     <string name="whats_new_missing">No release notes are bundled with this build.</string>
     <string name="whats_new_no_highlights">This build shipped no headline changes.</string>
-    <string name="suite_kicker">SUITE</string>
-    <string name="suite_label">Core Builds Suite</string>
-    <string name="suite_title">The rest of the living room</string>
+    <string name="suite_label">More Core Builds apps</string>
+    <string name="suite_title">More Core Builds apps</string>
     <string name="suite_installed_fmt">Installed · v%1$s</string>
     <string name="suite_installed_plain">Installed</string>
     <string name="suite_not_installed">Not installed on this TV</string>
     <string name="suite_code_fmt">Downloader code %1$s</string>
-    <string name="suite_no_code">Not on Downloader yet — grab the APK from the GitHub release</string>
+    <string name="suite_no_code">Get it from the Core Builds page on GitHub</string>
     <!-- Play build only: the Suite screen lists installed companions there and
          Downloader codes are never shown, so it can legitimately be empty. -->
     <string name="suite_none_play">No other Core Builds apps on this TV yet.</string>
@@ -407,7 +439,6 @@
 
     <!-- About -->
     <string name="about_label">About</string>
-    <string name="about_kicker">ABOUT</string>
     <string name="about_label_version">VERSION</string>
     <string name="about_label_build">BUILD</string>
     <string name="about_label_icons">ICONS</string>
@@ -421,7 +452,7 @@
          inherited as a false declaration. tests/test_play_build.py holds the
          items against what the code actually sends. -->
     <string name="about_network_one">1.  A request for the update manifest, when update checks are on or when you press Check for updates here, and the update itself when you choose to download it.</string>
-    <string name="about_network_two">2.  A request for each wallpaper or live loop you choose to download, and for Core Builds Glyphs Pack the first time you switch the art style to Glyphs.</string>
+    <string name="about_network_two">2.  A request for each wallpaper or live loop you choose to download, and for Core Builds Glyphs Pack the first time you switch to square icons.</string>
     <string name="about_network_three">3.  A request when you report a missing icon: the app name, the component it runs as, and a one-line note with this build&#8217;s pack version, the TV&#8217;s model, its Android version and the launcher in use.</string>
     <string name="about_network_tracker">4.  With Core Premium: a missing-icon report also carries this TV\'s Play purchase token, which the request service checks with Google and never stores, and My requests asks GitHub for each of your requests\' issue, by number.</string>
     <string name="about_network_none">That is the whole list. No analytics, no installed-app list, no identifier. Icons ship inside the app and are never fetched.</string>
@@ -438,16 +469,18 @@
     <string name="about_source_label">Source &amp; issues</string>
     <!-- Google Play build only: opens Send feedback, the feedback form as a QR. -->
     <string name="about_feedback_label">Send feedback</string>
-    <string name="feedback_kicker">ABOUT</string>
     <string name="feedback_title">Send feedback</string>
     <string name="feedback_scan">Scan with your phone</string>
     <string name="feedback_lede">The form opens on GitHub with this build and this TV already filled in. Say what happened or what you would change. Every report is read, and the next changelog lists what it changed.</string>
+    <string name="feedback_icon_fmt">About the %1$s icon</string>
     <string name="feedback_type_it">No camera? Type this address, then fill in these two lines:</string>
     <!-- The feedback form's own field labels, so each line goes where it says. -->
     <string name="feedback_details_fmt">App version and build: %1$s\nDevice and Android version: %2$s</string>
     <string name="feedback_qr_cd">QR code for the feedback form</string>
+    <string name="about_privacy_label">Privacy policy</string>
+    <string name="about_privacy_url" translatable="false">https://brevitya.github.io/CoreBuildsApps/privacy.html</string>
     <string name="about_settings_label">Settings</string>
-    <string name="about_launcher_label">Launcher compatibility</string>
+    <string name="about_launcher_label">Launchers that work</string>
     <string name="about_source_url">https://github.com/brevityA/CoreBuildsApps</string>
     <string name="about_no_browser">No app on this device can open %1$s</string>
     <string name="about_footer">Built for Projectivy\nLauncher on Android TV</string>
@@ -456,7 +489,6 @@
     <!-- Support. The URLs are the ones .github/FUNDING.yml names;
          tests/test_support_links.py holds them equal. -->
     <string name="support_label">Support</string>
-    <string name="support_kicker">SUPPORT</string>
     <string name="support_title">Support Core Builds</string>
     <string name="support_body">Every Core Builds app is free. If one has earned a place on your TV, you can chip in from your phone: point its camera at either code.</string>
     <string name="support_mode">Optional. Every app ships every feature whether you give or not.</string>
@@ -472,38 +504,72 @@
          build's one-time unlock. The GitHub builds never show these: their
          PlusStore is not AVAILABLE. -->
     <string name="plus_name">Core Premium</string>
-    <!-- The Core Premium screen's list (2.6.0): the six extras, one row each,
-         the same six plus_for_sale named in one sentence before 2.6.0. -->
+    <!-- The Premium page's six extras: a card's name and second line, the
+         sentence shown while it is under the cursor, and the page's title when
+         that extra's locked control opened it. -->
     <string name="plus_feature_priority_title">Priority requests</string>
-    <string name="plus_feature_priority_sub">Filed and drawn first: one app, or up to 10 missing apps at once.</string>
+    <string name="plus_feature_priority_sub">Your icons drawn first</string>
+    <string name="plus_feature_priority_about">Ask for one missing icon, or up to 10 at once, and yours are filed and drawn first.</string>
+    <string name="plus_feature_priority_locked">Priority requests come with Premium</string>
     <string name="plus_feature_tracker_title">My requests</string>
-    <string name="plus_feature_tracker_sub">How far each request you filed has got.</string>
+    <string name="plus_feature_tracker_sub">How far each has got</string>
+    <string name="plus_feature_tracker_about">Every icon you have asked for on this TV, and how far each one has got.</string>
+    <string name="plus_feature_tracker_locked">My requests comes with Premium</string>
     <string name="plus_feature_rotation_title">Loop rotation</string>
-    <string name="plus_feature_rotation_sub">The live wallpaper rotates through your loops.</string>
+    <string name="plus_feature_rotation_sub">Live loops take turns</string>
+    <string name="plus_feature_rotation_about">Your live wallpaper moves to the next loop every hour, every 6 hours or once a day.</string>
+    <string name="plus_feature_rotation_locked">Loop rotation comes with Premium</string>
     <string name="plus_feature_night_title">Night loop</string>
-    <string name="plus_feature_night_sub">A second loop plays during night hours.</string>
-    <string name="plus_feature_projectivy_title">Projectivy by day and night</string>
-    <string name="plus_feature_projectivy_sub">You pick what it rotates: favourites, one series, Spectra or Aurum.</string>
+    <string name="plus_feature_night_sub">Changes after dark</string>
+    <string name="plus_feature_night_about">Pick a second loop for the evening. It takes over at the hours you set and hands back in the morning.</string>
+    <string name="plus_feature_night_locked">The night loop comes with Premium</string>
+    <string name="plus_feature_projectivy_title">Projectivy walls</string>
+    <string name="plus_feature_projectivy_sub">Pick what it rotates</string>
+    <string name="plus_feature_projectivy_about">Choose what Projectivy shows by day and by night: your favourites, one series, Spectra or Aurum.</string>
+    <string name="plus_feature_projectivy_locked">Projectivy walls come with Premium</string>
     <string name="plus_feature_walls_title">Spectra and Aurum</string>
-    <string name="plus_feature_walls_sub">24 Premium wallpapers, yours to set and to save.</string>
+    <string name="plus_feature_walls_sub">24 more wallpapers</string>
+    <string name="plus_feature_walls_about">Twelve walls made of light and twelve in gold. Set any of them on your launcher, or save them to Pictures.</string>
+    <string name="plus_feature_walls_locked">These walls come with Premium</string>
+    <!-- A card's second line once the extra is on. -->
+    <string name="premium_walls_open">Open the 24 walls</string>
+    <string name="premium_priority_open">Ask for an icon</string>
+    <string name="premium_with_purchase">With the purchase</string>
+    <string name="premium_requests_none">None yet</string>
+    <plurals name="premium_requests_fmt">
+        <item quantity="one">%1$d request</item>
+        <item quantity="other">%1$d requests</item>
+    </plurals>
+    <!-- The page's own words, one title and sentence for each state. -->
+    <string name="plus_offer_title">24 wallpapers, five extras</string>
+    <string name="plus_offer_body">For the icon pack on this TV. Every icon stays free.</string>
     <string name="plus_loading">Asking Google Play\u2026</string>
-    <string name="plus_loading_button">Premium</string>
     <string name="plus_buy_fmt">Get Premium \u00b7 %1$s</string>
     <string name="plus_for_sale">One purchase, no subscription.</string>
     <!-- Promo codes (Play Console > Promotions) are redeemed in Google Play, on the TV or a
          phone; Home and this screen ask Play again when they come back, so no button is needed. -->
     <string name="plus_code_note">Have a code? Redeem it in Google Play, then come back here.</string>
-    <string name="plus_owned">Core Premium is active on this Google account: priority requests, Request all under Missing icons, and in Settings My requests, loop rotation, the night loop and Projectivy walls; Spectra and Aurum are under Premium in Wallpapers. Thank you.</string>
-    <string name="plus_owned_button">Premium is active</string>
-    <string name="plus_pending">Payment pending. Premium switches on when Google Play confirms it.</string>
-    <string name="plus_pending_button">Pending</string>
-    <string name="plus_unavailable_fmt">Google Play can\'t sell Premium here: %1$s.</string>
-    <string name="plus_unavailable_button">Unavailable</string>
-    <string name="plus_not_yet">Core Premium goes on sale when one-press icon requests are live, since priority is part of it. There is nothing to buy yet.</string>
+    <string name="plus_owned_title">Premium is on</string>
+    <string name="plus_owned">All six extras are yours on this TV.</string>
+    <string name="plus_owned_note">Thank you. Press OK on an extra to open it.</string>
+    <string name="plus_pending_title">Payment pending</string>
+    <string name="plus_pending">Premium switches on when Google Play confirms it.</string>
+    <string name="plus_away_title">Google Play isn\'t answering</string>
+    <string name="plus_away">The price can\'t be shown yet. Check this TV\'s internet connection, then try again.</string>
+    <string name="plus_away_note">Already bought it? Premium switches on here once Google Play answers.</string>
+    <string name="plus_retry_button">Try again</string>
+    <string name="plus_unavailable_title">Premium can\'t be bought here</string>
+    <string name="plus_unavailable_here">Google Play isn\'t selling Core Premium in your country. Every icon stays free.</string>
+    <string name="plus_unavailable_tv">Google Play can\'t take purchases on this TV. Check that you are signed in to the Play Store and that it is up to date.</string>
+    <string name="plus_not_yet_title">Core Premium isn\'t on sale yet</string>
+    <string name="plus_not_yet">It goes on sale when one-press icon requests are live, since priority is part of it. There is nothing to buy yet.</string>
     <!-- The 24-hour trial (Plus.startTrial): once per TV, kept on the TV. -->
     <string name="plus_trial_button">Try free for 24 hours</string>
     <string name="plus_trial_started_fmt">Core Premium is on for %1$s. Priority requests and saving Premium walls to Pictures come with the purchase.</string>
-    <string name="plus_trial_running_fmt">Free trial: %1$s left. Loop rotation, the night loop, Projectivy walls, My requests, Spectra and Aurum are on until then. Priority requests, Request all and saving Premium walls to Pictures come with the purchase.</string>
+    <string name="plus_trial_title">Your free trial is on</string>
+    <string name="plus_trial_body">Pick an extra to open it.</string>
+    <string name="plus_trial_running_fmt">%1$s left. Priority requests, Request all and saving Premium walls to Pictures come with the purchase.</string>
+    <string name="plus_trial_without">The trial leaves out priority requests and saving walls to Pictures.</string>
     <string name="plus_trial_ended">Your free trial has ended.</string>
     <string name="plus_trial_hours_fmt">%1$d h</string>
     <string name="plus_trial_minutes_fmt">%1$d min</string>

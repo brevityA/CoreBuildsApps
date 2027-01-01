@@ -2,17 +2,17 @@
 <!--
   Home (2.6.0, rail and stage), Core EQ 1.12's grammar on the catalogue.
 
-  RAIL (cb_nav_rail_width, full height, the void colour): the wordmark and the
-  icon/component count, the Apply pill with the detected launchers under it and
+  RAIL (cb_home_rail_width, full height, the void colour): the wordmark, the Apply pill with the detected launchers under it and
   the ALSO APPLIES TO chips, then the rows - Art style, Missing icons and
   Wallpapers, each with the line that says its state - and at the rail's foot
   Support, Settings and About. A hairline separates it from the stage.
 
   STAGE (the remainder): the update bar when a newer build exists, the picker
-  hint in icon-picker mode, the search pill, the category chips and the glyph
-  grid, which takes every dp the chrome above it leaves. The grid's column
-  count is derived in MainActivity from the stage width, the tile pitch and
-  cb_tile_min_width, so a 4K panel keeps the proportions (TvActivity
+  hint in icon-picker mode, the search pill, the eight filters, a line saying
+  what is listed, and the glyph grid with its A to Z strip, which take every dp
+  the chrome above them leaves. The grid's column count is derived in
+  MainActivity from its width and cb_home_tile_min_width, so a 4K panel keeps
+  the proportions (TvActivity
   normalises every panel to the 960x540dp box first).
 
   The update bar used to span both panes above the rail; on the stage it takes
@@ -22,7 +22,8 @@
   Focus: two columns. The rail, top to bottom: apply_button -> apply_targets
   (when shown) -> style_entry -> missing_entry -> wallpapers_entry ->
   support_entry -> settings_entry -> about_entry. The stage, top to bottom:
-  update_bar (when shown) -> search -> chip_row -> grid. LEFT/RIGHT cross
+  update_bar (when shown) -> search -> chip_row -> grid, and RIGHT from the
+  grid's last column -> letters (when shown). LEFT/RIGHT cross
   between them geometrically. update_bar and apply_targets_band are GONE unless
   something shows them and focusable="false" while hidden, because
   isFocusable() ignores visibility and a hidden focusable stop strands the
@@ -53,13 +54,13 @@
 
              Large system text makes it scroll too (2.4.0 at the TV's largest
              text size: the wordmark and count each wrapped to two lines). So
-             the wordmark, the count and the foot rows stay on one line and
+             the wordmark and the foot rows stay on one line and
              shrink to the rail's width, the edges fade where the rail is cut
              instead of slicing a line in half, and MainActivity.bindRailScroll
              returns it to the top when focus leaves. -->
         <ScrollView
             android:id="@+id/rail"
-            android:layout_width="@dimen/cb_nav_rail_width"
+            android:layout_width="@dimen/cb_home_rail_width"
             android:layout_height="match_parent"
             android:background="@color/cb_void"
             android:fadingEdgeLength="@dimen/cb_space_lg"
@@ -89,22 +90,6 @@
                 android:text="@string/kicker"
                 android:textSize="@dimen/cb_text_rail_brand"
                 app:autoSizeMaxTextSize="@dimen/cb_text_rail_brand"
-                app:autoSizeMinTextSize="@dimen/cb_text_fit_min"
-                app:autoSizeStepGranularity="1sp"
-                app:autoSizeTextType="uniform" />
-
-            <TextView
-                android:id="@+id/count"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:paddingStart="12dp"
-                android:fontFamily="monospace"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/cb_slate"
-                android:textSize="@dimen/cb_text_count"
-                app:autoSizeMaxTextSize="@dimen/cb_text_count"
                 app:autoSizeMinTextSize="@dimen/cb_text_fit_min"
                 app:autoSizeStepGranularity="1sp"
                 app:autoSizeTextType="uniform" />
@@ -363,8 +348,8 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:paddingStart="@dimen/cb_stage_start"
-            android:paddingEnd="@dimen/cb_stage_end"
+            android:paddingStart="@dimen/cb_home_stage_start"
+            android:paddingEnd="@dimen/cb_home_stage_end"
             android:paddingTop="@dimen/cb_stage_top"
             android:paddingBottom="@dimen/cb_stage_bottom">
 
@@ -505,6 +490,38 @@
                 android:nextFocusDown="@id/grid"
                 android:orientation="horizontal" />
 
+            <!-- What the grid lists, and how much of it. Not a stop: nothing here
+                 takes focus. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/cb_space_xs"
+                android:baselineAligned="true"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/cb_focus_inset"
+                android:paddingEnd="@dimen/cb_letters_width">
+
+                <TextView
+                    android:id="@+id/grid_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/outfit_semibold"
+                    android:maxLines="1"
+                    android:textColor="@color/cb_ink"
+                    android:textSize="@dimen/cb_text_label" />
+
+                <TextView
+                    android:id="@+id/grid_note"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/cb_space_md"
+                    android:maxLines="1"
+                    android:textColor="@color/cb_slate"
+                    android:textSize="@dimen/cb_text_data" />
+            </LinearLayout>
+
             <!-- No-results state. Without this a filter with no match renders an
                  empty grid and gives the user nothing to undo. -->
             <LinearLayout
@@ -552,14 +569,34 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/grid"
+            <!-- The grid and its A to Z strip. The strip keeps its width while it
+                 is hidden, so a filter never resizes the tiles. -->
+            <LinearLayout
+                android:id="@+id/grid_row"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_marginTop="@dimen/cb_space_sm"
+                android:layout_marginTop="4dp"
                 android:layout_weight="1"
-                android:clipToPadding="false"
-                android:nextFocusUp="@id/chip_row" />
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/grid"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:clipToPadding="false"
+                    android:nextFocusUp="@id/chip_row" />
+
+                <tv.corebuilds.iconpack.LetterStrip
+                    android:id="@+id/letters"
+                    android:layout_width="@dimen/cb_letters_width"
+                    android:layout_height="match_parent"
+                    android:focusable="false"
+                    android:nextFocusLeft="@id/grid"
+                    android:nextFocusUp="@id/chip_row"
+                    android:visibility="invisible" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

@@ -149,8 +149,8 @@ class TierTests(unittest.TestCase):
         for row, setter in (("set_walls_row", "Prefs.setWallsSource"),
                             ("set_walls_night_row", "Prefs.setWallsNight")):
             body = self.settings.split(f"row(R.id.{row})", 1)[1].split("\n            }\n", 1)[0]
-            self.assertIn("if (Plus.unlocked(this))", body, row)
-            self.assertLess(body.index("if (Plus.unlocked(this))"), body.index(setter), row)
+            self.assertIn("if (Plus.unlocked(this, Plus.Extra.PROJECTIVY))", body, row)
+            self.assertLess(body.index("if (Plus.unlocked(this, "), body.index(setter), row)
             self.assertIn("wallsChanged()", body, row)
         changed = self.settings.split("private fun wallsChanged()", 1)[1].split("\n    }\n", 1)[0]
         self.assertIn("ProjectivyWalls.notifyProjectivy(", changed)

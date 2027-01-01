@@ -72,6 +72,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 PLAY = DOCS / "play"
 RES = ROOT / "app/src/main/res"
+# What the Play build ships: main minus tools/play_excluded.json.
+PLAY_RES = ROOT / "app/src/play/res"
 ASSETS = ROOT / "app/src/main/assets"
 
 # Play's limits, quoted as constants so the test and the generator cannot
@@ -92,11 +94,11 @@ MAX_SHOTS = 8
 # must exist in docs/ as a 1920x1144 frame (panel + 64px caption band).
 SCREENSHOTS = [
     ("wallpapers", "every series, thumbnails bundled so the grid works offline"),
-    # The Play build's Home: its rail has no Support row (catalogue_frame's
-    # `play`), and the listing must show the build it sells.
-    ("catalogue-play", "the icon catalogue, searchable and sorted by category"),
-    ("inspector", "any app's unfiltered icon, and the file the pack would draw"),
-    ("auditor", "which installed apps are covered, and one-press icon requests"),
+    # The Play build's Home: its rail has no Support row (DocsFramesTest
+    # on the Play build), and the listing must show the build it sells.
+    ("catalogue-play", "the icon catalogue, open on the apps this TV has"),
+    ("inspector", "one icon in both shapes, matched to the app on this TV"),
+    ("auditor", "which installed apps are covered, and icon requests"),
     ("launcher-compat", "which launchers on this TV can apply the pack"),
 ]
 
@@ -123,7 +125,7 @@ CAPTION_H = 64  # build_app_ui_mockups.py: panel is 1920x1080, band below it
 
 def icon_count() -> int:
     """Icons the pack actually maps, from the generated resource the app reads."""
-    root = ET.parse(RES / "values/icon_pack.xml").getroot()
+    root = ET.parse(PLAY_RES / "values/icon_pack.xml").getroot()
     node = root.find("integer[@name='icon_count']")
     if node is None:
         raise SystemExit("icon_pack.xml has no icon_count; run tools/build_icons.py")
@@ -221,8 +223,8 @@ def digest(path: Path) -> str:
 COPY = {
     "title": "Core Builds Icon Pack",
     "short_description": (
-        "{icons} icons and {walls} wallpapers built for Android TV. "
-        "No ads, no account."
+        # Play warns about promotional words here ("No ads" was one).
+        "{icons} icons and {walls} wallpapers made for your Android TV home screen."
     ),
     "full_description": (
         "An icon and wallpaper pack made for the television, not a phone app "
@@ -232,7 +234,7 @@ COPY = {
         "{icons} icons, mapped for the apps people actually run on a TV: "
         "streaming services, players, launchers, tools. Every app gets two "
         "shapes: a 16:9 banner, which this pack applies, and a square glyph, "
-        "applied by the free Core Builds Glyphs Pack. The Art style switch "
+        "applied by the free Core Builds Glyphs Pack. The Icon shape switch "
         "moves between them, and the first time you pick square it takes you "
         "to the Glyphs Pack.\n"
         "\n"
@@ -250,7 +252,8 @@ COPY = {
         "HONEST ABOUT YOUR TV\n"
         "The auditor lists which of your installed apps the pack covers, shows "
         "the exact icon file it would draw for any app, and can request a "
-        "missing icon in one press. There is no account and no sign-in. "
+        "missing icon, showing you what it will send first. There is no "
+        "account and no sign-in. "
         "Nothing is analysed in the background.\n"
         "\n"
         "WORKS WITH\n"
@@ -259,10 +262,16 @@ COPY = {
         "cannot be driven directly, the app says so and points you at the "
         "manual picker instead of pretending.\n"
         "\n"
+        "ICON AND APP NAMES\n"
+        "Core Builds is independent. It is not affiliated with, sponsored by "
+        "or endorsed by any app, service or launcher the pack covers; names "
+        "and trademarks belong to their owners.\n"
+        "\n"
         "PRIVACY\n"
         "No advertising, no analytics, no tracking, no account. Wallpapers are "
         "fetched from a public address; an icon request sends the app name, "
-        "the component and a device note, and only when you press it."
+        "the component and a device note, shown to you first, and becomes a "
+        "public GitHub issue only when you press Send."
     ),
 }
 
@@ -329,7 +338,8 @@ DATA_SAFETY = {
         "endpoint_owner": "icon request broker (tools/icon_request_broker)",
         "fields": ["app_name", "component", "device"],
         "identifiers": [],
-        "trigger": "the user presses Request icon on an auditor row",
+        "trigger": "the user presses Request icon on an auditor row, reads what will be "
+                       "sent, and presses Send",
     },
 }
 
@@ -347,7 +357,7 @@ BROKER_COLLECTED = [
         "what": "the app the user presses under Missing icons (name and "
                 "component) and the launcher in use, filed as a public GitHub "
                 "issue; with Core Premium, Request all sends the same for up to 10 "
-                "unrequested missing apps in one press",
+                "unrequested missing apps after one Send",
     },
     {
         "type": "Financial info > Purchase history",
@@ -563,7 +573,7 @@ def render_all() -> dict:
         "sources": {
             "generator": digest(Path(__file__)),
             "branding": digest(Path(branding.__file__)),
-            "icon_pack_xml": digest(RES / "values/icon_pack.xml"),
+            "icon_pack_xml": digest(PLAY_RES / "values/icon_pack.xml"),
             "wallpapers_json": digest(ASSETS / "manifest/wallpapers.json"),
             "live_loop_kt": digest(
                 ROOT / "app/src/main/java/tv/corebuilds/iconpack/LiveLoop.kt"),
@@ -614,7 +624,7 @@ def check() -> int:
     fresh = {
         "generator": digest(Path(__file__)),
         "branding": digest(Path(branding.__file__)),
-        "icon_pack_xml": digest(RES / "values/icon_pack.xml"),
+        "icon_pack_xml": digest(PLAY_RES / "values/icon_pack.xml"),
         "wallpapers_json": digest(ASSETS / "manifest/wallpapers.json"),
         "live_loop_kt": digest(
             ROOT / "app/src/main/java/tv/corebuilds/iconpack/LiveLoop.kt"),
@@ -689,7 +699,7 @@ def check() -> int:
 # ---------------------------------------------------------------------------
 #
 # The square companion (`glyphs/`, tv.corebuilds.iconpack.glyphs.play) is its
-# own Play app with its own listing, and the icon pack's Art style switch opens
+# own Play app with its own listing, and the icon pack's Icon shape switch opens
 # that listing on Play. It gets the same treatment as the pack: every asset is
 # output from what the app ships, and the copy's numbers come from its own
 # resources. It lives in docs/play/glyphs/ beside the pack's.
@@ -699,7 +709,7 @@ def check() -> int:
 # as for the pack. Its one screenshot is its one screen, the glyphs-home frame
 # of tools/build_app_ui_mockups.py with the caption band cropped off.
 
-GLYPHS_RES = ROOT / "glyphs/src/main/res"
+GLYPHS_RES = ROOT / "glyphs/src/play/res"
 GLYPHS_PACKAGE = "tv.corebuilds.iconpack.glyphs.play"
 GLYPHS_SIDELOAD = "tv.corebuilds.iconpack.glyphs"
 GLYPHS_SCREENSHOTS = [
@@ -730,7 +740,7 @@ def glyph_counts() -> dict:
 GLYPHS_COPY = {
     "title": "Core Builds Glyphs Pack",
     "short_description": (
-        "{icons} square glyph icons for Android TV launchers. No ads, no account."
+        "{icons} square glyph icons made for your Android TV home screen."
     ),
     "full_description": (
         "The square half of Core Builds Icon Pack: {icons} icons drawn as "
@@ -744,7 +754,7 @@ GLYPHS_COPY = {
         "\n"
         "HOW TO USE IT\n"
         "Choose Core Builds Glyphs Pack in your launcher's icon pack list (on "
-        "Projectivy: Settings, then Icon pack), or flip Art style inside Core "
+        "Projectivy: Settings, then Icon pack), or change Icon shape inside Core "
         "Builds Icon Pack, which brings you here if this pack is missing.\n"
         "\n"
         "WHAT IT IS\n"
@@ -753,6 +763,11 @@ GLYPHS_COPY = {
         "Picking a single icon by hand goes through Core Builds Icon Pack's "
         "picker, so that needs the icon pack installed, and the catalogue, "
         "the wallpapers and the settings live there too.\n"
+        "\n"
+        "ICON AND APP NAMES\n"
+        "Core Builds is independent. It is not affiliated with, sponsored by "
+        "or endorsed by any app, service or launcher the pack covers; names "
+        "and trademarks belong to their owners.\n"
         "\n"
         "PRIVACY\n"
         "No internet permission, no ads, no analytics, no account. This pack "

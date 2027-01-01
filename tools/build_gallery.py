@@ -34,6 +34,10 @@ import shutil
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import icon_aliases  # noqa: E402
+import icon_groups  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 CATALOG = ROOT / "tools" / "catalog.json"
@@ -49,7 +53,7 @@ MAIN_ACTIVITY = ROOT / "app" / "src" / "main" / "java" / "tv" / "corebuilds" / "
 
 
 def chip_order() -> list[tuple[str, str]]:
-    """The category chips exactly as the app's own grid filter orders and names them."""
+    """The filter chips exactly as the app's own grid filter orders and names them."""
     source = MAIN_ACTIVITY.read_text(encoding="utf-8")
     block = re.search(r"CHIP_ORDER\s*=\s*listOf\((.*?)\n\s*\)", source, re.S)
     if not block:
@@ -66,14 +70,17 @@ def file_stem(name: str) -> str:
 def entries(catalog: dict) -> list[dict]:
     """One gallery entry per catalog icon, in catalog order."""
     out = []
+    table = icon_groups.load()
+    also = icon_aliases.load()
     for icon in catalog["icons"]:
         drawable = icon["drawable"]
         packages = sorted({c.split("/", 1)[0] for c in icon.get("components", [])})
         out.append({
             "n": icon["name"],
             "d": drawable,
-            "c": icon.get("category", ""),
+            "c": icon_groups.group_of(icon, table),
             "p": packages,
+            "a": also.get(drawable, []),
             "k": icon.get("color", ""),
         })
     out.sort(key=lambda e: e["n"].casefold())
@@ -228,7 +235,8 @@ const ICONS = {data};
 const LABELS = {labels};
 const grid = document.getElementById("grid"), q = document.getElementById("q");
 const count = document.getElementById("count"), empty = document.getElementById("empty");
-const fold = s => s.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+const fold = s => s.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase()
+  .replace(/\\+/g, " plus ").replace(/&/g, " and ");
 let cat = "";
 const cards = ICONS.map(e => {{
   const li = document.createElement("li");
@@ -246,7 +254,7 @@ const cards = ICONS.map(e => {{
   banner.download = `${{file}} banner.png`; banner.setAttribute("aria-label", `${{e.n}} banner PNG`);
   icon.download = `${{file}} icon.png`; icon.setAttribute("aria-label", `${{e.n}} icon PNG`);
   grid.appendChild(li);
-  return {{ li, e, hay: fold([e.n, e.d, ...e.p].join(" ")) }};
+  return {{ li, e, hay: fold([e.n, e.d, ...e.a, ...e.p].join(" ")) }};
 }});
 function apply() {{
   const terms = fold(q.value).split(/\\s+/).filter(Boolean);

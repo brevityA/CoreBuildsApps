@@ -71,19 +71,21 @@ class ControlTests(unittest.TestCase):
         press = self.auditor.split("private fun requestAll()", 1)[1].split("\n    }\n\n", 1)[0]
         # The purchase, not the trial: the broker files a batch only on a
         # token Google confirms, so the trial must not arm it.
-        self.assertIn("if (!Plus.unlocked(this, purchase = true) || requestInFlight) return", press)
+        self.assertIn("if (!Plus.unlocked(this, Plus.Extra.PRIORITY, purchase = true) || requestInFlight) return", press)
         layout = read(ROOT / "app/src/main/res/layout/activity_auditor.xml")
         button = layout.split('android:id="@+id/audit_request_all"', 1)[1].split("/>", 1)[0]
         self.assertIn('android:visibility="gone"', button)
 
-    def test_two_presses_before_anything_is_sent(self):
+    def test_nothing_is_sent_before_the_confirm_panel(self):
         press = self.auditor.split("private fun requestAll()", 1)[1].split("\n    }\n\n", 1)[0]
-        self.assertLess(press.index("if (now > armedUntil)"), press.index("IconRequestSender.sendBatch("))
-        arm = press.split("if (now > armedUntil)", 1)[1].split("\n        }\n", 1)[0]
-        self.assertIn("return", arm)
+        self.assertIn("showConfirm(", press)
+        self.assertNotIn("IconRequestSender", press)
+        self.assertIn(") { sendAll(pending, note, token) }", press)
+        # Every app is named on the panel, component and all.
+        self.assertIn('"${it.label}  ${it.component}"', press)
 
     def test_each_filed_issue_reaches_my_requests(self):
-        press = self.auditor.split("private fun requestAll()", 1)[1]
+        press = self.auditor.split("private fun sendAll(", 1)[1]
         self.assertIn("RequestLog.record(this, r.issue, item.label, item.component, item.mapped)", press)
         # Apps already in My requests are not sent again.
         self.assertIn("RequestLog.all(this).map { it.component }.toSet()", self.auditor)

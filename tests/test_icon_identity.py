@@ -952,6 +952,23 @@ class CoreStyleTests(unittest.TestCase):
                 self.assertEqual(kick.findall(text)[:1], [accent])
                 self.assertNotIn('fill="#00d4ff"', text)
 
+    def test_wordmark_banners_say_the_name_once(self):
+        """`banner_style: wordmark` is for a mark that already is the name:
+        the category line and the mark, never the name beside it."""
+        from build_banners import recentre, render_wordmark
+        marked = [i for i in ICONS if i.get("banner_style") == "wordmark"]
+        self.assertTrue(marked)
+        for icon in marked:
+            with self.subTest(icon=icon["name"]):
+                self.assertNotIn("banner_name", icon)
+                self.assertNotIn("banner_glyph", icon)
+                self.assertEqual(
+                    (ROOT / "assets/banners" / f"{icon['drawable']}.svg").read_text(encoding="utf-8"),
+                    recentre(render_wordmark(
+                        icon["name"], icon["glyph"], icon["color"], icon.get("category"),
+                        monochrome=icon.get("color_note") == "monochrome",
+                        gradient=icon.get("gradient"), secondary=icon.get("secondary"))))
+
     def test_banner_scale_includes_the_follow_up_five_percent(self):
         """Cumulative +15% scale over v2.1.1; category and gap stay fixed."""
         import build_banners

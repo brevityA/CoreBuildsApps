@@ -241,7 +241,7 @@ class SetupScreenTests(unittest.TestCase):
 
     def test_setup_strings_exist(self):
         s = read(APP / "res/values/strings.xml")
-        for key in ("setup_label", "setup_kicker", "setup_title_fmt", "setup_why_fmt",
+        for key in ("setup_label", "setup_title_fmt", "setup_why_fmt",
                     "setup_step_open_fmt", "setup_step_pick_fmt", "setup_not_listed_fmt",
                     "setup_open_fmt", "setup_open_failed_fmt", "setup_footer",
                     "cta_set_up_fmt"):

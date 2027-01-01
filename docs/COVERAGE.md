@@ -5,21 +5,21 @@
 
 # Coverage and mapping reliability
 
-Generated: 2026-12-20 · pack v2.7.2 · tracker live since 2026-09-21
+Generated: 2026-12-27 · pack v2.7.3 · tracker live since 2026-09-21
 
 ## Headline
 
-- **162** distinct apps reported since the tracker went live; **108** are in the pack now
-- **31/37** closed not-applying reports have the **exact reported component** shipped now (first-fix rate)
-- Median resolution: **2.2 days** on icon requests, **2.5 days** on not-applying (worst 12.3 days)
-- Open backlog: **32** requests, **2** not-applying
+- **165** distinct apps reported since the tracker went live; **128** are in the pack now
+- **31/39** closed not-applying reports have the **exact reported component** shipped now (first-fix rate)
+- Median resolution: **2.8 days** on icon requests, **2.5 days** on not-applying (worst 24.8 days)
+- Open backlog: **15** requests, **5** not-applying
 
 ## Icon requests
 
 | Closed | Count |
 | --- | --- |
-| MAPPED | 93 |
-| NOT-MAPPED | 27 |
+| MAPPED | 108 |
+| NOT-MAPPED | 32 |
 
 A request counts as MAPPED only when its package (from the component, or a Play store link's `id=`) is in the bundled appfilter; a label hit is reported as NAME-MATCH and never counted.
 
@@ -64,6 +64,8 @@ A request counts as MAPPED only when its package (from the component, or a Play 
 | [501](https://github.com/brevityA/CoreBuildsApps/issues/501) | ITVX | `air.ITVMobilePlayer/com.itv.tenft.itvhub.ItvActivity` | EXACT | 6.7 |
 | [502](https://github.com/brevityA/CoreBuildsApps/issues/502) | Mullvad VPN | `net.mullvad.mullvadvpn/net.mullvad.mullvadvpn.feature.appearance.impl.obfuscation.MainActivityAltDefault` | EXACT | 6.7 |
 | [504](https://github.com/brevityA/CoreBuildsApps/issues/504) | APKPure | `com.apkpure.aegon/com.apkpure.aegon.main.activity.FirstSeemPageActivity` | EXACT | 5.6 |
+| [529](https://github.com/brevityA/CoreBuildsApps/issues/529) | Plex | `` | NO-COMPONENT | 18.5 |
+| [556](https://github.com/brevityA/CoreBuildsApps/issues/556) | Tubi | `com.tubitv/com.google.android.archive.ReactivateActivity` | PKG-ONLY | 1.3 |
 
 By launcher (the form's Launcher field, device-line fallback):
 
@@ -72,49 +74,35 @@ By launcher (the form's Launcher field, device-line fallback):
 | Monet | 8 | 7 |
 | Other | 5 | 5 |
 | Projectivy | 18 | 18 |
-| Unstated | 4 | 0 |
+| Unstated | 5 | 0 |
 | _not supplied — device-side auditor report_
 
 _Filed by the Core Builds request broker from the in-app auditor's
 one-press request — the pack maps this app under a different activity, so this
 device's component is the fix. Anonymous device report; no GitHub
-account on the reporter side._ | 2 | 1 |
+account on the reporter side._ | 3 | 1 |
 
 ## Open backlog
 
 | # | App | Kind | Age (days) | Component |
 | --- | --- | --- | --- | --- |
-| [490](https://github.com/brevityA/CoreBuildsApps/issues/490) | Beeb | request | 34 | `org.beebplayer.android/org.beebplayer.android.MainActivity` |
-| [513](https://github.com/brevityA/CoreBuildsApps/issues/513) | BackWhenTV | request | 22 | `stream.backwhen/stream.backwhen.MainActivity` |
-| [514](https://github.com/brevityA/CoreBuildsApps/issues/514) | Retro Weather | request | 22 | `com.weatherstartv/com.weatherstartv.MainActivity` |
-| [515](https://github.com/brevityA/CoreBuildsApps/issues/515) | CinemaHQ | request | 22 | `com.app.mlounge/com.app.mlounge.MainActivity` |
-| [516](https://github.com/brevityA/CoreBuildsApps/issues/516) | tinyCam PRO | request | 22 | `com.alexvas.dvr.pro/com.alexvas.dvr.activity.TvMainActivity` |
-| [517](https://github.com/brevityA/CoreBuildsApps/issues/517) | Claro Música | request | 20 | `` |
-| [518](https://github.com/brevityA/CoreBuildsApps/issues/518) | Claro tv+ | request | 20 | `` |
-| [519](https://github.com/brevityA/CoreBuildsApps/issues/519) | UniTV | request | 20 | `` |
-| [521](https://github.com/brevityA/CoreBuildsApps/issues/521) | Anis FM | request | 19 | `com.anisfm.radio/com.anisfm.MainActivity` |
-| [525](https://github.com/brevityA/CoreBuildsApps/issues/525) | RTS Planeta | request | 17 | `com.morescreens.atv.rts/com.morescreens.cw.launcher.MainActivity` |
-| [526](https://github.com/brevityA/CoreBuildsApps/issues/526) | RBLive77 | request | 16 | `` |
-| [527](https://github.com/brevityA/CoreBuildsApps/issues/527) | Kino TV | request | 16 | `` |
-| [528](https://github.com/brevityA/CoreBuildsApps/issues/528) | NotFlix | request | 16 | `` |
-| [529](https://github.com/brevityA/CoreBuildsApps/issues/529) | Plex | not applying | 16 | `` |
-| [530](https://github.com/brevityA/CoreBuildsApps/issues/530) | Sofadrop | request | 16 | `` |
-| [531](https://github.com/brevityA/CoreBuildsApps/issues/531) | GeForce NOW | request | 14 | `com.nvidia.geforcenow/com.nvidia.geforcenow.LaunchActivity` |
-| [532](https://github.com/brevityA/CoreBuildsApps/issues/532) | XBPlayer | request | 14 | `eu.hetko.xbplayer/eu.hetko.xbplayer.MainActivity` |
-| [533](https://github.com/brevityA/CoreBuildsApps/issues/533) | Alaraby Plus | request | 13 | `com.fadaatmediagroup.live.tv/com.eurisko.tv.ui.splashscreen.SplashActivity` |
-| [535](https://github.com/brevityA/CoreBuildsApps/issues/535) | Cinaura | request | 12 | `com.cinaura.tv/com.cinaura.tv.MainActivity` |
-| [537](https://github.com/brevityA/CoreBuildsApps/issues/537) | Spelunkr | request | 9 | `tv.spelunkr.app/tv.spelunkr.app.MainActivity` |
-| [538](https://github.com/brevityA/CoreBuildsApps/issues/538) | tinyCam PRO | request | 9 | `com.alexvas.dvr.pro/com.alexvas.dvr.activity.TvMainActivity` |
-| [539](https://github.com/brevityA/CoreBuildsApps/issues/539) | CinemaHQ | request | 9 | `com.app.mlounge/com.app.mlounge.MainActivity` |
-| [540](https://github.com/brevityA/CoreBuildsApps/issues/540) | Reezn | request | 9 | `com.rmedia.rplayer/com.rmedia.rplayer.activities.MainActivity` |
-| [541](https://github.com/brevityA/CoreBuildsApps/issues/541) | Sportzfy | request | 9 | `com.blaze.sportzfy/com.blaze.sportzfy.activities.SplashActivity` |
-| [542](https://github.com/brevityA/CoreBuildsApps/issues/542) | BirdyTV | request | 9 | `app.birdytv.android.youtube.tv/com.google.android.apps.youtube.tv.activity.ShellActivity` |
-| [543](https://github.com/brevityA/CoreBuildsApps/issues/543) | Grayjay | request | 7 | `com.futo.platformplayer/com.futo.platformplayer.tv.TvActivity` |
-| [544](https://github.com/brevityA/CoreBuildsApps/issues/544) | Sofadrop | request | 7 | `com.rfmarcos.sofadrop/com.rfmarcos.sofadrop.SettingsActivity` |
-| [545](https://github.com/brevityA/CoreBuildsApps/issues/545) | PBS KIDS Video | not applying | 7 | `org.pbskids.video/org.pbskids.video.tv.ui.root.MainActivity` |
-| [546](https://github.com/brevityA/CoreBuildsApps/issues/546) | NOS TV | request | 7 | `pt.nostv.tv/pt.nos.iris.online.tv.MainTvActivity` |
-| [547](https://github.com/brevityA/CoreBuildsApps/issues/547) | Vesper Home | request | 6 | `com.vesper.home/com.vesper.home.HomeActivity` |
-| [548](https://github.com/brevityA/CoreBuildsApps/issues/548) | IMD TV | request | 5 | `org.imdtv.iptvtv/org.imdtv.iptvtv.MainActivity` |
-| [549](https://github.com/brevityA/CoreBuildsApps/issues/549) | VesperTV | request | 4 | `com.nox.nox_iptv/com.nox.nox_iptv.MainActivity` |
-| [550](https://github.com/brevityA/CoreBuildsApps/issues/550) | VesperTV | request | 4 | `com.nox.nox_iptv/com.nox.nox_iptv.MainActivity` |
-| [551](https://github.com/brevityA/CoreBuildsApps/issues/551) | SIPTV | request | 4 | `fyeo.customized.xsiptv/com.nathnetwork.xciptv.SplashActivity` |
+| [490](https://github.com/brevityA/CoreBuildsApps/issues/490) | Beeb | request | 41 | `org.beebplayer.android/org.beebplayer.android.MainActivity` |
+| [535](https://github.com/brevityA/CoreBuildsApps/issues/535) | Cinaura | request | 19 | `com.cinaura.tv/com.cinaura.tv.MainActivity` |
+| [537](https://github.com/brevityA/CoreBuildsApps/issues/537) | Spelunkr | request | 16 | `tv.spelunkr.app/tv.spelunkr.app.MainActivity` |
+| [540](https://github.com/brevityA/CoreBuildsApps/issues/540) | Reezn | request | 16 | `com.rmedia.rplayer/com.rmedia.rplayer.activities.MainActivity` |
+| [541](https://github.com/brevityA/CoreBuildsApps/issues/541) | Sportzfy | request | 16 | `com.blaze.sportzfy/com.blaze.sportzfy.activities.SplashActivity` |
+| [542](https://github.com/brevityA/CoreBuildsApps/issues/542) | BirdyTV | request | 16 | `app.birdytv.android.youtube.tv/com.google.android.apps.youtube.tv.activity.ShellActivity` |
+| [543](https://github.com/brevityA/CoreBuildsApps/issues/543) | Grayjay | request | 14 | `com.futo.platformplayer/com.futo.platformplayer.tv.TvActivity` |
+| [544](https://github.com/brevityA/CoreBuildsApps/issues/544) | Sofadrop | request | 14 | `com.rfmarcos.sofadrop/com.rfmarcos.sofadrop.SettingsActivity` |
+| [545](https://github.com/brevityA/CoreBuildsApps/issues/545) | PBS KIDS Video | not applying | 14 | `org.pbskids.video/org.pbskids.video.tv.ui.root.MainActivity` |
+| [546](https://github.com/brevityA/CoreBuildsApps/issues/546) | NOS TV | request | 14 | `pt.nostv.tv/pt.nos.iris.online.tv.MainTvActivity` |
+| [547](https://github.com/brevityA/CoreBuildsApps/issues/547) | Vesper Home | request | 13 | `com.vesper.home/com.vesper.home.HomeActivity` |
+| [548](https://github.com/brevityA/CoreBuildsApps/issues/548) | IMD TV | request | 12 | `org.imdtv.iptvtv/org.imdtv.iptvtv.MainActivity` |
+| [549](https://github.com/brevityA/CoreBuildsApps/issues/549) | VesperTV | request | 11 | `com.nox.nox_iptv/com.nox.nox_iptv.MainActivity` |
+| [551](https://github.com/brevityA/CoreBuildsApps/issues/551) | SIPTV | request | 11 | `fyeo.customized.xsiptv/com.nathnetwork.xciptv.SplashActivity` |
+| [563](https://github.com/brevityA/CoreBuildsApps/issues/563) | Moonfin | not applying | 3 | `org.moonfin.androidtv/org.moonfin.androidtv.AppIconClassic` |
+| [564](https://github.com/brevityA/CoreBuildsApps/issues/564) | Plex | not applying | 3 | `com.plexapp.android/com.plexapp.android.MainActivityDefault` |
+| [565](https://github.com/brevityA/CoreBuildsApps/issues/565) | BBC iPlayer | not applying | 3 | `bbc.iplayer.android/external.androidtv.psbwrapper.deeplinking.DeepLinkActivity` |
+| [566](https://github.com/brevityA/CoreBuildsApps/issues/566) | onn Updater | request | 0 | `com.kushmint.onnupdater/com.kushmint.onnupdater.MainActivity` |
+| [567](https://github.com/brevityA/CoreBuildsApps/issues/567) | Magisk | request | 0 | `com.topjohnwu.magisk/com.topjohnwu.magisk.ui.MainActivity` |
+| [569](https://github.com/brevityA/CoreBuildsApps/issues/569) | Plex | not applying | 0 | `com.plexapp.android/com.plexapp.android.MainActivityDefault` |

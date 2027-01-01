@@ -97,6 +97,7 @@ jobs:
           python tools/build_icons.py
           python tools/build_banners.py
           python tools/build_banners_pack.py
+          python tools/build_play_overlay.py
           python tools/build_branding.py
           python tools/build_brand_preview.py
           python tools/build_icon_review.py
@@ -113,7 +114,7 @@ jobs:
           DRIFT=$(git status --porcelain -- '*.xml' '*.svg' '*.md' | grep -v '^?? ' || true)
           if [ -n "$DRIFT" ]; then
             echo "::error::Generated files differ from committed ones."
-            echo "Run: python tools/fit_classic_glyphs.py && python tools/build_icons.py && python tools/build_banners.py && python tools/build_branding.py && python tools/build_brand_preview.py"
+            echo "Run: python tools/fit_classic_glyphs.py && python tools/build_icons.py && python tools/build_banners.py && python tools/build_banners_pack.py && python tools/build_play_overlay.py && python tools/build_branding.py && python tools/build_brand_preview.py"
             echo "$DRIFT"
             git --no-pager diff -- '*.xml' '*.svg' '*.md'
             exit 1
@@ -143,7 +144,7 @@ jobs:
           python tests/test_search_focus.py
           python tests/test_icon_uniformity.py
           python tests/test_ui_wiring.py
-          python tests/test_brandmark_badge.py
+          python tests/test_icon_groups.py
           python tests/test_themed_icons.py
           python tests/test_projectivy_walls.py
           python tests/test_batch_requests.py
@@ -194,6 +195,14 @@ jobs:
         run: |
           ./gradlew :app:assembleBannersRelease :app:assembleGlyphsRelease \
             :glyphs:assembleRelease --no-daemon
+
+      - name: Check the Google Play build still compiles
+        # play.yml is run by hand, so nothing else builds this variant: a
+        # Billing update that no longer fits minSdk 21 sat on main for six
+        # weeks with every check green. Needs no Play key.
+        run: |
+          ./gradlew :app:processBannersPlayMainManifest :app:compileBannersPlayKotlin \
+            :glyphs:processPlayMainManifest :glyphs:mergePlayResources --no-daemon
 
       - name: Verify the APK is signed before releasing
         # An unsigned APK cannot be installed on Android at all, so publishing

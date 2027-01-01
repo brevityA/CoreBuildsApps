@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import java.net.URLEncoder
@@ -21,7 +22,7 @@ import java.net.URLEncoder
  * the TV that `appfilter.xml` never names, and pressing one draws a QR code
  * that opens a prefilled icon-request issue - app name, exact component, and
  * the device details - on the phone that scans it. Pressing a row first tries
- * the one-press path: [IconRequestSender] POSTs the same three fields to the
+ * the direct path: [IconRequestSender] POSTs the same three fields to the
  * Core Builds request broker, which files the issue as a bot - no GitHub
  * account, no phone at all - and only any failure (offline, no broker URL
  * baked in yet) drops to the QR panel as before.
@@ -72,9 +73,13 @@ class AuditorActivity : TvActivity() {
         empty = findViewById(R.id.audit_empty)
 
         findViewById<View>(R.id.audit_back).setOnClickListener {
-            if (qrPanel.visibility == View.VISIBLE) showList() else finish()
+            if (onConfirmed != null) closeConfirm()
+            else if (qrPanel.visibility == View.VISIBLE) showList() else finish()
         }
         findViewById<View>(R.id.audit_request_all).setOnClickListener { requestAll() }
+        findViewById<View>(R.id.audit_confirm_send).setOnClickListener { confirmSend() }
+        findViewById<View>(R.id.audit_confirm_cancel).setOnClickListener { closeConfirm() }
+        onBackPressedDispatcher.addCallback(this, backClosesConfirm)
 
         list.layoutManager = LinearLayoutManager(this)
         // A list that animates its rows on first layout drops the focus the
@@ -165,8 +170,9 @@ class AuditorActivity : TvActivity() {
             (ApplyIconPack.detectDefault(this)?.let { ", ${it.displayName}" } ?: "")
 
     /**
-     * The row press. Tries the broker first - one press, one JSON POST, the
-     * issue arrives without the reporter owning a GitHub account - and falls
+     * The row press. Tries the broker first - the confirm panel, then one JSON
+     * POST, and the issue arrives without the reporter owning a GitHub account
+     * - and falls
      * back to the QR panel when there is nothing to POST to: no endpoint
      * baked into this APK yet, no network, a busy broker, anything. The guard
      * keeps a double-press from firing two requests; the broker still would
@@ -182,12 +188,20 @@ class AuditorActivity : TvActivity() {
             return
         }
         if (requestInFlight) return
+        val note = deviceNote()
+        val token = PlusStore.purchaseToken(this)
+        showConfirm(item.label, item.component, note, token != null) {
+            sendRequest(endpoint, item, note, token)
+        }
+    }
+
+    private fun sendRequest(endpoint: String, item: AppAudit.Item, note: String, token: String?) {
+        if (requestInFlight) return
         requestInFlight = true
         Toast.makeText(this, R.string.audit_request_sending,
                        Toast.LENGTH_SHORT).show()
         IconRequestSender.send(endpoint, item.label, item.component,
-                               deviceNote(), item.mapped,
-                               PlusStore.purchaseToken(this)) { issue ->
+                               note, item.mapped, token) { issue ->
             requestInFlight = false
             if (issue > 0) {
                 // My requests (Core Builds Plus) lists it; a no-op off Play.
@@ -204,12 +218,68 @@ class AuditorActivity : TvActivity() {
         }
     }
 
+    // ---- Send this? ---------------------------------------------------------
+
+    /** What Send does while the confirm panel is up; null when it is not. */
+    private var onConfirmed: (() -> Unit)? = null
+    private var confirmShownAt = 0L
+    private var focusBeforeConfirm: View? = null
+
+    /** The remote's Back closes the panel, not the screen, while it is up. */
+    private val backClosesConfirm = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = closeConfirm()
+    }
+
+    /**
+     * Nothing is posted until Send is pressed here. The panel shows the exact
+     * values a request carries and says it becomes public: the name of an
+     * installed app is personal data under Google Play's User Data policy,
+     * which asks for a disclosure and an affirmative press before it leaves
+     * the TV.
+     */
+    internal fun showConfirm(title: String, detail: String, note: String,
+                             premium: Boolean, onSend: () -> Unit) {
+        focusBeforeConfirm = currentFocus
+        onConfirmed = onSend
+        confirmShownAt = SystemClock.elapsedRealtime()
+        backClosesConfirm.isEnabled = true
+        findViewById<TextView>(R.id.audit_confirm_app).text = title
+        findViewById<TextView>(R.id.audit_confirm_detail).text = detail
+        findViewById<TextView>(R.id.audit_confirm_note).text = note
+        findViewById<View>(R.id.audit_confirm_premium).visibility =
+            if (premium) View.VISIBLE else View.GONE
+        list.visibility = View.GONE
+        qrPanel.visibility = View.GONE
+        empty.visibility = View.GONE
+        findViewById<View>(R.id.audit_count).visibility = View.GONE
+        findViewById<View>(R.id.audit_request_all).visibility = View.GONE
+        findViewById<View>(R.id.audit_confirm_panel).visibility = View.VISIBLE
+        findViewById<View>(R.id.audit_confirm_send).requestFocus()
+    }
+
+    private fun confirmSend() {
+        // A double press on the row must not carry through to Send.
+        if (SystemClock.elapsedRealtime() - confirmShownAt < CONFIRM_GUARD_MS) return
+        val send = onConfirmed ?: return
+        closeConfirm()
+        send()
+    }
+
+    private fun closeConfirm() {
+        onConfirmed = null
+        backClosesConfirm.isEnabled = false
+        findViewById<View>(R.id.audit_confirm_panel).visibility = View.GONE
+        val returnTo = focusBeforeConfirm
+        focusBeforeConfirm = null
+        showList()
+        showRequestAll()
+        // Back to the row (or button) that opened the panel, not the first row.
+        returnTo?.let { view -> view.post { if (view.isShown) view.requestFocus() } }
+    }
+
     // ---- Request all (Core Builds Plus) -------------------------------------
 
     private var auditItems: List<AppAudit.Item> = emptyList()
-
-    /** Until when a first press stays armed; the second press inside it sends. */
-    private var armedUntil = 0L
 
     private fun pendingBatch(): List<AppAudit.Item> =
         BatchRequest.pending(auditItems, { it.component },
@@ -230,43 +300,40 @@ class AuditorActivity : TvActivity() {
             pending.isNotEmpty()) View.VISIBLE else View.GONE
         button.text = when {
             !Plus.owned(this) -> getString(R.string.audit_request_all_locked)
-            SystemClock.elapsedRealtime() <= armedUntil ->
-                getString(R.string.audit_request_all_confirm_fmt, pending.size)
             else -> getString(R.string.audit_request_all_fmt, pending.size)
         }
     }
 
     /**
-     * Two presses, no dialog: the first arms the button and says what will be
-     * sent, the second (within [ARM_MS]) sends it. Up to ten public issues is
-     * not something a stray press of the remote should file.
+     * The same confirm panel as one request, naming every app. Up to ten
+     * public issues is not something a stray press of the remote should file.
      */
     private fun requestAll() {
-        if (!Plus.unlocked(this, purchase = true) || requestInFlight) return
+        if (!Plus.unlocked(this, Plus.Extra.PRIORITY, purchase = true) || requestInFlight) return
         val pending = pendingBatch()
         val token = PlusStore.purchaseToken(this)
         if (pending.isEmpty() || token == null) {
             showRequestAll()
             return
         }
-        val now = SystemClock.elapsedRealtime()
-        if (now > armedUntil) {
-            armedUntil = now + ARM_MS
-            showRequestAll()
-            Toast.makeText(this, getString(R.string.audit_request_all_explain_fmt, pending.size,
-                                           BatchRequest.MAX, BatchRequest.PER_DAY),
-                           Toast.LENGTH_LONG).show()
-            findViewById<View>(R.id.audit_request_all).postDelayed({ showRequestAll() }, ARM_MS + 50)
-            return
-        }
-        armedUntil = 0L
+        val note = deviceNote()
+        showConfirm(
+            getString(R.string.audit_confirm_batch_fmt, pending.size,
+                      BatchRequest.MAX, BatchRequest.PER_DAY),
+            pending.joinToString("\n") { "${it.label}  ${it.component}" },
+            note, premium = true,
+        ) { sendAll(pending, note, token) }
+    }
+
+    private fun sendAll(pending: List<AppAudit.Item>, note: String, token: String) {
+        if (requestInFlight) return
         requestInFlight = true
         Toast.makeText(this, R.string.audit_request_sending, Toast.LENGTH_SHORT).show()
         val labels = pending.associate { it.component to it }
         IconRequestSender.sendBatch(
             BatchRequest.url(getString(R.string.audit_request_endpoint)),
             pending.map { IconRequestSender.BatchApp(it.label, it.component, it.mapped) },
-            deviceNote(), token,
+            note, token,
         ) { outcome ->
             requestInFlight = false
             when (outcome) {
@@ -362,6 +429,6 @@ class AuditorActivity : TvActivity() {
     private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8")
 
     private companion object {
-        const val ARM_MS = 5_000L
+        const val CONFIRM_GUARD_MS = 500L
     }
 }

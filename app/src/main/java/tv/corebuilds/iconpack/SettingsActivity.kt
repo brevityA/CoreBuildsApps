@@ -76,7 +76,7 @@ class SettingsActivity : TvActivity() {
         if (Distribution.PLAY) {
             // Google Play updates the Play build; it has no updater to switch.
             findViewById<android.view.View>(R.id.set_updates_row).visibility = android.view.View.GONE
-            findViewById<android.view.View>(R.id.set_updates_heading).visibility = android.view.View.GONE
+            findViewById<TextView>(R.id.set_menu_updates).setText(R.string.settings_whatsnew_title)
         } else row(R.id.set_updates_row) {
             val next = !updateSwitch.isChecked
             updateSwitch.isChecked = next
@@ -114,6 +114,10 @@ class SettingsActivity : TvActivity() {
 
         row(R.id.set_appinfo_row) { openLauncherInfo() }
 
+        row(R.id.set_launchers_row) {
+            startActivity(Intent(this, LauncherCompatActivity::class.java))
+        }
+
         row(R.id.set_suite_row) {
             startActivity(Intent(this, SuiteActivity::class.java))
         }
@@ -144,23 +148,25 @@ class SettingsActivity : TvActivity() {
             findViewById<View>(R.id.set_support_row).visibility = View.GONE
         }
 
+        bindGroups(savedInstanceState)
+
         // Core Builds Plus extras: Google Play only, and only once Plus is on
         // sale or owned. A locked row opens the Plus card (Plus.unlocked).
         if (Plus.shown(this)) {
-            findViewById<View>(R.id.set_plus_group).visibility = View.VISIBLE
+            findViewById<View>(R.id.set_menu_plus).visibility = View.VISIBLE
             // Plus is sold through Play Billing, so this is not the tip door
             // above: on Play, SupportActivity renders the Plus card only.
             row(R.id.set_plus_row) {
                 startActivity(Intent(this, SupportActivity::class.java))
             }
             row(R.id.set_rotate_row) {
-                if (Plus.unlocked(this)) {
+                if (Plus.unlocked(this, Plus.Extra.LOOP)) {
                     Prefs.setLiveRotateHours(this, LoopRotation.nextHours(Prefs.liveRotateHours(this)))
                     showPlusRows()
                 }
             }
             row(R.id.set_night_row) {
-                if (Plus.unlocked(this)) {
+                if (Plus.unlocked(this, Plus.Extra.NIGHT)) {
                     // Only loops already on the TV: the engine never downloads.
                     val onTv = LiveLoop.LOOPS
                         .filter { LiveLoopDownloader.playable(this, it) != null }
@@ -171,35 +177,43 @@ class SettingsActivity : TvActivity() {
                 }
             }
             row(R.id.set_hours_row) {
-                if (Plus.unlocked(this)) {
+                if (Plus.unlocked(this, Plus.Extra.NIGHT)) {
                     Prefs.setNightWindow(this, (Prefs.nightWindow(this) + 1) % DayNight.WINDOWS.size)
                     // The hours also decide Projectivy's night walls.
                     wallsChanged()
                 }
             }
             row(R.id.set_walls_row) {
-                if (Plus.unlocked(this)) {
+                if (Plus.unlocked(this, Plus.Extra.PROJECTIVY)) {
                     Prefs.setWallsSource(this, ProjectivyWalls.nextSource(Prefs.wallsSource(this), wallsSources()))
                     wallsChanged()
                 }
             }
             row(R.id.set_walls_night_row) {
-                if (Plus.unlocked(this)) {
+                if (Plus.unlocked(this, Plus.Extra.PROJECTIVY)) {
                     // Off, then each source: the night loop row's cycle.
                     Prefs.setWallsNight(this, DayNight.nextNightLoop(Prefs.wallsNight(this), wallsSources()))
                     wallsChanged()
                 }
             }
             row(R.id.set_requests_row) {
-                if (Plus.unlocked(this)) startActivity(Intent(this, RequestsActivity::class.java))
+                if (Plus.unlocked(this, Plus.Extra.REQUESTS)) startActivity(Intent(this, RequestsActivity::class.java))
             }
-            // Opened from Projectivy's settings button for the wallpaper source.
-            if (intent.component?.className?.endsWith(".WallsProviderSettings") == true &&
-                savedInstanceState == null
-            ) {
-                findViewById<View>(R.id.set_walls_row).post {
-                    findViewById<View>(R.id.set_walls_row).requestFocus()
+            // Opened on one row: from Projectivy's settings button for the
+            // wallpaper source, or from an extra's card on the Premium page.
+            val asked = when {
+                savedInstanceState != null -> null
+                intent.component?.className?.endsWith(".WallsProviderSettings") == true -> R.id.set_walls_row
+                else -> when (Plus.Extra.byKey(intent.getStringExtra(EXTRA_PLUS_ROW))) {
+                    Plus.Extra.LOOP -> R.id.set_rotate_row
+                    Plus.Extra.NIGHT -> R.id.set_night_row
+                    Plus.Extra.PROJECTIVY -> R.id.set_walls_row
+                    else -> null
                 }
+            }
+            if (asked != null) {
+                showGroup(R.id.set_menu_plus)
+                findViewById<View>(asked).let { it.post { it.requestFocus() } }
             }
         }
 
@@ -211,10 +225,102 @@ class SettingsActivity : TvActivity() {
         findViewById<View>(R.id.set_back).setOnClickListener { finish() }
 
         showCacheSize()
+
+        // What's new's refresh button: do the refresh and leave the cursor
+        // on its row, with Icons still wrong? right below. The class check
+        // keeps the exported wallpaper-settings alias out of it.
+        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_REFRESH, false) &&
+            intent.component?.className == SettingsActivity::class.java.name
+        ) {
+            findViewById<View>(R.id.set_refresh_row).let { it.post { it.requestFocus() } }
+            refreshLauncher()
+        }
+    }
+
+    /**
+     * The groups on the left. The one under the cursor is the one shown, so the
+     * whole of Settings can be looked through without a press.
+     *
+     * LEFT from a row is named rather than left to the platform: the nearest
+     * entry by position is usually another group, and landing on it would swap
+     * the rows for ones the user did not ask for.
+     */
+    private fun bindGroups(savedInstanceState: Bundle?) {
+        for ((menu, group) in GROUPS) {
+            val entry = findViewById<View>(menu)
+            entry.setOnFocusChangeListener { _, focused -> if (focused) showGroup(menu) }
+            entry.setOnClickListener {
+                showGroup(menu)
+                firstRow(group)?.requestFocus()
+            }
+            val rows = findViewById<LinearLayout>(group)
+            for (i in 0 until rows.childCount) rows.getChildAt(i).nextFocusLeftId = menu
+        }
+        findViewById<View>(R.id.set_cache_clear).nextFocusLeftId = R.id.set_menu_storage
+        val saved = savedInstanceState?.getInt(STATE_GROUP, 0) ?: 0
+        showGroup(if (saved != 0) saved else R.id.set_menu_icons)
+        if (savedInstanceState == null) {
+            findViewById<View>(R.id.set_menu_icons).let { it.post { if (shownGroup == it.id) it.requestFocus() } }
+        }
+    }
+
+    private var shownGroup = 0
+
+    private fun showGroup(menu: Int) {
+        if (menu == shownGroup) return
+        shownGroup = menu
+        for ((entry, group) in GROUPS) {
+            findViewById<View>(entry).isActivated = entry == menu
+            val shown = entry == menu
+            findViewById<View>(group).visibility = if (shown) View.VISIBLE else View.GONE
+            if (shown) {
+                firstRow(group)?.let { findViewById<View>(entry).nextFocusRightId = it.id }
+            }
+        }
+        findViewById<View>(R.id.set_scroll).scrollTo(0, 0)
+    }
+
+    /** The first thing in a group the cursor can land on. */
+    private fun firstRow(group: Int): View? {
+        val box = findViewById<LinearLayout>(group)
+        for (i in 0 until box.childCount) {
+            val row = box.getChildAt(i)
+            if (row.visibility != View.VISIBLE) continue
+            return if (row.isFocusable) row else findViewById(R.id.set_cache_clear)
+        }
+        return null
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_GROUP, shownGroup)
+    }
+
+    /** The launcher in use and how many apps have no icon, beside their rows. */
+    private fun showIconRows() {
+        findViewById<TextView>(R.id.set_launchers_value).apply {
+            val home = ApplyIconPack.detectDefault(this@SettingsActivity)
+            text = home?.displayName
+            visibility = if (home == null) View.GONE else View.VISIBLE
+        }
+        Thread {
+            val missing = runCatching { AppAudit.scan(applicationContext).items.size }.getOrNull()
+            runOnUiThread {
+                if (isFinishing || isDestroyed || missing == null) return@runOnUiThread
+                findViewById<TextView>(R.id.set_audit_value).apply {
+                    text = missing.toString()
+                    visibility = if (missing == 0) View.GONE else View.VISIBLE
+                }
+                findViewById<TextView>(R.id.set_audit_sub).text =
+                    if (missing == 0) getString(R.string.settings_audit_none)
+                    else resources.getQuantityString(R.plurals.settings_audit_count_fmt, missing, missing)
+            }
+        }.start()
     }
 
     override fun onResume() {
         super.onResume()
+        showIconRows()
         // A companion install whose result never reached us: apply once the
         // package is really there (see MainActivity.onResume). Declines are
         // reported by the installer's result, in onActivityResult.
@@ -402,5 +508,26 @@ class SettingsActivity : TvActivity() {
             else ->
                 String.format(Locale.US, "%.1f GB", bytes / 1_000_000_000.0)
         }
+    }
+
+    companion object {
+        private const val STATE_GROUP = "group"
+
+        /** Refresh the launcher's icons on opening. */
+        const val EXTRA_REFRESH = "refresh"
+
+        /** The [Plus.Extra.key] whose row to open on. */
+        const val EXTRA_PLUS_ROW = "plus_row"
+
+        /** Each entry on the left and the rows it shows. */
+        private val GROUPS = listOf(
+            R.id.set_menu_icons to R.id.set_group_icons,
+            R.id.set_menu_look to R.id.set_group_look,
+            R.id.set_menu_storage to R.id.set_group_storage,
+            R.id.set_menu_updates to R.id.set_group_updates,
+            R.id.set_menu_apps to R.id.set_group_apps,
+            R.id.set_menu_help to R.id.set_group_help,
+            R.id.set_menu_plus to R.id.set_plus_group,
+        )
     }
 }

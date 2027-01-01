@@ -252,29 +252,4 @@
         <item name="android:textSize">@dimen/cb_text_data</item>
         <item name="android:lineSpacingExtra">3dp</item>
     </style>
-
-    <!-- A Core Premium extra on the card's list: icon, name, one line. -->
-    <style name="CoreBuilds.FeatureIcon" parent="">
-        <item name="android:layout_width">@dimen/cb_feature_icon</item>
-        <item name="android:layout_height">@dimen/cb_feature_icon</item>
-        <item name="android:layout_marginEnd">14dp</item>
-        <item name="android:importantForAccessibility">no</item>
-        <item name="tint">@color/cb_signal_cyan</item>
-    </style>
-
-    <style name="CoreBuilds.FeatureTitle" parent="android:Widget.TextView">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/cb_ink</item>
-        <item name="android:textSize">@dimen/cb_text_label</item>
-        <item name="android:fontFamily">@font/outfit_medium</item>
-    </style>
-
-    <style name="CoreBuilds.FeatureSub" parent="android:Widget.TextView">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">1dp</item>
-        <item name="android:textColor">@color/cb_slate</item>
-        <item name="android:textSize">@dimen/cb_text_data</item>
-    </style>
 </resources>

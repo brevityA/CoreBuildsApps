@@ -37,6 +37,9 @@ object Prefs {
     const val KEY_WALLS_SOURCE = "projectivy_walls"
     const val KEY_WALLS_NIGHT = "projectivy_walls_night"
     const val KEY_WHATS_NEW_SEEN = "whats_new_seen_version"
+    const val KEY_NOTE_UNCOVERED = "icon_note_uncovered"
+    const val KEY_NOTE_FRESH = "icon_note_fresh"
+    const val KEY_ICON_NEWS = "icon_news"
     const val KEY_WP_NEW_SEEN = "wallpapers_new_seen_since"
     const val KEY_WP_FAVOURITES = "wallpaper_favourites"
     const val KEY_COMPANION_PENDING_APPLY = "glyphs_pending_apply"
@@ -117,6 +120,30 @@ object Prefs {
 
     fun setWhatsNewSeen(context: Context, versionCode: Int) {
         prefs(context).edit().putInt(KEY_WHATS_NEW_SEEN, versionCode).apply()
+    }
+
+    /** [IconNews]'s note from the last scan, or null before the first one. */
+    fun iconNote(context: Context): IconNews.Note? {
+        val p = prefs(context)
+        // Copies: the set getStringSet returns must not be modified.
+        val uncovered = p.getStringSet(KEY_NOTE_UNCOVERED, null)?.toSet() ?: return null
+        return IconNews.Note(uncovered, p.getStringSet(KEY_NOTE_FRESH, null)?.toSet().orEmpty())
+    }
+
+    fun setIconNote(context: Context, note: IconNews.Note) {
+        if (note == iconNote(context)) return
+        prefs(context).edit()
+            .putStringSet(KEY_NOTE_UNCOVERED, note.uncovered)
+            .putStringSet(KEY_NOTE_FRESH, note.fresh)
+            .apply()
+    }
+
+    /** The icons the last update brought this TV's apps, for What's new. */
+    fun iconNews(context: Context): Set<String> =
+        prefs(context).getStringSet(KEY_ICON_NEWS, null)?.toSet() ?: emptySet()
+
+    fun setIconNews(context: Context, drawables: Set<String>) {
+        prefs(context).edit().putStringSet(KEY_ICON_NEWS, drawables).apply()
     }
 
     /**

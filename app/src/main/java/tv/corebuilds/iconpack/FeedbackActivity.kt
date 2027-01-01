@@ -29,13 +29,17 @@ class FeedbackActivity : TvActivity() {
         back.setOnClickListener { finish() }
         back.requestFocus()
 
-        val link = url(this)
+        val icon = intent.getStringExtra(EXTRA_ICON)
+        val link = url(this, icon)
         // Typed by hand: the short form address and the two lines the QR
         // fills in. The prefilled link is about 250 characters, too long to
         // type, and at large text sizes it ran past the screen.
         findViewById<TextView>(R.id.feedback_url).text = getString(R.string.feedback_form_url)
         findViewById<TextView>(R.id.feedback_details).text =
-            getString(R.string.feedback_details_fmt, buildLine(), deviceLine())
+            listOfNotNull(
+                icon?.let { getString(R.string.feedback_icon_fmt, it) },
+                getString(R.string.feedback_details_fmt, buildLine(), deviceLine()),
+            ).joinToString("\n")
         // Drawn at the view's own pixel size, as Support's codes are.
         val side = resources.getDimensionPixelSize(R.dimen.cb_support_qr)
         findViewById<ImageView>(R.id.feedback_qr).setImageBitmap(QrBitmap.render(link, side))
@@ -50,8 +54,13 @@ class FeedbackActivity : TvActivity() {
         /** The model and Android version, as the auditor's device note names them. */
         fun deviceLine(): String = "${Build.MODEL} · Android ${Build.VERSION.RELEASE}"
 
-        fun url(context: Context): String =
-            context.getString(R.string.feedback_url_fmt, enc(buildLine()), enc(deviceLine()))
+        /** The icon a report is about, when it was opened from an icon's page. */
+        const val EXTRA_ICON = "icon"
+
+        /** `feedback` is the form's own first box; tests/test_icon_groups.py holds it to the template. */
+        fun url(context: Context, icon: String? = null): String =
+            context.getString(R.string.feedback_url_fmt, enc(buildLine()), enc(deviceLine())) +
+                icon?.let { "&feedback=" + enc(context.getString(R.string.feedback_icon_fmt, it) + ": ") }.orEmpty()
 
         private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8")
     }

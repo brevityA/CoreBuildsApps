@@ -14,6 +14,8 @@ Run: `python3 tests/test_play_build.py`
 """
 import json
 import re
+import subprocess
+import sys
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -108,8 +110,7 @@ class PlayBuild(unittest.TestCase):
         names = set(re.findall(r'<string name="([^"]+)"', play))
         self.assertEqual(names, {"about_network_one", "about_network_two",
                                  "about_update_label", "about_update_sub",
-                                 "support_label", "support_kicker", "support_title",
-                                 "support_body", "support_mode", "support_footer"})
+                                 "support_label", "support_title"})
         self.assertIn("Google Play", play)
         # The Plus token is part of what the Play build sends, so it is on the
         # list: About's item 4, shown wherever Plus is.
@@ -365,12 +366,40 @@ class Plus(unittest.TestCase):
         self.assertIn("render(null)", support)
 
     def test_a_button_that_stops_being_a_control_hands_focus_to_back_first(self):
-        render = read(KT / "SupportActivity.kt").split("private fun render(", 1)[1]
-        handoff = render.index("if (!buyable && button.hasFocus()) back.requestFocus()")
-        self.assertLess(handoff, render.index("button.isFocusable = buyable"))
-        # The trial button too: Back takes the cursor before it is hidden.
-        trial = render.index("if (!offer && tryIt.hasFocus()) back.requestFocus()")
-        self.assertLess(trial, render.index("tryIt.visibility ="))
+        show = read(KT / "PremiumPage.kt").split("private fun show()", 1)[1]
+        self.assertLess(show.index("if (lost) back.requestFocus()"), show.index("apply(first, one)"))
+
+    def test_the_page_never_shows_googles_own_error_text(self):
+        # debugMessage is written for developers: the log gets it, the state does not.
+        play = read(self.PLAY)
+        lines = [l for l in play.splitlines() if "debugMessage" in l]
+        self.assertEqual(len(lines), 1, lines)
+        self.assertIn("Log.w(", lines[0])
+        self.assertIn("emit(Plus.failed(result.responseCode), turn)", play)
+
+    def test_a_failed_first_connection_is_made_again(self):
+        recheck = read(self.PLAY).split("override fun recheck()", 1)[1].split("\n        }\n", 1)[0]
+        self.assertIn("closed || connecting -> Unit", recheck)
+        self.assertIn("else -> connect()", recheck)
+        # Try again and coming back to the screen both ask.
+        support = read(KT / "SupportActivity.kt")
+        self.assertEqual(support.count("plus?.recheck()"), 2)
+
+    def test_the_page_has_its_pictures_and_only_the_play_build_ships_them(self):
+        heroes = APP / "src/play/assets/premium"
+        keys = re.findall(r'^        [A-Z]+\("([a-z]+)"', read(KT / "Plus.kt"), re.M)
+        self.assertEqual(len(keys), 6)
+        self.assertEqual({p.stem for p in heroes.glob("*.jpg")}, set(keys) | {"offer", "away"})
+        self.assertFalse((APP / "src/main/assets/premium").exists())
+        self.assertLess(sum(p.stat().st_size for p in heroes.iterdir()), 600_000)
+        # The slices on the cards come from thumbs the build already has.
+        page = read(KT / "PremiumPage.kt")
+        for prefix, folder, stem in (("PLUS", "src/play/assets/plus_thumbs", "corebuilds-"),
+                                     ("LIVE", "src/main/assets/live_thumbs", "coremotion-live-")):
+            names = re.findall(prefix + r' \+ "([^"]+)"', page)
+            self.assertTrue(names, prefix)
+            for name in names:
+                self.assertTrue((APP / folder / f"{stem}{name}.jpg").exists(), name)
 
     def test_the_token_rides_with_requests_and_nowhere_else(self):
         sender = read(KT / "IconRequestSender.kt")
@@ -415,9 +444,9 @@ class PlusExtras(unittest.TestCase):
         settings = read(KT / "SettingsActivity.kt")
         # Rotation, night loop, night hours, Projectivy walls by day and at
         # night, My requests.
-        self.assertEqual(settings.count("if (Plus.unlocked(this))"), 6)
+        self.assertEqual(settings.count("if (Plus.unlocked(this, Plus.Extra."), 6)
         browser = read(KT / "WallpapersActivity.kt")
-        self.assertIn("if (item.plus && !Plus.unlocked(this)) return@WallpaperAdapter", browser)
+        self.assertIn("if (item.plus && !Plus.unlocked(this, Plus.Extra.WALLS)) return@WallpaperAdapter", browser)
         # The preview pages through its list: locked walls never go in it.
         self.assertIn("val on = Plus.active(this)", browser)
         self.assertIn("adapter.currentItems().filter { !it.plus || on }", browser)
@@ -547,7 +576,7 @@ class PlusTrial(unittest.TestCase):
             self.assertIn(call, read(KT / name), name)
         # What Google must confirm, or what outlasts the trial, reads owned().
         auditor = read(KT / "AuditorActivity.kt")
-        self.assertIn("Plus.unlocked(this, purchase = true)", auditor)
+        self.assertIn("Plus.unlocked(this, Plus.Extra.PRIORITY, purchase = true)", auditor)
         self.assertIn("!Plus.owned(this) -> getString(R.string.audit_request_all_locked)", auditor)
         preview = read(KT / "WallpaperPreviewActivity.kt")
         save = preview.split("private fun onSaveClicked()", 1)[1].split("\n    }\n", 1)[0]
@@ -557,12 +586,15 @@ class PlusTrial(unittest.TestCase):
         self.assertEqual(re.findall(r"purchaseToken\([^)]*\)[^\n]*", self.plus),
                          ["purchaseToken(context) != null"])
 
-    def test_the_card_offers_it_once_and_only_beside_a_price(self):
-        support = read(KT / "SupportActivity.kt")
-        self.assertIn("val offer = buyable && trial is Plus.Trial.Unused", support)
-        self.assertIn("tryIt.visibility = if (offer) View.VISIBLE else View.GONE", support)
-        layout = read(APP / "src/main/res/layout/activity_support.xml")
-        button = layout.split('android:id="@+id/support_plus_trial"', 1)[1].split("/>", 1)[0]
+    def test_the_page_offers_it_once_and_only_where_there_is_something_to_buy(self):
+        page = read(KT / "PremiumPage.kt")
+        actions = page.split("private fun actions()", 1)[1].split("\n    }\n", 1)[0]
+        self.assertIn("val tryIt = if (trial is Plus.Trial.Unused)", actions)
+        # Beside the price, or while Google Play is away; never where Premium cannot be sold.
+        self.assertIn("else -> null to null", actions)
+        self.assertNotIn("Unavailable", actions)
+        layout = read(APP / "src/main/res/layout/activity_premium.xml")
+        button = layout.split('android:id="@+id/premium_second"', 1)[1].split("/>", 1)[0]
         self.assertIn('android:visibility="gone"', button)
         # Settings shows the time left on the Core Premium row.
         self.assertIn("R.string.settings_plus_trial_fmt", read(KT / "SettingsActivity.kt"))
@@ -570,6 +602,119 @@ class PlusTrial(unittest.TestCase):
         policy = " ".join(read(ROOT / "docs/privacy.html").split())
         self.assertIn("try it free for 24 hours, once", policy)
         self.assertIn("starting it sends nothing", policy)
+
+
+
+class PlayPolicy(unittest.TestCase):
+    """What Google's User Data policy asks of the app itself."""
+
+    def test_a_request_is_shown_before_it_is_sent(self):
+        # The name of an installed app is personal data to Google: it leaves
+        # the TV only after a screen that says so and a press on Send.
+        auditor = read(KT / "AuditorActivity.kt")
+        row = auditor.split("private fun reportOrQr(", 1)[1].split("\n    }\n\n", 1)[0]
+        self.assertIn("showConfirm(item.label, item.component, note", row)
+        self.assertNotIn("IconRequestSender", row)
+        self.assertEqual(auditor.count("IconRequestSender.send("), 1)
+        self.assertEqual(auditor.count("IconRequestSender.sendBatch("), 1)
+        # Each sender is called from the panel's callback and nowhere else.
+        self.assertEqual(auditor.count("sendRequest(endpoint, item, note, token)"), 1)
+        self.assertEqual(auditor.count("sendAll(pending, note, token)"), 1)
+        strings = read(APP / "src/main/res/values/strings.xml")
+        public = re.search(r'name="audit_confirm_public">([^<]*)<', strings).group(1)
+        for word in ("Core Builds", "public", "GitHub", "Send"):
+            self.assertIn(word, public)
+
+    def test_the_policy_is_linked_inside_both_apps(self):
+        url = "https://brevitya.github.io/CoreBuildsApps/privacy.html"
+        strings = read(APP / "src/main/res/values/strings.xml")
+        self.assertIn(f'name="about_privacy_url" translatable="false">{url}<', strings)
+        self.assertIn("open(getString(R.string.about_privacy_url))", read(KT / "AboutActivity.kt"))
+        row = read(APP / "src/main/res/layout/activity_about.xml")
+        row = row.split('android:id="@+id/about_privacy"', 1)[1].split("/>", 1)[0]
+        self.assertNotIn("gone", row)
+        glyphs = ROOT / "glyphs/src/main/res"
+        self.assertIn(url.split("//", 1)[1], read(glyphs / "values/strings_home.xml"))
+        self.assertIn("@string/glyphs_home_privacy", read(glyphs / "layout/glyphs_home.xml"))
+
+    def test_billing_still_installs_on_the_apps_minsdk(self):
+        # Billing 8.1.0 and later declare minSdk 23 and the apps are 21, so
+        # the Play build stops at the manifest merge. No other build uses the
+        # library, so nothing else notices: Dependabot moved it to 9.1.0 on
+        # 2026-11-16 with every check green.
+        gradle = read(APP / "build.gradle.kts")
+        self.assertIn("minSdk = 21", gradle)
+        self.assertIn('"playImplementation"("com.android.billingclient:billing:8.0.0")', gradle)
+        caps = {c["coordinate"]: c for c in
+                json.loads(read(ROOT / "tools/gradle_envelope.json"))["ceilings"]}
+        self.assertEqual(caps["com.android.billingclient:billing"]["max"], "8.0.0")
+        self.assertIn('dependency-name: "com.android.billingclient:billing"',
+                      read(ROOT / ".github/dependabot.yml"))
+        # And every pull request builds enough of the Play variant to notice.
+        ci = read(ROOT / ".github/workflows/build.yml")
+        for task in (":app:processBannersPlayMainManifest", ":app:compileBannersPlayKotlin",
+                     ":glyphs:processPlayMainManifest"):
+            self.assertIn(task, ci)
+
+    def test_the_store_pages_say_we_are_independent_and_show_our_own_marks(self):
+        for path in ("docs/play/listing.json", "docs/play/glyphs/listing.json"):
+            text = json.loads(read(ROOT / path))["copy"]["full_description"]
+            self.assertIn("not affiliated with, sponsored by or endorsed by", text, path)
+        frames = read(ROOT / "app/src/test/java/tv/corebuilds/iconpack/screens/DocsFramesTest.kt")
+        packages = re.findall(r'Example\("[^"]+", "([a-z.]+)"', frames)
+        self.assertEqual(len(packages), 4)
+        ours = ("com.example.", "tv.corebuilds.")
+        self.assertTrue(all(p.startswith(ours) for p in packages), packages)
+        shown = re.findall(r'"([a-z_]+)"', frames.split("val matched = listOf(", 1)[1].split(")", 1)[0])
+        self.assertGreater(len(shown), 4)
+        self.assertTrue(all(d.startswith("core") for d in shown), shown)
+
+
+class PlayLeavesSomeIconsOut(unittest.TestCase):
+    """tools/play_excluded.json: gone from every list, the art and the count of
+    the Play build, and all still in the GitHub build."""
+
+    def setUp(self):
+        self.names = json.loads(read(ROOT / "tools/play_excluded.json"))["icons"]
+        self.art = {a for d in self.names for a in (d, f"{d}_banner")}
+
+    def test_overlay_is_current(self):
+        run = subprocess.run([sys.executable, str(ROOT / "tools/build_play_overlay.py"), "--check"],
+                             capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+    def test_no_list_names_them_and_nothing_else_is_lost(self):
+        for module in ("app", "glyphs"):
+            for rel in ("res/xml/appfilter.xml", "res/xml/drawable.xml",
+                        "assets/appfilter.xml", "assets/drawable.xml"):
+                def drawables(kind):
+                    root = ET.parse(ROOT / module / "src" / kind / rel).getroot()
+                    return [i.get("drawable") for i in root.iter("item")]
+                main, play = drawables("main"), drawables("play")
+                self.assertTrue(self.art & set(main), rel)
+                self.assertEqual(play, [d for d in main if d not in self.art], rel)
+
+    def test_grid_arrays_stay_parallel_and_the_count_follows(self):
+        def arrays(kind):
+            root = ET.parse(APP / "src" / kind / "res/values/icon_pack.xml").getroot()
+            rows = {n.get("name"): [i.text for i in n] for n in root if n.tag.endswith("-array")}
+            return rows, int(root.find("integer[@name='icon_count']").text)
+        (main, n_main), (play, n_play) = arrays("main"), arrays("play")
+        self.assertEqual(n_play, n_main - len(self.names))
+        want = [r for r in zip(*main.values()) if r[0] not in self.names]
+        self.assertEqual(list(main), list(play))
+        self.assertEqual(list(zip(*play.values())), want)
+        self.assertEqual({len(v) for v in play.values()}, {len(want)})
+
+    def test_the_art_leaves_too(self):
+        root = ET.parse(APP / "src/play/res/raw/keep.xml").getroot()
+        tools = "{http://schemas.android.com/tools}"
+        keep, discard = (set(root.get(tools + k).split(",")) for k in ("keep", "discard"))
+        self.assertEqual(discard, {f"@drawable/{a}" for a in self.art})
+        self.assertFalse(keep & discard)
+        gradle = read(ROOT / "glyphs/build.gradle.kts")
+        self.assertIn('getByName("play").res.srcDir(playGeneratedRes', gradle)
+        self.assertNotIn('getByName("main") {', gradle)
 
 
 if __name__ == "__main__":

@@ -519,14 +519,25 @@ class ProfilesActivity : TvActivity() {
         return if (named != null) "$label · $named" else label
     }
 
-    /** A dialog that cannot be stacked by a second press, with focus put back when it closes. */
+    /**
+     * Set by an answer that chooses where focus goes next. The dialog's dismiss
+     * message arrives after that answer has run, so putting focus back then
+     * would take it from where the answer sent it.
+     */
+    private var answerMovedFocus = false
+
+    /**
+     * A dialog that cannot be stacked by a second press, with focus put back when it
+     * closes, unless the answer already moved it ([answerMovedFocus]).
+     */
     private fun showGuarded(builder: AlertDialog.Builder, returnFocus: View, onShown: (AlertDialog) -> Unit = {}) {
         if (dialogOpen) return
         dialogOpen = true
+        answerMovedFocus = false
         val dialog = builder
             .setOnDismissListener {
                 dialogOpen = false
-                if (returnFocus.isShown && returnFocus.isEnabled) returnFocus.requestFocus()
+                if (!answerMovedFocus && returnFocus.isShown && returnFocus.isEnabled) returnFocus.requestFocus()
             }
             .create()
         dialog.show()
@@ -565,6 +576,7 @@ class ProfilesActivity : TvActivity() {
         // Land on the profile that took the deleted row's place (the next one), or on
         // the one before it when the last row went, or on Import when none are left.
         val target = if (profilesList.isEmpty()) -1 else deletedAt.coerceIn(0, profilesList.size - 1)
+        answerMovedFocus = true
         if (target >= 0) recyclerProfiles.scrollToPosition(target)
         recyclerProfiles.post {
             val row = if (target >= 0) recyclerProfiles.layoutManager?.findViewByPosition(target) else null

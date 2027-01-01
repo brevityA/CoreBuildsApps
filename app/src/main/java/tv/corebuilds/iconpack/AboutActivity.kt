@@ -67,6 +67,9 @@ class AboutActivity : TvActivity() {
         findViewById<View>(R.id.about_source).setOnClickListener {
             open(getString(R.string.about_source_url))
         }
+        findViewById<View>(R.id.about_privacy).setOnClickListener {
+            open(getString(R.string.about_privacy_url))
+        }
         findViewById<View>(R.id.about_settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }

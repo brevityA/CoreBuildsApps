@@ -129,6 +129,19 @@
       ]
     },
     {
+      "coordinate": "com.android.billingclient:billing",
+      "max": "8.0.0",
+      "blockedUpdateTypes": [
+        "version-update:semver-patch",
+        "version-update:semver-minor",
+        "version-update:semver-major"
+      ],
+      "reason": "8.0.0 is the last release that declares minSdk 21, which Fire TV needs; 8.1.0 through 9.x declare 23, so the Play build's manifest merge refuses them. Google Play accepts 8.x until 2027-08-31: before then, raise the Play build's minSdk or find another route.",
+      "evidence": [
+        "https://developer.android.com/google/play/billing/release-notes"
+      ]
+    },
+    {
       "coordinate": "androidx.media3:media3-exoplayer",
       "max": "1.4.1",
       "blockedUpdateTypes": [

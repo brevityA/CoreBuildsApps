@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- My requests' card picture: a request three steps along of four. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp" android:height="72dp"
+    android:viewportWidth="128" android:viewportHeight="72">
+    <path android:pathData="M21,36L35,36M45,36L59,36M69,36L83,36" android:strokeColor="@color/cb_signal_cyan"
+        android:strokeWidth="6" android:strokeLineCap="round" />
+    <path android:pathData="M93,36L107,36" android:strokeColor="#26FFFFFF"
+        android:strokeWidth="6" android:strokeLineCap="round" />
+</vector>

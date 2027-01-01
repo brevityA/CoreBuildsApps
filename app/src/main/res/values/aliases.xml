@@ -6,7 +6,6 @@
     <drawable name="corebuilds_glyphs_pack">@drawable/corebuilds_glyphs</drawable>
     <drawable name="discoveryplus">@drawable/discovery</drawable>
     <drawable name="ertflix_2">@drawable/ertflix</drawable>
-    <drawable name="foxsports_2">@drawable/foxsports</drawable>
     <drawable name="iplayer">@drawable/bbc_iplayer</drawable>
     <drawable name="jawwy_tv">@drawable/intigral</drawable>
     <drawable name="luckymanager">@drawable/launcher_manager</drawable>

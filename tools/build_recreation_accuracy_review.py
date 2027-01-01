@@ -45,7 +45,7 @@ THUMB = 138
 # Scores are a manual, cue-based review of the source/current silhouettes.
 # They are not a legal opinion or a claim of user recognition.
 AUDIT = {
-    "netflix_ribbon": ("Netflix", "PARTIAL", "N silhouette kept; folded ribbon and variable-width red planes omitted."),
+    "netflix_fold": ("Netflix", "PARTIAL", "N silhouette and folded ribbon kept as outlines, uprights in a darker red; solid planes omitted."),
     "spotify_arcs": ("Spotify", "STRONG", "Ring and three rising sound arcs kept; vendor weight is simplified."),
     "kodi_box": ("Kodi", "PARTIAL", "Split diamond/K arrangement kept; facets and original proportions simplified."),
     "jellyfin_chevrons": ("Jellyfin", "STRONG", "Nested rounded-triangle cue kept; see the brand-use caution in the report."),

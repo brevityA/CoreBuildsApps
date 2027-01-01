@@ -43,8 +43,8 @@
     <dimen name="cb_card_icon">76dp</dimen>
     <!-- Brandmark dot on an icon tile. 7dp reads at 3m without
          crowding artwork that already runs to the tile edge. -->
-    <dimen name="cb_brandmark_dot">7dp</dimen>
-    <dimen name="cb_wp_thumb">118dp</dimen>
+    <dimen name="cb_on_tv_tick">14dp</dimen>
+    <dimen name="cb_wp_thumb">101dp</dimen>
     <!-- Catalogue tile glyph. The design sheet's tiles are glyph-only squares:
          the name lives in the inspector and in the tile's content description,
          not under the art. The two-pane home screen gives the grid the whole
@@ -125,9 +125,20 @@
     <dimen name="cb_stage_end">44dp</dimen>
     <dimen name="cb_stage_top">28dp</dimen>
     <dimen name="cb_stage_bottom">20dp</dimen>
-    <!-- Icon tiles stay three across on the wider stage: a column never goes
-         narrower than this, so a banner keeps a 16:9 card ~180dp wide. -->
-    <dimen name="cb_tile_min_width">192dp</dimen>
+    <!-- Home (2.8.0). Its rail is narrower than Wallpapers' so the stage holds
+         all eight filters and four icons across. The art box is 16:9 for the
+         tile four columns give, so a banner fills it. -->
+    <dimen name="cb_home_rail_width">240dp</dimen>
+    <dimen name="cb_home_stage_start">24dp</dimen>
+    <dimen name="cb_home_stage_end">44dp</dimen>
+    <dimen name="cb_home_tile_min_width">150dp</dimen>
+    <dimen name="cb_home_tile_padding">8dp</dimen>
+    <dimen name="cb_home_tile_art">84dp</dimen>
+    <!-- The A to Z strip beside the grid. -->
+    <dimen name="cb_settings_menu_width">200dp</dimen>
+    <dimen name="cb_icon_page_art">200dp</dimen>
+    <dimen name="cb_icon_page_actions">232dp</dimen>
+    <dimen name="cb_letters_width">28dp</dimen>
     <!-- Pills: the standard control is 48dp, the dense one 40dp. -->
     <dimen name="cb_pill">48dp</dimen>
     <dimen name="cb_pill_compact">40dp</dimen>
@@ -138,9 +149,17 @@
     <dimen name="cb_lift_z">6dp</dimen>
     <dimen name="cb_text_button">15sp</dimen>
     <dimen name="cb_text_stage_title">28sp</dimen>
-    <!-- Core Premium's feature list: one row per extra, icon then two lines. -->
-    <dimen name="cb_feature_icon">22dp</dimen>
-    <dimen name="cb_support_plus_card">340dp</dimen>
+    <!-- The Core Premium page. Its picture is behind the right of the screen
+         (tools/build_premium_heroes.py cuts them to this shape), the words are
+         on the left, and bg_premium_fade is sized for both. -->
+    <dimen name="cb_premium_hero_width">660dp</dimen>
+    <dimen name="cb_premium_hero_height">372dp</dimen>
+    <dimen name="cb_premium_words_width">440dp</dimen>
+    <dimen name="cb_premium_title">34sp</dimen>
+    <dimen name="cb_premium_title_large_text">24sp</dimen>
+    <dimen name="cb_premium_card_art">72dp</dimen>
+    <!-- Support's footer line, under the two codes. -->
+    <dimen name="cb_support_footer_width">340dp</dimen>
     <!-- About's links column. A fixed width, not wrap_content: a two-line row
          in a wrap_content column was measured at one line and cut. -->
     <dimen name="cb_about_links_width">300dp</dimen>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Priority requests' card picture: the house hexagon with an arrow up. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp" android:height="72dp"
+    android:viewportWidth="128" android:viewportHeight="72">
+    <path android:pathData="M64,17L80.5,26.5L80.5,45.5L64,55L47.5,45.5L47.5,26.5Z" android:strokeColor="@color/cb_signal_cyan"
+        android:strokeWidth="3" android:strokeLineJoin="round" />
+    <path android:pathData="M64,44L64,28M57,35L64,28L71,35" android:strokeColor="@color/cb_signal_cyan"
+        android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

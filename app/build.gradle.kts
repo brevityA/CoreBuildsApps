@@ -15,8 +15,8 @@ android {
         applicationId = "tv.corebuilds.iconpack"
         minSdk = 21
         targetSdk = 37
-        versionCode = 67
-        versionName = "2.7.3"
+        versionCode = 70
+        versionName = "2.8.0"
 
         // Read by the updater code: where to check for a newer release and
         // which FileProvider authority serves the downloaded APK.
@@ -272,8 +272,8 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     // Play only. 8.0.0 is the last release that declares minSdk 21: 8.1.0
     // through 9.x declare 23, and Fire TV needs 21. Play accepts 8.x until
-    // 2027-08-31.
-    "playImplementation"("com.android.billingclient:billing:9.1.0")
+    // 2027-08-31. tools/gradle_envelope.json caps it, so Dependabot leaves it.
+    "playImplementation"("com.android.billingclient:billing:8.0.0")
     // Plain JVM tests for logic with no Android behind it (DayNightTest). The
     // same JUnit the other suite apps use; CI already runs the unit-test task.
     testImplementation("junit:junit:4.13.2")

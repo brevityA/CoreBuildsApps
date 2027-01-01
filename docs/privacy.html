@@ -78,9 +78,11 @@ described below. Nothing is collected in the background.</p>
         under another activity. No identifier of any kind. On the GitHub /
         Downloader build this shows a QR code for a pre-filled GitHub issue,
         which you can edit or abandon on your phone before submitting. On the
-        Google Play build the press sends it straight to the Core Builds
-        broker, which files it as a public GitHub issue: there is no step to
-        review it first.</td>
+        Google Play build the TV first shows exactly what will be sent and
+        says it will be public; only when you press <em>Send</em> does it go to
+        the Core Builds broker, which files it as a public GitHub issue. Google
+        Play versions up to 2.7.3 sent it on the first press, without that
+        step.</td>
     <td><code>github.com</code> (GitHub / Downloader build), or the Core
         Builds broker, which files the issue on your behalf (Google Play
         build)</td>
@@ -99,11 +101,11 @@ described below. Nothing is collected in the background.</p>
   </tr>
   <tr>
     <td>Google Play build, if you own Core Premium: you press
-        <em>Request all</em> twice</td>
+        <em>Request all</em>, then <em>Send</em></td>
     <td>The same request for up to 10 of the missing apps on the list that
         this TV has not requested yet, in one send: each app's name and
-        component, one device note and the purchase token, handled exactly as
-        above. The broker refuses it unless Google confirms the purchase, and
+        component, one device note and the purchase token, shown first and
+        handled exactly as above. The broker refuses it unless Google confirms the purchase, and
         takes at most three a day per purchase: to count them, it keeps a tally
         for that day under the token's SHA-256 hash for at most 24 hours and 10
         minutes.</td>

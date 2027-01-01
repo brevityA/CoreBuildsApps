@@ -1,3 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g transform="translate(256 256) scale(1.0989) translate(-228.5 -264)"><path d="M 282 128 C 218 128 198 176 228 214 C 268 262 306 300 276 366 C 256 406 200 408 170 386" fill="none" stroke="#D40000" stroke-width="29.12" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <path d="M 400 80 L 208 80 L 112 152 L 112 236 L 192 298 L 296 298 L 296 342 L 104 342 L 104 432 L 312 432 L 408 360 L 408 276 L 328 214 L 216 214 L 216 170 L 400 170 Z" fill="none" stroke="#D40000" stroke-width="32.0" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

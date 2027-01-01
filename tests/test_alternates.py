@@ -106,8 +106,8 @@ class Listed(unittest.TestCase):
 
     def test_in_app_grid_row(self):
         pack, names = array("icon_pack"), array("icon_names")
-        cats, bespoke = array("icon_categories"), array("icon_bespoke")
-        self.assertEqual(len({len(pack), len(names), len(cats), len(bespoke)}), 1,
+        cats, groups = array("icon_categories"), array("icon_groups")
+        self.assertEqual(len({len(pack), len(names), len(cats), len(groups)}), 1,
                          "the four grid arrays must stay the same length")
         icons = {i["drawable"]: i for i in CATALOG["icons"]}
         for d, spec in ALTS:
@@ -115,7 +115,7 @@ class Listed(unittest.TestCase):
             row = pack.index(d)
             self.assertEqual(names[row], spec["name"])
             self.assertEqual(cats[row], icons[spec["of"]].get("category") or "APP")
-            self.assertEqual(bespoke[row], "1")
+            self.assertEqual(groups[row], groups[pack.index(spec["of"])])
 
     def test_pinned_against_release_shrinking(self):
         keep = read(APP / "res/raw/keep.xml")
@@ -229,10 +229,12 @@ class CountsAreApps(unittest.TestCase):
 
     def test_listing_counts_leave_alternates_out(self):
         import build_play_listing as listing
-        glyph_rows = ITEM.findall(read(GLYPHS / "res/xml/drawable.xml"))
+        # The listing counts what Play ships: the catalog minus play_excluded.json.
+        out = json.loads(read(ROOT / "tools/play_excluded.json"))["icons"]
+        glyph_rows = ITEM.findall(read(ROOT / "glyphs/src/play/res/xml/drawable.xml"))
         self.assertEqual(listing.glyph_counts()["icons"],
                          len(glyph_rows) - len(ALTS))
-        self.assertEqual(listing.glyph_counts()["icons"], len(CATALOG["icons"]))
+        self.assertEqual(listing.glyph_counts()["icons"], len(CATALOG["icons"]) - len(out))
 
 
 if __name__ == "__main__":

@@ -37,7 +37,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from glyphs import (GLYPHS, apply_gradient, apply_secondary, classic_fit,  # noqa: E402
                     family_body, monoline)
 from icon_style import display_accent  # noqa: E402
-from glyphs import stroke_label, stroke_label_width  # noqa: E402
+from glyphs import (GLYPHS, letter_body, stroke_label, stroke_label_width,  # noqa: E402
+                    stroke_lockup, _settle)
 from drawable_art import (ART_EXT, BRANDING_PNGS, alias_identical,
                           write_aliases_file)  # noqa: E402
 import alternates  # noqa: E402
@@ -293,6 +294,63 @@ def render_glyph_only(glyph, accent, *, monochrome=False, gradient=None,
     )
 
 
+WORDMARK_W, WORDMARK_H = 600, 360   # ink budget of a wordmark-only banner
+WORDMARK_SCALE = 1.25               # and the most a mark may grow to fill it
+LINE_W = 860                        # and of a long word set on one line
+
+
+def one_line(name, glyph):
+    """The mark's text on one line, when the square icon had to break a single
+    word over two ("tiv/ify"): the 16:9 card has room for the whole word.
+    None keeps the square's own drawing, stacked words (HBO max) included."""
+    text = (getattr(GLYPHS[glyph], "wm", None) or ("",))[0]
+    if "/" not in text or " " in name:
+        return None
+    joined = text.replace("/", "")
+    return joined if joined.casefold() == name.casefold() else name.lower()
+
+
+def render_wordmark(name, glyph, accent, category=None, *, monochrome=False,
+                    gradient=None, secondary=None):
+    """The mark under its category line, with no name beside it: for a mark
+    that already is the app's name (catalog `banner_style: wordmark`), where
+    the standard lockup said it twice ("hulu Hulu")."""
+    accent = display_accent(accent, monochrome=monochrome)
+    ink_l, ink_r = glyph_ink_x(glyph)
+    _x0, top, _x1, bottom = _INK.get(glyph, (0, 0, 512, 512))
+    ink_h = bottom - top + 2 * HALF_STROKE
+    scale = min(WORDMARK_W / (ink_r - ink_l), WORDMARK_H / ink_h, WORDMARK_SCALE)
+    tx, ty = W / 2 - 256 * scale, H / 2 - 256 * scale
+    paint = glyph_paint(glyph, accent, monochrome=monochrome, gradient=gradient,
+                        secondary=secondary)
+    line = one_line(name, glyph)
+    if line:
+        width, cap_h = LINE_W / WORDMARK_SCALE - 2 * HALF_STROKE, 130
+        cap, _gap = _settle(line, width, cap_h)
+        drop = .34 if any(ch in "gjpqy" for ch in line) else 0
+        ink_h = (letter_body(line) + drop) * cap + 2 * HALF_STROKE
+        scale = WORDMARK_SCALE
+        tx, ty = W / 2 - 256 * scale, H / 2 - 256 * scale
+        paint = monoline(stroke_lockup(line, accent, cap_h=cap_h, max_w=width))
+        if gradient:
+            paint = apply_gradient(paint, accent, gradient)
+    kick = ""
+    if category:
+        gap = KICK_CAP * KICK_TRACK
+        width = stroke_label_width(category, KICK_CAP / .7, gap=gap)
+        base = H / 2 - ink_h * scale / 2 - KICK_CAP
+        kick, _ = stroke_label([category], KICK_CAP / .7, (W - width) / 2, [base],
+                               accent, weight=KICK_WEIGHT, gap=gap)
+        kick = f"  {kick}\n"
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
+        f'viewBox="0 0 {W} {H}">\n'
+        f'  <g transform="translate({tx:.0f},{ty:.0f}) '
+        f'scale({scale:.5f})">{paint if line else classic_fit(glyph, paint)}</g>\n'
+        f'{kick}</svg>\n'
+    )
+
+
 def recentre(svg):
     """
     Rasterise once, measure the real ink box, and shift the lockup so the
@@ -353,6 +411,10 @@ def main():
             # Wordmark marks are not ink-centred on the 512 grid either; the
             # banner centring audit holds them to the same 3px tolerance.
             svg = recentre(svg)
+        elif i.get("banner_style") == "wordmark":
+            svg = recentre(render_wordmark(
+                i["name"], i["glyph"], i["color"], i.get("category"), monochrome=mono,
+                gradient=i.get("gradient"), secondary=i.get("secondary")))
         else:
             # banner_glyph overrides the square icon's mark on the 16:9 card
             # (e.g. TizenTube: banner carries the emblem's tip dot).

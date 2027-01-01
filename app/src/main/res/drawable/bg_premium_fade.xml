@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fades the Premium page's picture into the page: towards the words on the left, and
+     towards the cards below. Sized for cb_premium_hero_width x cb_premium_hero_height. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:right="300dp">
+        <shape android:shape="rectangle">
+            <gradient android:angle="0" android:startColor="#FF0D1117"
+                android:centerColor="#B80D1117" android:centerX="0.45" android:endColor="#000D1117" />
+        </shape>
+    </item>
+    <item android:top="250dp">
+        <shape android:shape="rectangle">
+            <gradient android:angle="90" android:startColor="#FF0D1117" android:endColor="#000D1117" />
+        </shape>
+    </item>
+</layer-list>

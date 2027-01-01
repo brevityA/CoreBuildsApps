@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Core Premium (2.8.0, Google Play build only; Plus in code). SupportActivity
+  shows it in place of activity_support's codes, and PremiumPage fills it.
+
+  A picture of the extra in question behind the right of the screen, the words
+  and the two buttons on the left, and the six extras as cards along the bottom.
+  The buttons sit at the foot of their column, so they do not move when the
+  words over them change with the card under the cursor.
+-->
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="false">
+
+    <ImageView
+        android:id="@+id/premium_hero"
+        android:layout_width="@dimen/cb_premium_hero_width"
+        android:layout_height="@dimen/cb_premium_hero_height"
+        android:layout_gravity="top|end"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
+    <View
+        android:id="@+id/premium_fade"
+        android:layout_width="@dimen/cb_premium_hero_width"
+        android:layout_height="@dimen/cb_premium_hero_height"
+        android:layout_gravity="top|end"
+        android:background="@drawable/bg_premium_fade" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/cb_gutter_side"
+        android:paddingEnd="@dimen/cb_gutter_side"
+        android:paddingTop="@dimen/cb_gutter_top_tight"
+        android:paddingBottom="@dimen/cb_gutter_bottom">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/outfit_semibold"
+                android:text="@string/plus_name"
+                android:textColor="@color/cb_signal_cyan"
+                android:textSize="@dimen/cb_text_data" />
+
+            <TextView
+                android:id="@+id/support_back"
+                style="@style/Widget.CoreBuilds.Pill.Ghost"
+                android:layout_height="@dimen/cb_pill_compact"
+                android:drawablePadding="6dp"
+                android:nextFocusDown="@id/premium_first"
+                android:paddingStart="12dp"
+                android:paddingEnd="@dimen/cb_space_md"
+                android:text="@string/action_back"
+                app:drawableStartCompat="@drawable/ic_chevron_start"
+                app:drawableTint="@color/pill_ghost_text" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipChildren="false"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="@dimen/cb_premium_words_width"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/premium_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/outfit_semibold"
+                    android:includeFontPadding="false"
+                    android:textColor="@color/cb_ink"
+                    android:textSize="@dimen/cb_premium_title" />
+
+                <TextView
+                    android:id="@+id/premium_body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/cb_space_xs"
+                    android:accessibilityLiveRegion="polite"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="@color/cb_ink"
+                    android:textSize="@dimen/cb_text_button" />
+            </LinearLayout>
+
+            <!-- Wider than the words when it has to be: a long price is never cut. -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/premium_first"
+                    style="@style/Widget.CoreBuilds.Pill.Cta"
+                    android:nextFocusUp="@id/support_back"
+                    android:text="@string/plus_loading" />
+
+                <TextView
+                    android:id="@+id/premium_second"
+                    style="@style/Widget.CoreBuilds.Pill.Ghost"
+                    android:layout_marginStart="@dimen/cb_space_sm"
+                    android:nextFocusUp="@id/support_back"
+                    android:text="@string/plus_trial_button"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/premium_note"
+                android:layout_width="@dimen/cb_premium_words_width"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/cb_space_xs"
+                android:text="@string/plus_for_sale"
+                android:textColor="@color/cb_slate"
+                android:textSize="@dimen/cb_text_kicker" />
+        </LinearLayout>
+
+        <!-- One row, so LEFT and RIGHT walk it and a card's height is its neighbour's. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="-5dp"
+            android:layout_marginTop="@dimen/cb_space_md"
+            android:layout_marginEnd="-5dp"
+            android:baselineAligned="false"
+            android:clipChildren="false"
+            android:orientation="horizontal">
+
+            <include layout="@layout/item_premium_card" android:id="@+id/premium_walls" />
+            <include layout="@layout/item_premium_card" android:id="@+id/premium_loop" />
+            <include layout="@layout/item_premium_card" android:id="@+id/premium_night" />
+            <include layout="@layout/item_premium_card" android:id="@+id/premium_projectivy" />
+            <include layout="@layout/item_premium_card" android:id="@+id/premium_priority" />
+            <include layout="@layout/item_premium_card" android:id="@+id/premium_requests" />
+        </LinearLayout>
+    </LinearLayout>
+
+</FrameLayout>

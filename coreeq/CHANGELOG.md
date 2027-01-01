@@ -8,7 +8,16 @@ must never land there. Releases are `coreeq-v<version>` tags (see
 
 ## [Unreleased]
 
-Nothing here has been heard on a TV yet.
+## [1.15.0] — 2027-01-02
+
+versionCode 31. Built and tested on the computer and on Android TV and phone
+emulators. **Nothing in this release has been heard or measured on a real TV
+yet**, so start at a low volume the first time.
+
+**Upgrading from 1.14.0 can change your sound.** Where Android accepts it, the
+25-band engine replaces the five-band Equalizer, so correction follows your
+measured curve more closely. Your profiles and choices are kept, and Auto
+loudness stays as it was until you choose the corrected one.
 
 ### Changed
 
@@ -56,6 +65,8 @@ Nothing here has been heard on a TV yet.
   code at once, so a new phone only worked after removing the old one.
 - **Phone buttons stay put.** A message at the top pushed the buttons down while you were
   tapping, so the next tap could hit the wrong one. Messages now sit above the tabs.
+- **Deleting a profile keeps your place.** The highlight jumped back to Delete as the
+  question closed. It now stays on the profile that took the deleted one's place.
 - **Phone buttons answer the first tap.** The first tap only highlighted a button, so each
   one needed two.
 - **Checking your TV no longer stops the correction.** Opening Capability while

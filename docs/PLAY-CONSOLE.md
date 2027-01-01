@@ -89,9 +89,9 @@ Play Console → **Grow → Store presence → Main store listing**.
 
 - **App name**: `Core Builds Icon Pack`
 - **Short description**: paste `copy.short_description` from `listing.json`
-  (80-character limit; currently 71)
+  (80-character limit; currently 67)
 - **Full description**: paste `copy.full_description` (4000 limit; currently
-  2318)
+  2589)
 - **App icon**: `docs/play/icon-512.png`
 - **Feature graphic**: `docs/play/feature-graphic-1024x500.png`
 - **TV banner**: `docs/play/tv-banner-1280x720.png` — required for a TV listing
@@ -300,7 +300,7 @@ it runs, not on the last day:
 | Closed test | Tester engagement: *"whether testers used all available app features"* and *"whether tester usage matched expected production user behavior"* | Every tester had Core Premium through a code, so all six extras were open to them; the feature checklist below; what they actually used, from their reports. |
 | Closed test | *"Summarize the feedback received from testers and describe how feedback was collected"* | About → **Send feedback** (Play build) files a GitHub issue labelled `feedback` with the build and TV filled in; count and summarise those issues, plus Discord and Reddit threads. |
 | Your app | Target audience, *"as specific as possible"* | Android TV and Google TV owners who use Projectivy Launcher (or another launcher that reads icon packs) and want every app's icon and banner in one consistent style. |
-| Your app | How the app provides value | 1064 icons and banners applied in one press, a Missing icons scan that files requests, 132 wallpapers and live loops; Core Premium optional. |
+| Your app | How the app provides value | 1021 icons and banners applied in one press, a Missing icons scan that files requests, 132 wallpapers and live loops; Core Premium optional. |
 | Your app | Estimated installs in the first year | A realistic range. |
 | Readiness | *"Describe any changes made … based on what you learned from your closed test"* | The changelog entries made during the test: 2.7.0 is the first. Name the issue numbers they answer. |
 | Readiness | *"Describe how you determined that your app … was ready for production"* | Feedback issues closed or answered, CI green on the release, no crashes in Play's Android vitals for the test period, and the §8 step 8 purchase test done on a TV. |
@@ -332,7 +332,7 @@ checklist, each item one line:
 - Apply the pack in Projectivy and check a dozen icons.
 - Run **Missing icons** and request one icon.
 - Open **Wallpapers**, download one, set it.
-- Switch Art style to Glyphs and back.
+- Switch Icon shape to square icons and back.
 - With Premium on: My requests, loop rotation, the night loop, Projectivy
   walls, Spectra and Aurum.
 - Report anything, good or bad, from About → **Send feedback**.
@@ -354,7 +354,7 @@ upload built after this change: versionCode 62 on main after 2.5.4 (if 62 is
 already on a Play track, raise the version code first). Steps 5 and 6 are
 done; the rest are Console's and the test on a TV.
 
-Each TV can try it free for 24 hours, once, from the Premium card. The trial
+Each TV can try it free for 24 hours, once, from the Premium page. The trial
 is the app's own clock, not a Play offer (Play offers trials on subscriptions
 only), so Console has nothing to set up for it. It switches on everything the
 TV decides for itself; priority requests, *Request all* and saving a Premium
@@ -402,18 +402,21 @@ app's data offers the trial again.
    description, set Content rating → purchases to yes, and copy the
    `collected` types into Data safety, from the regenerated `listing.json`.
 8. **Internal test before anyone pays.** On a TV, as a license tester: each
-   extra opens the Premium card before buying. Press *Try free for 24
+   extra opens the Premium page, named after what was pressed, before buying. Press *Try free for 24
    hours*: the extras below unlock, Settings reads *Trial · 24 h*, while
-   *Request all* and Save on a Spectra or Aurum wall still ask for the purchase. Buy. Then a missing-icon press
-   files an issue labelled `priority`; *My requests* lists it; *Request all*,
-   pressed twice, files the rest (up to 10) as `priority` and lists each; *Rotate live
+   *Request all* and Save on a Spectra or Aurum wall still ask for the purchase. Buy. Then a missing-icon press,
+   confirmed with *Send*, files an issue labelled `priority`; *My requests* lists it; *Request all*,
+   confirmed the same way, files the rest (up to 10) as `priority` and lists each; *Rotate live
    loops* set to every hour moves the live wallpaper after an hour with two
    or more loops downloaded; a *Night loop* plays from the start of *Night
    hours* with the home screen left on; with the pack as Projectivy's
    wallpaper source, *Projectivy walls* set to Aurum rotates only Aurum
    (`adb logcat -s CoreBuilds/Walls` shows each fetch and its count); the
    Premium chip lists Spectra then Aurum, 24 walls, and they open and
-   download.
+   download. Each card on the page opens its extra. Then unplug the network
+   and reopen the page: it still says *Premium is on*. On a TV that has not
+   bought it, the same shows *Google Play isn't answering*, and *Try again*
+   brings the price back once the network is.
 
 None of this has run on a TV yet: no device has bought Core Premium or run
 its trial. Step 8 is the
@@ -422,8 +425,8 @@ label.
 
 ## 9. Core Builds Glyphs Pack: the second app
 
-The Glyphs Pack (`glyphs/`) is the square companion: the same 2087 launcher
-components, drawn as 1064 square glyphs. On Play, the icon pack's **Art
+The Glyphs Pack (`glyphs/`) is the square companion: the same 1998 launcher
+components, drawn as 1021 square glyphs. On Play, the icon pack's **Art
 style** switch opens this app's listing when the pack is missing
 (`GlyphsCompanion.ensure`), so it has to exist before anyone can pick Square.
 In Console it is a separate app, with its own package, listing, forms and
@@ -450,7 +453,7 @@ tester clock. §1–§7 apply again; only the values below differ.
    library. `listing.json` leaves encryption and deletion `null` because
    nothing is sent.
 3. **Store listing.** Paste `copy.short_description` (80-character limit;
-   currently 69) and `copy.full_description` (4000 limit; currently 1028).
+   currently 61) and `copy.full_description` (4000 limit; currently 1225).
    - **App icon**: `docs/play/glyphs/icon-512.png`
    - **Feature graphic**: `docs/play/glyphs/feature-graphic-1024x500.png`
    - **TV banner**: `docs/play/glyphs/tv-banner-1280x720.png`
@@ -474,7 +477,7 @@ tester clock. §1–§7 apply again; only the values below differ.
 6. **Its own closed test.** On a new personal account, the 12-tester, 14-day
    rule applies to each app. Open this app's closed test **on the same day as
    the pack's, with the same testers** (one Google Group on both tracks).
-   That way both clocks run together. A tester who flips Art style is sent to
+   That way both clocks run together. A tester who changes Icon shape is sent to
    this listing, and a tester missing from its track cannot install from it.
 7. **Every release after that, in step.** Both apps carry the same
    `versionCode`, so ship them in the same window with matched staged

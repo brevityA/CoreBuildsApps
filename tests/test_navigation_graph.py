@@ -56,6 +56,7 @@ ACTIVITY_OWNER = {
     "settings": "SettingsActivity.kt",
     "about": "AboutActivity.kt",
     "support": "SupportActivity.kt",
+    "premium": "PremiumPage.kt",  # SupportActivity inflates it; the page binds it
     "faq": "FaqActivity.kt",
     "feedback": "FeedbackActivity.kt",
     "auditor": "AuditorActivity.kt",
