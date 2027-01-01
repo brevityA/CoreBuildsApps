@@ -35,7 +35,7 @@ internal object KeysPark {
     /** On a day before it steps aside: time to set up a remap after switching it on. */
     const val GRACE_MS = 24 * 60 * 60_000L
 
-    enum class Job { SETTINGS_KEY, REMAPS, HOME_BUTTON, START_UP, AUTO_SWITCH, SCENES, STATS_CARD }
+    enum class Job { SETTINGS_KEY, REMAPS, HOME_BUTTON, START_UP, AUTO_SWITCH, SCENES, STATS_CARD, KIDS }
 
     private fun prefs(context: Context) = context.getSharedPreferences(Bridge.PREFS, Context.MODE_PRIVATE)
 
@@ -60,6 +60,7 @@ internal object KeysPark {
         } catch (_: RuntimeException) {}
         try { if (Scenes.all(context).isNotEmpty()) add(Job.SCENES) } catch (_: RuntimeException) {}
         if (context.getSharedPreferences(QuickSettings.PREFS, Context.MODE_PRIVATE).getBoolean(QuickSettings.KEY_STATS, false)) add(Job.STATS_CARD)
+        if (p.getBoolean(KidsLimits.KEY_ON, false)) add(Job.KIDS)
     }
 
     private fun coreIsSystemHome(context: Context): Boolean = try {

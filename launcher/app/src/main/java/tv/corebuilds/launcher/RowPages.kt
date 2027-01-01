@@ -131,7 +131,13 @@ internal fun LauncherActivity.rowsShownPage(): PanelPage {
 internal fun LauncherActivity.widgetsPage(): PanelPage {
     val chosen = state.settings.widgets
     val order = WidgetKind.entries.filter { it in chosen || it.number == 1 }.sortedBy { it.base }
-    return page(getString(R.string.widgets_choose), order.map { kind ->
+    // Only Rows shows them all: without a word, turning one on elsewhere looks broken.
+    val layout = state.settings.homeLayout
+    val notice = if (layout == HomeLayout.ROWS) emptyList() else listOf(PanelItem(
+        getString(if (layout == HomeLayout.HIVE) R.string.widgets_some else R.string.widgets_hidden, homeLayoutLabel(layout)), meta = getString(R.string.widgets_hidden_meta)) {
+        updateSettings { it.copy(homeLayout = HomeLayout.ROWS) }
+    })
+    return page(getString(R.string.widgets_choose), notice + order.map { kind ->
         toggle(Widgets.name(this, kind), kind in chosen) { v ->
             if (v && state.settings.widgets.size >= WidgetKind.MAX) { toast(getString(R.string.widgets_full, WidgetKind.MAX)); return@toggle }
             updateSettings { s -> s.copy(widgets = if (v) WidgetKind.with(kind, s.widgets) else s.widgets - kind, weather = s.weather || v && kind == WidgetKind.WEATHER) }
@@ -141,7 +147,7 @@ internal fun LauncherActivity.widgetsPage(): PanelPage {
         widgetPageItem(kind, Widgets.name(this, kind)).let { if (i == 0) it.copy(section = getString(R.string.widget_section_each)) else it }
     } + listOfNotNull(PanelItem(getString(R.string.widgets_reset), meta = getString(R.string.widget_reset_meta)) {
         updateSettings { it.copy(widgetLooks = emptyMap(), widgetShows = WidgetShows()) }
-    }.takeIf { state.settings.widgetLooks.isNotEmpty() || state.settings.widgetShows != WidgetShows() }) + androidWidgetItems(), body = getString(R.string.widgets_choose_meta))
+    }.takeIf { state.settings.widgetLooks.isNotEmpty() || state.settings.widgetShows != WidgetShows() }) + androidWidgetItems(), body = getString(R.string.widgets_choose_meta)).copy(start = notice.size)
 }
 
 /** Rows on Home: each of the user's own rows, then New row while there is a free slot. */

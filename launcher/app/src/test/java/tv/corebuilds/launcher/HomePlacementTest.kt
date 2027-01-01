@@ -171,7 +171,7 @@ class HomePlacementTest {
         assertTrue(spots.all { it.scale == spots[0].scale && it.scale in WidgetSpot.MIN_SCALE..100 })
         assertEquals(48 * 1000 / 960, spots[0].x)
         // Left to right, none overlapping, the last inside the right margin.
-        val w = WidgetSpot.BASE_W * spots[0].scale / 100
+        val w = spots[0].wDp
         spots.zipWithNext().forEach { (a, b) -> assertTrue(b.x * 960 / 1000 >= a.x * 960 / 1000 + w) }
         assertTrue(spots.last().x * 960 / 1000 + w <= 960 - 48)
     }
@@ -181,7 +181,7 @@ class HomePlacementTest {
         val one = Placement.hubSpots(1, 960, 540, 89, 48, RowsAlign.LEFT).single()
         assertEquals(100, one.scale)
         val right = Placement.hubSpots(2, 960, 540, 89, 48, RowsAlign.RIGHT)
-        val w = WidgetSpot.BASE_W * right[0].scale / 100
+        val w = right[1].wDp
         assertTrue(960 - 48 - (right[1].x * 960 / 1000 + w) in 0..2)
         val centre = Placement.hubSpots(2, 960, 540, 89, 48, RowsAlign.CENTRE)
         val left = centre[0].x * 960 / 1000
@@ -200,8 +200,15 @@ class HomePlacementTest {
         for (count in 1..WidgetKind.MAX) for (align in RowsAlign.entries) {
             val spots = Placement.hubSpots(count, 960, 540, 89, 48, align)
             val h = Placement.hubHeight(spots)
-            val w = WidgetSpot.BASE_W * spots[0].scale / 100
-            assertTrue("$count inside the margins", spots.all { it.x * 960 / 1000 >= 47 && it.x * 960 / 1000 + w <= 960 - 47 })
+            assertTrue("$count inside the margins", spots.all { it.x * 960 / 1000 >= 47 && it.x * 960 / 1000 + it.wDp <= 960 - 47 })
+            // No empty end, and no line with one lonely widget: every line of three or more widgets' Home reaches both margins.
+            if (count >= 3) spots.groupBy { it.y }.values.forEach { line ->
+                assertTrue("$count: a line of ${line.size} ends at ${line.last().x * 960 / 1000 + line.last().wDp}", line.last().x * 960 / 1000 + line.last().wDp >= 960 - 48 - 2)
+                assertTrue(line.first().x * 960 / 1000 <= 48)
+            }
+            val lines = spots.groupBy { it.y }.values.map { it.size }
+            assertTrue("$count splits as $lines", lines.max() - lines.min() <= 1)
+            spots.zipWithNext().filter { (a, b) -> a.y == b.y }.forEach { (a, b) -> assertTrue(b.x * 960 / 1000 >= a.x * 960 / 1000 + a.wDp) }
             spots.zipWithNext().filter { (a, b) -> a.y != b.y }.forEach { (a, b) -> assertTrue(b.y * 540 / 1000 >= a.y * 540 / 1000 + h) }
             val rowsTop = spots.maxOf { it.y * 540 / 1000 } + h + LauncherActivity.HUB_LINE_CLEAR_DP + LauncherActivity.HUB_INFO_DP + 8
             // The fade band, the row's title and a Standard card (88 dp) with its lift.

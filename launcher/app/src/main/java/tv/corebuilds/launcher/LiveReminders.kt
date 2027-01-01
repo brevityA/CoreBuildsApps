@@ -10,7 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
-import android.widget.Toast
 
 /**
  * Live TV reminders: OK on a programme still to come in the guide. A minute before it starts,
@@ -101,7 +100,7 @@ internal object LiveReminders {
 
     private fun tell(context: Context, r: Reminder) {
         if (onDue?.invoke(r) == true) return
-        Toast.makeText(context, context.getString(R.string.live_reminder_now, r.title, r.channelName), Toast.LENGTH_LONG).show()
+        Notice.show(context, context.getString(R.string.live_reminder_now, r.title, r.channelName), long = true)
         notify(context, r)
     }
 

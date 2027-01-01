@@ -157,9 +157,15 @@ internal fun LauncherActivity.switchProfile(p: Profiles.Profile) {
         undo.clear()
         panel.close()
         settingsRewritten()
+        KidsLimits.start(applicationContext)
         toast(getString(R.string.profile_switched, p.name))
         // Home was rebuilt under the panel: focus goes back to the button that switched.
         ticker.post { if (profileButton.visibility == View.VISIBLE) profileButton.requestFocus() }
     }
-    withProfilePin(p) { go() }
+    when {
+        p.hasPin -> withProfilePin(p) { go() }
+        // Out of a profile with kids' limits, into one that may have none.
+        KidsLimits.on(this) && !AppLock.unlocked -> askPin(message = getString(R.string.kids_pin)) { go() }
+        else -> go()
+    }
 }

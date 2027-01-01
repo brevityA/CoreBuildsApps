@@ -22,7 +22,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import java.util.Locale
 
 /**
@@ -394,7 +393,7 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
         menuFor = null
         config = config.without(slot.item)
         QsConfig.write(context, config)
-        Toast.makeText(context, context.getString(if (slot.item is QsApp) R.string.qs_removed else R.string.qs_hidden, slot.name), Toast.LENGTH_SHORT).show()
+        Notice.show(context, context.getString(if (slot.item is QsApp) R.string.qs_removed else R.string.qs_hidden, slot.name))
         redraw(beside?.let { Slot(it, it.key, "") })
     }
 
@@ -776,9 +775,9 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
             context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             close()
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, R.string.qs_unavailable, Toast.LENGTH_SHORT).show()
+            Notice.show(context, R.string.qs_unavailable)
         } catch (_: SecurityException) {
-            Toast.makeText(context, R.string.qs_unavailable, Toast.LENGTH_SHORT).show()
+            Notice.show(context, R.string.qs_unavailable)
         }
     }
 

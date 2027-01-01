@@ -28,7 +28,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import java.util.Locale
@@ -128,6 +127,9 @@ class LauncherActivity : Activity() {
     internal var bellAsked = false
     internal lateinit var searchButton: View
     internal lateinit var profileButton: ProfileButton
+    /** Over Home while TV time is up, and what it says. */
+    internal var kidsLock: android.app.Dialog? = null
+    internal var kidsLockFor: Pair<KidsLimits.Why, Long>? = null
     internal lateinit var quick: QuickSettings
     internal lateinit var setup: SetupScreen
     internal lateinit var updatePrompt: UpdatePrompt
@@ -305,6 +307,8 @@ class LauncherActivity : Activity() {
         // Core is in front again: whatever the repair notice was about has been seen.
         RepairNotice.clear(this)
         LiveReminders.onDue = { r -> showReminder(r); true }
+        KidsLimits.onState = { s -> showKidsLock(s) }
+        KidsLimits.start(this)
         pairOnResume()
         // What the adb commands look like now: one turned off in the TV's settings since the last
         // look leaves Core's record, so the repair after a restart does not put it back.
@@ -568,6 +572,7 @@ class LauncherActivity : Activity() {
         saver.end(now = true)
         saver.disarm()
         LiveReminders.onDue = null
+        KidsLimits.onState = null
         Updates.listener = null
         CoreApps.listener = null
         AppUpdates.listener = null
@@ -653,6 +658,7 @@ class LauncherActivity : Activity() {
 
     override fun onDestroy() {
         rescanRequested = false
+        hideKidsLock()
         ticker.removeCallbacks(reveal)
         atReveal.clear()
         // A settings read under way would go on building Customise pages for this closed screen.
@@ -4057,14 +4063,9 @@ class LauncherActivity : Activity() {
         }
     }
 
-    internal fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    internal fun toast(message: String) = Notice.show(this, message)
 
-    /** Shows [dialog]; in the Core look its window takes the hex cut and night colours of Core's panels. */
-    internal fun showCut(dialog: android.app.Dialog) {
-        if (Look.current.cut) dialog.window?.setBackgroundDrawable(android.graphics.drawable.InsetDrawable(
-            HexCutDrawable(intArrayOf(getColor(R.color.cb_night)), getColor(R.color.cb_line), dp(1).toFloat(), dp(18).toFloat()), dp(16)))
-        dialog.show()
-    }
+    internal fun showCut(dialog: android.app.Dialog) = showInCore(dialog)
 
     /**
      * Weather location: type a city, "City, State" or a postcode with the TV keyboard;
@@ -4092,31 +4093,26 @@ class LauncherActivity : Activity() {
         }
     }
 
-    private fun pinField() = android.widget.EditText(this).apply {
-        inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
-        filters = arrayOf(android.text.InputFilter.LengthFilter(AppLock.MAX_DIGITS))
-        isSingleLine = true
-        imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
-        gravity = Gravity.CENTER
-        textSize = 28f
-    }
-
+    /** A PIN typed on Core's own pad ([PinPad]). */
     internal fun pinDialog(title: String, message: String, onEntered: (String, android.app.AlertDialog, android.widget.EditText) -> Unit) {
-        val field = pinField()
-        val box = FrameLayout(this).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(field) }
-        val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        lateinit var dialog: android.app.AlertDialog
+        lateinit var pad: PinPad
+        pad = PinPad(this, AppLock.MAX_DIGITS) { if (dialog.isShowing) onEntered(pad.field.text.toString(), dialog, pad.field) }
+        val box = FrameLayout(this).apply { setPadding(dp(24), dp(12), dp(24), 0); addView(pad) }
+        dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle(title).setMessage(message).setView(box)
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
+            .setOnKeyListener { _, code, event -> pad.onKey(code, event) }
             .create()
-        // A hardware Enter arrives here twice (down and up): act once, and only while open.
-        field.setOnEditorActionListener { _, _, event ->
-            if ((event == null || event.action == KeyEvent.ACTION_DOWN) && dialog.isShowing) onEntered(field.text.toString(), dialog, field)
-            true
-        }
+        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
         dialog.setOnShowListener {
-            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { onEntered(field.text.toString(), dialog, field) }
-            field.requestFocus()
+            // The pad has its own OK.
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).apply {
+                setOnClickListener { onEntered(pad.field.text.toString(), dialog, pad.field) }
+                visibility = View.GONE
+            }
+            pad.start()
         }
         showCut(dialog)
     }
@@ -4144,6 +4140,7 @@ class LauncherActivity : Activity() {
                 if (keep != null) { keep(first); then(); return@pinDialog }
                 AppLock.setPin(applicationContext, first)
                 AppLock.unlocked = true
+                KidsLimits.start(applicationContext)
                 toast(getString(R.string.lock_set))
                 then()
             }
@@ -4165,7 +4162,7 @@ class LauncherActivity : Activity() {
             },
             PanelItem(getString(R.string.lock_change)) { askNewPin { panel.refresh() } },
             PanelItem(getString(R.string.lock_turn_off), meta = getString(R.string.lock_turn_off_meta)) {
-                AppLock.clear(applicationContext); toast(getString(R.string.lock_cleared)); panel.refresh()
+                AppLock.clear(applicationContext); KidsLimits.start(applicationContext); toast(getString(R.string.lock_cleared)); panel.refresh()
             },
         ), body = getString(R.string.lock_body))
     }
@@ -5173,14 +5170,14 @@ class LauncherActivity : Activity() {
         var card = start
         if (state.settings.widgetPlace == WidgetPlace.HUB) {
             // Moving one widget out of the hub frees them all, each where it sits now, then carries the chosen one.
-            val spots = state.settings.widgets.associateWith { spotOf(it) }
+            val spots = state.settings.widgets.associateWith { spotOf(it).copy(extra = 0) }
             updateSettings { s -> s.copy(widgetPlace = WidgetPlace.FREE, widgetSpots = s.widgetSpots + spots) }
             renderedKey = renderKey()
             renderShelves()
             card = (0 until widgetLayer.childCount).map { widgetLayer.getChildAt(it) }.filterIsInstance<WidgetCard>()
                 .firstOrNull { it.widget == start.widget } ?: return
         }
-        val spot = spotOf(card.widget)
+        val spot = spotOf(card.widget).copy(extra = 0)
         placing = Placing.Widget(card, spot, spot)
         card.requestFocus()
         showMoveHint(getString(R.string.move_hint_widget, Widgets.name(this, card.widget)))

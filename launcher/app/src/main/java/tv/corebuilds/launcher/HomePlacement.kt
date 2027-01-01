@@ -34,8 +34,10 @@ internal enum class WidgetSize(val w: Int, val h: Int) { SMALL(140, 140), MEDIUM
  * the widget's base size. [size] is the widget's own choice ([WidgetLook.size]), put on its spot
  * when that is read and never stored with it.
  */
-internal data class WidgetSpot(val x: Int, val y: Int, val scale: Int = 100, val size: WidgetSize = WidgetSize.MEDIUM) {
-    val wDp get() = size.w * scale / 100
+internal data class WidgetSpot(val x: Int, val y: Int, val scale: Int = 100, val size: WidgetSize = WidgetSize.MEDIUM,
+    /** Hub only: how much wider (dp) than its size it is drawn, so its line has no empty end. Never stored. */
+    val extra: Int = 0) {
+    val wDp get() = size.w * scale / 100 + extra
     val hDp get() = size.h * scale / 100
 
     companion object {
@@ -63,6 +65,9 @@ internal object Placement {
 
     /** The smallest a hub widget shrinks to (percent) so the widgets stay on one line: five fit a 960 dp TV. */
     const val HUB_MIN_SCALE = 60
+
+    /** A line of two or three is widened to fill the margins by this much at most (percent): a few words need no more. */
+    const val HUB_MAX_GROW = 35
 
     /**
      * A hub widget's height (dp). On two lines each is as tall as a free widget of its size, not
@@ -98,19 +103,35 @@ internal object Placement {
         }
         // A third line would push the rows off the screen: that many widgets are narrowed until two hold them.
         val scale = if (oneLine >= HUB_MIN_SCALE) minOf(oneLine, 100) else (WidgetSpot.MIN_SCALE downTo 20).firstOrNull { lined(it).size <= 2 } ?: 20
-        val lines = lined(scale)
+        val lines = lined(scale).let { if (it.size == 2) evened(sizes.map { s -> s.inHub }, scale, avail) ?: it else it }
         val lineH = if (lines.size > 1) WidgetSpot.BASE_H * maxOf(scale, WidgetSpot.MIN_SCALE) / 100 else HUB_H
         return lines.flatMapIndexed { line, on ->
-            val lineW = on.sumOf { it.w * scale / 100 } + (on.size - 1) * HUB_GAP
+            val own = on.sumOf { it.w * scale / 100 }
+            val spare = (avail - own - (on.size - 1) * HUB_GAP).coerceAtLeast(0)
+            val grow = when {
+                lines.size > 1 -> spare
+                count == 1 -> 0
+                else -> minOf(spare, own * HUB_MAX_GROW / 100)
+            }
+            // Each takes its share; what the division leaves over goes to the last, so the ends line up.
+            val extras = on.map { grow * (it.w * scale / 100) / own.coerceAtLeast(1) }.toIntArray().also { it[it.lastIndex] += grow - it.sum() }
+            val lineW = own + grow + (on.size - 1) * HUB_GAP
             var x = when (align) {
                 RowsAlign.LEFT -> sideDp
                 RowsAlign.CENTRE -> (screenW - lineW) / 2
                 RowsAlign.RIGHT -> screenW - sideDp - lineW
             }
-            on.map { size ->
-                WidgetSpot(x * 1000 / screenW, (topDp + line * (lineH + HUB_GAP)) * 1000 / screenH, scale, size).also { x += it.wDp + HUB_GAP }
+            on.mapIndexed { i, size ->
+                WidgetSpot(x * 1000 / screenW, (topDp + line * (lineH + HUB_GAP)) * 1000 / screenH, scale, size, extras[i]).also { x += it.wDp + HUB_GAP }
             }
         }
+    }
+
+    /** [sizes] in two lines as near the same width as their order allows, the longer one first; null when no split fits. */
+    private fun evened(sizes: List<WidgetSize>, scale: Int, avail: Int): List<List<WidgetSize>>? {
+        fun w(line: List<WidgetSize>) = line.sumOf { it.w * scale / 100 } + (line.size - 1) * HUB_GAP
+        return (sizes.size - 1 downTo 1).map { listOf(sizes.take(it), sizes.drop(it)) }
+            .filter { it.all { line -> w(line) <= avail } }.minByOrNull { it.maxOf(::w) }
     }
 
     /** The spot moved by one press ([dx], [dy] in -1..1) and kept whole on a screen of [screenW]×[screenH] dp. */

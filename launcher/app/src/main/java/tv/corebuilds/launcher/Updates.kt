@@ -13,7 +13,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.util.Log
-import android.widget.Toast
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -174,7 +173,7 @@ internal object Updates {
         set(Status.Idle)
         val app = context.applicationContext
         main.post {
-            why?.let { Toast.makeText(app, app.getString(R.string.update_failed, it), Toast.LENGTH_LONG).show() }
+            why?.let { Notice.show(app, app.getString(R.string.update_failed, it), long = true) }
             install(app, core)
         }
     }
@@ -626,7 +625,7 @@ internal object Updates {
                         return
                     }
                     set(Status.Failed(why))
-                    Toast.makeText(context, context.getString(R.string.update_failed, why), Toast.LENGTH_LONG).show()
+                    Notice.show(context, context.getString(R.string.update_failed, why), long = true)
                 }
             }
         }

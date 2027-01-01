@@ -7,7 +7,6 @@ import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import android.widget.Toast
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -293,7 +292,7 @@ internal object CoreApps {
                     else intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $code"
                 Log.w(TAG, "install ${app.key} failed: $why")
                 set(app, State.Failed(why))
-                Toast.makeText(context, context.getString(R.string.coreapps_failed_toast, app.name, why), Toast.LENGTH_LONG).show()
+                Notice.show(context, context.getString(R.string.coreapps_failed_toast, app.name, why), long = true)
             }
         }
         if (current == app) main.post { next(context.applicationContext) }

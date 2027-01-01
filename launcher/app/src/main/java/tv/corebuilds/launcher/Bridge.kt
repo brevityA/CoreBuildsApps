@@ -326,6 +326,16 @@ internal object Bridge {
         false
     }
 
+    /** Add-on side: counts TV time and says what is left; null when Core did not answer. Blocks: off the main thread. */
+    fun kids(context: Context): KidsLimits.State? = try {
+        call(context, BridgeProvider.KIDS, null, null)?.let { b ->
+            KidsLimits.State(if (b.containsKey("left")) b.getLong("left") else null, b.getString("why")?.let { w -> KidsLimits.Why.entries.firstOrNull { it.name == w } }, b.getLong("again"))
+        }
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "no TV time from Core", e)
+        null
+    }
+
     /**
      * One call to Core that Core Keys survives. Through the resolver itself, Android ends an app
      * whose call is under way when the other side crashes, and Core Keys is what notices that
@@ -589,6 +599,9 @@ class BridgeProvider : ContentProvider() {
             // Core ends its own process, never another's; answered on a binder thread, so a stuck screen cannot stop it.
             RESTART -> { Restart.end(ctx); null }
             IN_FRONT -> Bundle().apply { putBoolean("ok", LauncherActivity.inFront) }
+            KIDS -> KidsLimits.tick(ctx).let { s ->
+                Bundle().apply { s.leftMs?.let { putLong("left", it) }; putString("why", s.why?.name); putLong("again", s.again) }
+            }
             ALIVE -> {
                 Restart.keys = extras?.getBinder("leaving")?.let(::Messenger)
                 Bundle().apply { putBinder("core", alive) }
@@ -624,6 +637,8 @@ class BridgeProvider : ContentProvider() {
         const val ALIVE = "alive"
         /** Whether Core's Home is on screen. */
         const val IN_FRONT = "in_front"
+        /** TV time left, counted as it is asked ([KidsLimits]). */
+        const val KIDS = "kids"
         /** The only settings a scene may change through the launcher. */
         val SCENE_KEYS = setOf("sleep_timeout", "match_content_frame_rate")
 

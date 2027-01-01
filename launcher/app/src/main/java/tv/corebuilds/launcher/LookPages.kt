@@ -365,6 +365,7 @@ internal fun LauncherActivity.appsPage(): PanelPage {
             value = if (!AppLock.hasPin(this)) getString(R.string.lock_off) else resources.getQuantityString(R.plurals.lock_count, AppLock.locked(this).size, AppLock.locked(this).size)) {
             withPin { panel.push { lockPage() } }
         },
+        kidsItem(),
         AppUpdates.updates(this).size.let { n ->
             PanelItem(getString(R.string.appupdates_title), meta = getString(R.string.appupdates_meta), kind = ItemKind.NAV,
                 value = if (n == 0) getString(R.string.appupdates_count_none) else resources.getQuantityString(R.plurals.appupdates_count, n, n)) {

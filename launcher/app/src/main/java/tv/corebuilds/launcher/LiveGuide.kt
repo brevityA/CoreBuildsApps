@@ -448,9 +448,8 @@ internal class LiveGuide(context: Context) : FrameLayout(context) {
         when {
             p.start > now -> {
                 val set = LiveReminders.toggle(context, ch, p)
-                android.widget.Toast.makeText(context,
-                    if (set) context.getString(R.string.live_reminder_set, p.title, clock(p.start, now), ch.name) else context.getString(R.string.live_reminder_off, p.title),
-                    android.widget.Toast.LENGTH_SHORT).show()
+                Notice.show(context,
+                    if (set) context.getString(R.string.live_reminder_set, p.title, clock(p.start, now), ch.name) else context.getString(R.string.live_reminder_off, p.title))
                 progList.bind(progs.size, progIndex)
                 showDetail(ch)
             }
@@ -484,7 +483,7 @@ internal class LiveGuide(context: Context) : FrameLayout(context) {
     private fun favourite() {
         val ch = chans.getOrNull(chanIndex) ?: return
         val added = LiveTv.toggleFavourite(context, ch.id)
-        android.widget.Toast.makeText(context, context.getString(if (added) R.string.live_fav_added else R.string.live_fav_removed, ch.name), android.widget.Toast.LENGTH_SHORT).show()
+        Notice.show(context, context.getString(if (added) R.string.live_fav_added else R.string.live_fav_removed, ch.name))
     }
 
     private val jump = Runnable {

@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
 import android.view.View
-import android.widget.Toast
 import java.util.Locale
 import java.util.concurrent.RejectedExecutionException
 import tv.corebuilds.launcher.LauncherActivity.Companion.REQUEST_RESTORE
@@ -105,7 +104,7 @@ internal fun LauncherActivity.openSettingsAction(action: String): Boolean {
     } catch (_: Exception) { false }
 }
 
-internal fun LauncherActivity.longToast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+internal fun LauncherActivity.longToast(message: String) = Notice.show(this, message, long = true)
 
 internal fun LauncherActivity.openSettings(action: String) {
     try {

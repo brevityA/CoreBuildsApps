@@ -8,7 +8,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import android.widget.Toast
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -308,7 +307,7 @@ internal object AppUpdates {
                 refuse(context, pkg)
                 set(pkg, State.Idle)
                 main.post {
-                    Toast.makeText(context, context.getString(R.string.appupdates_other_key_toast, source.name), Toast.LENGTH_LONG).show()
+                    Notice.show(context, context.getString(R.string.appupdates_other_key_toast, source.name), long = true)
                     next(context)
                 }
             } catch (e: Exception) {
@@ -354,7 +353,7 @@ internal object AppUpdates {
                 Log.w(TAG, "update of $pkg failed: $why")
                 set(pkg, State.Failed(why))
                 val name = AppUpdateRules.sourceFor(pkg)?.name ?: pkg
-                Toast.makeText(context, context.getString(R.string.coreapps_failed_toast, name, why), Toast.LENGTH_LONG).show()
+                Notice.show(context, context.getString(R.string.coreapps_failed_toast, name, why), long = true)
             }
         }
         if (current == pkg) main.post { next(context.applicationContext) }

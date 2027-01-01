@@ -75,6 +75,7 @@ class CoreKeysService : AccessibilityService() {
         pairPrefs = getSharedPreferences(Bridge.PREFS, MODE_PRIVATE).also { it.registerOnSharedPreferenceChangeListener(pairWatch) }
         updatingSince = pairPrefs?.let(Bridge::updatingSince) ?: 0L
         pairChanged()
+        handler.post(kidsLook)
         // Switched on (or back on): not parked. A connect at boot keeps the day counted so far;
         // one mid-session is someone switching it on, who gets a fresh day to set up a remap.
         pairPrefs?.let { p ->
@@ -84,6 +85,56 @@ class CoreKeysService : AccessibilityService() {
         }
         statsPrefs = getSharedPreferences(QuickSettings.PREFS, MODE_PRIVATE).also { it.registerOnSharedPreferenceChangeListener(statsWatch) }
         statsChanged()
+    }
+
+    // ---------------------------------------------------------------- kids' limits
+
+    private var kidsLeft = Long.MAX_VALUE
+    private var kidsAsking = false
+
+    /** While there is a limit and the TV is awake: Core counts, this says it over an app and leaves the app when time is up. */
+    private val kidsLook: Runnable = Runnable { lookKids() }
+
+    private fun lookKids() {
+        handler.removeCallbacks(kidsLook)
+        val p = pairPrefs ?: return
+        if (!p.getBoolean(KidsLimits.KEY_ON, false)) {
+            kidsLeft = Long.MAX_VALUE
+            // Nothing at all in the file: Core did not answer, as it may not just after Core Keys starts. That is not "no limits".
+            if (p.all.isEmpty()) handler.postDelayed(kidsLook, KidsLimits.TICK_MS)
+            return
+        }
+        if (getSystemService(android.os.PowerManager::class.java)?.isInteractive == false || kidsAsking) return
+        kidsAsking = true
+        val unknown = front == null
+        watchWorker.execute {
+            val s = Bridge.kids(this)
+            // Started with an app already open, as after an update: no window has said which one.
+            val open = unknown && s != null && !Bridge.inFront(this)
+            handler.post { kidsAsking = false; kidsSeen(s, open) }
+        }
+    }
+
+    /** [open]: something other than Core is in front, and [front] does not say what. */
+    private fun kidsSeen(s: KidsLimits.State?, open: Boolean) {
+        handler.postDelayed(kidsLook, s?.let { KidsLimits.next(it) } ?: KidsLimits.TICK_MS)
+        // No answer: nobody is sent anywhere on a guess.
+        if (s == null) return
+        val left = s.leftMs ?: Long.MAX_VALUE
+        val warn = KidsLimits.warning(kidsLeft, left)
+        kidsLeft = left
+        val pkg = front
+        if (pkg == Bridge.launcherPackage(this) || pkg == null && !open) return
+        if (s.why != null) {
+            if (pkg == null || kidsLeaves(pkg)) { Log.i(TAG, "TV time is up: leaving $pkg"); goHome() }
+        } else if (warn > 0) say(KidsLimits.warningText(this, left))
+    }
+
+    /** An app or an input. Never the TV's own Home or settings: nobody is shut out of the TV. */
+    private fun kidsLeaves(pkg: String): Boolean {
+        if (pkg == ANDROID || pkg == stockHome?.packageName || pkg == tvHome) return false
+        if (pkg == try { Intent(Settings.ACTION_SETTINGS).resolveActivity(packageManager)?.packageName } catch (_: RuntimeException) { null }) return false
+        return sceneApp(pkg) || pkg == try { TvInputs.intent(this, "x").resolveActivity(packageManager)?.packageName } catch (_: RuntimeException) { null }
     }
 
     // ---------------------------------------------------------------- stats card
@@ -136,6 +187,8 @@ class CoreKeysService : AccessibilityService() {
             return@OnSharedPreferenceChangeListener
         }
         if (key != KeysPark.KEY_SETTINGS_SEEN && key != KeysPark.KEY_ON_SINCE && key != KeysPark.KEY_SWITCHED && key != Bridge.KEY_HEARD) pairChanged()
+        // Without asking which key: the add-on's copy of the file never says.
+        handler.post(kidsLook)
         // Over: cancelled or did not take (Core is still the old one, and there), or done.
         handler.post {
             updatingSince = pairPrefs?.let(Bridge::updatingSince) ?: 0L
@@ -211,8 +264,10 @@ class CoreKeysService : AccessibilityService() {
                 // Holding Home was for this sitting; and a TV going to sleep shows no Home.
                 onTvHome = false
                 escape.dropped()
+                handler.removeCallbacks(kidsLook)
                 return
             }
+            handler.post(kidsLook)
             Startup.forWake(context)?.let { action -> handler.postDelayed({ perform(action) }, 1500) }
         }
     }
@@ -289,6 +344,7 @@ class CoreKeysService : AccessibilityService() {
         statsPrefs?.unregisterOnSharedPreferenceChangeListener(statsWatch)
         statsView?.let { v -> try { getSystemService(WindowManager::class.java)?.removeView(v) } catch (_: IllegalArgumentException) {} }
         statsView = null
+        unsay.run()
         removePairBox()
         inputs?.stop()
         inputs = null
@@ -387,6 +443,8 @@ class CoreKeysService : AccessibilityService() {
                 val core = Bridge.launcherPackage(this)
                 if (front == core && pkg != core) { leftCoreAt = System.currentTimeMillis(); coreUp = false }
                 front = pkg
+                // An app came up: ask about TV time now, not in half a minute.
+                if (pkg != core) handler.post(kidsLook)
                 // Core's own screen: the splash Android puts up first is a window of Core's too, and shows even when Core is stuck.
                 if (pkg == core) { if (event.className == LauncherActivity::class.java.name) { coreUp = true; coreShowed() } }
                 // An app was opened from the TV's Home: from here on Home is Core again.
@@ -877,7 +935,7 @@ class CoreKeysService : AccessibilityService() {
             if (!escape.escaped || front != Bridge.launcherPackage(this)) { escapeTold = false; return@postDelayed }
             pairPrefs?.edit()?.putLong(HomeEscape.TOLD_AT, escape.since)
                 ?.putLong(HomeEscape.TOLD_VERSION, HomeEscape.version(this, Bridge.launcherPackage(this)))?.apply()
-            say(R.string.escape_still)
+            say(getString(R.string.escape_still))
         }, HEARD_DELAY_MS)
     }
 
@@ -919,12 +977,45 @@ class CoreKeysService : AccessibilityService() {
         // which only shows once it is there ([coreReplaced]) and takes this back.
         handler.postDelayed({
             if (escape.escaped && front != null && where() != HomeEscape.Where.ELSEWHERE) openTvHome()
-            if (escape.escaped) say(R.string.escape_now)
+            if (escape.escaped) say(getString(R.string.escape_now, HomeEscape.LIMIT))
         }, SETTLE_MS)
     }
 
-    private fun say(text: Int) =
-        android.widget.Toast.makeText(applicationContext, getString(text, HomeEscape.LIMIT), android.widget.Toast.LENGTH_LONG).show()
+    private var said: android.view.View? = null
+    private val unsay: Runnable = Runnable {
+        said?.let { try { getSystemService(WindowManager::class.java)?.removeView(it) } catch (_: IllegalArgumentException) {} }
+        said = null
+    }
+
+    /**
+     * A message over whatever is on, for a few seconds. Core Keys' own window, not a toast: from
+     * Android 13 on an app that may not post notifications, as Core Keys may not, has its toasts dropped.
+     */
+    private fun say(text: String) {
+        handler.removeCallbacks(unsay)
+        unsay.run()
+        val wm = getSystemService(WindowManager::class.java) ?: return
+        Bridge.applyLook(this)
+        val fit = Screen.fit(this)
+        val view = Notice.plate(fit, text)
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = android.view.Gravity.BOTTOM or android.view.Gravity.LEFT
+            x = fit.dp(Notice.SIDE_DP); y = fit.dp(Notice.FOOT_DP)
+            title = text
+        }
+        try {
+            wm.addView(view, params)
+            said = view
+            handler.postDelayed(unsay, SAY_MS)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "message not shown: $text", e)
+        }
+    }
 
     private fun toggle() {
         val sheet = quick
@@ -1027,6 +1118,7 @@ class CoreKeysService : AccessibilityService() {
         private const val ASK_AGAIN_MS = 400L
         private const val SETTLE_MS = 2_000L
         private const val ANSWER_MS = 2_000L
+        private const val SAY_MS = 10_000L
         /** Android itself: its "keeps stopping" question is a window too. */
         private const val ANDROID = "android"
         /** How long after boot the service still puts Core over the TV's own Home. */

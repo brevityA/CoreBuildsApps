@@ -7,7 +7,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.text.format.DateFormat
-import android.widget.Toast
 import java.util.Locale
 import java.util.concurrent.RejectedExecutionException
 import tv.corebuilds.launcher.LauncherActivity.Companion.ART_RETRY_MS
@@ -377,13 +376,13 @@ internal fun LauncherActivity.openWatch(item: WatchItem) {
     }
     val intent = item.intent() ?: item.packageName?.let { packageManager.getLeanbackLaunchIntentForPackage(it) ?: packageManager.getLaunchIntentForPackage(it) }
     if (intent == null) {
-        Toast.makeText(this, R.string.watch_cannot_open, Toast.LENGTH_SHORT).show()
+        Notice.show(this, R.string.watch_cannot_open)
         return
     }
     try {
         startActivity(intent)
     } catch (_: Exception) {
-        Toast.makeText(this, R.string.watch_cannot_open, Toast.LENGTH_SHORT).show()
+        Notice.show(this, R.string.watch_cannot_open)
     }
 }
 
