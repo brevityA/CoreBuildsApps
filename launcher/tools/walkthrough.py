@@ -328,12 +328,18 @@ class ScreenWalk:
             shown.update({row.title: row for row in rows})
             if off_screen(rows[at], self.width, self.height):
                 self.problems.append(f"{name}: {rows[at].title} is off the edge of the screen")
-            reached.append(rows[at])
+            # Core redraws a page when its apps finish loading: the row in focus is then a new view, which
+            # the loop below took for the next row. What is on screen says which row it is.
+            if not reached or reached[-1].title != rows[at].title:
+                reached.append(rows[at])
             # The rows below are on screen already: step through them on focus alone, and look again past the last.
             below = rows[at + 1:]
             ended = False
             for row in [*below, None]:
                 now = self.press("DPAD_DOWN")
+                if now == holds:
+                    time.sleep(0.6)  # a busy emulator moves the focus late: the end of a page looks the same
+                    now = self.focus()
                 if now is None or now == holds:
                     ended = True
                     break

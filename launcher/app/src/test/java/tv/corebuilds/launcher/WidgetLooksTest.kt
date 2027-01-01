@@ -303,9 +303,13 @@ class WidgetLooksTest {
             val cut = mutableListOf<String>()
             for (minute in 0 until 1440) {
                 val time = "${(minute / 60 + 11) % 12 + 1}:${"%02d".format(minute % 60)} ${if (minute < 720) "AM" else "PM"}"
-                card.show(WidgetContent("Clock & weather", time, listOf("Friday, January 1")))
-                org.robolectric.shadows.ShadowLooper.idleMainLooper()
-                val text = HomeHarness.descendants(card).filterIsInstance<TextView>().first { it.text.toString() == time }
+                fun shown(): TextView? {
+                    card.show(WidgetContent("Clock & weather", time, listOf("Friday, January 1")))
+                    org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                    return HomeHarness.descendants(card).filterIsInstance<TextView>().firstOrNull { it.text.toString() == time }
+                }
+                // Home writes the real time over it when a minute passes meanwhile: once more is enough.
+                val text = shown() ?: shown() ?: error("$time is not on the card")
                 if ((0 until text.layout.lineCount).any { text.layout.getEllipsisCount(it) > 0 }) cut += "$time at ${text.textSize} in ${text.width}"
             }
             assertTrue("$hubLook with $count: ${cut.size} of 1440 cut, ${cut.take(3)}", cut.isEmpty())

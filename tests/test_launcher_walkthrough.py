@@ -111,8 +111,8 @@ class WalkthroughTests(unittest.TestCase):
                                       row("Apps", 550, 680, arrow=True)))
         focus = iter(["b", "c", "c"])
         entered = []
-        with mock.patch.object(it, "focus", return_value="a"), mock.patch.object(it, "press", side_effect=lambda *_: next(focus)), \
-                mock.patch.object(it, "note"), \
+        with mock.patch.object(it, "focus", side_effect=["a", "c"]), mock.patch.object(it, "press", side_effect=lambda *_: next(focus)), \
+                mock.patch.object(it, "note"), mock.patch.object(walk.time, "sleep"), \
                 mock.patch.object(it, "enter", side_effect=lambda parent, titles, at, index, depth: entered.append(titles[index]) or index):
             it.page("Customise", 0, rows)
         self.assertEqual(entered, ["Apps", "Look"])
@@ -122,9 +122,31 @@ class WalkthroughTests(unittest.TestCase):
         with mock.patch.object(walk, "adb", return_value="Physical size: 1920x1080"):
             it = walk.ScreenWalk("emulator-1", "pkg", Path("."), 0)
         rows = walk.panel_rows(screen(row("Look", 270, 400, focused=True), row("Stuck", 410, 540)))
-        with mock.patch.object(it, "focus", return_value="a"), mock.patch.object(it, "press", return_value="a"), mock.patch.object(it, "note"):
+        with mock.patch.object(it, "focus", return_value="a"), mock.patch.object(it, "press", return_value="a"), mock.patch.object(it, "note"), \
+                mock.patch.object(walk.time, "sleep"):
             it.page("Customise", 0, rows)
         self.assertEqual(it.problems, ["Customise: Down never reaches Stuck"])
+
+    def walk_down(self, presses: list[str], late: list[str], then: list[str]) -> tuple[list[str], list[str]]:
+        """Walks Look, Apps, More; gives the rows opened and the problems. [late] is the focus read again after a press that moved nothing."""
+        with mock.patch.object(walk, "adb", return_value="Physical size: 1920x1080"):
+            it = walk.ScreenWalk("emulator-1", "pkg", Path("."), 1)
+        def at(title: str) -> str:
+            return screen(*(row(t, y, y + 130, focused=t == title, arrow=t == "More") for t, y in (("Look", 270), ("Apps", 410), ("More", 550))))
+        opened: list[str] = []
+        with mock.patch.object(it, "focus", side_effect=["a", *late]), mock.patch.object(it, "press", side_effect=presses), \
+                mock.patch.object(it, "read", side_effect=[walk.panel_rows(at(t)) for t in then]), \
+                mock.patch.object(it, "note"), mock.patch.object(walk.time, "sleep"), \
+                mock.patch.object(it, "enter", side_effect=lambda parent, titles, at, index, depth: opened.append(f"{titles[index]} {at - index}") or index):
+            it.page("Customise", 0, walk.panel_rows(at("Look")))
+        return opened, it.problems
+
+    def test_a_page_redrawn_while_it_is_walked_does_not_count_a_row_twice(self) -> None:
+        # Apps is drawn again (b, then b2): three new views for two rows, and More is reached a press later.
+        self.assertEqual(self.walk_down(["b", "b2", "c", "c"], ["c"], ["More"]), (["More 0"], []))
+
+    def test_a_late_press_is_not_the_end_of_the_page(self) -> None:
+        self.assertEqual(self.walk_down(["a", "c", "c"], ["b", "c"], []), (["More 0"], []))
 
     def test_a_screen_behind_something_else_is_a_problem(self) -> None:
         prompt = "  mCurrentFocus=Window{1 u0 com.android.systemui/com.android.systemui.usb.UsbDebuggingActivity}\n"
