@@ -7,6 +7,8 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.15.2-test2] — 2027-01-01
+
 ### New
 
 - **A Countdown widget.** It counts down to the next game or show, one you pick, or a date of your own that comes round every year, such as a birthday. OK opens the game or show.

@@ -16,8 +16,8 @@ android {
         // lowered for the Fire TV beta.
         minSdk = 28
         targetSdk = 37
-        versionCode = 38
-        versionName = "0.15.2-test1"
+        versionCode = 39
+        versionName = "0.15.2-test2"
     }
 
     testOptions {
