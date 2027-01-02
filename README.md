@@ -25,7 +25,7 @@ Core Builds leads with two things for Android TV and Google TV: the **[Core Buil
 > |---|---:|---|---|---|
 > | **[Core Builds Icon Pack](#-core-builds-icon-pack)** | `v2.8.0` | 1064 transparent icons + 132 wallpapers for Projectivy Launcher | `5270601` | [`v*` / `iconpack`](../../releases) |
 > | **[Core Line](#-core-line)** | `v1.6.0` | Sports scores & channel RSS ticker (chyron) | `7375676` | [`coreline-v*` / `coreline`](../../releases) |
-> | **[Core Shift](#-core-shift)** | `v2.3.5` | Android TV screensaver + motion wallpaper browser | `8829421` | [`shift-v*` / `shift`](../../releases) |
+> | **[Core Shift](#-core-shift)** | `v2.3.7` | Android TV screensaver + motion wallpaper browser | `8829421` | [`shift-v*` / `shift`](../../releases) |
 > | **[Core Motion](#-core-motion)** | `v1.0.0` | Projectivy wallpaper-provider plugin for Core Motion loops | none yet | [`motion-v*` / `motion`](../../releases) |
 > | **[Core EQ](#-core-eq)** | `v1.15.0` | Room EQ measured per TV audio output, with manual/content-mode tone controls | `3795982` | [`coreeq-v*` / `coreeq`](../../releases) |
 >

@@ -2,7 +2,7 @@
 
 ## Screensaver
 
-Core Shift 2.3.5 registers an Android `DreamService`.
+Core Shift registers an Android `DreamService`.
 
 1. Open Core Shift → **Screensaver** (quality bar).
 2. Or: device Settings → Display / Device Preferences → **Screensaver** → **Core Shift**.
