@@ -186,7 +186,7 @@ internal object AppFeeds {
         // drop out; results that had already ended stay.
         if (rows.isEmpty()) {
             val kept = synchronized(lastGood) { lastGood[memory] }
-            if (kept != null && now - kept.first < KEEP_MS) {
+            if (kept != null && WallClock.within(now, kept.first, KEEP_MS)) {
                 val still = kept.second.map { ch -> ch.copy(items = ch.items.filter { it.endMs == 0L || it.endMs > now || (it.endMs <= kept.first) }.filter { it.game?.league == null || it.game.league !in FeedFilters.hiddenLeagues(context, source.packageName) }
                     .map { scored(it, now - kept.first > FRESH_MS, Scores.hidden(context)) }) }
                     .filter { it.items.isNotEmpty() }

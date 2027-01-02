@@ -81,6 +81,8 @@ internal object HomeHold {
     fun fixedWhy(c: Context): Why? = prefs(c).getString(KEY_FIXED_WHY, null)?.let { runCatching { Why.valueOf(it) }.getOrNull() }
 
     private val busy = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** A check is running now. For tests: one left over moves the next test's clock. */
+    internal val running: Boolean get() = busy.get()
 
     /**
      * [check] on a thread of its own (it may wait seconds), skipped while one runs; [fixed] on that
@@ -119,7 +121,9 @@ internal object HomeHold {
             // Running, as Android lists it. Did it see Core's window come up? A crashed service
             // can come back bound but get no events and no keys at all.
             val wait = shownAt + HEAR_MS - System.currentTimeMillis()
-            if (wait > 0) SystemClock.sleep(wait)
+            if (wait > 0) SystemClock.sleep(wait.coerceAtMost(HEAR_MS))
+            // The clock was put back since: the two times say nothing about each other. Home's next return looks again.
+            if (System.currentTimeMillis() < shownAt) return false
             if (deaf(Bridge.heardAt(c), shownAt) && Bridge.keys(c) == Bridge.Keys.ON) { state = Bridge.Keys.STALLED; why = Why.DEAF }
         }
         if (state != Bridge.Keys.STOPPED && state != Bridge.Keys.STALLED) return false
@@ -130,7 +134,7 @@ internal object HomeHold {
         }
         val now = System.currentTimeMillis()
         // Asked for on the Status page: no waiting out the last fix.
-        val sinceFix = if (from in ASKED) Long.MAX_VALUE else now - fixedAt(c)
+        val sinceFix = if (from in ASKED) Long.MAX_VALUE else (now - fixedAt(c)).let { if (it < 0) Long.MAX_VALUE else it }
         val action = decide(state, Bridge.canWriteSecure(c), Bridge.keepKeysOn(c), SystemClock.elapsedRealtime(), sinceFix)
         Log.i(TAG, "from $from: Core Keys $state -> $action")
         return when (action) {
@@ -187,7 +191,7 @@ internal object HomeHold {
     private fun tell(c: Context, state: Bridge.Keys) {
         val p = prefs(c)
         val now = System.currentTimeMillis()
-        if (now - p.getLong(KEY_TOLD_AT, 0L) < TELL_EVERY_MS) return
+        if (WallClock.within(now, p.getLong(KEY_TOLD_AT, 0L), TELL_EVERY_MS)) return
         val text = if (state == Bridge.Keys.STALLED) R.string.repair_text_stalled else R.string.repair_text_now
         if (RepairNotice.post(c, text)) p.edit().putLong(KEY_TOLD_AT, now).apply()
     }

@@ -8,11 +8,16 @@ import java.util.concurrent.RejectedExecutionException
 // ---------------------------------------------------------------- wallpaper
 
 internal fun LauncherActivity.runNet(work: () -> Unit) {
-    try { netLoader.execute(work) } catch (_: RejectedExecutionException) { }
+    try { netLoader.execute { quietly(work) } } catch (_: RejectedExecutionException) { }
 }
 
 internal fun LauncherActivity.runLocal(work: () -> Unit) {
-    try { localLoader.execute(work) } catch (_: RejectedExecutionException) { }
+    try { localLoader.execute { quietly(work) } } catch (_: RejectedExecutionException) { }
+}
+
+/** A job behind Home's back that fails is written to the log: it is no reason to close Home. */
+internal fun quietly(work: () -> Unit) {
+    try { work() } catch (e: Exception) { android.util.Log.w("CoreHome", "a background job failed", e) }
 }
 
 // ---------------------------------------------------------------- core motion

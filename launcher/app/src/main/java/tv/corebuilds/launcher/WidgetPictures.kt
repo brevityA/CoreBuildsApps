@@ -76,11 +76,24 @@ internal object WidgetPictures {
         return pixels.maxBy(Palette::luminance) or 0xFF000000.toInt()
     }
 
+    /**
+     * Every settings file's text; null while one is being saved. Android moves the old file aside
+     * and writes the new one in its place, so a file can go between being listed and read (Home
+     * closed with an error), and half of one would call a picture unused that a saved look still has.
+     */
+    internal fun savedSettings(dir: File): List<String>? = try {
+        val files = dir.listFiles().orEmpty()
+        if (files.any { it.name.endsWith(".bak") }) null
+        else files.filter { it.name.endsWith(".xml") }.map { it.readText() }.takeIf { all -> all.all { t -> t.trimEnd().let { it.endsWith("</map>") || it.endsWith("<map />") } } }
+    } catch (_: java.io.IOException) {
+        null
+    }
+
     /** Deletes pictures no saved setting names (this Home, another profile, a saved look) and [keep] does not either. Disk work. */
     fun sweep(context: Context, keep: (String) -> Boolean) {
         val old = dir(context).listFiles().orEmpty().filter { named(it.name) && it.name !in fresh && !keep(it.name) }
         if (old.isEmpty()) return
-        val saved = File(context.dataDir, "shared_prefs").listFiles().orEmpty().map { it.readText() }
+        val saved = savedSettings(File(context.dataDir, "shared_prefs")) ?: return
         old.filter { f -> saved.none { f.name in it } }.forEach { it.delete() }
     }
 }

@@ -239,20 +239,20 @@ internal object Scores {
             }
         }
         // Rows held back by the 2-minute limit go out once it has passed.
-        if (rowsPending && now - rowsNotifiedAt >= ROWS_EVERY_MS) changed()
+        if (rowsPending && !WallClock.within(now, rowsNotifiedAt, ROWS_EVERY_MS)) changed()
     }
 
     private fun changed() {
         val now = System.currentTimeMillis()
-        val rows = now - rowsNotifiedAt >= ROWS_EVERY_MS
+        val rows = !WallClock.within(now, rowsNotifiedAt, ROWS_EVERY_MS)
         if (rows) { rowsNotifiedAt = now; rowsPending = false } else rowsPending = true
         notifyChanged(rows)
     }
 
     internal fun due(id: String, now: Long): Boolean {
-        failedAt[id]?.let { if (now - it < RETRY_MS) return false }
+        failedAt[id]?.let { if (WallClock.within(now, it, RETRY_MS)) return false }
         val last = fetchedAt[id] ?: return true
-        return now - last >= interval(games[id].orEmpty(), now)
+        return !WallClock.within(now, last, interval(games[id].orEmpty(), now))
     }
 
     internal fun interval(list: List<Game>, now: Long): Long = when {

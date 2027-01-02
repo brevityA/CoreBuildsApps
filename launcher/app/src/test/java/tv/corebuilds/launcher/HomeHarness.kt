@@ -70,6 +70,9 @@ object HomeHarness {
 
     /** A TV out of touch mode with [apps] installed. Call before launching the activity. */
     fun prepareTv(apps: List<FakeApp> = ALL_APPS) {
+        // A Home check still running from the last test would sleep this one's clock forward by minutes.
+        val until = System.nanoTime() + 5_000_000_000L
+        while (HomeHold.running && System.nanoTime() < until) Thread.sleep(5)
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         val app = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_LEANBACK, true)
@@ -184,6 +187,16 @@ object HomeHarness {
             idle()
             Thread.sleep(5)
             quiet = if ((activity as? LauncherActivity)?.loaderBusy == true) 0 else quiet + 1
+        }
+        // Continue watching and the apps' rows are read on a thread of their own: an empty answer that
+        // came late took away the shows a test had put there. Twice, as one read can ask for another.
+        (activity as? LauncherActivity)?.let { home ->
+            repeat(2) {
+                try { home.localLoader.submit { }.get(5, java.util.concurrent.TimeUnit.SECONDS) }
+                catch (_: java.util.concurrent.RejectedExecutionException) { }
+                catch (_: java.util.concurrent.TimeoutException) { }
+                idle()
+            }
         }
         settle()
     }

@@ -331,7 +331,7 @@ internal object LiveTv {
         val src = source(context)
         if (src.kind != Kind.XTREAM || !src.configured || channel.archiveDays <= 0) return
         val now = System.currentTimeMillis()
-        if (now - (archiveAt[channel.id] ?: 0L) < SHORT_EPG_TTL_MS) return
+        if (WallClock.within(now, archiveAt[channel.id] ?: 0L, SHORT_EPG_TTL_MS)) return
         archiveAt[channel.id] = now
         epgIo.execute {
             try {
@@ -510,10 +510,10 @@ internal object LiveTv {
         val src = source(app)
         if (!src.configured || status is Status.Loading) return
         // A failure is not retried on its own for a while: Home reloads often, the provider shouldn't be hit each time.
-        if (!force && status is Status.Failed && System.currentTimeMillis() - failedAt < RETRY_MS) return
+        if (!force && status is Status.Failed && WallClock.within(System.currentTimeMillis(), failedAt, RETRY_MS)) return
         io.execute {
             val have = lineup(app)
-            val fresh = have != null && System.currentTimeMillis() - have.fetchedAt < LINEUP_STALE_MS
+            val fresh = have != null && WallClock.within(System.currentTimeMillis(), have.fetchedAt, LINEUP_STALE_MS)
             if (fresh && !force) {
                 if (src.kind == Kind.M3U && guideStale(app)) loadXmltv(app, src, have!!)
                 return@execute
@@ -562,7 +562,7 @@ internal object LiveTv {
     private fun guideStale(context: Context): Boolean {
         val now = System.currentTimeMillis()
         val age = now - prefs(context).getLong("guide_fetched", 0L)
-        if (age > GUIDE_STALE_MS) return true
+        if (age !in 0..GUIDE_STALE_MS) return true
         // At most every 30 minutes: a provider whose guide is always short isn't asked on every Home reload.
         return age > 30 * 60_000L && guideRunsOut(guide.values.asSequence().flatten().maxOfOrNull { it.stop }, now)
     }
@@ -583,7 +583,7 @@ internal object LiveTv {
         val src = source(context)
         if (src.kind != Kind.XTREAM || !src.configured) return
         val now = System.currentTimeMillis()
-        val due = channels.filter { now - (shortEpgAt[it.id] ?: 0L) > SHORT_EPG_TTL_MS && shortEpgAsked.add(it.id) }
+        val due = channels.filter { !WallClock.within(now, shortEpgAt[it.id] ?: 0L, SHORT_EPG_TTL_MS) && shortEpgAsked.add(it.id) }
         if (due.isEmpty()) return
         epgIo.execute {
             var changed = false

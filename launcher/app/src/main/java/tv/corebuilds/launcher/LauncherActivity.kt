@@ -423,7 +423,7 @@ class LauncherActivity : Activity() {
             System.currentTimeMillis().let { now -> navRows.forEach { r -> if (r.kind == RowKind.CHANNELS) r.cards.forEach { (it as? WatchCard)?.refreshGame(now) } } }
             if (FeedLive.due(channels, channelsReadAt, System.currentTimeMillis())) loadChannels()
             val s = state.settings
-            if (s.slideshow > 0 && s.backdrop == Backdrop.WALLPAPER && System.currentTimeMillis() - lastSlideAt >= s.slideshow * 60_000L) {
+            if (s.slideshow > 0 && s.backdrop == Backdrop.WALLPAPER && !WallClock.within(System.currentTimeMillis(), lastSlideAt, s.slideshow * 60_000L)) {
                 lastSlideAt = System.currentTimeMillis()
                 val plugin = WallpaperPlugins.selected(this@LauncherActivity)
                 if (plugin != null) pluginSlide(plugin) else nextSlide()
@@ -2483,7 +2483,7 @@ class LauncherActivity : Activity() {
                 runOnUiThread { if (announce) toast(getString(R.string.plugin_missing)) }
                 return@runNet
             }
-            val stale = pluginFetchedFrom != plugin || System.currentTimeMillis() - pluginFetchedAt > info.cacheMs || pluginItems.isEmpty()
+            val stale = pluginFetchedFrom != plugin || !WallClock.within(System.currentTimeMillis(), pluginFetchedAt, info.cacheMs) || pluginItems.isEmpty()
             if (stale) {
                 pluginItems = WallpaperPlugins.fetch(ctx, plugin).filter { it.supported }
                 pluginFetchedAt = System.currentTimeMillis()

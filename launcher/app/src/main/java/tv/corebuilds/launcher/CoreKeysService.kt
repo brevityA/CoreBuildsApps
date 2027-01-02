@@ -527,7 +527,7 @@ class CoreKeysService : AccessibilityService() {
         // events. Android can keep a crashed service bound but deaf, with no keys and no events.
         if (event != null && event.packageName == Bridge.launcherPackage(this)) {
             val now = System.currentTimeMillis()
-            if (now - heardWritten > HEARD_EVERY_MS && !Bridge.isUpdating(updatingSince)) {
+            if (!WallClock.within(now, heardWritten, HEARD_EVERY_MS) && !Bridge.isUpdating(updatingSince)) {
                 heardWritten = now
                 // Home's window: written once Home has drawn, as the write is a call into Core's
                 // process. A pane change is Core asking for proof after a repair: written at once.

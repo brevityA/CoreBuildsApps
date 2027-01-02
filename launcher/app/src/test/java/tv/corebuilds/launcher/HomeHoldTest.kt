@@ -27,11 +27,16 @@ class HomeHoldTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val am get() = shadowOf(context.getSystemService(AccessibilityManager::class.java))
 
-    @Before
-    fun listed() {
-        shadowOf(context.packageManager).installPackage(PackageInfo().apply { packageName = Bridge.addonPackage(context) })
-        Settings.Secure.putString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, Bridge.keysComponent(context))
+    companion object {
+        /** Core Keys installed and on Android's list. */
+        fun core(context: Context) {
+            shadowOf(context.packageManager).installPackage(PackageInfo().apply { packageName = Bridge.addonPackage(context) })
+            Settings.Secure.putString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, Bridge.keysComponent(context))
+        }
     }
+
+    @Before
+    fun listed() = core(context)
 
     private fun bound(on: Boolean) {
         val info = AccessibilityServiceInfo().apply {

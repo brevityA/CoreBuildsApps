@@ -242,6 +242,29 @@ class WidgetLooksTest {
         assertEquals(setOf("widget-2.jpg", "widget-3.jpg", "folder-4.png"), dir.list().orEmpty().filter { it.matches(Regex(".*-[1-4]\\.(jpg|png)")) }.toSet())
     }
 
+    /** Android moves a settings file aside to save it: read at that moment it closed Home, and half of one would lose a picture still in use. */
+    @Test
+    fun nothingIsDeletedWhileSettingsAreBeingSaved() {
+        val dir = java.io.File(app.cacheDir, "prefs-test").apply { deleteRecursively(); mkdirs() }
+        val one = java.io.File(dir, "one.xml").apply { writeText("<map>\n    <string name=\"a\">widget-2.jpg</string>\n</map>\n") }
+        java.io.File(dir, "none.xml").writeText("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map />\n")
+        assertEquals(2, WidgetPictures.savedSettings(dir)?.size)
+        one.writeText("<map>\n    <string name=")
+        assertEquals("half written", null, WidgetPictures.savedSettings(dir))
+        one.writeText("<map>\n</map>\n")
+        val aside = java.io.File(dir, "one.xml.bak").apply { writeText("<map>\n</map>\n") }
+        assertEquals("being saved", null, WidgetPictures.savedSettings(dir))
+        aside.delete()
+        java.io.File(dir, "gone.xml").mkdirs()
+        assertEquals("cannot be read", null, WidgetPictures.savedSettings(dir))
+    }
+
+    @Test
+    fun aBackgroundJobThatFailsDoesNotCloseHome() {
+        quietly { throw java.io.FileNotFoundException("gone") }
+        quietly { error("no") }
+    }
+
     /** Every widget with its own colour, card and border, in every look above the rows and on light cards. */
     @Test
     fun ownColoursOnEveryWidget() {

@@ -51,7 +51,7 @@ internal object MediaRows {
      * and a stale set is read again in the background for the next call.
      */
     fun homeChannels(context: Context, hidden: Set<Long>): List<AppChannel> {
-        if (System.currentTimeMillis() - cachedAt > FRESH_MS) {
+        if (!WallClock.within(System.currentTimeMillis(), cachedAt, FRESH_MS)) {
             if (!loadedOnce) refresh(context)
             else if (refreshing.compareAndSet(false, true)) {
                 val app = context.applicationContext
@@ -67,17 +67,17 @@ internal object MediaRows {
      * full; libraries still loading then are let go.
      */
     private fun refresh(context: Context) {
-        val started = System.currentTimeMillis()
+        val started = android.os.SystemClock.elapsedRealtime()
         val jobs = services(context).take(MAX_SERVICES).map { s -> pool.submit<AppChannel?> { load(context, s) } }
         val rows = ArrayList<AppChannel>()
         for (job in jobs) {
             if (rows.size >= MAX_ROWS) break
-            val left = DEADLINE_MS - (System.currentTimeMillis() - started)
+            val left = DEADLINE_MS - (android.os.SystemClock.elapsedRealtime() - started)
             if (left <= 0) break
             try { job.get(left, TimeUnit.MILLISECONDS)?.let { rows += it } } catch (_: Exception) { }
         }
         jobs.forEach { it.cancel(true) }
-        Log.i(TAG, "${rows.size} media rows from ${jobs.size} apps in ${System.currentTimeMillis() - started} ms")
+        Log.i(TAG, "${rows.size} media rows from ${jobs.size} apps in ${android.os.SystemClock.elapsedRealtime() - started} ms")
         cached = rows
         cachedAt = System.currentTimeMillis()
         loadedOnce = true

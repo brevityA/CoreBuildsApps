@@ -183,8 +183,8 @@ internal object FeedLive {
     fun due(rows: List<AppChannel>, readAt: Long, now: Long): Boolean {
         // A section's live tabs count as the rows they were made from.
         val live = rows.flatMap { r -> r.tabs.filter { it.kind != SectionTabKind.GAMES }.map { r.copy(items = it.cards) } } + rows.filter { it.liveKey != null }
-        if (live.isEmpty() || now - readAt < MIN_REFRESH_MS) return false
-        return now - readAt >= REFRESH_MS || live.any { r -> r.items.any { it.endMs in 1..now } }
+        if (live.isEmpty() || WallClock.within(now, readAt, MIN_REFRESH_MS)) return false
+        return !WallClock.within(now, readAt, REFRESH_MS) || live.any { r -> r.items.any { it.endMs in 1..now } }
     }
 
     private const val REFRESH_MS = 5 * 60_000L

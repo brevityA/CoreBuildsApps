@@ -109,7 +109,7 @@ internal object WeatherStore {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         // Saved by a version that did not ask for the days: asked for again now, not in half an hour.
         val old = p.getString("outlook", null)?.let { it.count { c -> c == ';' } < 3 } == true
-        return p.contains("tc") && !old && System.currentTimeMillis() - p.getLong("at", 0) < FRESH_MS
+        return p.contains("tc") && !old && WallClock.within(System.currentTimeMillis(), p.getLong("at", 0), FRESH_MS)
     }
 
     /** The last reading, unless it is too old to call the weather now. */
