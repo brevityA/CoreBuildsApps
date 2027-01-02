@@ -1,0 +1,39 @@
+{
+ "name": "Blue Hour",
+ "by": "Core Builds",
+ "wallpaper": "corebuilds-147-blue-hour-lake",
+ "settings": {
+  "backdrop_dim": {
+   "t": "s",
+   "v": "MEDIUM"
+  },
+  "colour_theme": {
+   "t": "s",
+   "v": "MIDNIGHT"
+  },
+  "font_headline": {
+   "t": "s",
+   "v": "SERIF"
+  },
+  "home_layout": {
+   "t": "s",
+   "v": "NOW_LINE"
+  },
+  "honeycomb": {
+   "t": "b",
+   "v": false
+  },
+  "layout_looks": {
+   "t": "s",
+   "v": "NOW_LINE:shape=ROUND"
+  },
+  "motion_feel": {
+   "t": "s",
+   "v": "CALM"
+  },
+  "theme": {
+   "t": "s",
+   "v": "APPLE_TV"
+  }
+ }
+}

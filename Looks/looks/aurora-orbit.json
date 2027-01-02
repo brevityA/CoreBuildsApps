@@ -1,0 +1,36 @@
+{
+ "name": "Aurora Orbit",
+ "by": "Core Builds",
+ "wallpaper": "corebuilds-90-aurora-orbit",
+ "motion": "coremotion-live-16-deep-space-aurora-orbit",
+ "settings": {
+  "backdrop_dim": {
+   "t": "s",
+   "v": "LIGHT"
+  },
+  "colour_theme": {
+   "t": "s",
+   "v": "CORE"
+  },
+  "home_layout": {
+   "t": "s",
+   "v": "ROWS"
+  },
+  "icon_plate": {
+   "t": "s",
+   "v": "GLASS"
+  },
+  "launch_style": {
+   "t": "s",
+   "v": "LIFT"
+  },
+  "rows_place": {
+   "t": "s",
+   "v": "BOTTOM"
+  },
+  "theme": {
+   "t": "s",
+   "v": "CORE"
+  }
+ }
+}

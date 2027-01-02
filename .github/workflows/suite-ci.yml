@@ -67,6 +67,12 @@ jobs:
         run: python tools/audit_contract.py
       - name: Check prefilled icon-request links against the issue forms
         run: python tools/build_issue_prefills.py --check
+      # The launcher reads Looks/gallery.json from main, so a wrong look there is
+      # on every TV the next time its gallery opens.
+      - name: Check the launcher's look gallery
+        run: |
+          python tools/build_look_gallery.py --check
+          python tests/test_look_gallery.py
       - name: Test the icon-request auto-reply against the issue forms
         run: python tests/test_issue_triage.py
       - name: Check the Banners companion matches the glyph pack

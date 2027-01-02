@@ -1,0 +1,51 @@
+{
+ "name": "Quiet Night",
+ "by": "Core Builds",
+ "wallpaper": "corebuilds-73-starfield",
+ "settings": {
+  "backdrop_dim": {
+   "t": "s",
+   "v": "LIGHT"
+  },
+  "clock_style": {
+   "t": "s",
+   "v": "LARGE"
+  },
+  "colour_theme": {
+   "t": "s",
+   "v": "GLACIER"
+  },
+  "diamonds": {
+   "t": "s",
+   "v": "OFF"
+  },
+  "font_headline": {
+   "t": "s",
+   "v": "OUTFIT"
+  },
+  "home_layout": {
+   "t": "s",
+   "v": "ROWS"
+  },
+  "icon_plate": {
+   "t": "s",
+   "v": "NONE"
+  },
+  "launch_style": {
+   "t": "s",
+   "v": "FADE"
+  },
+  "rows_place": {
+   "t": "s",
+   "v": "BOTTOM"
+  },
+  "show_names": {
+   "t": "b",
+   "v": true
+  },
+  "theme": {
+   "t": "s",
+   "v": "MINIMAL"
+  }
+ }
+}

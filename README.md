@@ -6,6 +6,11 @@
 
 **A home screen and an icon pack for your TV, and four more apps beside them.**
 
+<a href="#-core-builds-launcher"><img src="docs/buttons/launcher.png" alt="Get the Launcher" width="200"></a>
+<a href="#-core-builds-icon-pack"><img src="docs/buttons/icons.png" alt="Get the Icon Pack" width="200"></a>
+<a href="https://brevitya.github.io/CoreBuildsApps/gallery/"><img src="docs/buttons/gallery.png" alt="See every icon" width="200"></a>
+<a href="https://discord.gg/AwJ49yzbqT"><img src="docs/buttons/discord.png" alt="Join the Discord" width="200"></a>
+
 [![Suite CI](https://github.com/brevityA/CoreBuildsApps/actions/workflows/suite-ci.yml/badge.svg)](https://github.com/brevityA/CoreBuildsApps/actions/workflows/suite-ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-00d4ff.svg)](LICENSE)
 ![Android TV](https://img.shields.io/badge/Android_TV-Leanback-8a4890.svg)
@@ -128,6 +133,7 @@ the reporter — a link can never tick a gate for them.
 | [🎨 New icon request](https://github.com/brevityA/CoreBuildsApps/issues/new?assignees=&labels=icon+request&projects=&template=1.new_icon_request.yml&title=%5BIcon%5D+) | Request an icon for an app that isn't in the pack yet. | App name\* · Component name · Store or download link\* · Anything else | Device type\* · Confirm | `[Icon]` · `icon request` |
 | [🔧 Icon not auto-assigning](https://github.com/brevityA/CoreBuildsApps/issues/new?assignees=&labels=mapping&projects=&template=2.icon_not_applying.yml&title=%5BNot+applying%5D+) | The app is in the pack, but its icon doesn't appear on your device. | App name\* · The component name on YOUR device\* · Device and OS\* | Launcher\* · Confirm | `[Not applying]` · `mapping` |
 | [💬 Feedback or a problem](https://github.com/brevityA/CoreBuildsApps/issues/new?assignees=&labels=feedback&projects=&template=3.feedback.yml&title=%5BFeedback%5D+) | Tell us what worked, what didn't, or what you'd change. The app's About → Send feedback fills in the build and device for you. | What happened, or what would you change?\* · App version and build\* · Device and Android version\* | Which part of the app?\* | `[Feedback]` · `feedback` |
+| [🖼️ Share a launcher look](https://github.com/brevityA/CoreBuildsApps/issues/new?assignees=&labels=launcher+look&projects=&template=4.share_a_look.yml&title=%5BLook%5D+) | Send in how your Core Builds Launcher Home looks, for everyone to use. | Name of the look\* · Name to show as its maker\* · Core Builds wallpaper or Motion loop · Anything else | Your look file\* · Before you send it | `[Look]` · `launcher look` |
 
 One app per issue, and check [docs/IconPackList.md](docs/IconPackList.md) by
 name, drawable and package first — a listed app that isn't applying belongs
