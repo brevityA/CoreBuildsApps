@@ -17,6 +17,11 @@
 keeps one icon pack. Their shipped tags stay as history; do not resurrect
 their modules, manifests or workflows.)
 
+(Retired 2027-01-02: Core Doctor. It is off the README table, the banner and
+the in-app suite hub, and gets no new releases. Its source, workflow, tags,
+floating `doctor` release and Downloader code stay so existing links work.
+`"retired"` in `suite.json` is what hides it; do not delete the entry.)
+
 Three packages ship square or banner art, and only two of them are apps the
 user opens. `tv.corebuilds.iconpack` is the icon pack (banners, the default);
 `tv.corebuilds.glyphs` is its `glyphs` flavor — the same code, catalog and

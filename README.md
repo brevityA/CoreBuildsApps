@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="docs/apps-banner.png" alt="Core Builds Apps: the Core Builds Icon Pack and Core Builds Launcher, then Core Line, Core Shift, Core Motion, Core Doctor and Core EQ" width="860">
+<img src="docs/apps-banner.png" alt="Core Builds Apps: the Core Builds Icon Pack and Core Builds Launcher, then Core Line, Core Shift, Core Motion and Core EQ" width="860">
 
 # Core Builds Apps
 
-**A home screen and an icon pack for your TV, and five apps beside them.**
+**A home screen and an icon pack for your TV, and four more apps beside them.**
 
 [![Suite CI](https://github.com/brevityA/CoreBuildsApps/actions/workflows/suite-ci.yml/badge.svg)](https://github.com/brevityA/CoreBuildsApps/actions/workflows/suite-ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-00d4ff.svg)](LICENSE)
@@ -16,7 +16,7 @@
 
 </div>
 
-Core Builds leads with two things for Android TV and Google TV: the **[Core Builds Launcher](#-core-builds-launcher)**, a home screen in public beta, and the **[Core Builds Icon Pack](#-core-builds-icon-pack)**. Beside them are four more free TV apps and one for your phone. Every app has a permanent APK link and a short card on this page, and all but Core Motion have a Downloader code. The table shows the current release of each suite app, and each suite app has a full guide in [`docs/apps/`](docs/apps/). Community: **[Discord](https://discord.gg/AwJ49yzbqT)** · **[r/CoreBuilds](https://www.reddit.com/r/CoreBuilds/)**. If one earns a place on your TV, you can support it through **[GitHub Sponsors](https://github.com/sponsors/brevityA)** or **[Ko-fi](https://ko-fi.com/branding_brevity)**.
+Core Builds leads with two things for Android TV and Google TV: the **[Core Builds Launcher](#-core-builds-launcher)**, a home screen in public beta, and the **[Core Builds Icon Pack](#-core-builds-icon-pack)**. Beside them are four more free TV apps. Every app has a permanent APK link and a short card on this page, and all but Core Motion have a Downloader code. The table shows the current release of each suite app, and each suite app has a full guide in [`docs/apps/`](docs/apps/). Community: **[Discord](https://discord.gg/AwJ49yzbqT)** · **[r/CoreBuilds](https://www.reddit.com/r/CoreBuilds/)**. If one earns a place on your TV, you can support it through **[GitHub Sponsors](https://github.com/sponsors/brevityA)** or **[Ko-fi](https://ko-fi.com/branding_brevity)**.
 
 ---
 
@@ -27,7 +27,6 @@ Core Builds leads with two things for Android TV and Google TV: the **[Core Buil
 > | **[Core Line](#-core-line)** | `v1.5.2` | Sports scores & channel RSS ticker (chyron) | `7375676` | [`coreline-v*` / `coreline`](../../releases) |
 > | **[Core Shift](#-core-shift)** | `v2.3.5` | Android TV screensaver + motion wallpaper browser | `8829421` | [`shift-v*` / `shift`](../../releases) |
 > | **[Core Motion](#-core-motion)** | `v1.0.0` | Projectivy wallpaper-provider plugin for Core Motion loops | none yet | [`motion-v*` / `motion`](../../releases) |
-> | **[Core Doctor](#-core-doctor)** | `v0.1.0` | Local-only streaming and suite diagnostics (phone) | `8664938` | [`doctor-v*` / `doctor`](../../releases) |
 > | **[Core EQ](#-core-eq)** | `v1.15.0` | Room EQ measured per TV audio output, with manual/content-mode tone controls | `7946159` | [`coreeq-v*` / `coreeq`](../../releases) |
 >
 > The Icon Pack release also carries a glyphs-only pack — square art, no banners (`tv.corebuilds.iconpack.glyphs`) — Downloader `5804177`.
@@ -46,7 +45,6 @@ The **[Core Builds Launcher](#-core-builds-launcher)** sits outside that table: 
 | Add live sports scores and channel information | [Core Line](#-core-line) |
 | Browse and use motion wallpapers or screensavers | [Core Shift](#-core-shift) |
 | Use motion wallpapers in Projectivy Launcher | [Core Motion](#-core-motion), after installing Core Shift |
-| Check streaming, DNS, VPN, and account status | [Core Doctor](#-core-doctor) on your phone |
 | Tune your TV’s sound to your room | [Core EQ](#-core-eq) |
 
 Start with the **Icon Pack** if you keep Projectivy Launcher, or the **Launcher** for a whole new home screen; it draws apps with any installed icon pack, this one included. If you want a more ambient home screen, add **Core Shift** and then **Core Motion**.
@@ -60,7 +58,7 @@ Start with the **Icon Pack** if you keep Projectivy Launcher, or the **Launcher*
 | `ticker/` | Core Line |
 | `shift/` | Core Shift |
 | `motion-plugin/`, `motion-engine/`, `motion-shaders/` | Core Motion and its motion-feed infrastructure |
-| `doctor/` | Core Doctor |
+| `doctor/` | Core Doctor (retired) |
 | `coreeq/` | Core EQ |
 | `docs/` | User guides, app documentation, and shared assets |
 | `tools/`, `tests/`, `patches/`, `gradle/` | Shared build, test, generation, and maintenance tooling |
@@ -74,11 +72,11 @@ On a TV:
 2. Enter the app's **Downloader code** from the table above, and install the APK when Android asks.
 3. Open the app.
 
-Core Motion has no Downloader code yet, so open its permanent APK link instead. Core Doctor runs on your phone: open its permanent APK link there.
+Core Motion has no Downloader code yet, so open its permanent APK link instead.
 
-Each card below has a **permanent APK link**. It always serves the current release from that app's own floating tag, such as `iconpack` or `coreeq`. Don't use the repo-wide `releases/latest/download/…` URL: seven apps release from this repo, so "latest" is whichever one shipped last.
+Each card below has a **permanent APK link**. It always serves the current release from that app's own floating tag, such as `iconpack` or `coreeq`. Don't use the repo-wide `releases/latest/download/…` URL: several apps release from this repo, so "latest" is whichever one shipped last.
 
-Icon Pack, Core Builds Launcher, Core Line, Core Shift and Core EQ check for their own updates. Core Motion and Core Doctor update by installing the new APK over the old one.
+Icon Pack, Core Builds Launcher, Core Line, Core Shift and Core EQ check for their own updates. Core Motion updates by installing the new APK over the old one.
 
 ---
 
@@ -116,13 +114,6 @@ Icon Pack, Core Builds Launcher, Core Line, Core Shift and Core EQ check for the
 
 **Install:** no Downloader code yet · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/motion/coremotion-release.apk) · then pick **Core Motion** in Projectivy's wallpaper settings. \\
 **More:** [guide](docs/apps/core-motion.md)
-
-## 🔷 Core Doctor
-
-**Streaming diagnostics for your phone.** Six checks: DNS, VPN detection, addon manifest and stream probe, and Real-Debrid and TorBox account status. No backend, nothing stored, no analytics, and shared reports are redacted.
-
-**Install:** Downloader **`8664938`** · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/doctor/coredoctor-release.apk) \\
-**More:** [guide](docs/apps/core-doctor.md)
 
 ## 🔷 Core EQ
 
@@ -171,7 +162,7 @@ Each app is its own Gradle root with its own CI workflow and release tag. Don't 
 | Core Line | `ticker/` | `cd ticker/android && ./gradlew :app:assembleDebug` | Tests: `cd ticker && npm test` |
 | Core Shift | `shift/` | `cd shift && ./gradlew :app:assembleDebug` | Feed check: `python tools/validate_motion_feed.py` |
 | Core Motion | `motion-plugin/` | `cd motion-plugin && ./gradlew :app:assembleDebug` | |
-| Core Doctor | `doctor/` | `cd doctor && ./gradlew :app:assembleDebug` | |
+| Core Doctor (retired) | `doctor/` | `cd doctor && ./gradlew :app:assembleDebug` | No new releases |
 | Core EQ | `coreeq/` | `cd coreeq && ./gradlew :app:assembleDebug` | DSP reference: `tools/core_eq_dsp.py` |
 
 The table at the top is generated from `suite.json` by `tools/build_readme_badge.py`, and `tools/check_suite_truth.py` fails CI when it drifts. Contributor guide: [AGENTS.md](AGENTS.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [publishing](PUBLISHING.md).
@@ -183,5 +174,7 @@ The table at the top is generated from `suite.json` by `tools/build_readme_badge
 Icon-pack conventions follow [Projectivy Icon Pack](https://github.com/SicMundus86/ProjectivyIconPack) by SicMundus86. Projectivy Launcher is by Spocky. App names and trademarks belong to their owners ([sources and notices](THIRD_PARTY_NOTICES.md)) — no endorsement implied.
 
 *Retired September 2026: Core Builds Pixel Neon and Core Builds Pop. The suite keeps one icon pack; their last releases stay under their tags in [Releases](../../releases).*
+
+*Retired January 2027: Core Doctor. It gets no more updates; the last release, `0.1.0`, still [downloads](https://github.com/brevityA/CoreBuildsApps/releases/download/doctor/coredoctor-release.apk) and its [guide](docs/apps/core-doctor.md) stays.*
 
 Part of the [Core Builds](https://github.com/brevityA/Core-Builds) ecosystem · [Discord](https://discord.gg/AwJ49yzbqT) · [r/CoreBuilds](https://www.reddit.com/r/CoreBuilds/) · [GitHub Sponsors](https://github.com/sponsors/brevityA) · [Ko-fi](https://ko-fi.com/branding_brevity)

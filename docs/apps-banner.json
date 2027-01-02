@@ -1,5 +1,5 @@
 {
-  "subtitle": "a home screen and an icon pack for your TV, and five apps beside them",
+  "subtitle": "a home screen and an icon pack for your TV, and four more apps beside them",
   "featured": [
     {
       "name": "Core Builds Icon Pack",
@@ -27,11 +27,6 @@
       "name": "Core Motion",
       "tagline": "Projectivy wallpaper plugin",
       "code": "no code yet"
-    },
-    {
-      "name": "Core Doctor",
-      "tagline": "Streaming diagnostics",
-      "code": "8664938"
     },
     {
       "name": "Core EQ",

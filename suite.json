@@ -63,6 +63,7 @@
     },
     "doctor": {
       "name": "Core Doctor",
+      "retired": "2027-01-02",
       "versionName": "0.1.0",
       "versionCode": 1,
       "tagPrefix": "doctor-v",
