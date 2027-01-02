@@ -1,35 +1,53 @@
 {
-  "versionCode": 38,
-  "versionName": "0.15.2-test1",
-  "releaseDate": "2027-01-01",
-  "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher-test/core-builds-launcher.apk",
-  "apkSha256": "4fb25ed13cc37ae7f51717a7271062b37d86600d44af42fbb255a7c15dfa1bce",
-  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.15.2-test1",
+  "versionCode": 40,
+  "versionName": "0.16.0",
+  "releaseDate": "2027-01-02",
+  "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk",
+  "apkSha256": "33b4ebc09878a1112b3e3af351ce4fadf580ba5b2d660c11736e23509ca6dd76",
+  "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases/tag/launcher-v0.16.0",
   "minSdk": 28,
   "addon": {
-    "versionCode": 38,
-    "versionName": "0.15.2-test1",
-    "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher-test/core-keys.apk",
-    "apkSha256": "d2283a095f5501db53d61fcbda58fbd4bee280fd590ae098c4c837800001a712"
+    "versionCode": 40,
+    "versionName": "0.16.0",
+    "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk",
+    "apkSha256": "6df6d2dda5ceafa088ed0ac637327552be709d8af8b5681fa6a2dc118e318039"
   },
   "highlights": [
-    "Home remembers where you were.",
-    "Now Line's cards no longer overlap.",
-    "Control Room's numbers no longer cover a logo."
+    "Your phone as a remote.",
+    "Look gallery.",
+    "Kids' limits.",
+    "Seven more languages.",
+    "A Countdown widget.",
+    "A Photos widget.",
+    "An App shortcuts widget.",
+    "More than one of the same widget."
   ],
-  "new": [],
+  "new": [
+    {
+      "title": "Your phone as a remote",
+      "detail": "Scan a code and use the phone as a remote and keyboard, set a wallpaper or look, and arrange Home."
+    },
+    {
+      "title": "Look gallery",
+      "detail": "Whole looks for Home, put on with one press."
+    },
+    {
+      "title": "Kids' limits",
+      "detail": "TV time a day and a bedtime, for the whole TV or for each profile."
+    }
+  ],
   "fixed": [
     {
       "title": "Home remembers where you were",
       "detail": "When the TV closes Core to free memory while you watch something, or you change the TV's text size, you come back to the card you were on, not the first one."
     },
     {
-      "title": "Now Line's cards no longer overlap",
-      "detail": "With nothing on now, the last app you opened and the next show could sit on top of each other."
+      "title": "Home no longer closes while tidying up",
+      "detail": "Clearing out old widget pictures at the moment Android was saving Core's settings closed Home with an error."
     },
     {
-      "title": "Control Room's numbers no longer cover a logo",
-      "detail": "On a transparent icon the number stands in the tile's corner, above the logo."
+      "title": "A corrected clock no longer holds things up",
+      "detail": "When a TV started with the wrong date and was then put right, scores, weather, the TV guide and Core Keys' repair could wait hours for the old time to come\u2026"
     }
   ]
 }
