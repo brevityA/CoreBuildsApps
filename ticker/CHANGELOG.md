@@ -12,6 +12,10 @@ The repo-root `CHANGELOG.md` is the icon pack's. Core Line keeps its own here.
 
 ### Changed
 
+- **The family's blue-black background.** Core Line sat on plain black while
+  the other Core Builds apps use a dark blue-black, and now it matches them.
+  Everybody moves over once; for an OLED screen, tick **Pure black
+  background** in Settings › Home & display to have black back.
 - **A calmer look.** Every thin border was meant to be a faint white and
   came out as bright cyan. Cards, buttons and panels now sit back, and the
   cyan ring marks only what you have selected.

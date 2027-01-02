@@ -319,18 +319,30 @@ test('a failed image is caught in the capture phase, once for the whole app', ()
   assert.match(appJs, /classList\.add\('is-broken'\)/);
 });
 
-test('the OLED default is static, so boot does not flash the wrong surface', () => {
-  // The page paints `html { background: var(--surface-night) }` at first
-  // paint, before any script runs. While the default was off that was
-  // invisible; now that it is on, a script-applied attribute would show the
-  // house near-black and then snap to #000 on every boot.
+test('boot paints the chosen surface first, so neither one flashes', () => {
+  // The page paints `html { background: var(--surface-night) }` before any
+  // module runs. The document therefore declares the default (blue-black), and
+  // boot.js, which blocks the first paint, adds pure black for who asked.
   const htmlTag = indexHtml.match(/<html[^>]*>/)?.[0] ?? '';
-  assert.match(htmlTag, /\bdata-oled\b/, 'the document does not declare the default surface');
-  const stateJs = read('public/js/state.js');
-  const defaultOled = /oled:\s*(true|false)/.exec(stateJs)?.[1];
-  assert.equal(defaultOled, 'true', 'the static attribute only matches while the default is on');
-  // ...and the off path still exists, for the viewer who opted out.
-  assert.match(read('public/js/ui/settings.js'), /toggleAttribute\('data-oled'/);
+  assert.doesNotMatch(htmlTag, /\bdata-oled\b/, 'the document declares pure black for everybody');
+  assert.match(read('public/js/state.js'), /pureBlack:\s*false/);
+  assert.match(indexHtml, /<script src="\.\/js\/boot\.js"><\/script>/, 'boot.js no longer blocks the first paint');
+
+  const boot = read('public/js/boot.js');
+  const painted = (stored) => {
+    const set = [];
+    const el = { setAttribute: (n) => set.push(n), toggleAttribute() {}, removeAttribute() {}, dataset: {} };
+    const at = boot.indexOf('/* surface */');
+    assert.notEqual(at, -1, 'boot.js does not pick the surface');
+    const code = boot.slice(at, boot.indexOf('/* end surface */'));
+    new Function('localStorage', 'document', code)({ getItem: () => stored }, { documentElement: el });
+    return set.includes('data-oled');
+  };
+  assert.equal(painted(JSON.stringify({ pureBlack: true })), true);
+  assert.equal(painted(JSON.stringify({ pureBlack: false })), false);
+  assert.equal(painted(JSON.stringify({ oled: true })), false, 'the old default is not a choice');
+  assert.equal(painted(null), false);
+  assert.equal(painted('{broken'), false);
 });
 
 test('the mark stylesheet covers both forms and the broken state', () => {

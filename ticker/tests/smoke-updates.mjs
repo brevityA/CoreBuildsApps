@@ -287,8 +287,8 @@ async function open(path, viewport) {
 //    fails *open* in a unit test and *closed* in a browser: `img-scr` is not a
 //    directive, so the token is dropped, the policy still parses, and the only
 //    witness is a blocked request. `securitypolicyviolation` is that witness.
-//  - the true-black default, which is declared statically in the document and
-//    removed by script when a viewer opts out — two halves that can disagree.
+//  - pure black, which is off in the document and added by boot.js for the
+//    viewer who ticked it — two halves that can disagree.
 //  - the banner's clock, which either advances or silently never fires.
 {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -311,7 +311,7 @@ async function open(path, viewport) {
   ok(errors.length === 0, `csp: no page errors under the shipped policy (${errors.join(' | ').slice(0, 140) || 'none'})`);
 
   const oledOn = await page.evaluate(() => document.documentElement.hasAttribute('data-oled'));
-  ok(oledOn, 'oled: true black is on for a fresh install');
+  ok(!oledOn, 'oled: a fresh install starts on the house blue-black');
 
   // Every mark that rendered must carry a plate decision (finding: one plate
   // colour for both ESPN's dark-UI art and the NHL's light-background art).
@@ -321,19 +321,17 @@ async function open(path, viewport) {
   });
   ok(marks.unplated === 0, `plate: every rendered mark has one (${marks.count} marks, ${marks.unplated} unplated)`);
 
-  // The opt-out half: with `oled: false` stored, script must remove the static
-  // attribute. If it did not, the document's default would win over the
-  // viewer's choice.
+  // Pure black, once ticked, is on the document before the first paint.
   await page.evaluate(() => {
     const KEY = 'coreline.v1';
     const state = JSON.parse(localStorage.getItem(KEY) || '{}');
-    state.oled = false;
+    state.pureBlack = true;
     localStorage.setItem(KEY, JSON.stringify(state));
   });
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('.card', { timeout: 15000 });
-  ok(!(await page.evaluate(() => document.documentElement.hasAttribute('data-oled'))),
-    'oled: the stored opt-out removes the static attribute');
+  ok((await page.evaluate(() => document.documentElement.hasAttribute('data-oled'))),
+    'oled: a stored pure black is applied at boot');
 
   // ---- the banner clock ----
   // The bundled sample feed has no live games, so the slate is injected rather

@@ -16,6 +16,16 @@
  * allowance to keep two `<script>` tags would have meant that any injected
  * inline handler anywhere in the app would also execute.
  */
+/* surface */
+/* Pure black is the viewer's choice (state.js, `pureBlack`). Set before the
+   first paint, or the blue-black default would flash ahead of it. */
+try {
+  if (JSON.parse(localStorage.getItem('coreline.v1') || '{}').pureBlack === true) {
+    document.documentElement.setAttribute('data-oled', '');
+  }
+} catch (e) { /* unreadable storage: the default surface is right */ }
+/* end surface */
+
 window.CORELINE_NATIVE = window.CORELINE_NATIVE || false;
 window.CORELINE_TV = window.CORELINE_TV || false;
 

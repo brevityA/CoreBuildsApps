@@ -19,11 +19,12 @@ export const DEFAULTS = {
   wakeLock: true,
   theme: 'core',
   // True-black surfaces for an OLED panel. Independent of `theme`: it
-  // remaps only the surface ramp, so any accent can sit on it. On by default
-  // (supporter feedback, 2026-09-29): OLED sets are what this audience is
-  // buying, and on a backlit panel #000 is only slightly deeper than the
-  // house near-black, so the default costs an LCD almost nothing.
-  oled: true,
+  // remaps only the surface ramp, so any accent can sit on it. Off by default
+  // since 1.6.0, so Core Line sits on the same blue-black as the other Core
+  // Builds apps. The switch was `oled`, on by default, until then: a stored
+  // `true` says nothing about what the viewer chose, so that key is dropped
+  // rather than carried over, and the setting is one tick away.
+  pureBlack: false,
   // The scrolling ticker (chyron). Off for a fresh install; an install from
   // before this key existed keeps it on — see resolveTicker() in
   // lib/chrome.mjs. Crawl mode and the phone overlay always show it.
@@ -127,7 +128,8 @@ export function sanitizeState(raw) {
   out.clockFmt = out.clockFmt === '24' ? '24' : '12';
   out.mode = out.mode === 'crawl' ? 'crawl' : 'board';
   out.theme = ['core', 'broadcast', 'stadium', 'mono'].includes(out.theme) ? out.theme : 'core';
-  out.oled = Boolean(out.oled);
+  out.pureBlack = Boolean(out.pureBlack);
+  delete out.oled; // see DEFAULTS.pureBlack
   out.ticker = resolveTicker(raw);
   // The sport pills' tab, retired in 1.5.0 when Home became rows: drop it
   // from a stored state rather than carry a setting nothing reads.

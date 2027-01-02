@@ -95,7 +95,7 @@ export function applyChrome() {
   root.dataset.theme = s.theme;
   // A bare attribute rather than data-oled="false": the selector in
   // tokens.css is a presence check, so `off` must mean absent.
-  root.toggleAttribute('data-oled', Boolean(s.oled));
+  root.toggleAttribute('data-oled', Boolean(s.pureBlack));
   applyTicker();
   root.dataset.mode = s.mode;
   root.dataset.position = s.position;
@@ -108,7 +108,7 @@ export function applyChrome() {
   set($('refreshSec'), 'value', String(s.refreshSec));
   set($('position'), 'value', s.position);
   set($('theme'), 'value', s.theme);
-  set($('oled'), 'checked', s.oled);
+  set($('oled'), 'checked', s.pureBlack);
   set($('ticker'), 'checked', s.ticker);
   set($('clockFmt'), 'value', s.clockFmt);
   set($('overscan'), 'value', currentOverscan());
@@ -492,7 +492,7 @@ export function wireSettings() {
   });
 
   $('oled')?.addEventListener('change', (e) => {
-    store.state.oled = e.target.checked;
+    store.state.pureBlack = e.target.checked;
     // Applied here as well as in applyChrome: the viewer is looking at the
     // panel while they flip this, and waiting for the next state emit to
     // repaint the whole field black is a visible flash.

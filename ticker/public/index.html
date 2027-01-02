@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="core" data-mode="board" data-position="bottom" data-oled data-booting>
+<html lang="en" data-theme="core" data-mode="board" data-position="bottom" data-booting>
 <head>
   <!--
     Content-Security-Policy.
@@ -26,13 +26,10 @@
       the two stay in step: the module decides what we render, this decides
       what can be fetched, and neither is allowed to drift from the other.
       `mlbstatic.com` was here and is not: nothing ever built a URL on it.
-    - `data-oled` is set statically on <html> above, matching the stored
-      default in `public/js/state.js`. It used to be applied only by script,
-      which meant the page painted the house near-black and then snapped to
-      true black — invisible while the default was off, and a visible flash on
-      every boot once it flipped to on. `applyChrome()` still removes it for a
-      viewer who turned the option off; that path only affects the people who
-      asked for the other surface.
+    - `data-oled` is not set on <html> here, matching the stored default in
+      `public/js/state.js` (off since 1.6.0). `js/boot.js` adds it before the
+      first paint for a viewer who ticked Pure black background, so neither
+      surface flashes before the other.
     - `connect-src` is `'self'` plus http/https, and that is the honest
       answer rather than a hole. The feed URLs are *user input* — pasting in
       your own RSS or IPTV source is the app's purpose — so an allowlist here

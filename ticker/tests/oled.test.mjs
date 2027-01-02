@@ -92,8 +92,8 @@ test('it is a second axis, not a fifth theme: accents are untouched', () => {
 });
 
 test('the setting is stored, sanitised, applied and wired to a real control', () => {
-  assert.match(stateJs, /oled:\s*true/, 'not in DEFAULTS, or no longer on by default');
-  assert.match(stateJs, /out\.oled\s*=\s*Boolean\(out\.oled\)/, 'not sanitised on load');
+  assert.match(stateJs, /pureBlack:\s*false/, 'not in DEFAULTS, or on by default again');
+  assert.match(stateJs, /out\.pureBlack\s*=\s*Boolean\(out\.pureBlack\)/, 'not sanitised on load');
   assert.match(settingsJs, /toggleAttribute\('data-oled'/, 'never applied to the root element');
   assert.match(indexHtml, /id="oled"/, 'markup has no control with that id');
   assert.match(settingsJs, /\$\('oled'\)\?\.addEventListener\('change'/, 'control is inert');
@@ -102,6 +102,6 @@ test('the setting is stored, sanitised, applied and wired to a real control', ()
 test('toggling off removes the attribute rather than falsifying it', () => {
   // The selector is a presence check. `data-oled="false"` would match and
   // leave the viewer stuck on an OLED ramp they just switched off.
-  assert.match(settingsJs, /toggleAttribute\('data-oled',\s*Boolean\(s\.oled\)\)/);
+  assert.match(settingsJs, /toggleAttribute\('data-oled',\s*Boolean\(s\.pureBlack\)\)/);
   assert.match(tokensCss, /^\[data-oled\]\s*\{/m, 'the selector is not a bare presence check');
 });
