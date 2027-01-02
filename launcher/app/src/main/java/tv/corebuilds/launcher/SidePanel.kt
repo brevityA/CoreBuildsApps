@@ -185,7 +185,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             typeface = Voice.display
             letterSpacing = -0.03f
         }
-        body = context.text("", 14f, context.getColor(R.color.cb_muted), maxLines = 5).apply {
+        body = context.text("", 14f, context.getColor(R.color.cb_muted), maxLines = 8).apply {
             setLineSpacing(context.dp(3).toFloat(), 1f)
         }
         content.orientation = LinearLayout.VERTICAL
@@ -373,8 +373,8 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
      * anything else first is stopped by [CrawlStop] (the launcher throws it from its PIN,
      * picker and settings-app steps). A–Z app lists are listed but not walked into.
      */
-    fun crawl(root: () -> PanelPage, maxDepth: Int = 4, maxPages: Int = 160): List<Found> {
-        val walk = CrawlWalk(maxDepth, maxPages)
+    fun crawl(root: () -> PanelPage, maxDepth: Int = 4, maxPages: Int = 160, each: (PanelPage) -> Unit = {}): List<Found> {
+        val walk = CrawlWalk(maxDepth, maxPages, each)
         val pages = iterator { with(walk) { page(root, emptyList(), emptyList()) } }
         crawling = true
         try { while (pages.hasNext()) pages.next() } finally { crawling = false; captured = null }
@@ -421,7 +421,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     }
 
     /** One crawl's rows and page count; [page] stops after each page it builds, which is where a slice may end. */
-    inner class CrawlWalk(private val maxDepth: Int, private val maxPages: Int) {
+    inner class CrawlWalk(private val maxDepth: Int, private val maxPages: Int, private val each: (PanelPage) -> Unit = {}) {
         val out = ArrayList<Found>()
         /** Pages that failed to build or to open: their rows are missing from [out]. */
         var failed = 0
@@ -435,6 +435,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
                 android.util.Log.w("CoreSearch", "Customise page under ${names.joinToString(" › ")} failed to build: its rows are not searchable", e)
                 return
             }
+            each(page)
             yield(Unit)
             val here = names + page.title
             page.items.forEachIndexed { i, item ->
@@ -604,7 +605,12 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             marginEnd = context.dp(14)
         }) }
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        val name = context.text(item.title, 17f, context.getColor(R.color.cb_text), weight = 500, maxLines = 2)
+        val name = context.text(item.title, 17f, context.getColor(R.color.cb_text), weight = 500, maxLines = 3)
+        // What a value may take and still leave the name's longest word whole: German and Polish have long ones.
+        val longest = item.title.split(' ').maxOf { name.paint.measureText(it) } + if (item.changed) context.dp(15) else 0
+        val beside = (if (item.icon != null) 50 else 0) + (if (item.art != null) 70 else 0)
+        val spare = context.dp(sheetWidthDp() - 64 - 28 - beside) - longest.toInt()
+        fun valueWidth(extra: Int) = (spare - context.dp(extra)).coerceIn(context.dp(56), context.dp(130))
         if (item.changed) {
             // A dot after the name: this one is set away from Core's default.
             val line = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -615,8 +621,11 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             }, LinearLayout.LayoutParams(context.dp(7), context.dp(7)).apply { marginStart = context.dp(8) })
             column.addView(line)
         } else column.addView(name)
+        // A name with no room beside it has its value underneath.
+        val under = item.kind != ItemKind.CYCLE && item.kind != ItemKind.SLIDER && item.value != null && spare < context.dp(56 + 32)
+        if (under) column.addView(context.text(item.value.orEmpty(), 14f, Palette.mix(accent, context.getColor(R.color.cb_text2), 0.25f), weight = 500, maxLines = 2))
         item.meta?.let {
-            column.addView(context.text(it, 13f, context.getColor(R.color.cb_muted), maxLines = 3), LinearLayout.LayoutParams(
+            column.addView(context.text(it, 13f, context.getColor(R.color.cb_muted), maxLines = 8), LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = context.dp(3) })
         }
@@ -640,7 +649,11 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
                 val left = context.text("\u2039", 18f, accent, weight = 600)
                 val right = context.text("\u203A", 18f, accent, weight = 600)
                 box.addView(left)
-                box.addView(context.text(item.value.orEmpty(), 14f, accent, weight = 500).apply { setPadding(context.dp(8), 0, context.dp(8), 0) })
+                box.addView(context.text(item.value.orEmpty(), 14f, accent, weight = 500, maxLines = 3).apply {
+                    setPadding(context.dp(8), 0, context.dp(8), 0)
+                    maxWidth = valueWidth(44) + context.dp(16)
+                    gravity = Gravity.CENTER
+                })
                 box.addView(right)
                 arrows += left
                 arrows += right
@@ -650,10 +663,10 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
                 })
             }
             else -> {
-                item.value?.let { v ->
-                    addView(context.text(v, 14f, Palette.mix(accent, context.getColor(R.color.cb_text2), 0.25f), weight = 500, maxLines = 2).apply {
+                item.value?.takeIf { !under }?.let { v ->
+                    addView(context.text(v, 14f, Palette.mix(accent, context.getColor(R.color.cb_text2), 0.25f), weight = 500, maxLines = 3).apply {
                         // A long value wraps in its own column rather than squeezing the description.
-                        maxWidth = context.dp(130)
+                        maxWidth = valueWidth(if (item.kind == ItemKind.NAV) 32 else 14)
                         gravity = Gravity.END
                     }, LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,

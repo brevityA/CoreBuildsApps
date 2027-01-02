@@ -163,7 +163,7 @@ internal class PreviewFrame(context: Context) : View(context) {
         canvas.drawText(title, l + d * 2 + context.dp(10), base, label)
         if (look.isNotEmpty()) {
             label.color = 0xFF8B949E.toInt()
-            val text = look.uppercase(java.util.Locale.getDefault())
+            val text = look.uppercase() // A name of ours: no Turkish İ in "Core Signal".
             canvas.drawText(text, r - label.measureText(text), base, label)
         }
     }

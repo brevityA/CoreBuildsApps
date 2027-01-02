@@ -367,4 +367,11 @@ class LayoutLooksTest {
     @Test @Config(qualifiers = "fr-w960dp-h540dp-land-television-xhdpi") fun frenchPagesFit() = pagesFit("fr")
     @Test @Config(qualifiers = "es-w960dp-h540dp-land-television-xhdpi") fun spanishPagesFit() = pagesFit("es")
     @Test @Config(qualifiers = "pt-w960dp-h540dp-land-television-xhdpi") fun portuguesePagesFit() = pagesFit("pt")
+    @Test @Config(qualifiers = "it-w960dp-h540dp-land-television-xhdpi") fun italianPagesFit() = pagesFit("it")
+    @Test @Config(qualifiers = "nl-w960dp-h540dp-land-television-xhdpi") fun dutchPagesFit() = pagesFit("nl")
+    @Test @Config(qualifiers = "pl-w960dp-h540dp-land-television-xhdpi") fun polishPagesFit() = pagesFit("pl")
+    @Test @Config(qualifiers = "sv-w960dp-h540dp-land-television-xhdpi") fun swedishPagesFit() = pagesFit("sv")
+    @Test @Config(qualifiers = "da-w960dp-h540dp-land-television-xhdpi") fun danishPagesFit() = pagesFit("da")
+    @Test @Config(qualifiers = "nb-w960dp-h540dp-land-television-xhdpi") fun norwegianPagesFit() = pagesFit("nb")
+    @Test @Config(qualifiers = "tr-w960dp-h540dp-land-television-xhdpi") fun turkishPagesFit() = pagesFit("tr")
 }

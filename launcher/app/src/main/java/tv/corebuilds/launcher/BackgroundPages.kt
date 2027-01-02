@@ -58,7 +58,7 @@ internal fun LauncherActivity.motionPage(): PanelPage {
         }
     }
     return PanelPage(
-        eyebrow = getString(R.string.background_title).uppercase(),
+        eyebrow = getString(R.string.background_title).uppercase(java.util.Locale.getDefault()),
         title = getString(R.string.motion_title),
         body = getString(R.string.motion_body),
         items = items,

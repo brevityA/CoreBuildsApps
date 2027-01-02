@@ -542,7 +542,7 @@ internal fun LauncherActivity.askRowName(
  * down. The home behind the panel re-orders live.
  */
 internal fun LauncherActivity.rowOrderPage(): PanelPage = PanelPage(
-    eyebrow = getString(R.string.setting_rows).uppercase(),
+    eyebrow = getString(R.string.setting_rows).uppercase(java.util.Locale.getDefault()),
     title = getString(R.string.rows_order),
     body = getString(if (carrying == null) R.string.rows_order_body else R.string.rows_order_carrying),
     // Widgets sit above all the rows, so they have no place in this order.

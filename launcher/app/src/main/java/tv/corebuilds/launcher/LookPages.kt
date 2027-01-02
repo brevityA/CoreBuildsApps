@@ -66,7 +66,7 @@ internal fun LauncherActivity.coloursPage(): PanelPage {
 internal fun LauncherActivity.colourThemePage(): PanelPage {
     val current = state.settings.style.colourTheme
     return PanelPage(
-        eyebrow = getString(R.string.group_colours).uppercase(),
+        eyebrow = getString(R.string.group_colours).uppercase(java.util.Locale.getDefault()),
         title = getString(R.string.colour_theme),
         body = getString(R.string.colour_theme_body),
         items = ColourTheme.entries.map { t ->

@@ -148,7 +148,7 @@ class LayoutRefreshTest {
         val long = listOf(game(1, "Internationale Freundschaftsspiele der Damen: Copper Valley gegen Rivermouth", -30, "test://a"),
             game(2, "Copper Valley v Rivermouth Wanderers Under Twenty-Threes", 75), game(3, "Late Show: The Signal", 150))
         WatchNext.artCache.put("test://a", picture())
-        for (lang in listOf("en-rUS", "de", "es", "fr", "pt")) for (layout in listOf(HomeLayout.CONTROL_ROOM, HomeLayout.NOW_LINE, HomeLayout.HIVE)) {
+        for (lang in CoreLanguage.TAGS.map { if (it == "en") "en-rUS" else it }) for (layout in listOf(HomeLayout.CONTROL_ROOM, HomeLayout.NOW_LINE, HomeLayout.HIVE)) {
             RuntimeEnvironment.setQualifiers(HomeHarness.TV.replace("en-rUS", lang))
             LauncherPreferences.saveSettings(app, LauncherPreferences.readSettings(app).copy(cardSize = if (lang == "de") CardSize.LARGE else CardSize.STANDARD))
             launch(layout, long, listOf(show(9, "The Long Tide", null))) { activity, stage ->

@@ -81,7 +81,7 @@ internal object WidgetPictures {
 internal fun LauncherActivity.widgetPicturePage(kind: WidgetKind): PanelPage {
     if (!panel.crawling) backdrop.preview = null
     val current = widgetLookOf(kind).picture
-    return PanelPage(Widgets.name(this, kind).uppercase(), getString(R.string.widget_picture), body = getString(R.string.widget_picture_body), items = listOf(
+    return PanelPage(Widgets.name(this, kind).uppercase(java.util.Locale.getDefault()), getString(R.string.widget_picture), body = getString(R.string.widget_picture_body), items = listOf(
         PanelItem(getString(R.string.widget_picture_none), selected = current.isEmpty()) { pictureWall = null; setWidgetPicture(kind, ""); panel.back() },
         PanelItem(getString(R.string.wallpaper_core), meta = getString(R.string.wallpaper_core_meta), kind = ItemKind.NAV) { panel.push { seriesPage(kind) } },
         PanelItem(getString(R.string.art_image)) {

@@ -12,6 +12,7 @@ first sentence after a lead is its detail line.
 - **Your phone as a remote.** Scan a code and use the phone as a remote and keyboard, set a wallpaper or look, and arrange Home. No app to install, and nothing leaves your home network. Customise › Phone.
 - **Look gallery.** Whole looks for Home, put on with one press. Your apps, rows, widgets and text size stay, and your own look is kept to go back to. Customise › Look › Look gallery, where you can also send in your own.
 - **Kids' limits.** TV time a day and a bedtime, for the whole TV or for each profile. Core warns 5 minutes before, then locks Home until the PIN gives more time. With Core Keys on it also leaves the open app. Customise › Apps › Kids' limits.
+- **Seven more languages.** Italian, Dutch, Polish, Turkish, Swedish, Danish and Norwegian, twelve in all. They are machine-drafted and no native speaker has checked them yet, so please report wording that reads wrong. Core follows the TV's language; Android 13 and newer can also choose one in Customise › System › Language.
 - **More than one of the same widget.** Up to three Countdowns, Photos and App shortcuts, each with its own contents, look and place. Hold OK on one › Another widget. Home holds 10 widgets in all.
 - **Test versions wait for the next full one.** A test version no longer moves to the next test by itself. Customise › System › Updates › Test builds turns that back on, and an offer of a test now says so.
 
@@ -29,6 +30,7 @@ first sentence after a lead is its detail line.
 
 - **Undo after a new look.** Changing the theme, colours or fonts emptied the Undo list. It now stays.
 - **No test offered to a full version.** Going back from a test to a full version could still offer the test Core had last heard of.
+- **Settings notes are no longer cut short.** Longer explanations under a setting ended in dots, 12 of them in English and more in the other languages. They now show in full.
 
 ## [0.15.2-test2] — 2027-01-01
 

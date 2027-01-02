@@ -12,7 +12,7 @@ import java.util.Locale
  */
 internal object CoreLanguage {
     /** The languages Core is translated into, as res/xml/locales_config.xml lists them. */
-    val TAGS = listOf("en", "de", "es", "fr", "pt")
+    val TAGS = listOf("en", "de", "es", "fr", "it", "nl", "pl", "pt", "sv", "da", "nb", "tr")
 
     /** Each language in its own words: "Deutsch", not "German". */
     fun name(tag: String): String = Locale.forLanguageTag(tag).let { it.getDisplayLanguage(it) }.replaceFirstChar { it.titlecase(Locale.forLanguageTag(tag)) }

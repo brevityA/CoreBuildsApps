@@ -186,7 +186,7 @@ internal class SetupScreen(context: Context, onFinish: () -> Unit) : FrameLayout
         val c = context
         // Counted over the steps this run shows: Simple setup is shorter.
         val shown = steps.indices.filter { it == index || !skip(it) }
-        stepLabel.text = c.getString(R.string.setup_step, shown.indexOf(index) + 1, shown.size).uppercase()
+        stepLabel.text = c.getString(R.string.setup_step, shown.indexOf(index) + 1, shown.size).uppercase(java.util.Locale.getDefault())
         // One question on its own is not a step of anything.
         stepLabel.visibility = if (shown.size > 1) VISIBLE else INVISIBLE
         dots.visibility = stepLabel.visibility

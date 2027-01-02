@@ -349,8 +349,8 @@ internal object AppFeeds {
         return when {
             days <= 0 -> context.getString(R.string.feed_today, time)
             days == 1 -> context.getString(R.string.feed_tomorrow, time)
-            days < 7 -> "${java.text.SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEE"), locale).format(java.util.Date(start))} $time"
-            else -> "${java.text.SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "dMMM"), locale).format(java.util.Date(start))} $time"
+            days < 7 -> "${DateFormat.format(DateFormat.getBestDateTimePattern(locale, "EEE"), start)} $time"
+            else -> "${DateFormat.format(DateFormat.getBestDateTimePattern(locale, "dMMM"), start)} $time"
         }
     }
 

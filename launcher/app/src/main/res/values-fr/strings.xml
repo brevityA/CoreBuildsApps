@@ -677,7 +677,7 @@
     <string name="launch_cover">Couvrir</string>
     <string name="launch_fade">Fondu</string>
     <string name="setting_motion_feel">Style de mouvement</string>
-    <string name="setting_motion_feel_meta">Comment la sélection bouge et les rangées apparaissent. Celui de l\'apparence, ou un seul pour toutes. Les rangées réapparaissent pour le montrer</string>
+    <string name="setting_motion_feel_meta">Comment bougent la sélection et les rangées. Celui de l\'apparence, ou un seul pour toutes. Les rangées réapparaissent pour le montrer</string>
     <string name="feel_look">Celui de l\'apparence</string>
     <string name="feel_springy">Élastique</string>
     <string name="feel_calm">Calme</string>

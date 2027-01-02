@@ -509,6 +509,13 @@ class WidgetLooksTest {
     @Test @Config(qualifiers = "+es") fun weatherDrawsInSpanish() = weatherSizes("es")
     @Test @Config(qualifiers = "+fr") fun weatherDrawsInFrench() = weatherSizes("fr")
     @Test @Config(qualifiers = "+pt") fun weatherDrawsInPortuguese() = weatherSizes("pt")
+    @Test @Config(qualifiers = "+it") fun weatherDrawsInItalian() = weatherSizes("it")
+    @Test @Config(qualifiers = "+nl") fun weatherDrawsInDutch() = weatherSizes("nl")
+    @Test @Config(qualifiers = "+pl") fun weatherDrawsInPolish() = weatherSizes("pl")
+    @Test @Config(qualifiers = "+sv") fun weatherDrawsInSwedish() = weatherSizes("sv")
+    @Test @Config(qualifiers = "+da") fun weatherDrawsInDanish() = weatherSizes("da")
+    @Test @Config(qualifiers = "+nb") fun weatherDrawsInNorwegian() = weatherSizes("nb")
+    @Test @Config(qualifiers = "+tr") fun weatherDrawsInTurkish() = weatherSizes("tr")
 
     @Test
     fun weatherSaysSoWhenItIsOffOrHasNoReading() = home(hub().copy(weather = false, widgets = listOf(WidgetKind.WEATHER))) { activity ->

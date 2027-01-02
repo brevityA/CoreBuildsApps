@@ -449,7 +449,7 @@ internal fun LauncherActivity.wallpaperPage(): PanelPage {
             panel.refresh(0)
         })
     }
-    return PanelPage(getString(R.string.background_title).uppercase(), getString(R.string.wallpaper_title), items = items,
+    return PanelPage(getString(R.string.background_title).uppercase(java.util.Locale.getDefault()), getString(R.string.wallpaper_title), items = items,
         footer = getString(R.string.wallpaper_footer))
 }
 
@@ -517,7 +517,7 @@ internal fun LauncherActivity.seriesPage(picture: WidgetKind? = null): PanelPage
     }
     val series = list.orEmpty().groupBy { it.series }
     return PanelPage(
-        eyebrow = getString(R.string.wallpaper_title).uppercase(),
+        eyebrow = getString(R.string.wallpaper_title).uppercase(java.util.Locale.getDefault()),
         title = getString(R.string.wallpaper_core),
         items = series.map { (name, walls) ->
             PanelItem(WallpaperStore.seriesLabel(name), value = walls.size.toString(), kind = ItemKind.NAV) { panel.push { wallsPage(name, picture) } }
@@ -529,7 +529,7 @@ internal fun LauncherActivity.seriesPage(picture: WidgetKind? = null): PanelPage
 internal fun LauncherActivity.wallsPage(series: String, picture: WidgetKind? = null): PanelPage {
     val walls = catalog.orEmpty().filter { it.series == series }
     return PanelPage(
-        eyebrow = getString(R.string.wallpaper_core).uppercase(),
+        eyebrow = getString(R.string.wallpaper_core).uppercase(java.util.Locale.getDefault()),
         title = WallpaperStore.seriesLabel(series),
         body = getString(R.string.wallpaper_browse_body),
         items = walls.map { wall ->

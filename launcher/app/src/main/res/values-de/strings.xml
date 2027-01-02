@@ -911,7 +911,7 @@
     <string name="update_not_channel_meta">Diese Version wurde von Hand installiert und wird auch so aktualisiert.</string>
     <string name="update_permission">Erlaube Core im geöffneten Bildschirm, Updates zu installieren, und drücke dann erneut Aktualisieren.</string>
     <string name="addon_install">Core Keys Add-on installieren</string>
-    <string name="addon_install_meta">Schnelleinstellungen über jeder App, Fernbedienungstasten und Läuft gerade stecken in diesem kleinen Add-on. Google Play Protect blockiert es eventuell, weil es einen Bedienungshilfen-Dienst hat; Core funktioniert auch ohne.</string>
+    <string name="addon_install_meta">Bringt Schnelleinstellungen über jeder App, Fernbedienungstasten und Läuft gerade. Google Play Protect blockiert es eventuell wegen seines Bedienungshilfen-Dienstes; Core läuft auch ohne.</string>
     <string name="addon_update">Core Keys auf %1$s aktualisieren</string>
     <string name="addon_current">Core Keys Add-on</string>
     <string name="addon_current_meta">Schnelleinstellungen über jeder App, Fernbedienungstasten und Läuft gerade.</string>

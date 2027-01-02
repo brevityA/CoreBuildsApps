@@ -92,7 +92,7 @@ internal fun LauncherActivity.qsPage(): PanelPage {
 internal fun LauncherActivity.qsTilesPage(): PanelPage {
     val c = QsConfig.read(this)
     return PanelPage(
-        eyebrow = getString(R.string.qs_setting).uppercase(),
+        eyebrow = getString(R.string.qs_setting).uppercase(java.util.Locale.getDefault()),
         title = getString(R.string.qs_tiles),
         body = getString(R.string.qs_tiles_body),
         items = qsListed(c).map { tile ->
@@ -108,7 +108,7 @@ internal fun LauncherActivity.qsOrderPage(): PanelPage {
     val c = QsConfig.read(this)
     val listed = qsListed(c)
     return PanelPage(
-        eyebrow = getString(R.string.qs_setting).uppercase(),
+        eyebrow = getString(R.string.qs_setting).uppercase(java.util.Locale.getDefault()),
         title = getString(R.string.qs_tile_order),
         body = getString(if (carryingTile == null) R.string.rows_order_body else R.string.rows_order_carrying),
         items = listed.mapIndexed { index, tile ->
@@ -157,7 +157,7 @@ internal fun LauncherActivity.qsAppsPage(): PanelPage {
         items += PanelItem(app.label, art = app.art, selected = app.packageName in inside,
             section = if (i == 0) getString(R.string.my_row_all_apps) else null) { flip(app, fromMine = false) }
     }
-    return PanelPage(eyebrow = getString(R.string.qs_setting).uppercase(), title = getString(R.string.qs_your_apps), body = getString(R.string.qs_your_apps_body), items = items)
+    return PanelPage(eyebrow = getString(R.string.qs_setting).uppercase(java.util.Locale.getDefault()), title = getString(R.string.qs_your_apps), body = getString(R.string.qs_your_apps_body), items = items)
 }
 
 internal fun LauncherActivity.qsShapeLabel(shape: QsShape) = getString(when (shape) {
@@ -184,7 +184,7 @@ private fun LauncherActivity.qsIconRows(c: QsConfig): List<Pair<String, String>>
 internal fun LauncherActivity.qsIconsPage(): PanelPage {
     val c = QsConfig.read(this)
     return PanelPage(
-        eyebrow = getString(R.string.qs_setting).uppercase(),
+        eyebrow = getString(R.string.qs_setting).uppercase(java.util.Locale.getDefault()),
         title = getString(R.string.qs_icons),
         items = listOf(
             cycle(getString(R.string.qs_shape), QsShape.entries, c.shape, this::qsShapeLabel, getString(R.string.qs_shape_meta), QsShape.CIRCLE) { v -> updateQs { it.copy(shape = v) } },
@@ -241,7 +241,7 @@ private fun LauncherActivity.qsIconPage(key: String, name: String, browsable: Li
         items += PanelItem(getString(glyph.second), icon = glyph.first, selected = current == QsIcon.Glyph(id),
             section = if (i == 0) getString(R.string.qs_icons_core) else null) { setQsIcon(key, QsIcon.Glyph(id)) }
     }
-    return PanelPage(eyebrow = getString(R.string.qs_icons).uppercase(), title = name, items = items)
+    return PanelPage(eyebrow = getString(R.string.qs_icons).uppercase(java.util.Locale.getDefault()), title = name, items = items)
 }
 
 /** Null puts the tile's own icon back. */

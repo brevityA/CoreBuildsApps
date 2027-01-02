@@ -46,7 +46,7 @@ class PanelPolishTest {
 
     @Test
     fun backIsNeverCutOffTheHints() {
-        for (language in listOf("en", "de", "es", "fr", "pt")) for (beside in listOf(false, true)) {
+        for (language in CoreLanguage.TAGS) for (beside in listOf(false, true)) {
             RuntimeEnvironment.setQualifiers("+$language")
             val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
             val panel = SidePanel(activity)

@@ -51,6 +51,27 @@ class QuickSettingsNamesTest {
     @Test @Config(sdk = [35], qualifiers = "pt-w960dp-h540dp-xhdpi")
     fun restartCoreIsWholeInPortuguese() = restartIsWhole(QsSize.SMALL)
 
+    @Test @Config(sdk = [35], qualifiers = "it-w960dp-h540dp-xhdpi")
+    fun restartCoreIsWholeInItalian() = restartIsWhole(QsSize.SMALL)
+
+    @Test @Config(sdk = [35], qualifiers = "nl-w960dp-h540dp-xhdpi")
+    fun restartCoreIsWholeInDutch() = restartIsWhole(QsSize.SMALL)
+
+    @Test @Config(sdk = [35], qualifiers = "pl-w960dp-h540dp-xhdpi")
+    fun restartCoreIsWholeInPolish() = restartIsWhole(QsSize.SMALL)
+
+    @Test @Config(sdk = [35], qualifiers = "sv-w960dp-h540dp-xhdpi")
+    fun restartCoreIsWholeInSwedish() = restartIsWhole(QsSize.SMALL)
+
+    @Test @Config(sdk = [35], qualifiers = "da-w960dp-h540dp-xhdpi")
+    fun restartCoreIsWholeInDanish() = restartIsWhole(QsSize.SMALL)
+
+    @Test @Config(sdk = [35], qualifiers = "nb-w960dp-h540dp-xhdpi")
+    fun restartCoreIsWholeInNorwegian() = restartIsWhole(QsSize.SMALL)
+
+    @Test @Config(sdk = [35], qualifiers = "tr-w960dp-h540dp-xhdpi")
+    fun restartCoreIsWholeInTurkish() = restartIsWhole(QsSize.SMALL)
+
     @Test @Config(sdk = [35])
     fun aDeviceOnAnInputShowsAController() {
         assertEquals(R.drawable.qs_game, TvInputs.icon(HdmiInput("h2", "HDMI 2", "Xbox")))
