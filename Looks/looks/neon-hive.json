@@ -1,0 +1,31 @@
+{
+ "name": "Neon Hive",
+ "by": "Core Builds",
+ "wallpaper": "corebuilds-79-circuit-nexus",
+ "settings": {
+  "backdrop_dim": {
+   "t": "s",
+   "v": "MEDIUM"
+  },
+  "colour_theme": {
+   "t": "s",
+   "v": "ORCHID"
+  },
+  "diamonds": {
+   "t": "s",
+   "v": "FOCUS"
+  },
+  "home_layout": {
+   "t": "s",
+   "v": "HIVE"
+  },
+  "launch_style": {
+   "t": "s",
+   "v": "HEXAGON"
+  },
+  "theme": {
+   "t": "s",
+   "v": "CORE"
+  }
+ }
+}

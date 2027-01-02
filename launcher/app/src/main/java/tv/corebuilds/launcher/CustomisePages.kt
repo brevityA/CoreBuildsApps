@@ -199,9 +199,10 @@ internal fun LauncherActivity.undoLast() {
     undoCount++
     undoing = true
     try {
-        SettingsSnapshot.write(applicationContext, step.before)
+        SettingsSnapshot.write(applicationContext, step.before - LookGallery.UNDO_KEY)
         settingsRewritten()
     } finally { undoing = false }
+    (step.before[LookGallery.UNDO_KEY]?.get("kept") as? String)?.let { lookPictureBack(it) }
     toast(getString(R.string.undo_done, step.label))
 }
 
@@ -319,6 +320,7 @@ internal fun LauncherActivity.wearLook(look: HomeSettings) = updateSettings { no
 internal fun LauncherActivity.lookPage(): PanelPage {
     val s = state.settings
     return page(getString(R.string.group_look), listOf(
+        PanelItem(getString(R.string.gallery_title), meta = getString(R.string.gallery_meta), kind = ItemKind.NAV, icon = R.drawable.qs_picture) { panel.push { galleryPage() } },
         PanelItem(getString(R.string.setting_theme), value = themeLabel(s.theme), meta = getString(R.string.setting_theme_meta), kind = ItemKind.NAV, icon = R.drawable.set_theme) { panel.push { themePage() } },
         PanelItem(getString(R.string.group_colours), value = if (s.accent == AccentMode.CORE) colourThemeLabel(s.style.colourTheme) else accentLabel(s.accent), meta = getString(R.string.group_colours_meta), kind = ItemKind.NAV, icon = R.drawable.set_colour) { panel.push { coloursPage() } },
         PanelItem(getString(R.string.group_text), value = fontLabel(s.style.headlineFont), meta = getString(R.string.group_text_meta), kind = ItemKind.NAV, icon = R.drawable.set_text) { panel.push { textPage() } },

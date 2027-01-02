@@ -132,6 +132,11 @@ class LauncherActivity : Activity() {
     internal var kidsLockFor: Pair<KidsLimits.Why, Long>? = null
     /** The phone link's code, while it shows, and the small sign that the link is on ([PhoneLink]). */
     internal var phoneCode: android.app.Dialog? = null
+    /** The look gallery: its list being read, a look being put on, and the picture of the look in focus. */
+    internal var galleryLoading = false
+    internal var galleryAskedAt = 0L
+    internal var wearing = false
+    internal var lookPicture: ImageView? = null
     internal var phoneSign: View? = null
     private val phoneHome = PhoneHomeOf(this)
     internal val isMoving get() = moving != null
@@ -1206,7 +1211,7 @@ class LauncherActivity : Activity() {
             around = { label, action -> recorded(label, action) }
             returnFocus = { bellButton.takeIf { bellOpened && it.visibility == View.VISIBLE }.also { bellOpened = false } ?: (if (::folderOverlay.isInitialized && folderOverlay.isOpen) folderOverlay.focusTarget() else null) ?: stageEntry() ?: cardFor(lastCard) ?: navRows.firstOrNull()?.cards?.firstOrNull() ?: customiseButton }
             onPop = { endPreview(); stopLearning() }
-            onPage = { page -> spotlight(spotFor(page)) }
+            onPage = { page -> if (page.title != getString(R.string.gallery_title)) hideLookPicture(); spotlight(spotFor(page)) }
             onItemFocus = { item -> if (staged) showCaption(item.title) }
             // The hero first: it hands back what it had hidden, which the panel's own dimming then takes over.
             onOpened = { if (::perfWatch.isInitialized) perfWatch.paused = true; hideHero(); if (state.settings.livePreview && !bellOpened) stage(true) else recede(true) }
@@ -1217,6 +1222,7 @@ class LauncherActivity : Activity() {
                 stage(false)
                 recede(false)
                 endPreview()
+                hideLookPicture()
                 stopLearning()
                 carrying = null
                 carryingTile = null
@@ -1843,6 +1849,8 @@ class LauncherActivity : Activity() {
                 route?.let { (path, names) -> intent.putExtra(EXTRA_PANEL_PATH, path); intent.putExtra(EXTRA_PANEL_TITLES, names) }
                 // Setup carries on at the same step (a new look rebuilds Home under it).
                 intent.putExtra(EXTRA_SETUP_STEP, setupAt)
+                // The change that rebuilds Home is the one most likely to be undone.
+                carriedUndo = undo
                 recreate()
             }
         }
@@ -4948,7 +4956,8 @@ class LauncherActivity : Activity() {
      * each app's page, remote buttons, Quick settings, folders, feed rows and profiles. Each step is
      * the settings files as they were ([SettingsSnapshot]).
      */
-    internal val undo = Undo<Map<String, Map<String, Any>>>()
+    internal val undo = carriedUndo ?: Undo<Map<String, Map<String, Any>>>()
+    init { carriedUndo = null }
     internal var undoing = false
     /** Actions being noted right now (they nest: a row's press may run updateSettings). */
     internal var recording = 0
@@ -5832,6 +5841,8 @@ class LauncherActivity : Activity() {
         /** What Undo puts back: one person's settings and the list of profiles. */
         /** How long the top bar stays after focus leaves it, with Fade when not in use on. */
         const val BAR_REST_MS = 5_000L
+        /** [undo], handed to the Home built after a change of type or colours. */
+        private var carriedUndo: Undo<Map<String, Map<String, Any>>>? = null
         val UNDO_FILES = SettingsSnapshot.FILES + Profiles.FILE + IdleTidy.FILE
         /** Cover comes away by itself after this, in case the app never shows. */
         const val COVER_GIVE_UP_MS = 4000L

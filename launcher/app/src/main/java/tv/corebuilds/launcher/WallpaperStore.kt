@@ -37,6 +37,12 @@ internal object WallpaperStore {
     fun currentKey(context: Context): String? = keyFile(context).takeIf { it.isFile }?.readText()
     private fun thumbDir(context: Context) = File(context.cacheDir, "wall_thumbs").apply { mkdirs() }
 
+    /** What the wallpaper is made of, for [LookGallery] to keep a copy. */
+    val FILES = listOf("wallpaper.jpg", "wallpaper.key")
+
+    /** Tells one wallpaper from another, a picked image included. */
+    fun stamp(context: Context) = file(context).let { if (it.isFile) "${currentKey(context)}:${it.length()}" else "none" }
+
     fun has(context: Context): Boolean = file(context).isFile
 
     /** The saved wallpaper at screen size, or null. Disk work: call off the main thread. */
@@ -62,7 +68,7 @@ internal object WallpaperStore {
     }
 
     /** A picked file is read whole for its EXIF; anything over [MAX_PICK_BYTES] is not a wallpaper worth the memory. */
-    internal fun readCapped(input: java.io.InputStream): ByteArray? {
+    internal fun readCapped(input: java.io.InputStream, max: Long = MAX_PICK_BYTES): ByteArray? {
         val out = java.io.ByteArrayOutputStream()
         val buf = ByteArray(64 * 1024)
         var total = 0L
@@ -70,7 +76,7 @@ internal object WallpaperStore {
             val n = input.read(buf)
             if (n <= 0) break
             total += n
-            if (total > MAX_PICK_BYTES) return null
+            if (total > max) return null
             out.write(buf, 0, n)
         }
         return out.toByteArray()
@@ -167,7 +173,8 @@ internal object WallpaperStore {
         return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, m, true)
     }
 
-    fun fetch(url: String): ByteArray {
+    /** [max]: a longer answer is refused. */
+    fun fetch(url: String, max: Int = Int.MAX_VALUE): ByteArray {
         val parsed = URL(url)
         require(parsed.protocol == "https" && parsed.host == HOST) { "unexpected host" }
         val connection = parsed.openConnection() as HttpURLConnection
@@ -176,7 +183,8 @@ internal object WallpaperStore {
         connection.instanceFollowRedirects = false
         try {
             if (connection.responseCode != 200) error("HTTP ${connection.responseCode}")
-            return connection.inputStream.use(InputStream::readBytes)
+            if (max == Int.MAX_VALUE) return connection.inputStream.use(InputStream::readBytes)
+            return connection.inputStream.use { readCapped(it, max.toLong()) } ?: error("too long")
         } finally {
             connection.disconnect()
         }

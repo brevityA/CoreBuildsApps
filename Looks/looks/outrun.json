@@ -1,0 +1,59 @@
+{
+ "name": "Outrun",
+ "by": "Core Builds",
+ "wallpaper": "corebuilds-66-synth-outrun",
+ "settings": {
+  "accent": {
+   "t": "s",
+   "v": "CUSTOM"
+  },
+  "accent_color": {
+   "t": "i",
+   "v": -757066
+  },
+  "backdrop_dim": {
+   "t": "s",
+   "v": "LIGHT"
+  },
+  "clock_style": {
+   "t": "s",
+   "v": "LARGE"
+  },
+  "colour_theme": {
+   "t": "s",
+   "v": "ORCHID"
+  },
+  "font_body": {
+   "t": "s",
+   "v": "CONDENSED"
+  },
+  "font_headline": {
+   "t": "s",
+   "v": "CONDENSED"
+  },
+  "home_layout": {
+   "t": "s",
+   "v": "ROWS"
+  },
+  "icon_plate": {
+   "t": "s",
+   "v": "GLASS"
+  },
+  "launch_style": {
+   "t": "s",
+   "v": "ZOOM"
+  },
+  "motion_feel": {
+   "t": "s",
+   "v": "SNAPPY"
+  },
+  "rows_place": {
+   "t": "s",
+   "v": "BOTTOM"
+  },
+  "theme": {
+   "t": "s",
+   "v": "GOOGLE_TV"
+  }
+ }
+}

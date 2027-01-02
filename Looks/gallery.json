@@ -1,0 +1,371 @@
+{
+ "gallery": "core-launcher",
+ "v": 1,
+ "looks": [
+  {
+   "id": "aurora-orbit",
+   "name": "Aurora Orbit",
+   "by": "Core Builds",
+   "wallpaper": "corebuilds-90-aurora-orbit",
+   "motion": "coremotion-live-16-deep-space-aurora-orbit",
+   "settings": {
+    "backdrop_dim": {
+     "t": "s",
+     "v": "LIGHT"
+    },
+    "colour_theme": {
+     "t": "s",
+     "v": "CORE"
+    },
+    "home_layout": {
+     "t": "s",
+     "v": "ROWS"
+    },
+    "icon_plate": {
+     "t": "s",
+     "v": "GLASS"
+    },
+    "launch_style": {
+     "t": "s",
+     "v": "LIFT"
+    },
+    "rows_place": {
+     "t": "s",
+     "v": "BOTTOM"
+    },
+    "theme": {
+     "t": "s",
+     "v": "CORE"
+    }
+   }
+  },
+  {
+   "id": "blue-hour",
+   "name": "Blue Hour",
+   "by": "Core Builds",
+   "wallpaper": "corebuilds-147-blue-hour-lake",
+   "settings": {
+    "backdrop_dim": {
+     "t": "s",
+     "v": "MEDIUM"
+    },
+    "colour_theme": {
+     "t": "s",
+     "v": "MIDNIGHT"
+    },
+    "font_headline": {
+     "t": "s",
+     "v": "SERIF"
+    },
+    "home_layout": {
+     "t": "s",
+     "v": "NOW_LINE"
+    },
+    "honeycomb": {
+     "t": "b",
+     "v": false
+    },
+    "layout_looks": {
+     "t": "s",
+     "v": "NOW_LINE:shape=ROUND"
+    },
+    "motion_feel": {
+     "t": "s",
+     "v": "CALM"
+    },
+    "theme": {
+     "t": "s",
+     "v": "APPLE_TV"
+    }
+   }
+  },
+  {
+   "id": "city-lights",
+   "name": "City Lights",
+   "by": "Core Builds",
+   "wallpaper": "corebuilds-109-city-lights-from-orbit",
+   "settings": {
+    "backdrop_dim": {
+     "t": "s",
+     "v": "LIGHT"
+    },
+    "clock_style": {
+     "t": "s",
+     "v": "MINIMAL"
+    },
+    "colour_theme": {
+     "t": "s",
+     "v": "EMBER"
+    },
+    "diamonds": {
+     "t": "s",
+     "v": "OFF"
+    },
+    "font_headline": {
+     "t": "s",
+     "v": "OUTFIT"
+    },
+    "home_layout": {
+     "t": "s",
+     "v": "ROWS"
+    },
+    "honeycomb": {
+     "t": "b",
+     "v": false
+    },
+    "icon_plate": {
+     "t": "s",
+     "v": "GLASS"
+    },
+    "launch_style": {
+     "t": "s",
+     "v": "GROW"
+    },
+    "rows_place": {
+     "t": "s",
+     "v": "BOTTOM"
+    },
+    "theme": {
+     "t": "s",
+     "v": "APPLE_TV"
+    }
+   }
+  },
+  {
+   "id": "late-show",
+   "name": "Late Show",
+   "by": "Core Builds",
+   "wallpaper": "corebuilds-98-velvet-curtain",
+   "settings": {
+    "accent": {
+     "t": "s",
+     "v": "CUSTOM"
+    },
+    "accent_color": {
+     "t": "i",
+     "v": -298619
+    },
+    "backdrop_dim": {
+     "t": "s",
+     "v": "MEDIUM"
+    },
+    "colour_theme": {
+     "t": "s",
+     "v": "EMBER"
+    },
+    "home_layout": {
+     "t": "s",
+     "v": "CONTROL_ROOM"
+    },
+    "honeycomb": {
+     "t": "b",
+     "v": false
+    },
+    "layout_looks": {
+     "t": "s",
+     "v": "CONTROL_ROOM:arrange=WIDE"
+    },
+    "theme": {
+     "t": "s",
+     "v": "CORE"
+    }
+   }
+  },
+  {
+   "id": "neon-hive",
+   "name": "Neon Hive",
+   "by": "Core Builds",
+   "wallpaper": "corebuilds-79-circuit-nexus",
+   "settings": {
+    "backdrop_dim": {
+     "t": "s",
+     "v": "MEDIUM"
+    },
+    "colour_theme": {
+     "t": "s",
+     "v": "ORCHID"
+    },
+    "diamonds": {
+     "t": "s",
+     "v": "FOCUS"
+    },
+    "home_layout": {
+     "t": "s",
+     "v": "HIVE"
+    },
+    "launch_style": {
+     "t": "s",
+     "v": "HEXAGON"
+    },
+    "theme": {
+     "t": "s",
+     "v": "CORE"
+    }
+   }
+  },
+  {
+   "id": "northern-lights",
+   "name": "Northern Lights",
+   "by": "Core Builds",
+   "wallpaper": "corebuilds-117-aurora-fjord",
+   "settings": {
+    "backdrop_dim": {
+     "t": "s",
+     "v": "LIGHT"
+    },
+    "card_shape": {
+     "t": "s",
+     "v": "ROUNDED"
+    },
+    "card_size": {
+     "t": "s",
+     "v": "LARGE"
+    },
+    "colour_theme": {
+     "t": "s",
+     "v": "AURORA"
+    },
+    "diamonds": {
+     "t": "s",
+     "v": "FOCUS"
+    },
+    "home_layout": {
+     "t": "s",
+     "v": "ROWS"
+    },
+    "honeycomb": {
+     "t": "b",
+     "v": false
+    },
+    "icon_plate": {
+     "t": "s",
+     "v": "GLASS"
+    },
+    "motion_feel": {
+     "t": "s",
+     "v": "CALM"
+    },
+    "rows_place": {
+     "t": "s",
+     "v": "BOTTOM"
+    },
+    "theme": {
+     "t": "s",
+     "v": "CLASSIC"
+    }
+   }
+  },
+  {
+   "id": "outrun",
+   "name": "Outrun",
+   "by": "Core Builds",
+   "wallpaper": "corebuilds-66-synth-outrun",
+   "settings": {
+    "accent": {
+     "t": "s",
+     "v": "CUSTOM"
+    },
+    "accent_color": {
+     "t": "i",
+     "v": -757066
+    },
+    "backdrop_dim": {
+     "t": "s",
+     "v": "LIGHT"
+    },
+    "clock_style": {
+     "t": "s",
+     "v": "LARGE"
+    },
+    "colour_theme": {
+     "t": "s",
+     "v": "ORCHID"
+    },
+    "font_body": {
+     "t": "s",
+     "v": "CONDENSED"
+    },
+    "font_headline": {
+     "t": "s",
+     "v": "CONDENSED"
+    },
+    "home_layout": {
+     "t": "s",
+     "v": "ROWS"
+    },
+    "icon_plate": {
+     "t": "s",
+     "v": "GLASS"
+    },
+    "launch_style": {
+     "t": "s",
+     "v": "ZOOM"
+    },
+    "motion_feel": {
+     "t": "s",
+     "v": "SNAPPY"
+    },
+    "rows_place": {
+     "t": "s",
+     "v": "BOTTOM"
+    },
+    "theme": {
+     "t": "s",
+     "v": "GOOGLE_TV"
+    }
+   }
+  },
+  {
+   "id": "quiet-night",
+   "name": "Quiet Night",
+   "by": "Core Builds",
+   "wallpaper": "corebuilds-73-starfield",
+   "settings": {
+    "backdrop_dim": {
+     "t": "s",
+     "v": "LIGHT"
+    },
+    "clock_style": {
+     "t": "s",
+     "v": "LARGE"
+    },
+    "colour_theme": {
+     "t": "s",
+     "v": "GLACIER"
+    },
+    "diamonds": {
+     "t": "s",
+     "v": "OFF"
+    },
+    "font_headline": {
+     "t": "s",
+     "v": "OUTFIT"
+    },
+    "home_layout": {
+     "t": "s",
+     "v": "ROWS"
+    },
+    "icon_plate": {
+     "t": "s",
+     "v": "NONE"
+    },
+    "launch_style": {
+     "t": "s",
+     "v": "FADE"
+    },
+    "rows_place": {
+     "t": "s",
+     "v": "BOTTOM"
+    },
+    "show_names": {
+     "t": "b",
+     "v": true
+    },
+    "theme": {
+     "t": "s",
+     "v": "MINIMAL"
+    }
+   }
+  }
+ ]
+}

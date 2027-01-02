@@ -27,6 +27,9 @@ internal object CoreMotion {
     private fun keyFile(context: Context) = File(context.filesDir, "motion.key")
     private fun thumbDir(context: Context) = File(context.cacheDir, "motion_thumbs").apply { mkdirs() }
 
+    /** What the loop is made of, for [LookGallery] to keep a copy. */
+    val FILES = listOf("motion.mp4", "motion.key")
+
     fun has(context: Context) = file(context).isFile
     fun path(context: Context): String? = file(context).takeIf { it.isFile }?.path
     fun currentKey(context: Context): String? = keyFile(context).takeIf { it.isFile }?.readText()
@@ -67,11 +70,17 @@ internal object CoreMotion {
 
     /** Downloads [loop] and makes it the video wallpaper. False when it could not be fetched. */
     fun download(context: Context, loop: MotionLoop): Boolean = try {
-        val bytes = WallpaperStore.fetch(loop.url)
+        save(context, loop.key, WallpaperStore.fetch(loop.url))
+    } catch (_: Exception) {
+        false
+    }
+
+    /** Makes [bytes] the video wallpaper. */
+    fun save(context: Context, key: String, bytes: ByteArray): Boolean = try {
         val tmp = File(context.filesDir, "motion.tmp")
         tmp.writeBytes(bytes)
-        tmp.renameTo(file(context)) && run { keyFile(context).writeText(loop.key); true }
-    } catch (_: Exception) {
+        tmp.renameTo(file(context)) && run { keyFile(context).writeText(key); true }
+    } catch (_: java.io.IOException) {
         false
     }
 }

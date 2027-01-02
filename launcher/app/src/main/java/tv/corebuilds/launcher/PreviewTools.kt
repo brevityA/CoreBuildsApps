@@ -99,7 +99,14 @@ internal class PreviewFrame(context: Context) : View(context) {
         textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 11f, context.resources.displayMetrics)
         letterSpacing = 0.22f
     }
-    private val title = context.getString(R.string.preview_live).uppercase(java.util.Locale.getDefault())
+    private val live = context.getString(R.string.preview_live).uppercase(java.util.Locale.getDefault())
+    private var title = live
+
+    /** The header over a picture shown in the frame instead of Home; null for Home itself. */
+    fun picture(label: String?, name: String) {
+        title = label?.uppercase(java.util.Locale.getDefault()) ?: live
+        look = name
+    }
     private var edgeKey = 0
 
     /** A change on the screen: the outline lights in the accent and fades back. */

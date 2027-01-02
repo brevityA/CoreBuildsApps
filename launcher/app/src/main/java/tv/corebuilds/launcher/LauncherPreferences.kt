@@ -584,6 +584,19 @@ internal object LauncherPreferences {
     const val LOOK_SLOTS = 3
     private const val KEY_LOOK_SAVED_AT = "look_saved_at"
 
+    /** Core's defaults written into [prefs], which [fill] then changes: a whole set-up that is on nobody's Home. */
+    fun scratch(prefs: SharedPreferences, fill: () -> Unit): Map<String, *> {
+        write(prefs.edit().clear(), HomeSettings()).commit()
+        fill()
+        // Written out again from what Home reads, so a value it does not know is its default.
+        val read = settings(prefs)
+        write(prefs.edit().clear(), read).commit()
+        return prefs.all
+    }
+
+    /** Whether Home can read every setting in [prefs]. */
+    fun reads(prefs: SharedPreferences) = try { settings(prefs); true } catch (_: Exception) { false }
+
     private fun lookPrefs(context: Context, slot: Int): SharedPreferences =
         context.getSharedPreferences("core_look_$slot", Context.MODE_PRIVATE)
 

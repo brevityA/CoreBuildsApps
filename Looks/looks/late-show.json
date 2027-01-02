@@ -1,0 +1,39 @@
+{
+ "name": "Late Show",
+ "by": "Core Builds",
+ "wallpaper": "corebuilds-98-velvet-curtain",
+ "settings": {
+  "accent": {
+   "t": "s",
+   "v": "CUSTOM"
+  },
+  "accent_color": {
+   "t": "i",
+   "v": -298619
+  },
+  "backdrop_dim": {
+   "t": "s",
+   "v": "MEDIUM"
+  },
+  "colour_theme": {
+   "t": "s",
+   "v": "EMBER"
+  },
+  "home_layout": {
+   "t": "s",
+   "v": "CONTROL_ROOM"
+  },
+  "honeycomb": {
+   "t": "b",
+   "v": false
+  },
+  "layout_looks": {
+   "t": "s",
+   "v": "CONTROL_ROOM:arrange=WIDE"
+  },
+  "theme": {
+   "t": "s",
+   "v": "CORE"
+  }
+ }
+}

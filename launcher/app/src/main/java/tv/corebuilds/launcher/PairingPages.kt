@@ -255,7 +255,8 @@ internal fun LauncherActivity.restoreBackup() {
 
 /** False when it was not a look. */
 internal fun LauncherActivity.applyLook(json: String?): Boolean {
-    val n = json?.let { LookShare.apply(applicationContext, it) } ?: -1
+    var n = -1
+    if (json != null) recorded(getString(R.string.setting_use_look)) { n = LookShare.apply(applicationContext, json) }
     if (n < 0) {
         toast(getString(R.string.toast_look_failed))
         return false

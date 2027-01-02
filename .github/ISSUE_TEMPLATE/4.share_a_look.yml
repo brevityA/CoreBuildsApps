@@ -1,0 +1,67 @@
+name: "🖼️ Share a launcher look"
+description: Send in how your Core Builds Launcher Home looks, for everyone to use.
+title: "[Look] "
+labels: ["launcher look"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        On your TV, open **Customise › Look › Look gallery › Share your look** and save your look on your phone. That gives you a file called `core-look.json`.
+
+        It holds colours, shapes, fonts and layout. It does not hold your apps, rows, accounts or your own pictures. This page is public, and so is the file you attach.
+
+        Core Builds tries every look on a TV before it goes in the gallery.
+
+  - type: input
+    id: look_name
+    attributes:
+      label: Name of the look
+      description: Up to 40 characters.
+      placeholder: Night Drive
+    validations:
+      required: true
+
+  - type: input
+    id: made_by
+    attributes:
+      label: Name to show as its maker
+      description: Shown under the look in the gallery. A nickname is fine.
+      placeholder: Your nickname
+    validations:
+      required: true
+
+  - type: upload
+    id: look_file
+    attributes:
+      label: Your look file
+      description: Attach `core-look.json`.
+    validations:
+      required: true
+      accept: ".json"
+
+  - type: input
+    id: wallpaper
+    attributes:
+      label: Core Builds wallpaper or Motion loop
+      description: The name of the one it goes with, if any. Other pictures can't be part of a look.
+      placeholder: 90 Aurora Orbit
+    validations:
+      required: false
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: A screenshot helps. Check that it shows nothing private first.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: sharing
+    attributes:
+      label: Before you send it
+      options:
+        - label: I made this look, or its maker said I may share it.
+          required: true
+        - label: Core Builds may put it in the gallery for anyone to use and change.
+          required: true

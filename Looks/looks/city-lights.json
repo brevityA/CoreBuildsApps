@@ -1,0 +1,51 @@
+{
+ "name": "City Lights",
+ "by": "Core Builds",
+ "wallpaper": "corebuilds-109-city-lights-from-orbit",
+ "settings": {
+  "backdrop_dim": {
+   "t": "s",
+   "v": "LIGHT"
+  },
+  "clock_style": {
+   "t": "s",
+   "v": "MINIMAL"
+  },
+  "colour_theme": {
+   "t": "s",
+   "v": "EMBER"
+  },
+  "diamonds": {
+   "t": "s",
+   "v": "OFF"
+  },
+  "font_headline": {
+   "t": "s",
+   "v": "OUTFIT"
+  },
+  "home_layout": {
+   "t": "s",
+   "v": "ROWS"
+  },
+  "honeycomb": {
+   "t": "b",
+   "v": false
+  },
+  "icon_plate": {
+   "t": "s",
+   "v": "GLASS"
+  },
+  "launch_style": {
+   "t": "s",
+   "v": "GROW"
+  },
+  "rows_place": {
+   "t": "s",
+   "v": "BOTTOM"
+  },
+  "theme": {
+   "t": "s",
+   "v": "APPLE_TV"
+  }
+ }
+}

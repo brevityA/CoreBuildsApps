@@ -29,6 +29,7 @@ internal object LookShare {
         "accent_gradient", "bold_focus", "motion_level", "motion_feel", "card_shape",
         "grid_panel", "hub_look", "widget_styles", "widget_looks", "top_bar_place", "show_hints", "launch_style",
         "icon_effect", "icon_effect_colour", "icon_effect_strength",
+        "home_layout", "layout_looks", "diamonds", "honeycomb",
     )
     private const val ROW_STYLE = "row_style_"
 
@@ -50,7 +51,13 @@ internal object LookShare {
             }
             entries.put(key, typed)
         }
-        return JSONObject().put("app", "core-launcher").put("kind", KIND).put("v", 1).put("name", name).put("settings", entries).toString(2)
+        val root = JSONObject().put("app", "core-launcher").put("kind", KIND).put("v", 1).put("name", name)
+        // The name of a Core Builds wallpaper or loop, for the look gallery. A picture of the user's own is not mentioned.
+        when (entries.optJSONObject("backdrop")?.optString("v")) {
+            Backdrop.WALLPAPER.name -> WallpaperStore.currentKey(context)?.takeIf { it.startsWith("corebuilds-") }?.let { root.put("wallpaper", it) }
+            Backdrop.MOTION.name -> CoreMotion.currentKey(context)?.let { root.put("motion", it) }
+        }
+        return root.put("settings", entries).toString(2)
     }
 
     /**
@@ -61,46 +68,51 @@ internal object LookShare {
     fun apply(context: Context, json: String): Int = try {
         val root = JSONObject(json)
         if (root.optString("app") != "core-launcher" || root.optString("kind") != KIND) -1 else {
-            val entries = root.getJSONObject("settings")
-            val prefs = context.getSharedPreferences(LauncherPreferences.FILE, Context.MODE_PRIVATE)
-            var n = 0
-            for (key in entries.keys()) {
-                if (!isLookKey(key)) continue
-                val e = entries.optJSONObject(key) ?: continue
-                if (key == "backdrop" && !backdropFits(context, e.optString("v"))) continue
-                val before = prefs.all[key]
-                val edit = prefs.edit()
-                try {
-                    when (e.getString("t")) {
-                        "b" -> edit.putBoolean(key, e.getBoolean("v"))
-                        "i" -> edit.putInt(key, e.getInt("v"))
-                        "l" -> edit.putLong(key, e.getLong("v"))
-                        "f" -> edit.putFloat(key, e.getDouble("v").toFloat().takeIf { it.isFinite() } ?: continue)
-                        "s" -> edit.putString(key, e.getString("v").takeIf { it.length <= MAX_TEXT } ?: continue)
-                        else -> continue
-                    }
-                } catch (_: Exception) {
-                    continue
-                }
-                edit.apply()
-                // A file from anyone: keep a value only if Home can still read every setting with it.
-                if (homeReads(context)) n++ else restore(prefs, key, before)
+            put(context.getSharedPreferences(LauncherPreferences.FILE, Context.MODE_PRIVATE), root.getJSONObject("settings")) { key, value ->
+                key != "backdrop" || backdropFits(context, value)
             }
-            prefs.edit().commit()
-            n
         }
     } catch (_: Exception) {
         -1
     }
 
-    private const val MAX_TEXT = 4096
-
-    private fun homeReads(context: Context) = try {
-        LauncherPreferences.readSettings(context)
-        true
-    } catch (_: Exception) {
-        false
+    /** Puts the look settings of [entries] that [fits] into [prefs]. Returns how many. */
+    private fun put(prefs: android.content.SharedPreferences, entries: JSONObject, fits: (String, String) -> Boolean = { _, _ -> true }): Int {
+        var n = 0
+        for (key in entries.keys()) {
+            if (!isLookKey(key)) continue
+            val e = entries.optJSONObject(key) ?: continue
+            if (!fits(key, e.optString("v"))) continue
+            val before = prefs.all[key]
+            val edit = prefs.edit()
+            try {
+                when (e.getString("t")) {
+                    "b" -> edit.putBoolean(key, e.getBoolean("v"))
+                    "i" -> edit.putInt(key, e.getInt("v"))
+                    "l" -> edit.putLong(key, e.getLong("v"))
+                    "f" -> edit.putFloat(key, e.getDouble("v").toFloat().takeIf { it.isFinite() } ?: continue)
+                    "s" -> edit.putString(key, e.getString("v").takeIf { it.length <= MAX_TEXT } ?: continue)
+                    else -> continue
+                }
+            } catch (_: Exception) {
+                continue
+            }
+            edit.apply()
+            // A file from anyone: keep a value only if Home can still read every setting with it.
+            if (LauncherPreferences.reads(prefs)) n++ else restore(prefs, key, before)
+        }
+        prefs.edit().commit()
+        return n
     }
+
+    /** Every look setting with [entries] over Core's defaults; Home is not touched. */
+    fun whole(context: Context, entries: JSONObject): Map<String, Any> {
+        val prefs = context.getSharedPreferences("look_scratch", Context.MODE_PRIVATE)
+        val all = LauncherPreferences.scratch(prefs) { put(prefs, entries) }
+        return all.entries.filter { (k, v) -> v != null && isLookKey(k) }.associate { (k, v) -> k to v!! }.also { prefs.edit().clear().commit() }
+    }
+
+    private const val MAX_TEXT = 4096
 
     private fun restore(prefs: android.content.SharedPreferences, key: String, value: Any?) {
         val edit = prefs.edit()

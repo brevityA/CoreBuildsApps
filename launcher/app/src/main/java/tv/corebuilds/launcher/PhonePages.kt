@@ -41,7 +41,13 @@ private fun LauncherActivity.connectPhone() {
 
 /** The code to scan. It goes by itself once a phone has joined. */
 internal fun LauncherActivity.showPhoneCode() {
-    val link = PhoneLink.link ?: return
+    val dialog = showCode(getString(R.string.phone_title), PhoneLink.link ?: return, getString(R.string.phone_scan))
+    dialog.setOnDismissListener { if (phoneCode === dialog) phoneCode = null }
+    phoneCode = dialog
+}
+
+/** A code for a phone's camera with [about] under it. */
+internal fun LauncherActivity.showCode(title: String, link: String, about: String): android.app.Dialog {
     phoneCode?.dismiss()
     val view = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -51,16 +57,15 @@ internal fun LauncherActivity.showPhoneCode() {
             setImageBitmap(qrBitmap(link, dp(230)))
             // Pixel for pixel: stretched, some modules come out wider than others.
             scaleType = ImageView.ScaleType.CENTER
-            contentDescription = getString(R.string.phone_scan)
+            contentDescription = about
         }, LinearLayout.LayoutParams(dp(230), dp(230)))
-        addView(text(getString(R.string.phone_scan), 15f, getColor(R.color.cb_text2), maxLines = 4).apply { gravity = Gravity.CENTER },
+        addView(text(about, 15f, getColor(R.color.cb_text2), maxLines = 4).apply { gravity = Gravity.CENTER },
             LinearLayout.LayoutParams(dp(360), LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
     }
-    val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(getString(R.string.phone_title)).setView(view)
+    val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(title).setView(view)
         .setPositiveButton(getString(R.string.phone_done), null).create()
-    dialog.setOnDismissListener { if (phoneCode === dialog) phoneCode = null }
-    phoneCode = dialog
     showCut(dialog)
+    return dialog
 }
 
 /** Black on white with the four-module margin the standard asks for, whole pixels to a module. */

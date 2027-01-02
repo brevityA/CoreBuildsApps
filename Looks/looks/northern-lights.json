@@ -1,0 +1,51 @@
+{
+ "name": "Northern Lights",
+ "by": "Core Builds",
+ "wallpaper": "corebuilds-117-aurora-fjord",
+ "settings": {
+  "backdrop_dim": {
+   "t": "s",
+   "v": "LIGHT"
+  },
+  "card_shape": {
+   "t": "s",
+   "v": "ROUNDED"
+  },
+  "card_size": {
+   "t": "s",
+   "v": "LARGE"
+  },
+  "colour_theme": {
+   "t": "s",
+   "v": "AURORA"
+  },
+  "diamonds": {
+   "t": "s",
+   "v": "FOCUS"
+  },
+  "home_layout": {
+   "t": "s",
+   "v": "ROWS"
+  },
+  "honeycomb": {
+   "t": "b",
+   "v": false
+  },
+  "icon_plate": {
+   "t": "s",
+   "v": "GLASS"
+  },
+  "motion_feel": {
+   "t": "s",
+   "v": "CALM"
+  },
+  "rows_place": {
+   "t": "s",
+   "v": "BOTTOM"
+  },
+  "theme": {
+   "t": "s",
+   "v": "CLASSIC"
+  }
+ }
+}
