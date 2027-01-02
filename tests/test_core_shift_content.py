@@ -65,7 +65,7 @@ def test_app_has_immediate_procedural_seed_catalog_and_stage():
     assert "drawOrbitals" in stage and "drawHorizon" in stage
     assert "setScene" in activity
     assert "motion_stage" in layout
-    assert "CORE PREQUEL ENGINE" in (SHIFT / "res/values/strings.xml").read_text()
+    assert "stage_title" in layout
 
 
 def test_library_focus_path_is_explicit():
@@ -73,8 +73,28 @@ def test_library_focus_path_is_explicit():
     layout = (SHIFT / "res/layout/activity_main.xml").read_text()
     assert "requestInitialFocus" in activity
     assert "requestFocus" in activity
-    assert "nextFocusDown=\"@id/live_list\"" in layout
     assert "descendantFocusability=\"afterDescendants\"" in layout
+    # A held Down outruns the list, and Android's own search then lands in the
+    # menu: rows pick the next row by position, and the menu ends at its end.
+    adapter = read("java/dev/corebuilds/shift/LiveAdapter.kt")
+    assert "moveRow" in adapter and "focusRow" in adapter
+    assert 'nextFocusDown="@id/content_btn"' in layout
+    # A ScrollView is focusable whatever its layout says.
+    assert "R.id.rail_scroll).isFocusable = false" in activity
+
+
+def test_focused_buttons_stay_readable():
+    """Up to 2.3.5 the app drew focused labels in the background's own colour."""
+    res = SHIFT / "res"
+    for name in ("btn_text", "chip_text", "cta_text", "download_text"):
+        text = (res / f"color/{name}.xml").read_text(encoding="utf-8")
+        assert "state_focused" not in text, f"{name} changes its text colour on focus"
+    for layout in (res / "layout").glob("*.xml"):
+        text = layout.read_text(encoding="utf-8")
+        assert "monospace" not in text, f"{layout.name} is not in the family's lettering"
+        assert text.count("<Button") == text.count('style="@style/Shift.'  ) - text.count('style="@style/Shift.Label"'), (
+            f"{layout.name} has a button without the shared style"
+        )
 
 
 def test_all_preview_and_quality_buttons_are_wired():

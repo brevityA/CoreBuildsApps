@@ -10,54 +10,39 @@ import android.widget.ImageView
 import androidx.core.view.ViewCompat
 
 /**
- * Focus motion for a live-wallpaper row.
+ * Focus motion for a loop's row.
  *
- * On a TV there is exactly one focused thing and the user is six feet away, so
- * focus has to be unmistakable without being noisy. This does four things at
- * once, all off a single state change:
+ * The focused button carries the cyan ring, as in the other Core Builds apps.
+ * The row around it lifts a little, its edge lights up, and its picture goes
+ * from muted to full colour with a slow drift, so it reads as the live one.
  *
- *  - the card lifts (scale + elevation) on a decelerate curve;
- *  - its border runs the wallpaper suite's cyan→violet ramp, travelling;
- *  - the leading accent spine wipes in from the top;
- *  - the poster thumb saturates from 45% to full and slowly drifts (ken burns),
- *    which is what makes a still thumbnail read as "this one is alive".
- *
- * Unfocused rows are deliberately desaturated: with ten cyan-heavy thumbs in a
- * column, saturating only the focused one is what creates the depth.
- *
- * Every animator is owned and cancelled — see [release]. A running ValueAnimator
- * holds a hard reference to its target, and RecyclerView will recycle these
- * rows out from under us.
+ * Every animator is owned and cancelled (see [release]). A running
+ * ValueAnimator holds a hard reference to its target, and RecyclerView will
+ * recycle these rows out from under us.
  */
 class RowMotion(
     private val card: View,
-    private val spine: View,
     private val thumb: ImageView,
 ) {
 
     private val density = card.resources.displayMetrics.density
-    private val cornerRadius = 12f * density
-    private val strokeWidth = (2f * density).toInt()
+    private val cornerRadius = 14f * density
+    private val strokeWidth = density.toInt().coerceAtLeast(1)
     private val liftZ = 10f * density
 
-    private val surface = card.context.getColor(R.color.cb_surface)
-    private val surfaceFocused = card.context.getColor(R.color.cb_surface_focused)
+    private val surface = card.context.getColor(R.color.cb_card)
+    private val surfaceFocused = card.context.getColor(R.color.cb_panel)
+    private val edge = card.context.getColor(R.color.cb_hairline)
+    private val edgeFocused = card.context.getColor(R.color.cb_ghost_edge)
 
-    /** The card background is built in code so the stroke colour can animate;
-     *  a selector drawable can only cut between static states. */
+    /** In code, because focus sits on a button inside and a selector never sees it. */
     private val background = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = this@RowMotion.cornerRadius
         setColor(surface)
-        setStroke(strokeWidth, 0x00000000)
+        setStroke(strokeWidth, edge)
     }
 
-    private val spineDrawable = GradientDrawable().apply {
-        orientation = GradientDrawable.Orientation.TOP_BOTTOM
-        cornerRadius = 2f * density
-    }
-
-    private var sweep: ValueAnimator? = null
     private var kenBurns: ValueAnimator? = null
     private var lift: ValueAnimator? = null
 
@@ -67,10 +52,6 @@ class RowMotion(
     init {
         card.background = background
         card.clipToOutline = false
-        spine.background = spineDrawable
-        spine.alpha = 0f
-        spine.scaleY = 0.2f
-        spine.pivotY = 0f
         applyThumbSaturation(RESTING_SATURATION)
     }
 
@@ -85,21 +66,11 @@ class RowMotion(
     }
 
     private fun enter(animate: Boolean) {
-        card.pivotX = 0f
+        card.pivotX = card.width / 2f
         card.pivotY = card.height / 2f
 
-        // Travelling border + spine, both off the same phase so they read as
-        // one light source moving across the card.
-        sweep?.cancel()
-        sweep = CoreSpectrum.phaseAnimator(SWEEP_PERIOD_MS) { phase ->
-            background.setStroke(strokeWidth, CoreSpectrum.sample(CoreSpectrum.COOL_RAMP, phase))
-            spineDrawable.colors = intArrayOf(
-                CoreSpectrum.sample(CoreSpectrum.COOL_RAMP, phase),
-                CoreSpectrum.sample(CoreSpectrum.COOL_RAMP, phase + 0.4f),
-            )
-        }.also { it.start() }
-
         background.setColor(surfaceFocused)
+        background.setStroke(strokeWidth, edgeFocused)
 
         animateLift(
             toScale = FOCUSED_SCALE,
@@ -107,12 +78,6 @@ class RowMotion(
             toSaturation = 1f,
             duration = if (animate) ENTER_MS else 0L,
         )
-
-        spine.animate()
-            .alpha(1f).scaleY(1f)
-            .setDuration(if (animate) ENTER_MS else 0L)
-            .setInterpolator(DECELERATE)
-            .start()
 
         // Slow continuous drift on the poster. Long period + small amplitude:
         // it should be felt, not watched.
@@ -131,13 +96,11 @@ class RowMotion(
     }
 
     private fun exit(animate: Boolean) {
-        sweep?.cancel()
-        sweep = null
         kenBurns?.cancel()
         kenBurns = null
 
         background.setColor(surface)
-        background.setStroke(strokeWidth, 0x00000000)
+        background.setStroke(strokeWidth, edge)
 
         animateLift(
             toScale = 1f,
@@ -145,12 +108,6 @@ class RowMotion(
             toSaturation = RESTING_SATURATION,
             duration = if (animate) EXIT_MS else 0L,
         )
-
-        spine.animate()
-            .alpha(0f).scaleY(0.2f)
-            .setDuration(if (animate) EXIT_MS else 0L)
-            .setInterpolator(DECELERATE)
-            .start()
 
         thumb.animate()
             .scaleX(1f).scaleY(1f)
@@ -212,29 +169,24 @@ class RowMotion(
 
     /** Must be called from onViewRecycled / onViewDetachedFromWindow. */
     fun release() {
-        sweep?.cancel(); sweep = null
         kenBurns?.cancel(); kenBurns = null
         lift?.cancel(); lift = null
         card.animate().cancel()
-        spine.animate().cancel()
         thumb.animate().cancel()
         focused = false
         applyLift(1f, 0f, RESTING_SATURATION)
         thumb.scaleX = 1f
         thumb.scaleY = 1f
-        spine.alpha = 0f
-        spine.scaleY = 0.2f
         background.setColor(surface)
-        background.setStroke(strokeWidth, 0x00000000)
+        background.setStroke(strokeWidth, edge)
     }
 
     private companion object {
-        const val FOCUSED_SCALE = 1.03f
+        const val FOCUSED_SCALE = 1.015f
         const val THUMB_DRIFT_SCALE = 1.07f
         const val RESTING_SATURATION = 0.45f
         const val ENTER_MS = 220L
         const val EXIT_MS = 180L
-        const val SWEEP_PERIOD_MS = 7_000L
         const val KEN_BURNS_MS = 6_000L
         val DECELERATE = DecelerateInterpolator(1.6f)
     }

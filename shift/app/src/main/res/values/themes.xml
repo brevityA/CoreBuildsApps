@@ -2,10 +2,47 @@
 <resources>
     <style name="Theme.CoreShift" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/cb_night</item>
-        <item name="colorPrimary">@color/cb_cyan</item>
+        <item name="colorPrimary">@color/cb_signal</item>
         <item name="colorPrimaryDark">@color/cb_night</item>
-        <item name="colorAccent">@color/cb_cyan</item>
+        <item name="colorAccent">@color/cb_signal</item>
         <item name="android:textColorPrimary">@color/cb_text_primary</item>
         <item name="android:textColorSecondary">@color/cb_text_secondary</item>
+        <item name="android:fontFamily">@font/outfit</item>
+    </style>
+
+    <!-- Every button. The focus ring is a stroke inside the bounds, so nothing
+         moves when focus lands, and labels keep their own capitals. -->
+    <style name="Shift.Button" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:fontFamily">@font/outfit_medium</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/btn_text</item>
+        <item name="android:background">@drawable/bg_ghost</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:focusable">true</item>
+        <item name="android:defaultFocusHighlightEnabled">false</item>
+    </style>
+    <style name="Shift.Button.Primary">
+        <item name="android:fontFamily">@font/outfit_semibold</item>
+        <item name="android:textColor">@color/cta_text</item>
+        <item name="android:background">@drawable/bg_cta</item>
+    </style>
+    <!-- One of a small set of choices; the chosen one is filled. -->
+    <style name="Shift.Chip" parent="Shift.Button">
+        <item name="android:textColor">@color/chip_text</item>
+        <item name="android:background">@drawable/bg_chip_toggle</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+    </style>
+
+    <style name="Shift.Label" parent="">
+        <item name="android:fontFamily">@font/outfit_medium</item>
+        <item name="android:textColor">@color/cb_text_secondary</item>
+        <item name="android:textSize">13sp</item>
     </style>
 </resources>

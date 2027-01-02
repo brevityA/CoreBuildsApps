@@ -43,8 +43,6 @@ class ProceduralPreviewActivity : AppCompatActivity() {
         preview.setScene(scene, accent)
         preview.setPlayback(speed, seconds)
         findViewById<TextView>(R.id.procedural_title).text = title
-        findViewById<TextView>(R.id.procedural_meta).text =
-            getString(R.string.procedural_preview_meta, scene)
 
         speedSlow = findViewById(R.id.proc_speed_slow)
         speedNormal = findViewById(R.id.proc_speed_normal)
@@ -59,6 +57,7 @@ class ProceduralPreviewActivity : AppCompatActivity() {
         length20.setOnClickListener { setControls(speed, 20f) }
         length30.setOnClickListener { setControls(speed, 30f) }
         updateControls()
+        listOf(speedSlow, speedNormal, speedFast).first { it.isSelected }.requestFocus()
     }
 
     private fun setControls(nextSpeed: Float, nextSeconds: Float) {
@@ -73,12 +72,12 @@ class ProceduralPreviewActivity : AppCompatActivity() {
     }
 
     private fun updateControls() {
-        speedSlow.text = if (speed == .5f) "0.5× ✓" else getString(R.string.speed_slow)
-        speedNormal.text = if (speed == 1f) getString(R.string.speed_normal_selected) else getString(R.string.speed_normal)
-        speedFast.text = if (speed == 2f) "2× ✓" else getString(R.string.speed_fast)
-        length10.text = if (seconds == 10f) "10s ✓" else getString(R.string.length_10)
-        length20.text = if (seconds == 20f) getString(R.string.length_20_selected) else getString(R.string.length_20)
-        length30.text = if (seconds == 30f) "30s ✓" else getString(R.string.length_30)
+        speedSlow.isSelected = speed == .5f
+        speedNormal.isSelected = speed == 1f
+        speedFast.isSelected = speed == 2f
+        length10.isSelected = seconds == 10f
+        length20.isSelected = seconds == 20f
+        length30.isSelected = seconds == 30f
     }
 
     companion object {

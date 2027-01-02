@@ -1,35 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Every other button. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
-        <layer-list>
-            <item>
-                <shape>
-                    <solid android:color="@color/cb_glow_cyan" />
-                    <corners android:radius="8dp" />
-                </shape>
-            </item>
-            <item android:top="2dp" android:bottom="2dp"
-                  android:left="2dp" android:right="2dp">
-                <shape>
-                    <solid android:color="@color/cb_panel" />
-                    <stroke android:width="2dp" android:color="@color/cb_signal" />
-                    <corners android:radius="6dp" />
-                </shape>
-            </item>
-        </layer-list>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/cb_panel" />
+            <corners android:radius="10dp" />
+            <stroke android:width="3dp" android:color="@color/cb_signal" />
+        </shape>
     </item>
     <item android:state_enabled="false">
-        <shape>
-            <solid android:color="#0D000000" />
-            <stroke android:width="1dp" android:color="#15FFFFFF" />
-            <corners android:radius="8dp" />
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="10dp" />
+            <stroke android:width="1dp" android:color="@color/cb_hairline" />
         </shape>
     </item>
     <item>
-        <shape>
-            <solid android:color="#00000000" />
-            <stroke android:width="1dp" android:color="#5900D4FF" />
-            <corners android:radius="8dp" />
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="10dp" />
+            <stroke android:width="1dp" android:color="@color/cb_ghost_edge" />
         </shape>
     </item>
 </selector>

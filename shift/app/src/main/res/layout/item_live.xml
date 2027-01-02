@@ -7,99 +7,80 @@
     android:clipChildren="false"
     android:clipToPadding="false"
     android:paddingTop="4dp"
-    android:paddingBottom="8dp">
+    android:paddingBottom="4dp">
 
     <LinearLayout
         android:id="@+id/card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp"
-        android:paddingEnd="12dp"
-        android:paddingStart="0dp"
         android:background="@drawable/card_bg"
-        android:clipChildren="false"
-        android:descendantFocusability="afterDescendants">
+        android:descendantFocusability="afterDescendants"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="8dp">
 
-        <!-- Leading accent spine. Wipes in on focus, running the suite ramp. -->
-        <View
-            android:id="@+id/spine"
-            android:layout_width="4dp"
-            android:layout_height="match_parent"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="8dp" />
+        <FrameLayout
+            android:id="@+id/thumb_frame"
+            android:layout_width="112dp"
+            android:layout_height="63dp"
+            android:background="@drawable/thumb_bg">
 
-        <ImageView
-            android:id="@+id/thumb"
-            android:layout_width="128dp"
-            android:layout_height="72dp"
-            android:scaleType="centerCrop"
-            android:contentDescription="@null" />
+            <ImageView
+                android:id="@+id/thumb"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:layout_marginStart="16dp"
+            android:layout_marginEnd="12dp"
+            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
                 android:id="@+id/title"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/outfit_medium"
+                android:maxLines="1"
                 android:textColor="@color/cb_text_primary"
-                android:textSize="18sp" />
+                android:textSize="17sp" />
 
+            <!-- One line: what it is, or how its download is going. -->
             <TextView
                 android:id="@+id/spec"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="monospace"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="2"
                 android:textColor="@color/cb_text_secondary"
                 android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/status"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:textColor="@color/cb_cyan"
-                android:textSize="13sp" />
         </LinearLayout>
 
-        <LinearLayout
+        <Button
+            android:id="@+id/btn_preview"
+            style="@style/Shift.Button"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:layout_height="40dp"
+            android:minWidth="96dp"
+            android:text="@string/preview" />
 
-            <Button
-                android:id="@+id/btn_preview"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:minWidth="110dp"
-                android:text="@string/preview"
-                android:textSize="13sp"
-                android:textColor="@color/btn_text"
-                android:background="@drawable/bg_ghost"
-                android:focusable="true"
-                android:nextFocusDown="@id/btn_download" />
-
-            <Button
-                android:id="@+id/btn_download"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginTop="4dp"
-                android:minWidth="110dp"
-                android:text="@string/download"
-                android:textSize="13sp"
-                android:textColor="#0D1117"
-                android:background="@drawable/bg_cta"
-                android:focusable="true"
-                android:nextFocusUp="@id/btn_preview" />
-        </LinearLayout>
+        <Button
+            android:id="@+id/btn_download"
+            style="@style/Shift.Button"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:minWidth="124dp"
+            android:text="@string/download" />
     </LinearLayout>
 </FrameLayout>

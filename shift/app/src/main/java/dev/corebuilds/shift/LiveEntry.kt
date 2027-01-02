@@ -37,14 +37,16 @@ data class LiveEntry(
     val isPrequel: Boolean
         get() = scene != null || location.contains("Prequel", ignoreCase = true)
 
-    /** Human label shown in the list. */
-    val specLabel: String
+    /** The feed numbers the prequels ("25 Orbitals"); the number means nothing on screen. */
+    val displayTitle: String
+        get() = title.replace(Regex("^\\d+\\s+"), "")
+
+    /** The line under the title. */
+    val specLabel: Int
         get() = when {
-            isPrequel && !mediaAvailable -> "Procedural preview · 1080p + 4K after render"
-            isPrequel && url4k != null -> "4K · 20s loop · Prequel"
-            isPrequel -> "1080p · 20s loop · Prequel"
-            url4k != null -> "4K · 20s loop"
-            else -> "1080p · 20s loop"
+            !mediaAvailable -> R.string.spec_drawn
+            url4k != null -> R.string.spec_4k
+            else -> R.string.spec_hd
         }
 }
 

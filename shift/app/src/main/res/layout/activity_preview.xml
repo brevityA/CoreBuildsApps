@@ -21,10 +21,13 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|start"
-        android:layout_marginStart="24dp"
-        android:layout_marginBottom="24dp"
+        android:layout_marginStart="48dp"
+        android:layout_marginBottom="32dp"
         android:orientation="vertical"
-        android:padding="10dp"
+        android:paddingStart="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="12dp"
         android:background="@drawable/procedural_overlay">
 
         <TextView
@@ -32,17 +35,16 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/cb_text_primary"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:fontFamily="@font/outfit_semibold"
+            android:textSize="20sp" />
 
         <TextView
             android:id="@+id/preview_quality"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textColor="@color/cb_cyan"
-            android:fontFamily="monospace"
-            android:textSize="11sp" />
+            android:textColor="@color/cb_signal"
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/preview_status"
@@ -50,7 +52,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
             android:textColor="@color/cb_text_secondary"
-            android:fontFamily="monospace"
-            android:textSize="11sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 </FrameLayout>

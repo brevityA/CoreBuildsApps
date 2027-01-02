@@ -49,7 +49,7 @@ minSdk 26, target/compile 37, AGP 9.4.0 / built-in Kotlin 2.2.10. Dependencies: 
 core-ktx, recyclerview, Media3 (ExoPlayer, UI, session).
 
 **Screensaver:** system `DreamService`. Settings → Screensaver → Core Shift, or
-the Screensaver button on the quality bar. Playlist: `Movies/CoreBuilds`, then
+**Set as screensaver** in the app's menu. Playlist: `Movies/CoreBuilds`, then
 the live cache, then the bundled catalog. Silent. No MediaSession.
 
 **Overflight / Aerial paste URL:**
@@ -59,7 +59,7 @@ https://raw.githubusercontent.com/brevityA/CoreBuildsApps/main/Motion/overflight
 ```
 
 No WorkManager. Network refreshes happen only when the user opens the app or
-presses Refresh.
+presses **Check for new loops**.
 
 ## Content generation
 

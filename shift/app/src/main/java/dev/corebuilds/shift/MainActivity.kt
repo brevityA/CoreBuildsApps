@@ -1,6 +1,5 @@
 package dev.corebuilds.shift
 
-import android.animation.ValueAnimator
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -30,15 +29,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: LiveAdapter
     private lateinit var list: RecyclerView
     private lateinit var empty: TextView
-    private lateinit var contentBanner: LinearLayout
     private lateinit var contentText: TextView
     private lateinit var contentButton: Button
     private lateinit var motionStage: CoreMotionPreviewView
     private lateinit var stageTitle: TextView
-    private lateinit var stageMeta: TextView
     private lateinit var quality1080: Button
     private lateinit var quality4k: Button
-    private lateinit var qualityStatus: TextView
     private lateinit var speedSlow: Button
     private lateinit var speedNormal: Button
     private lateinit var speedFast: Button
@@ -55,7 +51,6 @@ class MainActivity : AppCompatActivity() {
     private var selectedQuality = QualityTier.HD_1080
     private var pendingUpdate: UpdateChecker.Result.Available? = null
     private var installOffered = false
-    private var spectrum: ValueAnimator? = null
     private var contentRefreshing = false
     private var currentEntries: List<LiveEntry> = emptyList()
     private var focusRunnable: Runnable? = null
@@ -65,23 +60,20 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        spectrum = CoreSpectrum.bindSweep(
-            findViewById(R.id.spectrum_rule),
-            periodMs = 11_000L,
-            cornerRadiusPx = 2f * resources.displayMetrics.density,
-        )
-
+        // A ScrollView makes itself focusable whatever its layout says, and the
+        // window would then open with focus on the menu's empty background.
+        findViewById<View>(R.id.rail_scroll).isFocusable = false
         list = findViewById(R.id.live_list)
         empty = findViewById(R.id.empty)
-        contentBanner = findViewById(R.id.content_banner)
         contentText = findViewById(R.id.content_text)
         contentButton = findViewById(R.id.content_btn)
         motionStage = findViewById(R.id.motion_stage)
         stageTitle = findViewById(R.id.stage_title)
-        stageMeta = findViewById(R.id.stage_meta)
+        findViewById<View>(R.id.stage_card).clipToOutline = true
+        findViewById<TextView>(R.id.version).text =
+            getString(R.string.version_fmt, BuildConfig.VERSION_NAME)
         quality1080 = findViewById(R.id.quality_1080)
         quality4k = findViewById(R.id.quality_4k)
-        qualityStatus = findViewById(R.id.quality_status)
         quality1080.setOnClickListener { setQuality(QualityTier.HD_1080) }
         quality4k.setOnClickListener { setQuality(QualityTier.UHD_4K) }
         findViewById<Button>(R.id.btn_screensaver).setOnClickListener { openScreensaverSettings() }
@@ -102,10 +94,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             QualityTier.HD_1080
         }
-        previewSpeed = uiPrefs.getFloat(PREF_SPEED, 1f)
-        previewLength = uiPrefs.getFloat(PREF_LENGTH, 20f)
-        motionStage.setPlayback(previewSpeed, previewLength)
-        updatePreviewControls()
+        readPreviewMotion()
         list.layoutManager = LinearLayoutManager(this)
 
         list.itemAnimator = DefaultItemAnimator().apply {
@@ -129,6 +118,10 @@ class MainActivity : AppCompatActivity() {
             currentEntries,
             onDownload = { entry, pos, quality -> download(entry, pos, quality) },
             onPreview = { entry -> openPreview(entry) },
+            // Only the update notice is above the list; without one, stay put.
+            onLeaveTop = {
+                findViewById<Button>(R.id.update_btn).takeIf { it.isShown }?.requestFocus()
+            },
         )
         adapter.setQuality(selectedQuality)
         updateQualityUi()
@@ -142,8 +135,8 @@ class MainActivity : AppCompatActivity() {
         val firstPrequel = currentEntries.firstOrNull { it.scene != null }
         if (firstPrequel != null) {
             selectStage(firstPrequel)
-            showPreviewContent(seeds.size)
         }
+        contentText.text = getString(R.string.content_count_fmt, currentEntries.size)
         contentButton.setOnClickListener { refreshContent() }
 
         // The stage is a real animated procedural preview, not a static poster.
@@ -163,13 +156,21 @@ class MainActivity : AppCompatActivity() {
         updatePreviewControls()
     }
 
+    /** The full-screen preview has the same two settings, so read them back. */
+    private fun readPreviewMotion() {
+        previewSpeed = uiPrefs.getFloat(PREF_SPEED, 1f)
+        previewLength = uiPrefs.getFloat(PREF_LENGTH, 20f)
+        motionStage.setPlayback(previewSpeed, previewLength)
+        updatePreviewControls()
+    }
+
     private fun updatePreviewControls() {
-        speedSlow.text = if (previewSpeed == .5f) "0.5× ✓" else getString(R.string.speed_slow)
-        speedNormal.text = if (previewSpeed == 1f) getString(R.string.speed_normal_selected) else getString(R.string.speed_normal)
-        speedFast.text = if (previewSpeed == 2f) "2× ✓" else getString(R.string.speed_fast)
-        length10.text = if (previewLength == 10f) "10s ✓" else getString(R.string.length_10)
-        length20.text = if (previewLength == 20f) getString(R.string.length_20_selected) else getString(R.string.length_20)
-        length30.text = if (previewLength == 30f) "30s ✓" else getString(R.string.length_30)
+        speedSlow.isSelected = previewSpeed == .5f
+        speedNormal.isSelected = previewSpeed == 1f
+        speedFast.isSelected = previewSpeed == 2f
+        length10.isSelected = previewLength == 10f
+        length20.isSelected = previewLength == 20f
+        length30.isSelected = previewLength == 30f
     }
 
     private fun openScreensaverSettings() {
@@ -196,24 +197,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateQualityUi() {
-        quality1080.text = if (selectedQuality == QualityTier.HD_1080) {
-            getString(R.string.quality_1080_selected)
-        } else {
-            getString(R.string.quality_1080)
-        }
-        quality4k.text = if (selectedQuality == QualityTier.UHD_4K) {
-            getString(R.string.quality_4k_selected)
-        } else {
-            getString(R.string.quality_4k)
-        }
-        quality1080.alpha = if (selectedQuality == QualityTier.HD_1080) 1f else .72f
-        quality4k.alpha = if (selectedQuality == QualityTier.UHD_4K) 1f else .72f
+        quality1080.isSelected = selectedQuality == QualityTier.HD_1080
+        quality4k.isSelected = selectedQuality == QualityTier.UHD_4K
         val fourKCount = currentEntries.count { it.hasTier(QualityTier.UHD_4K) }
         quality4k.isEnabled = fourKCount > 0
-        qualityStatus.text = getString(
-            R.string.delivery_tier_fmt,
-            selectedQuality.label,
-        )
     }
 
     private fun hasActionableFocus(): Boolean {
@@ -251,8 +238,7 @@ class MainActivity : AppCompatActivity() {
     private fun selectStage(entry: LiveEntry) {
         val scene = entry.scene ?: return
         motionStage.setScene(scene, entry.accent)
-        stageTitle.text = entry.title
-        stageMeta.text = entry.specLabel
+        stageTitle.text = entry.displayTitle
     }
 
     private fun openPreview(entry: LiveEntry) {
@@ -262,7 +248,7 @@ class MainActivity : AppCompatActivity() {
                 Intent(this, ProceduralPreviewActivity::class.java).apply {
                     putExtra(ProceduralPreviewActivity.EXTRA_SCENE, entry.scene)
                     putExtra(ProceduralPreviewActivity.EXTRA_ACCENT, entry.accent)
-                    putExtra(ProceduralPreviewActivity.EXTRA_TITLE, entry.title)
+                    putExtra(ProceduralPreviewActivity.EXTRA_TITLE, entry.displayTitle)
                     putExtra(ProceduralPreviewActivity.EXTRA_SPEED, previewSpeed)
                     putExtra(ProceduralPreviewActivity.EXTRA_LENGTH, previewLength)
                 },
@@ -274,7 +260,7 @@ class MainActivity : AppCompatActivity() {
                         PreviewActivity.EXTRA_URL,
                         entry.urlFor(selectedQuality) ?: entry.url1080p,
                     )
-                    putExtra(PreviewActivity.EXTRA_TITLE, entry.title)
+                    putExtra(PreviewActivity.EXTRA_TITLE, entry.displayTitle)
                     putExtra(PreviewActivity.EXTRA_QUALITY, selectedQuality.label)
                 },
             )
@@ -284,7 +270,7 @@ class MainActivity : AppCompatActivity() {
     private fun refreshContent() {
         if (contentRefreshing) return
         contentRefreshing = true
-        contentButton.isEnabled = false
+        // Left enabled: a button switched off under the cursor loses it.
         contentButton.text = getString(R.string.content_refreshing)
         if (currentEntries.isEmpty()) {
             empty.text = getString(R.string.content_checking)
@@ -293,7 +279,6 @@ class MainActivity : AppCompatActivity() {
         RemoteLiveCatalog.refresh(this, currentEntries) { result ->
             if (!isFinishing && !isDestroyed) {
                 contentRefreshing = false
-                contentButton.isEnabled = true
                 contentButton.text = getString(R.string.content_refresh)
                 currentEntries = result.entries
                 adapter.submit(result.entries)
@@ -304,11 +289,12 @@ class MainActivity : AppCompatActivity() {
                 if (!hasActionableFocus()) requestInitialFocus()
                 result.entries.firstOrNull { it.scene != null }?.let { selectStage(it) }
 
-                when {
-                    result.networkSucceeded && result.newEntries > 0 ->
-                        showUpdatedContent(result.prequelCount, result.newEntries)
-                    result.fromCache -> showCachedContent(result.prequelCount)
-                    result.prequelCount > 0 -> showAvailableContent(result.prequelCount)
+                contentText.text = when {
+                    !result.networkSucceeded ->
+                        getString(R.string.content_offline_fmt, result.entries.size)
+                    result.newEntries > 0 ->
+                        getString(R.string.content_new_fmt, result.entries.size, result.newEntries)
+                    else -> getString(R.string.content_count_fmt, result.entries.size)
                 }
             }
         }
@@ -321,30 +307,6 @@ class MainActivity : AppCompatActivity() {
         if (!hasEntries && !contentRefreshing) {
             empty.text = getString(R.string.empty)
         }
-    }
-
-    private fun showPreviewContent(count: Int) {
-        contentBanner.visibility = View.VISIBLE
-        contentText.text = getString(R.string.content_preview_fmt, count)
-    }
-
-    private fun showCachedContent(count: Int) {
-        contentBanner.visibility = View.VISIBLE
-        val suffix = if (count == 1) "" else "s"
-        contentText.text = getString(R.string.content_cached_fmt, count, suffix)
-    }
-
-    private fun showAvailableContent(count: Int) {
-        contentBanner.visibility = View.VISIBLE
-        contentText.text = getString(R.string.content_available_fmt, count)
-    }
-
-    private fun showUpdatedContent(total: Int, added: Int) {
-        contentBanner.visibility = View.VISIBLE
-        val suffix = if (added == 1) "" else "s"
-        contentText.text = getString(R.string.content_updated_fmt, added, suffix)
-        contentBanner.contentDescription =
-            getString(R.string.content_available_fmt, total)
     }
 
     private fun checkForUpdate() {
@@ -379,7 +341,7 @@ class MainActivity : AppCompatActivity() {
                 is UpdateInstaller.Event.Progress -> {
                     if (event.total > 0) {
                         val pct = (event.received * 100 / event.total).toInt()
-                        text.text = "$pct%"
+                        text.text = getString(R.string.update_progress_fmt, pct)
                     }
                 }
                 is UpdateInstaller.Event.Ready -> {
@@ -410,6 +372,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        readPreviewMotion()
         val updateFile = File(cacheDir, "updates/coreshift-update.apk")
         if (updateFile.exists() && UpdateInstaller.canInstall(this) && !installOffered) {
             installOffered = true
@@ -491,8 +454,6 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         focusRunnable?.let { list.removeCallbacks(it) }
         focusRunnable = null
-        spectrum?.cancel()
-        spectrum = null
         io.shutdown()
         super.onDestroy()
     }
