@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One step of Measure's progress line: cyan once reached. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="true">
+        <shape><solid android:color="@color/cb_signal_cyan" /><corners android:radius="2dp" /></shape>
+    </item>
+    <item>
+        <shape><solid android:color="@color/cb_panel" /><corners android:radius="2dp" /></shape>
+    </item>
+</selector>

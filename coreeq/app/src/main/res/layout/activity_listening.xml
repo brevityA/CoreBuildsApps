@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 
+  Listening (1.15.0): what are you watching? One list on the left, the reason
+  for the lit row and what it changes on the right. Both columns scroll only
+  when the TV's system text size is turned up.
+ -->
+<tv.corebuilds.eq.ui.RailStageLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:background="@color/cb_night">
+
+    <include layout="@layout/view_rail" />
+
+    <LinearLayout
+        android:id="@+id/stage"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/cb_stage_start"
+        android:paddingEnd="@dimen/cb_stage_end"
+        android:paddingTop="@dimen/cb_stage_top"
+        android:paddingBottom="@dimen/cb_stage_bottom"
+        android:clipToPadding="false"
+        android:clipChildren="false">
+
+        <TextView
+            style="@style/CoreEQ.Title"
+            android:text="@string/listening_heading" />
+
+        <TextView
+            style="@style/CoreEQ.Lede"
+            android:layout_marginTop="4dp"
+            android:text="@string/listening_subtitle" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="@dimen/cb_space_md"
+            android:orientation="horizontal"
+            android:baselineAligned="false">
+
+            <ScrollView
+                android:layout_width="372dp"
+                android:layout_height="match_parent"
+                android:clipToPadding="true"
+                android:paddingTop="2dp"
+                android:paddingBottom="8dp"
+                android:requiresFadingEdge="vertical"
+                android:fadingEdgeLength="@dimen/cb_space_xl"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <Button
+                        android:id="@+id/btn_listening_pick"
+                        style="@style/CoreEQ.SwitchRow"
+                        android:layout_marginTop="0dp"
+                        android:layout_marginBottom="@dimen/cb_space_xs"
+                        android:text="@string/listening_pick_on" />
+
+                    <LinearLayout
+                        android:id="@+id/row_listening_movies"
+                        style="@style/CoreEQ.ChoiceRow">
+
+                        <TextView
+                            style="@style/CoreEQ.ChoiceRow.Name"
+                            android:text="@string/listening_movies" />
+
+                        <TextView
+                            style="@style/CoreEQ.ChoiceRow.Note"
+                            android:text="@string/listening_movies_note" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/row_listening_everyday"
+                        style="@style/CoreEQ.ChoiceRow">
+
+                        <TextView
+                            style="@style/CoreEQ.ChoiceRow.Name"
+                            android:text="@string/listening_everyday" />
+
+                        <TextView
+                            style="@style/CoreEQ.ChoiceRow.Note"
+                            android:text="@string/listening_everyday_note" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/row_listening_gaming"
+                        style="@style/CoreEQ.ChoiceRow">
+
+                        <TextView
+                            style="@style/CoreEQ.ChoiceRow.Name"
+                            android:text="@string/listening_gaming" />
+
+                        <TextView
+                            style="@style/CoreEQ.ChoiceRow.Note"
+                            android:text="@string/listening_gaming_note" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/row_listening_music"
+                        style="@style/CoreEQ.ChoiceRow">
+
+                        <TextView
+                            style="@style/CoreEQ.ChoiceRow.Name"
+                            android:text="@string/listening_music" />
+
+                        <TextView
+                            style="@style/CoreEQ.ChoiceRow.Note"
+                            android:text="@string/listening_music_note" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/row_listening_news"
+                        style="@style/CoreEQ.ChoiceRow">
+
+                        <TextView
+                            style="@style/CoreEQ.ChoiceRow.Name"
+                            android:text="@string/listening_news" />
+
+                        <TextView
+                            style="@style/CoreEQ.ChoiceRow.Note"
+                            android:text="@string/listening_news_note" />
+                    </LinearLayout>
+                </LinearLayout>
+            </ScrollView>
+
+            <ScrollView
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/cb_space_lg"
+                android:layout_height="match_parent"
+                android:clipToPadding="true"
+                android:paddingTop="2dp"
+                android:paddingBottom="8dp"
+                android:requiresFadingEdge="vertical"
+                android:fadingEdgeLength="@dimen/cb_space_xl"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/CoreEQ.MenuHeading"
+                        android:text="@string/listening_why_heading" />
+
+                    <TextView
+                        android:id="@+id/text_listening_why"
+                        style="@style/CoreEQ.Lede"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/cb_ink"
+                        android:accessibilityLiveRegion="polite"
+                        tools:text="@string/listening_why_idle" />
+
+                    <Button
+                        android:id="@+id/btn_listening_access"
+                        style="@style/CoreEQ.ActionRow"
+                        android:layout_marginTop="@dimen/cb_space_sm"
+                        android:text="@string/listening_access" />
+
+                    <Button
+                        android:id="@+id/btn_listening_apps"
+                        style="@style/CoreEQ.ActionRow"
+                        android:layout_marginTop="@dimen/cb_space_sm"
+                        android:text="@string/listening_apps" />
+
+                    <TextView
+                        style="@style/CoreEQ.MenuHeading"
+                        android:layout_marginTop="@dimen/cb_space_lg"
+                        android:text="@string/listening_changes_heading" />
+
+                    <TextView
+                        style="@style/CoreEQ.Lede"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/listening_changes" />
+                </LinearLayout>
+            </ScrollView>
+        </LinearLayout>
+    </LinearLayout>
+</tv.corebuilds.eq.ui.RailStageLayout>

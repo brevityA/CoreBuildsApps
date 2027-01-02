@@ -41,7 +41,15 @@ object SetupGuide {
         val state: State,
         val detail: String,
         val command: String?
+    ) {
+        /** Needs a computer, so the screen lists it last, under its own heading. */
+        val computer: Boolean get() = id in COMPUTER_STEPS
+    }
+
+    private val COMPUTER_STEPS = listOf(
+        "adb-basics", "connect", "wireless-pair", "wireless-connect", "adb-check", "dump", "logs", "adb-troubleshooting", "adb-security"
     )
+    private val TV_STEPS = listOf("overlay", "measure", "output", "passthrough", "media-sessions", "device", "hardware", "spatial")
 
     /**
      * Checklist for the current state.
@@ -71,66 +79,66 @@ object SetupGuide {
         add(
             Step(
                 id = "adb-basics",
-                title = "ADB for beginners · optional",
+                title = "Getting a computer ready",
                 state = State.INFO,
-                detail = "ADB is not needed for room measurement or manual modes. On a Windows, Mac or Linux computer, download Google Platform-Tools, unzip it, then open PowerShell or Terminal in that folder. If adb is not on PATH, use .\\adb.exe in Windows PowerShell or ./adb on Mac/Linux. Keep the computer and TV on the same trusted home network. The commands below are copied one at a time; approve the TV prompt yourself. Never share pairing codes or leave debugging on on a shared network.",
+                detail = "ADB is Google's free tool for sending commands to a TV. It is not needed for room measurement or for choosing a sound yourself. Download Platform-Tools on a Windows, Mac or Linux computer, unzip it, and open PowerShell or Terminal in that folder. On Windows type .\\adb.exe instead of adb; on Mac or Linux type ./adb. Use your own home network, and say yes on the TV when it asks.",
                 command = null
             )
         )
         add(
             Step(
                 id = "connect",
-                title = "Classic Network debugging",
+                title = "Connect to an older TV",
                 state = State.INFO,
-                detail = "On the TV, enable Network debugging in Developer options. On the same network, replace <TV-IP> and use the TCP port shown by the TV (often 5555). This is not the Wireless debugging pairing port.",
+                detail = "Turn on Network debugging in the TV's Developer options. Put the TV's address in place of <TV-IP>, and use the port the TV shows (often 5555). This is not the Wireless debugging pairing port.",
                 command = connectTemplate
             )
         )
         add(
             Step(
                 id = "wireless-pair",
-                title = "Wireless debugging · pair",
+                title = "Connect to a newer TV · 1. Pair",
                 state = State.INFO,
-                detail = "On Android TV 13+, open Developer options → Wireless debugging → Pair device with pairing code. Copy the pairing IP and pairing port into this command; enter the six-digit code only when ADB prompts. Never include that code in a report.",
+                detail = "On Android TV 13+, open Developer options → Wireless debugging → Pair device with pairing code. Put the address and port it shows into this command. Type the six-digit code when the computer asks, and never share it.",
                 command = wirelessPairTemplate
             )
         )
         add(
             Step(
                 id = "wireless-connect",
-                title = "Wireless debugging · connect",
+                title = "Connect to a newer TV · 2. Connect",
                 state = State.INFO,
-                detail = "After pairing, use the separate connect port shown on the main Wireless debugging screen (not the pairing-dialog port). Some ADB tools discover the paired TV automatically; otherwise run this command.",
+                detail = "Use the port on the main Wireless debugging screen (not the pairing-dialog port). Some computers connect by themselves after pairing.",
                 command = wirelessConnectTemplate
             )
         )
         add(
             Step(
                 id = "adb-check",
-                title = "Verify the computer is connected",
+                title = "Check that it worked",
                 state = State.INFO,
-                detail = "Run after connecting. The TV should appear as a device, not unauthorized or offline. If several TVs are connected, use the serial shown here with adb -s for later commands.",
+                detail = "The TV should be listed as device, not unauthorized or offline. With more than one TV, add adb -s and the name shown here to the commands that follow.",
                 command = deviceListCommand
             )
         )
         add(
             Step(
                 id = "adb-troubleshooting",
-                title = "If ADB does not connect",
+                title = "If it does not connect",
                 state = State.INFO,
-                detail = "‘adb’ not found: unzip Platform-Tools and open the terminal in its folder. ‘unauthorized’: approve the computer on the TV screen, then run adb devices -l again. ‘offline’ or connection refused: check both devices are on the same home network, turn debugging off and on, and use the exact IP and port shown by the TV. Wireless debugging has different pair and connect ports; do not guess 5555. Guest Wi-Fi or client isolation can block ADB. If the TV says DUMP is denied, that firmware does not allow the optional feature; use manual mode selection. Room measurement still works without ADB.",
+                detail = "‘adb’ not found: open the window in the unzipped Platform-Tools folder. ‘unauthorized’: say yes on the TV, then check again. ‘offline’ or refused: use the same home network, not guest Wi-Fi, turn debugging off and on, and copy the address and port exactly. Wireless debugging has different pair and connect ports. If the TV refuses the DUMP command, it doesn't allow that extra; choose the sound yourself in Listening.",
                 command = null
             )
         )
         add(
             if (dumpGranted) {
-                Step("dump", "DUMP discovery · per-session effects (optional)", State.DONE, "Granted. Core EQ can discover some effect sessions and app identities; Android and TV firmware may still limit what is visible.", null)
+                Step("dump", "See more playing apps (optional)", State.DONE, "Allowed. Core EQ can see more of the apps that play, though some TVs still hide a few.", null)
             } else {
                 Step(
                     "dump",
-                    "Per-session effects and extra app discovery · DUMP (optional)",
+                    "See more playing apps (optional)",
                     State.INFO,
-                    "Not granted. DUMP is protected and Android documents it as unavailable to third-party apps; some TVs refuse the command. Without it, app-mode rules can still use optional Notification access for published media sessions, but Core EQ cannot attach per-session effects.",
+                    "Not allowed yet. This Android permission (DUMP) lets Core EQ find more playing apps and correct one app at a time. Some TVs refuse it. Pick for me can work without it, using Notification access.",
                     dumpCommand
                 )
             }
@@ -139,30 +147,30 @@ object SetupGuide {
             if (mediaSessionAccessGranted) {
                 Step(
                     "media-sessions",
-                    "App detection · Android media sessions",
+                    "Knowing which app is playing",
                     State.DONE,
-                    "Enabled. Core EQ can use active session app names and playing/buffering state for app-mode rules. It does not read notification text, identify the output route, or gain access to that app's audio effect session.",
+                    "Allowed. Core EQ sees which app is playing, so Pick for me can choose the sound. It does not read notification text or anything else in the app.",
                     null
                 )
             } else {
                 Step(
                     "media-sessions",
-                    "App detection · Android media sessions (optional)",
+                    "Knowing which app is playing (optional)",
                     State.INFO,
-                    "Off. In Content modes, choose Enable media-session access if this TV offers it. Android exposes active session app names and playback state only; this is separate from audio correction and remains best-effort. Manual modes work without it.",
+                    "Not allowed yet. Open Listening to let Pick for me see which app is playing. You can always choose the sound yourself without it.",
                     null
                 )
             }
         )
         add(
             if (overlayAllowed) {
-                Step("overlay", "Show the on-screen card", State.DONE, "Allowed. The applied-status card can show over other apps.", null)
+                Step("overlay", "Show the on-screen card", State.DONE, "Allowed. A small card can say which profile is on, over whatever you watch.", null)
             } else {
                 Step(
                     "overlay",
                     "Show the on-screen card",
                     State.NEEDED,
-                    "Not allowed. Turn on Display over other apps, or use this command on a TV with no permission screen.",
+                    "Turn on Display over other apps to see which profile is on while you watch. If the TV has no screen for that, use this command on a computer.",
                     overlayCommand
                 )
             }
@@ -172,16 +180,16 @@ object SetupGuide {
                 id = "adb-security",
                 title = "Turn debugging off when finished",
                 state = State.INFO,
-                detail = "ADB gives a trusted computer powerful access to the TV. When setup is done, turn off Wireless debugging or Network debugging in Developer options. Pairing codes are temporary secrets; do not share them.",
+                detail = "Debugging lets a computer control the TV. When you are done, turn off Wireless debugging or Network debugging in Developer options.",
                 command = null
             )
         )
         add(
             Step(
                 id = "logs",
-                title = "Collect recent Core EQ logs (optional)",
+                title = "Send a log when something goes wrong",
                 state = State.INFO,
-                detail = "After reproducing a problem, run the copied command from the connected computer. It filters to Core EQ audio, service and profile tags; review the output before sharing it.",
+                detail = "Make the problem happen again, then run this. It shows only what Core EQ wrote. Read it before you share it.",
                 command = logcatCommand
             )
         )
@@ -198,16 +206,16 @@ object SetupGuide {
             add(
                 Step(
                     id = "passthrough",
-                    title = "Check the TV's surround setting",
+                    title = "Check Surround sound on the TV",
                     state = State.INFO,
-                    detail = "HDMI or optical may carry Dolby or DTS as a bitstream, and Core EQ cannot process that. On the TV, set Surround sound (or Audio format) to Never or PCM. Core EQ cannot see the current stream format, so this is a check, not a missing step.",
+                    detail = "Films in Dolby or DTS can skip Core EQ over HDMI or optical. To stop that, set Surround sound (or Audio format) to Never or PCM on the TV. Core EQ can't see how it is set now.",
                     command = null
                 )
             )
         }
         detection?.let { add(deviceRow(it)) }
         spatialDetail?.let {
-            add(Step("spatial", "Spatial audio (read-only)", State.INFO, it, null))
+            add(Step("spatial", "Spatial audio", State.INFO, it, null))
         }
         if (measured == false) {
             add(
@@ -215,7 +223,7 @@ object SetupGuide {
                     id = "measure",
                     title = "Measure this output",
                     state = State.INFO,
-                    detail = "No measurement for this output yet. Run Measure: it is the real calibration. Brand and model presets are only starting points.",
+                    detail = "These speakers have not been measured yet. Choose Measure on Home.",
                     command = null
                 )
             )
@@ -226,12 +234,12 @@ object SetupGuide {
                     id = "hardware",
                     title = "Detected: ${hardware.name}",
                     state = State.INFO,
-                    detail = "Its presets are listed first in Manual EQ. They are a starting point, not measured; the room correction still applies.",
+                    detail = "Its presets come first in Manual EQ. They are a starting point; measuring your room is better.",
                     command = null
                 )
             )
         }
-    }
+    }.sortedBy { (TV_STEPS + COMPUTER_STEPS).indexOf(it.id) }
 
     /** Plain-text support report. [deviceDetails] is supplied only on explicit Copy report. */
     fun report(steps: List<Step>, deviceDetails: List<String> = emptyList()): String = buildString {
@@ -256,19 +264,19 @@ object SetupGuide {
     private fun deviceRow(detection: DeviceIdentity.Detection): Step {
         val lines = mutableListOf<String>()
         val tv = detection.tvBrand
-        lines += if (tv != null) "TV: ${tv.name}." else "TV: brand not recognised."
+        lines += if (tv != null) "TV: ${tv.name}." else "TV: make not known."
         when {
-            detection.ambiguous -> lines += "The output name matches the TV's own brand, so it may be the TV itself. Core EQ is not guessing a soundbar."
+            detection.ambiguous -> lines += "The speakers have the TV's own name, so it may be the TV itself."
             detection.outputBrand != null -> lines += "Output: ${detection.outputBrand.name}."
-            else -> lines += "Output: no brand in its name."
+            else -> lines += "Speakers: make not known."
         }
         return Step("device", "Detected devices", State.INFO, lines.joinToString(" "), null)
     }
 
     private fun outputDetail(kind: String?, name: String?): String {
-        if (kind == null) return "Android named no output Core EQ recognises."
+        if (kind == null) return "Android doesn't say where the sound goes."
         val label = OutputRoute.label(kind)
         val named = name?.trim()?.takeIf { it.isNotEmpty() && !it.equals(label, ignoreCase = true) }
-        return if (named == null) "Routed to $label." else "Routed to $label: $named."
+        return if (named == null) "Playing through $label." else "Playing through $label: $named."
     }
 }

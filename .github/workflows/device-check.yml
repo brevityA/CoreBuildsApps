@@ -106,17 +106,13 @@ jobs:
 
           EXPECTED=$(python3 -c "import json;print(len(json.load(open('tools/catalog.json'))['icons']))")
 
-          # The home screen's count line, derived instead of quoted. It renders
-          # R.string.pack_stats_fmt with the catalog's icon count and the
-          # component count MainActivity.mappedComponents() makes exactly the
-          # way this does: occurrences of `component=` in the bundled appfilter.
-          # Quoting the rendered sentence is what let this check rot - the
-          # two-pane redesign changed the copy from "943 icons installed" to
-          # "943 icons - 1765 components" and the assertion quietly became a
-          # claim about a UI nobody ships. Reading the format string means the
-          # check follows the copy rather than pinning it, and a stripped or
-          # stale icon_pack.xml or appfilter still changes the number.
-          EXPECTED_LINE=$(python3 -c 'import json,re,pathlib; fmt=re.search(r"""name="pack_stats_fmt">([^<]+)<""",pathlib.Path("app/src/main/res/values/strings.xml").read_text()).group(1); icons=len(json.load(open("tools/catalog.json"))["icons"]); comps=pathlib.Path("app/src/main/assets/appfilter.xml").read_text().count("component="); print(fmt.replace("%1$d",str(icons)).replace("%2$d",str(comps)))')
+          # The count Home prints, derived instead of quoted: the search box's
+          # hint is R.string.search_hint_fmt filled with the number of apps in
+          # the bundled icon list. 2.8.0 dropped the "icons - components" line
+          # this used to read. Reading the format string means the check
+          # follows the copy, and a stripped or stale icon_pack.xml still
+          # changes the number. tests/test_ui_wiring.py holds the string's name.
+          EXPECTED_LINE=$(python3 -c 'import json,re,pathlib; fmt=re.search(r"""name="search_hint_fmt">([^<]+)<""",pathlib.Path("app/src/main/res/values/strings.xml").read_text()).group(1); print(fmt.replace("%1$d",str(len(json.load(open("tools/catalog.json"))["icons"]))))')
 
           echo "::group::Install the pack"
           echo "Installing $CLASSIC_PKG from $CLASSIC_APK"

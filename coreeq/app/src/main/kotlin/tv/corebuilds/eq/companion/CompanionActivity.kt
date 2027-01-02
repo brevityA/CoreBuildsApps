@@ -54,7 +54,7 @@ class CompanionActivity : TvActivity() {
         override fun run() {
             val remaining = expiresAt - SystemClock.elapsedRealtime()
             if (activeCode != null && remaining > 0L) {
-                pairingExpiry.text = "Pairing code expires in ${((remaining + 999) / 1000)} seconds."
+                pairingExpiry.text = getString(R.string.companion_pairing_expiry, (remaining + 999) / 1000)
                 handler.postDelayed(this, 1_000L)
             } else if (activeCode != null) {
                 activeCode = null
@@ -222,7 +222,10 @@ class CompanionActivity : TvActivity() {
                 if (screenVisible && server === candidateServer && !isFinishing && !isDestroyed) {
                     statusLine.text = message
                     refreshPairedState()
-                    if (runningServerPaired()) {
+                    // Paired and the code is spent. While one is open it stays up: every
+                    // message, Start pairing's own included, used to hide it once any
+                    // phone was paired, so a second phone could never replace the first.
+                    if (runningServerPaired() && server?.isPairing() != true) {
                         activeCode = null
                         expiresAt = 0L
                         handler.removeCallbacks(expiryTicker)

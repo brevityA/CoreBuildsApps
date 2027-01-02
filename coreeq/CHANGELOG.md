@@ -8,6 +8,97 @@ must never land there. Releases are `coreeq-v<version>` tags (see
 
 ## [Unreleased]
 
+## [1.15.0] — 2027-01-02
+
+versionCode 31. Built and tested on the computer and on Android TV and phone
+emulators. **Nothing in this release has been heard or measured on a real TV
+yet**, so start at a low volume the first time.
+
+**Upgrading from 1.14.0 can change your sound.** Where Android accepts it, the
+25-band engine replaces the five-band Equalizer, so correction follows your
+measured curve more closely. Your profiles and choices are kept, and Auto
+loudness stays as it was until you choose the corrected one.
+
+### Changed
+
+- **One Listening screen.** Listening mode and Content type are now one question,
+  "What are you watching?": Movies and TV, Everyday, Gaming, Music, or News and talk.
+  Pick for me follows the app that plays, and the screen says why it chose what it did.
+  Nothing you chose before changes until you change it here. The separate choices for
+  anime, sitcoms, documentaries and podcasts are now part of these five.
+- **A shorter menu.** Seven items. What this TV supports, the set-up check and picture
+  calibration are under Advanced.
+- **What this TV supports, in plain words.** It says whether correction works here and
+  how many bands it really has, instead of always counting the older five-band engine.
+- **Plain words everywhere.** Manual EQ, Extra effects, Profiles and Phone say what each
+  setting does without the technical terms. The full figures for a profile are in Details.
+- **The phone app matches the TV.** It has the same five choices as Listening when the TV
+  has 1.15.0 or later, the same plain words, and shorter steps for pairing and measuring.
+- **Set-up check starts with what matters.** The few settings on the TV come first.
+  Everything that needs a computer is at the bottom, under its own heading.
+- **Home is simpler.** It says what correction is doing in plain words and
+  shows one large curve: the measured sound, and the sound expected with
+  correction on. The line you are hearing is solid. The switch and "Hear it
+  without" sit above it; mode, Night and measuring sit below.
+- **Measuring is four short steps.** Pick the room size, sit down, let it
+  listen, read the result in plain words. The exact figures, seats, repeats,
+  target and range are under More choices.
+- **Listen before you decide.** "Listen first" on the result plays a short
+  music loop with and without the correction, at the same loudness both ways.
+- **The curve is drawn against the target.** The straight line is the sound
+  being aimed for. Targets ask for more bass and less treble, so a room that
+  was right used to look uneven.
+- **Details holds the exact information.** The engine, the bands, the profile's
+  full line and the last message moved from Home to Details, one press away.
+- **Auto loudness asks before it changes your sound.** If an earlier version
+  left it on, it stays as it was (no effect) and Extra effects offers "Use
+  corrected Auto loudness". Switching it on now always uses the corrected one,
+  and the volume at that moment becomes the output's normal volume.
+- **The 25-band engine is used where Android accepts it.** It replaces the
+  Equalizer fallback (five bands on many devices), so correction follows the
+  measured curve more closely and will sound different after this update.
+
+### Fixed
+
+- **Manual EQ answers faster.** Each press read the same saved sound about ten times.
+- **You can pair a new phone.** With one phone already paired, Start pairing hid its own
+  code at once, so a new phone only worked after removing the old one.
+- **Phone buttons stay put.** A message at the top pushed the buttons down while you were
+  tapping, so the next tap could hit the wrong one. Messages now sit above the tabs.
+- **Deleting a profile keeps your place.** The highlight jumped back to Delete as the
+  question closed. It now stays on the profile that took the deleted one's place.
+- **Phone buttons answer the first tap.** The first tap only highlighted a button, so each
+  one needed two.
+- **Checking your TV no longer stops the correction.** Opening Capability while
+  correction was running reset it to six flat bands until something reapplied it.
+- **Correction comes back after a restart on Android 15 and later.** Android refused the
+  way Core EQ started, so it stayed off until you opened the app. This needs one new
+  permission, "special use" foreground service. If Android still refuses, a notification
+  says to open Core EQ.
+- **The computer permission finds players on Android 14.** Core EQ could not read how
+  that version lists them, so it saw nothing playing.
+- **The sound follows the app.** With automatic detection on, starting a different kind
+  of app often left Bass boost, Loudness and the speech lift set for the last one.
+- **The 25-band engine starts.** Core EQ refused its own setup because Android
+  marks an unused stage "not in use, enabled", and fell back to Equalizer. The
+  protection limiter and Night mode need this engine, so they could not run
+  either. Seen and fixed on an Android 14 emulator; not checked on a TV.
+- **Auto loudness works.** Since 1.10.2 it gave every band the same gain, which
+  the headroom shift removed. It now follows the equal-loudness curve, up to
+  +6 dB, and fades out below the speaker's measured roll-off. Everything else
+  is lowered by the largest lift, so quiet listening is a little quieter
+  overall.
+- **One measurement, one profile.** Pressing the button after the automatic
+  save no longer adds a second copy.
+- **A profile with an unknown target opens.** A file from a newer version could
+  close the Profiles screen; it now shows its curve without a target line.
+- **A REW import keeps to the range you chose.** It ignored the correction
+  ceiling set on the Measure screen.
+- **One refusal no longer stops correction of the whole TV.** When Android
+  refuses the output-mix effect, Core EQ asks again after 10 seconds, 1 minute
+  and 5 minutes, and when the output changes, Core EQ is opened or a
+  measurement ends. Before, it waited for correction to be switched off and on.
+
 ## [1.14.0] — 2026-11-12
 
 versionCode 30. Holds #474 (listening, profile safety, Home status,

@@ -20,12 +20,12 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import tv.corebuilds.eq.AdvancedActivity
 import tv.corebuilds.eq.CapabilityActivity
-import tv.corebuilds.eq.ContentTypeActivity
 import tv.corebuilds.eq.EnhancedAudioSettingsActivity
+import tv.corebuilds.eq.ListeningActivity
 import tv.corebuilds.eq.MainActivity
 import tv.corebuilds.eq.ManualEqActivity
-import tv.corebuilds.eq.ModeActivity
 import tv.corebuilds.eq.ProfilesActivity
 import tv.corebuilds.eq.R
 import tv.corebuilds.eq.SetupActivity
@@ -60,8 +60,8 @@ class RailNavigationTest(private val screen: Screen) {
             Screen("home", MainActivity::class.java),
             Screen("manual-eq", ManualEqActivity::class.java),
             Screen("extras", EnhancedAudioSettingsActivity::class.java),
-            Screen("content-type", ContentTypeActivity::class.java),
-            Screen("mode", ModeActivity::class.java),
+            Screen("listening", ListeningActivity::class.java),
+            Screen("advanced", AdvancedActivity::class.java),
             Screen("profiles", ProfilesActivity::class.java),
             Screen("capability", CapabilityActivity::class.java),
             Screen("setup", SetupActivity::class.java),
@@ -109,7 +109,7 @@ class RailNavigationTest(private val screen: Screen) {
                 val app = ApplicationProvider.getApplicationContext<Application>()
                 while (shadowOf(app).nextStartedActivity != null) Unit
                 val current = target == screen.activity
-                assertEquals("${screen.name}: ${target.simpleName} marked current", current, item.isActivated)
+                assertEquals("${screen.name}: ${target.simpleName} marked", target == RailNav.markedFor(screen.activity), item.isActivated)
                 item.performClick()
                 ScreenHarness.idle()
                 val started = shadowOf(activity).nextStartedActivity
@@ -165,7 +165,7 @@ class RailNavigationTest(private val screen: Screen) {
             }
             val landed = ScreenHarness.focused(activity)
             assertTrue("${screen.name}: Left never reached the rail (stuck on ${ScreenHarness.name(landed)})", inRail(activity, landed))
-            val expected = RailNav.TARGETS.firstOrNull { (_, target) -> target == screen.activity }?.first ?: R.id.rail_home
+            val expected = RailNav.TARGETS.firstOrNull { (_, target) -> target == RailNav.markedFor(screen.activity) }?.first ?: R.id.rail_home
             assertEquals("${screen.name}: Left landed on the wrong rail item",
                 ScreenHarness.name(activity.findViewById(expected)), ScreenHarness.name(landed))
             ScreenHarness.press(activity, KeyEvent.KEYCODE_DPAD_RIGHT)

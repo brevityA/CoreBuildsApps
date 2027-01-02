@@ -64,10 +64,21 @@ figures and does not stop the run.
 The in-app timings keep, per kind: a count, the last, shortest and longest
 duration, a count per outcome, and the median of the most recent 32. They are
 in memory only, gone when the process ends, never written to the log per
-sample, and never sent anywhere. Read them in **Capability → Diagnostics
-summary** ("Timings since start") or with
+sample, and never sent anywhere. Read them in
+**Advanced → What this TV supports → Diagnostics summary** ("Timings since start") or with
 `adb shell dumpsys activity service tv.corebuilds.eq/.apply.EqService`, which
 answers only while correction is on.
+
+## Walking the app first
+
+`tools/core_eq_walk.py` presses the remote on a TV emulator, pairs a phone
+emulator with it and uses the phone's controls. It fails on lost focus, a phone
+command that changes nothing on the TV, or a crash, and leaves pictures (and
+video, when scrcpy is installed). It measures no speed; that is this page's job.
+
+```bash
+python tools/core_eq_walk.py --tv emulator-5556 --phone emulator-5560 --apk <debug apk>
+```
 
 ## Running it
 

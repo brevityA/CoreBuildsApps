@@ -54,9 +54,9 @@ for f in "$PACK_APK" "$TWIN_APK"; do
 done
 [ "$(sh_ getprop sys.boot_completed)" = 1 ] || fail "$SERIAL has not finished booting"
 
-# The same count line device-check.yml derives: the format string filled with
-# the catalog's icons and the bundled appfilter's components.
-EXPECTED_LINE=$(cd "$ROOT" && python -c 'import json,re,pathlib; fmt=re.search(r"""name="pack_stats_fmt">([^<]+)<""",pathlib.Path("app/src/main/res/values/strings.xml").read_text(encoding="utf-8")).group(1); icons=len(json.load(open("tools/catalog.json",encoding="utf-8"))["icons"]); comps=pathlib.Path("app/src/main/assets/appfilter.xml").read_text(encoding="utf-8").count("component="); print(fmt.replace("%1$d",str(icons)).replace("%2$d",str(comps)))')
+# The same count device-check.yml derives: the search box's hint, filled with
+# the catalog's icon count.
+EXPECTED_LINE=$(cd "$ROOT" && python -c 'import json,re,pathlib; fmt=re.search(r"""name="search_hint_fmt">([^<]+)<""",pathlib.Path("app/src/main/res/values/strings.xml").read_text(encoding="utf-8")).group(1); print(fmt.replace("%1$d",str(len(json.load(open("tools/catalog.json",encoding="utf-8"))["icons"]))))')
 
 focus() { sh_ dumpsys window | grep -m1 mCurrentFocus | sed 's/.* u0 //; s/}$//'; }
 ui_text() {

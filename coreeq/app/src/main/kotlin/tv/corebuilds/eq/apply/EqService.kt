@@ -44,7 +44,7 @@ import tv.corebuilds.eq.export.Profile
 import tv.corebuilds.eq.export.ProfileStore
 import tv.corebuilds.eq.mode.ContentModeStore
 import tv.corebuilds.eq.mode.ContentType
-import tv.corebuilds.eq.mode.ContentTypePrefs
+import tv.corebuilds.eq.mode.ListeningSettings
 import tv.corebuilds.eq.ui.EnhancedAudioPrefs
 import tv.corebuilds.eq.dsp.LoudnessCompensation
 import java.util.concurrent.Executors
@@ -127,6 +127,7 @@ class EqService : Service() {
 
     private lateinit var store: ProfileStore
     private lateinit var modeStore: ContentModeStore
+    private lateinit var listening: ListeningSettings
     private lateinit var deviceKeyStore: DeviceKeyStore
     private lateinit var routeStore: ProfileRouteStore
     
@@ -162,6 +163,10 @@ class EqService : Service() {
     private var playbackActiveHint = false
     private var globalEffect: AppliedEffect? = null
     private var globalError: String? = null
+    private val globalRetry = OutputMixRetry()
+    private val globalRetryRunnable = Runnable {
+        if (globalEffect == null && globalError != null) applyAll()
+    }
     private var suspended = false
     // Public `running` describes the process, not this instance. A route probe
     // can finish after destruction and after a replacement service starts.
@@ -373,6 +378,7 @@ class EqService : Service() {
         }
         // A previous output's curve is not safe while the new route settles.
         // Home/status pauses immediately; a brief transition does not spam cards.
+        clearGlobalRefusal() // another output may accept what the last one refused
         outputPaused = true
         setAllEnabled(false)
         RuntimeCounters.correctionPause()
@@ -474,6 +480,7 @@ class EqService : Service() {
             return
         }
         modeStore = ContentModeStore(this)
+        listening = ListeningSettings(this, modeStore)
         deviceKeyStore = DeviceKeyStore.of(this)
         routeStore = ProfileRouteStore.of(this)
         
@@ -488,13 +495,12 @@ class EqService : Service() {
         store.appliedEngine = null
         store.measurementPaused = false
         createChannel()
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
         try {
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification("Starting audio correction…"), type)
+            goForeground("Starting audio correction…")
         } catch (e: Exception) {
-            // Android 12+ refuses foreground starts from the background, and
-            // Android 15 refuses media-playback ones after a reboot.
+            // Android 12+ refuses foreground starts from the background.
             Log.e(TAG, "startForeground refused", e)
+            RestartReminder.show(this)
             store.setStatus(
                 "Android would not let correction run (${e.javaClass.simpleName}). It resumes as soon as you open Core EQ.",
                 isError = true
@@ -502,6 +508,7 @@ class EqService : Service() {
             stopSelf()
             return
         }
+        RestartReminder.clear(this)
         val filter = IntentFilter().apply {
             addAction(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
             addAction(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
@@ -565,6 +572,7 @@ class EqService : Service() {
                 suspended = false
                 store.measurementPaused = false
                 mediaSessionMonitor.setEnabled(MediaSessionDiscovery.hasAccess(this))
+                clearGlobalRefusal()
                 reapplyWithConfirmedRoute()
                 if (playerDiscoveryAvailable()) scheduleDiscovery(0L)
             }
@@ -617,7 +625,14 @@ class EqService : Service() {
                     )
                 }
             }
-            ACTION_REFRESH_PLAYBACK_HUD -> publish()
+            ACTION_REFRESH_PLAYBACK_HUD -> {
+                publish()
+                // Sent when a Core EQ screen opens: ask again for a refused effect.
+                if (globalEffect == null && globalError != null && !suspended) {
+                    clearGlobalRefusal()
+                    reapplyWithConfirmedRoute()
+                }
+            }
             ACTION_REFRESH_DISCOVERY -> {
                 mediaSessionMonitor.setEnabled(MediaSessionDiscovery.hasAccess(this))
                 if (playerDiscoveryAvailable()) scheduleDiscovery(0L)
@@ -626,6 +641,7 @@ class EqService : Service() {
             else -> {
                 // Never flash an estimate's profile before a cold/held probe
                 // completes. Explicit reapply is also the held-route recovery.
+                clearGlobalRefusal()
                 reapplyWithConfirmedRoute()
             }
         }
@@ -762,13 +778,15 @@ class EqService : Service() {
         outputPaused = false
 
         var createdGlobalNow = false
-        if (globalEffect == null && globalError == null) {
+        if (globalEffect == null && globalRetry.mayTry(SystemClock.elapsedRealtime())) {
             try {
                 globalEffect = createBestEffect(0, profile)
                 createdGlobalNow = true
+                clearGlobalRefusal()
+                globalError = null
             } catch (e: Exception) {
                 Log.w(TAG, "Output-mix correction refused", e)
-                globalError = e.message ?: e.javaClass.simpleName
+                globalRefused(e)
             }
         }
 
@@ -792,7 +810,7 @@ class EqService : Service() {
                 Log.w(TAG, "Output-mix correction could not be configured", e)
                 releaseApplied(global)
                 globalEffect = null
-                globalError = e.message ?: e.javaClass.simpleName
+                globalRefused(e)
             }
         }
 
@@ -827,6 +845,19 @@ class EqService : Service() {
         }
     }
 
+    /** Remember why, and ask again later: a refusal is not always permanent ([OutputMixRetry]). */
+    private fun globalRefused(e: Exception) {
+        globalError = e.message ?: e.javaClass.simpleName
+        mainHandler.removeCallbacks(globalRetryRunnable)
+        globalRetry.refused(SystemClock.elapsedRealtime())?.let { mainHandler.postDelayed(globalRetryRunnable, it) }
+    }
+
+    /** The next apply may ask again. [globalError] stays, for the status text, until one is accepted. */
+    private fun clearGlobalRefusal() {
+        mainHandler.removeCallbacks(globalRetryRunnable)
+        globalRetry.reset()
+    }
+
     /** What to say when nothing is attached: the way forward, named per grant. */
     private fun waitingStatus(): String = when {
         DumpsysDiscovery.hasGrant(this) ->
@@ -838,7 +869,7 @@ class EqService : Service() {
         else ->
             "No output-mix effect could be configured ($globalError). Per-session correction needs optional DUMP discovery; app-mode rules can also use Android media sessions if Notification access is granted. " +
                 "Android documents DUMP as unavailable to third-party apps, so a TV may refuse that grant. " +
-                "Try the Capability-screen command if supported, or export the profile for the TV's own sound settings."
+                "Try the command under Advanced, What this TV supports, or export the profile for the TV's own sound settings."
     }
 
     private fun closeSession(session: Int) {
@@ -1099,7 +1130,9 @@ class EqService : Service() {
         )
         val playerSnapshotChanged = decision.activePackages != previousDecision.activePackages ||
             decision.hasUnidentifiedPlayer != previousDecision.hasUnidentifiedPlayer
-        if (decision.mode != previousDecision.mode && (globalEffect != null || sessionEqs.isNotEmpty())) {
+        if (followContentType()) {
+            // Reapplied, and with it any new mode.
+        } else if (decision.mode != previousDecision.mode && (globalEffect != null || sessionEqs.isNotEmpty())) {
             applyAll()
         } else if (playerSnapshotChanged) {
             notifyModeSnapshotChanged()
@@ -1165,12 +1198,14 @@ class EqService : Service() {
         val playerSnapshotChanged = decision.activePackages != previousDecision.activePackages ||
             decision.hasUnidentifiedPlayer != previousDecision.hasUnidentifiedPlayer
 
+        val followed = followContentType()
         if (globalEffect != null) {
+            if (followed) return
             if (decision.mode != previousDecision.mode) applyAll()
             else if (playerSnapshotChanged) notifyModeSnapshotChanged()
             return
         }
-        if (decision.mode != previousDecision.mode && sessionEqs.isNotEmpty()) applyAll()
+        if (!followed && decision.mode != previousDecision.mode && sessionEqs.isNotEmpty()) applyAll()
         if (outputPaused || !OutputRoute.hasFreshProbe(this)) {
             // Discovery must not attach an estimate's curve while a probe is
             // pending or correction is paused on an unsafe/unmeasured route.
@@ -1432,14 +1467,22 @@ class EqService : Service() {
         return ExtraEffects.attach(session, plan)
     }
 
-    /** The Content type screen's choice: its manual pick, or the app detected playing. */
-    private fun extrasContentType(): ContentType {
-        val prefs = getSharedPreferences(ContentTypePrefs.PREFS_NAME, Context.MODE_PRIVATE)
-        return ContentTypePrefs.pick(
-            prefs.getBoolean(ContentTypePrefs.KEY_AUTO_SWITCH, true),
-            prefs.getString(ContentTypePrefs.KEY_MANUAL_TYPE, null),
-            activeAppPackages()
-        )
+    /** The Listening screen's choice: the one made there, or the app detected playing. */
+    private fun extrasContentType(): ContentType = listening.contentType(activeAppPackages())
+
+    /**
+     * Another kind of app is playing: the extras' strengths and the speech lift
+     * follow it, even when the mode stays the same. Returns true when it
+     * reapplied. With nothing attached yet, the next session just starts right.
+     */
+    private fun followContentType(): Boolean {
+        if (extrasContentType() == activeLayers.contentType) return false
+        if (globalEffect == null && sessionEqs.isEmpty()) {
+            activeLayers = toneLayers()
+            return false
+        }
+        reloadEnhancedPreferences()
+        return true
     }
 
     /**
@@ -1469,7 +1512,7 @@ class EqService : Service() {
         currentCard = content
         currentCardFallback = fallback
         if (!appliedNotice.onApplied(profile.id, modeName)) return
-        if (!store.announceApplied) return
+        if (!store.announceApplied || resultOnScreen) return
         showCard(content, fallback)
     }
 
@@ -1578,6 +1621,7 @@ class EqService : Service() {
             lowVolumeBassDb = bass,
             stereoDownmix = prefs.stereoSpeakersEnabled,
             loudnessBandGains = loudness,
+            loudnessLegacy = prefs.autoLoudnessLegacy,
             // What is playing right now: only the stereo speech lift listens (1.11.0),
             // from the same auto-detect/manual pick ExtraPlan already gets.
             contentType = extrasContentType()
@@ -1668,10 +1712,10 @@ class EqService : Service() {
     }
 
     private fun stopAfterExplicitOff() {
+        RestartReminder.clear(this)
         createChannel()
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
         try {
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification("Audio correction is off."), type)
+            goForeground("Audio correction is off.")
         } catch (e: Exception) {
             // Refused (a background or post-reboot start): there is no
             // foreground request to honour, so stopping below is safe.
@@ -1679,6 +1723,22 @@ class EqService : Service() {
         }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    /**
+     * Media playback is what this service is, so it is asked for first. Android
+     * 15 refuses that type to a service started by a restart; special use is
+     * allowed then, and exists from Android 14. Throws when both are refused.
+     */
+    private fun goForeground(text: String) {
+        val media = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
+        try {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(text), media)
+        } catch (e: IllegalStateException) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) throw e
+            Log.w(TAG, "Media-playback start refused, asking for special use", e)
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(text), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        }
     }
 
     private fun createChannel() {
@@ -1704,6 +1764,9 @@ class EqService : Service() {
     }
 
     companion object {
+        /** Measure is in front and already says what was applied: the card would only cover its result. */
+        @Volatile var resultOnScreen = false
+
         const val ACTION_START = "tv.corebuilds.eq.action.START"
         const val ACTION_STOP = "tv.corebuilds.eq.action.STOP"
         /**

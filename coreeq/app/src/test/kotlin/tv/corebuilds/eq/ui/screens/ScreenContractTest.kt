@@ -19,14 +19,14 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
+import tv.corebuilds.eq.AdvancedActivity
 import tv.corebuilds.eq.CapabilityActivity
-import tv.corebuilds.eq.ContentTypeActivity
 import tv.corebuilds.eq.EnhancedAudioSettingsActivity
 import tv.corebuilds.eq.FirstRunActivity
+import tv.corebuilds.eq.ListeningActivity
 import tv.corebuilds.eq.MainActivity
 import tv.corebuilds.eq.ManualEqActivity
 import tv.corebuilds.eq.MeasureActivity
-import tv.corebuilds.eq.ModeActivity
 import tv.corebuilds.eq.ProfilesActivity
 import tv.corebuilds.eq.SetupActivity
 import tv.corebuilds.eq.SupportActivity
@@ -80,23 +80,29 @@ class ScreenContractTest(private val screen: Screen) {
             Screen(
                 "home", MainActivity::class.java,
                 opens = mapOf(
-                    "btn_remeasure" to MeasureActivity::class.java,
+                    "btn_measure_first" to MeasureActivity::class.java,
                     "btn_nav_manual_eq" to ManualEqActivity::class.java,
-                    "btn_nav_modes" to ModeActivity::class.java,
+                    "btn_nav_modes" to ListeningActivity::class.java,
                     "btn_nav_profiles" to ProfilesActivity::class.java,
-                    "btn_nav_capability" to CapabilityActivity::class.java,
-                    "btn_nav_setup" to SetupActivity::class.java,
                     "btn_nav_companion" to CompanionActivity::class.java,
-                    "btn_nav_display_calibration" to DisplayCalibrationActivity::class.java,
-                    "btn_nav_content_type" to ContentTypeActivity::class.java,
+                    "btn_nav_listening" to ListeningActivity::class.java,
+                    "btn_nav_advanced" to AdvancedActivity::class.java,
                     "btn_nav_extras" to EnhancedAudioSettingsActivity::class.java
                 ),
-                opensOn = "btn_remeasure"
+                opensOn = "btn_measure_first"
             ),
             Screen("manual-eq", ManualEqActivity::class.java, finishes = setOf("btn_manual_eq_done"), opensOn = "manual_eq_bands"),
             Screen("extras", EnhancedAudioSettingsActivity::class.java, opensOn = "btn_extras_stereo"),
-            Screen("content-type", ContentTypeActivity::class.java, finishes = setOf("btn_content_done"), opensOn = "btn_content_general"),
-            Screen("mode", ModeActivity::class.java, finishes = setOf("btn_mode_done"), opensOn = "btn_mode_everyday"),
+            Screen("listening", ListeningActivity::class.java, opensOn = "btn_listening_pick"),
+            Screen(
+                "advanced", AdvancedActivity::class.java,
+                opens = mapOf(
+                    "btn_nav_capability" to CapabilityActivity::class.java,
+                    "btn_nav_setup" to SetupActivity::class.java,
+                    "btn_nav_display_calibration" to DisplayCalibrationActivity::class.java
+                ),
+                opensOn = "btn_nav_capability"
+            ),
             Screen("profiles", ProfilesActivity::class.java, opensOn = "profile_row_root"),
             Screen(
                 "capability", CapabilityActivity::class.java,
@@ -114,7 +120,7 @@ class ScreenContractTest(private val screen: Screen) {
             Screen(
                 "measure", MeasureActivity::class.java,
                 wiredOnly = setOf("btn_measure_start", "btn_measure_repeat", "btn_measure_add_seat", "btn_measure_check"),
-                opensOn = "btn_room_size"
+                opensOn = "btn_room_medium"
             ),
             Screen(
                 "first-run", FirstRunActivity::class.java,

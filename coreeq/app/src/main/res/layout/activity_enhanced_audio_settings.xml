@@ -108,6 +108,13 @@
                         style="@style/CoreEQ.SwitchRow"
                         tools:text="Auto loudness: Off" />
 
+                    <!-- Only while Auto loudness is still the version that applied nothing. -->
+                    <Button
+                        android:id="@+id/btn_extras_auto_loudness_upgrade"
+                        style="@style/CoreEQ.ActionRow"
+                        android:text="@string/extras_auto_loudness_upgrade"
+                        android:visibility="gone" />
+
                     <!-- Every effect on this screen back to off; nothing else. -->
                     <Button
                         android:id="@+id/btn_extras_reset"

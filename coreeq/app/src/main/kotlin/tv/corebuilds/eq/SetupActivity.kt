@@ -25,7 +25,7 @@ import tv.corebuilds.eq.export.ProfileStore
 import tv.corebuilds.eq.ui.OverlayPermission
 
 /**
- * One-tap setup check (1.4.0). Every row is re-read from Android each time the
+ * Set-up check (1.4.0). Every row is re-read from Android each time the
  * screen resumes, so a permission granted in Settings shows up without a
  * restart. Core EQ cannot run ADB itself, so the commands here are copied
  * for a computer; see [SetupGuide].
@@ -108,7 +108,10 @@ class SetupActivity : TvActivity() {
             mediaSessionAccessGranted = MediaSessionDiscovery.hasAccess(this)
         )
         rows.removeAllViews()
-        for (step in lastSteps) rows.addView(rowFor(step))
+        for ((index, step) in lastSteps.withIndex()) {
+            if (step.computer && lastSteps.getOrNull(index - 1)?.computer != true) rows.addView(computerHeading())
+            rows.addView(rowFor(step))
+        }
         if (focusWasInRows) findViewById<Button>(R.id.btn_setup_check).requestFocus()
         val needed = lastSteps.count { it.state == SetupGuide.State.NEEDED }
         val summary = if (needed == 0) {
@@ -153,13 +156,21 @@ class SetupActivity : TvActivity() {
         )
     }
 
+    private fun computerHeading(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(0, dp(12), 0, dp(8))
+        addView(line(getString(R.string.setup_computer_heading), bold = true))
+        addView(line(getString(R.string.setup_computer_sub), bold = false))
+    }
+
     private fun rowFor(step: SetupGuide.Step): LinearLayout {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            // A section, not a card: the row itself never takes focus, its buttons do.
+            // A section: its buttons take focus, or the row itself when it has none.
             setBackgroundResource(R.drawable.bg_section)
             setPadding(dp(16), dp(12), dp(16), dp(12))
             clipChildren = false
+            clipToPadding = false
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -168,9 +179,9 @@ class SetupActivity : TvActivity() {
         val tag = when (step.state) {
             SetupGuide.State.DONE -> getString(R.string.setup_tag_done)
             SetupGuide.State.NEEDED -> getString(R.string.setup_tag_needed)
-            SetupGuide.State.INFO -> getString(R.string.setup_tag_info)
+            SetupGuide.State.INFO -> null
         }
-        column.addView(line("$tag  ${step.title}", bold = true))
+        column.addView(line(listOfNotNull(tag, step.title).joinToString(" · "), bold = true))
         column.addView(line(step.detail, bold = false))
         step.command?.let { column.addView(line(it, bold = false, mono = true)) }
 
@@ -200,7 +211,14 @@ class SetupActivity : TvActivity() {
                 }
             })
         }
-        if (actions.childCount > 0) column.addView(actions)
+        if (actions.childCount > 0) {
+            column.addView(actions)
+        } else {
+            // Without this the remote cannot scroll to a row that has nothing to press.
+            column.isFocusable = true
+            column.setBackgroundResource(R.drawable.bg_section_focusable)
+            column.setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
         return column
     }
 

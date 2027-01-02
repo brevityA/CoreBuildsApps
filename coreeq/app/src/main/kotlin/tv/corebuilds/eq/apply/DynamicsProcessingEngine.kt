@@ -166,6 +166,9 @@ object DynamicsProcessingEngine {
         )
             .setInputGainAllChannelsTo(0f)
             .setPreEqAllChannelsTo(eq)
+            // The builder leaves an unused stage "not in use, enabled"; say off outright.
+            .setMbcAllChannelsTo(DynamicsProcessing.Mbc(false, false, 0))
+            .setPostEqAllChannelsTo(DynamicsProcessing.Eq(false, false, 0))
             .setLimiterAllChannelsTo(limiter)
             .build()
     }
@@ -208,10 +211,12 @@ object DynamicsProcessingEngine {
             check(abs(effect.getInputGainByChannelIndex(channel).toDouble()) <= VERIFY_GAIN_TOLERANCE_DB) {
                 "DynamicsProcessing input gain must remain at 0 dB"
             }
+            // A stage processes only when it is in use *and* enabled, and Android's own
+            // default for an unused one is enabled, so either flag off means it is off.
             val mbc = effect.getMbcByChannelIndex(channel)
-            check(!mbc.isInUse && !mbc.isEnabled) { "DynamicsProcessing MBC must remain disabled" }
+            check(!(mbc.isInUse && mbc.isEnabled)) { "DynamicsProcessing MBC must remain disabled" }
             val postEq = effect.getPostEqByChannelIndex(channel)
-            check(!postEq.isInUse && !postEq.isEnabled) { "DynamicsProcessing PostEQ must remain disabled" }
+            check(!(postEq.isInUse && postEq.isEnabled)) { "DynamicsProcessing PostEQ must remain disabled" }
 
             val limiter = effect.getLimiterByChannelIndex(channel)
             check(limiter.isInUse && limiter.isEnabled) { "DynamicsProcessing limiter is not active on channel $channel" }

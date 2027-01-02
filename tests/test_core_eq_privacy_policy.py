@@ -71,6 +71,7 @@ PERMISSION_WORDS = {
     "android.permission.WRITE_SETTINGS": "Modify system settings",
     "android.permission.FOREGROUND_SERVICE": "Foreground service",
     "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK": "media-playback",
+    "android.permission.FOREGROUND_SERVICE_SPECIAL_USE": "Special-use foreground service",
     "android.permission.RECEIVE_BOOT_COMPLETED": "Run at startup",
     "android.permission.SYSTEM_ALERT_WINDOW": "Display over other apps",
     "android.permission.POST_NOTIFICATIONS": "Post notifications",
@@ -152,7 +153,7 @@ class CoreEqPrivacyPolicy(unittest.TestCase):
         for path in KT.rglob("*.kt"):
             source = read(path)
             if any(token in source for token in NETWORK_TOKENS):
-                found.add(str(path.relative_to(KT)))
+                found.add(path.relative_to(KT).as_posix())
         self.assertEqual(NETWORK_FILES, found,
                          "a new network path needs a row on docs/coreeq-privacy.html first")
 
@@ -161,7 +162,7 @@ class CoreEqPrivacyPolicy(unittest.TestCase):
         for path in KT.rglob("*.kt"):
             source = read(path)
             if any(token in source for token in FILE_READ_TOKENS):
-                readers.add(str(path.relative_to(KT)))
+                readers.add(path.relative_to(KT).as_posix())
         self.assertEqual(FILE_READERS, readers,
                          "a new file read needs a line on docs/coreeq-privacy.html first")
         for name in FILE_READERS:
@@ -176,7 +177,7 @@ class CoreEqPrivacyPolicy(unittest.TestCase):
         callers = set()
         for path in KT.rglob("*.kt"):
             source = read(path)
-            relative = str(path.relative_to(KT))
+            relative = path.relative_to(KT).as_posix()
             if any(token in source for token in SHARED_WRITE_TOKENS):
                 writers.add(relative)
             if "Formats.exportToDevice(" in source:

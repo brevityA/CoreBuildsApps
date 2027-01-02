@@ -70,7 +70,11 @@ class PhoneCompanionActivity : AppCompatActivity() {
         val serviceError: Boolean,
         val profiles: List<RemoteProfile>,
         val serviceRunning: Boolean? = null,
-        val bypassEnabled: Boolean = false
+        val bypassEnabled: Boolean = false,
+        /** The TV's own Listening choice; null from a TV older than 1.15.0, which has only the three modes. */
+        val listening: String? = null,
+        /** [output] without how the TV worked it out, for the Control tab. */
+        val outputName: String = output
     )
     private enum class PhoneTab { CONTROL, MEASURE, TV }
 
@@ -125,6 +129,7 @@ class PhoneCompanionActivity : AppCompatActivity() {
     private lateinit var measureSetup: LinearLayout
     private var pairingExpanded = false
     private val modeButtons = linkedMapOf<String, Button>()
+    private lateinit var moreModesRow: LinearLayout
     private val tabButtons = linkedMapOf<PhoneTab, Button>()
     private var selectedTab = PhoneTab.TV
     private var pairedCredentials: PhoneCredentials? = null
@@ -174,7 +179,7 @@ class PhoneCompanionActivity : AppCompatActivity() {
     private val targets = listOf("dialogue", "room", "bk", "flat", "olive", "house")
         .map { it to tv.corebuilds.eq.dsp.Targets.label(it) }
     private val rooms = listOf(
-        RoomChoice("Not provided", null),
+        RoomChoice("Not set", null),
         RoomChoice("20 m³", 20.0),
         RoomChoice("35 m³", 35.0),
         RoomChoice("50 m³", 50.0),
@@ -293,7 +298,6 @@ class PhoneCompanionActivity : AppCompatActivity() {
             id = R.id.phone_feedback
             visibility = View.GONE
         }
-        content.addView(statusLine, matchWrap(top = 10))
         controlPage = column().apply { id = R.id.phone_control_page }
         measurePage = column().apply { id = R.id.phone_measure_page }
         tvPage = column().apply { id = R.id.phone_tv_page }
@@ -339,6 +343,9 @@ class PhoneCompanionActivity : AppCompatActivity() {
             tabButtons[tab] = button
             navigation.addView(button, weightedWrap())
         }
+        // Above the tabs, outside the page: at the top it pushed every control down as it
+        // appeared, so a second tap landed on the button above the one aimed for.
+        root.addView(statusLine, matchWrap(top = 8).apply { setMargins(dp(20), dp(8), dp(20), dp(8)) })
         root.addView(navigation, matchWrap())
         return root
     }
@@ -359,7 +366,7 @@ class PhoneCompanionActivity : AppCompatActivity() {
         correctionCard.addView(eyebrow(R.string.phone_correction_heading))
         correctionState = label("", 26f, true, R.color.cb_ink).apply { id = R.id.phone_correction_state }
         correctionCard.addView(correctionState, matchWrap(top = 4))
-        serviceLine = label("", 14f, false, R.color.cb_slate)
+        serviceLine = label("", 14f, false, R.color.cb_slate).apply { id = R.id.phone_service_status }
         correctionCard.addView(serviceLine, matchWrap(top = 4))
         correctionButton = actionButton(getString(R.string.phone_correction_off), primary = true).apply {
             id = R.id.phone_correction_toggle
@@ -376,15 +383,21 @@ class PhoneCompanionActivity : AppCompatActivity() {
         val modeCard = section()
         modeCard.addView(heading(R.string.phone_mode_heading))
         val modeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        // Shown only when the TV reports a Listening choice: an older one has no Music or News.
+        moreModesRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; visibility = View.GONE }
         listOf(
             "movie_tv" to R.string.phone_mode_movie,
             "everyday" to R.string.phone_mode_everyday,
-            "gaming" to R.string.phone_mode_gaming
+            "gaming" to R.string.phone_mode_gaming,
+            MUSIC to R.string.phone_mode_music,
+            NEWS to R.string.phone_mode_news
         ).forEach { (mode, title) ->
             val button = actionButton(getString(title), primary = false).apply {
                 id = when (mode) {
                     "movie_tv" -> R.id.phone_mode_movie
                     "gaming" -> R.id.phone_mode_gaming
+                    MUSIC -> R.id.phone_mode_music
+                    NEWS -> R.id.phone_mode_news
                     else -> R.id.phone_mode_everyday
                 }
                 // The TV's Content type chips (CoreEQ.Chip): a card-bodied pill that
@@ -398,13 +411,14 @@ class PhoneCompanionActivity : AppCompatActivity() {
                 background = touchable(R.drawable.bg_chip_toggle)
                 setTextColor(ContextCompat.getColorStateList(this@PhoneCompanionActivity, R.color.chip_text))
                 setOnClickListener {
-                    if (dashboard?.mode != mode) runControl(JSONObject().put("op", "set_mode").put("mode", mode))
+                    if (dashboard?.let(::chosenMode) != mode) runControl(modeCommand(mode))
                 }
             }
             modeButtons[mode] = button
-            modeRow.addView(button, weightedWrap())
+            (if (mode == MUSIC || mode == NEWS) moreModesRow else modeRow).addView(button, weightedWrap())
         }
         modeCard.addView(modeRow, matchWrap(top = 8))
+        modeCard.addView(moreModesRow, matchWrap(top = 8))
         modeCard.addView(label(getString(R.string.phone_mode_note), 13f, false, R.color.cb_slate), matchWrap(top = 8))
         remotePanel.addView(modeCard, matchWrap(top = 12))
 
@@ -1001,7 +1015,9 @@ class PhoneCompanionActivity : AppCompatActivity() {
             serviceError = status.optBoolean("service_error", false),
             profiles = profiles,
             serviceRunning = if (status.has("service_running")) status.optBoolean("service_running") else null,
-            bypassEnabled = status.optBoolean("bypass_enabled", false)
+            bypassEnabled = status.optBoolean("bypass_enabled", false),
+            listening = status.optString("listening", "").takeIf { it.isNotBlank() && it != "null" }?.take(30),
+            outputName = outputName
         )
     }
 
@@ -1011,7 +1027,9 @@ class PhoneCompanionActivity : AppCompatActivity() {
         tvConnected = true
         lastSyncMs = System.currentTimeMillis()
         updateConnectionUi()
-        val currentModeTitle = modeTitle(value.mode)
+        val chosen = chosenMode(value)
+        val currentModeTitle = modeTitle(chosen)
+        moreModesRow.visibility = if (value.listening != null) View.VISIBLE else View.GONE
         val onOff = getString(if (value.correctionEnabled) R.string.phone_state_on else R.string.phone_state_off)
         detailLine.text = getString(R.string.phone_tv_version, value.version) + "\n" + getString(
             R.string.phone_dashboard_details, value.output, currentModeTitle, onOff, value.profileName,
@@ -1024,12 +1042,15 @@ class PhoneCompanionActivity : AppCompatActivity() {
             else -> R.string.phone_correction_state_on
         })
         serviceLine.text = value.serviceStatus.ifBlank { getString(R.string.phone_status_unknown) }
-        serviceLine.setTextColor(color(if (value.serviceError || (value.correctionEnabled && value.serviceRunning == false)) R.color.cb_warning else R.color.cb_slate))
-        outputLine.text = getString(R.string.phone_output_label, value.output)
+        // The TV's own words name engines and bands: here only when something is wrong, always in the TV tab.
+        val trouble = value.serviceError || (value.correctionEnabled && value.serviceRunning == false)
+        serviceLine.visibility = if (trouble) View.VISIBLE else View.GONE
+        serviceLine.setTextColor(color(R.color.cb_warning))
+        outputLine.text = getString(R.string.phone_output_label, value.outputName)
         correctionButton.text = getString(if (value.correctionEnabled) R.string.phone_correction_on else R.string.phone_correction_off)
         correctionButton.isActivated = value.correctionEnabled
         modeButtons.forEach { (mode, button) ->
-            val selected = mode == value.mode
+            val selected = mode == chosen
             button.isActivated = selected
             button.isSelected = selected
             button.text = if (selected) getString(R.string.phone_choice_selected, modeTitle(mode)) else modeTitle(mode)
@@ -1046,9 +1067,23 @@ class PhoneCompanionActivity : AppCompatActivity() {
         refreshMeasurementChoices()
     }
 
+    /** The lit chip: the TV's Listening choice, or its mode when it is too old to report one. */
+    private fun chosenMode(value: Dashboard): String = when (value.listening) {
+        MUSIC, NEWS -> value.listening
+        else -> value.mode
+    }
+
+    /** Music and News are Everyday to a TV that does not know them. */
+    private fun modeCommand(mode: String): JSONObject {
+        val command = JSONObject().put("op", "set_mode")
+        return if (mode == MUSIC || mode == NEWS) command.put("mode", "everyday").put("listening", mode) else command.put("mode", mode)
+    }
+
     private fun modeTitle(mode: String): String = getString(when (mode) {
         "movie_tv" -> R.string.phone_mode_movie
         "gaming" -> R.string.phone_mode_gaming
+        MUSIC -> R.string.phone_mode_music
+        NEWS -> R.string.phone_mode_news
         else -> R.string.phone_mode_everyday
     })
 
@@ -1261,7 +1296,7 @@ class PhoneCompanionActivity : AppCompatActivity() {
                             captureSummary(first.captureInfo, first.sampleRateHz)
                         )
                         val why = getString(R.string.phone_measure_repeat_unscored, readableError(e))
-                        setStatus("$saved\n$why\nThe first sweep was saved on its own; no repeat was averaged.", error = false)
+                        setStatus("$saved\n$why\nThe first one was saved on its own.", error = false)
                     }
                 } else {
                     val sessionId = activeSessionId
@@ -1297,7 +1332,7 @@ class PhoneCompanionActivity : AppCompatActivity() {
         val check = result.optJSONObject("repeatability") ?: return null
         val metrics = check.optJSONObject("metrics")
         if (metrics == null) {
-            val note = check.optString("note", "The captures did not share enough clean bands.")
+            val note = check.optString("note", "they had too little in common.")
             return getString(R.string.phone_measure_repeat_unscored, note)
         }
         val range = metrics.optJSONArray("comparison_range_hz")
@@ -1313,8 +1348,7 @@ class PhoneCompanionActivity : AppCompatActivity() {
         val rangeNote = if (range != null && range.length() >= 2) {
             "Compared ${range.optDouble(0).toInt()} Hz–${(range.optDouble(1) / 1000.0)} kHz."
         } else ""
-        val note = check.optString("note", "")
-        return listOfNotNull(summary, rangeNote.takeIf(String::isNotBlank), note.takeIf(String::isNotBlank))
+        return listOfNotNull(summary, rangeNote.takeIf(String::isNotBlank))
             .joinToString("\n")
     }
 
@@ -1898,7 +1932,12 @@ class PhoneCompanionActivity : AppCompatActivity() {
     }
 
     private fun readableError(error: Throwable): String =
-        error.message?.trim()?.takeIf(String::isNotEmpty)?.take(180) ?: error.javaClass.simpleName
+        when (error) {
+            // Android's own words are addresses, ports and codes such as ECONNREFUSED.
+            is java.net.SocketException, is java.net.SocketTimeoutException, is java.net.UnknownHostException ->
+                getString(R.string.phone_tv_no_answer)
+            else -> error.message?.trim()?.takeIf(String::isNotEmpty)?.take(180) ?: error.javaClass.simpleName
+        }
 
     private fun editField(hintText: String, type: Int): EditText = EditText(this).apply {
         hint = hintText
@@ -1979,9 +2018,9 @@ class PhoneCompanionActivity : AppCompatActivity() {
      * so nothing gives it the focusability an XML `<Button>` has by default.
      * That is why this screen is reachable from a D-pad remote (MainActivity
      * sends any non-leanback device straight here) and yet had no focus target:
-     * the cursor had nowhere to land and nothing to move between. Focusable,
-     * clickable and focusable in touch mode keeps the initial focus available
-     * even on a phone-style TV box. The selectors carry the focused ring.
+     * the cursor had nowhere to land and nothing to move between. Focusable
+     * and clickable, and focusable in touch mode where there is no touch screen,
+     * keeps the initial focus available on a phone-style TV box. The selectors carry the focused ring.
      */
     private fun actionButton(textValue: String, primary: Boolean): Button = Button(this).apply {
         text = textValue
@@ -1997,7 +2036,9 @@ class PhoneCompanionActivity : AppCompatActivity() {
         stateListAnimator = null // Touch controls must not scale or shift their neighbours.
         setPadding(dp(12), dp(10), dp(12), dp(10))
         isFocusable = true
-        isFocusableInTouchMode = true
+        // Android spends the first tap on focusing a view like this, so on a touch
+        // screen every button needed two. Only a box without one gets it.
+        isFocusableInTouchMode = !packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
         isClickable = true
     }
 
@@ -2052,6 +2093,8 @@ class PhoneCompanionActivity : AppCompatActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
 
     companion object {
+        private const val MUSIC = "music"
+        private const val NEWS = "news"
         /** cb_radius_pill: a corner radius past half the height makes a pill of any size. */
         private const val PILL_RADIUS_DP = 999f
         private const val REQ_LOCAL_NETWORK = 731

@@ -1,8 +1,6 @@
 package tv.corebuilds.eq
 
 import android.Manifest
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -13,6 +11,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import tv.corebuilds.eq.apply.BandMapping
 import tv.corebuilds.eq.apply.EqService
@@ -23,17 +22,19 @@ import tv.corebuilds.eq.ui.HomeSummary
 import tv.corebuilds.eq.ui.StatusFacts
 import tv.corebuilds.eq.dsp.DspConstants
 import tv.corebuilds.eq.dsp.ManualEq
+import tv.corebuilds.eq.dsp.NightMode
 import tv.corebuilds.eq.export.EqStatus
 import tv.corebuilds.eq.export.PlatformBand
+import tv.corebuilds.eq.export.Profile
 import tv.corebuilds.eq.export.ProfileStore
 import tv.corebuilds.eq.mode.ContentModeStore
+import tv.corebuilds.eq.mode.ListeningSettings
 import tv.corebuilds.eq.ui.BandSlidersView
-import tv.corebuilds.eq.ui.CorrectionIndicator
-import tv.corebuilds.eq.ui.CurveGraphView
+import tv.corebuilds.eq.ui.EnhancedAudioPrefs
 import tv.corebuilds.eq.ui.OverlayPermission
 import tv.corebuilds.eq.ui.QualityText
-import tv.corebuilds.eq.ui.Series
-import tv.corebuilds.eq.ui.correctionIndicator
+import tv.corebuilds.eq.ui.RoomCurveView
+import tv.corebuilds.eq.ui.showLevel
 import tv.corebuilds.eq.ui.showSwitch
 import tv.corebuilds.eq.update.UpdateChecker
 import tv.corebuilds.eq.update.UpdateInstaller
@@ -50,18 +51,18 @@ class MainActivity : TvActivity() {
 
     private lateinit var profileStore: ProfileStore
     private lateinit var modeStore: ContentModeStore
-    private lateinit var textProfileName: TextView
-    private lateinit var textProfileSub: TextView
-    private lateinit var textStatus: TextView
-    private lateinit var textSummary: TextView
+    private lateinit var enhancedPrefs: EnhancedAudioPrefs
+    private lateinit var textTitle: TextView
+    private lateinit var textDetail: TextView
+    private lateinit var textKey: TextView
+    private lateinit var textEmpty: TextView
     private lateinit var btnToggle: Button
     private lateinit var btnAbBypass: Button
-    private lateinit var graphHome: CurveGraphView
-    private lateinit var bandsHome: BandSlidersView
+    private lateinit var graphHome: RoomCurveView
+    private lateinit var btnMeasureFirst: Button
+    private lateinit var btnRemeasure: Button
+    private lateinit var btnNight: Button
     private lateinit var btnModes: Button
-    private lateinit var badgeIndicator: View
-    private lateinit var badgeDot: View
-    private lateinit var badgeLabel: TextView
     private lateinit var updateBar: View
     private lateinit var updateBarText: TextView
     private lateinit var updateBarInstall: Button
@@ -69,8 +70,8 @@ class MainActivity : TvActivity() {
     private lateinit var cardPermissionBar: View
     private var pendingUpdate: UpdateChecker.Result.Available? = null
     private var updateChecked = false
-    private var pulse: ObjectAnimator? = null
-    private var lastIndicatorState: CorrectionIndicator? = null
+    private var focusChosen = false
+    private var details: AlertDialog? = null
     private var routingToPhone = false
     private var statusReceiverRegistered = false
 
@@ -97,31 +98,33 @@ class MainActivity : TvActivity() {
         modeStore = ContentModeStore(this)
         updatePrefs = UpdatePrefs(this)
 
-        textProfileName = findViewById(R.id.text_active_profile_name)
-        textProfileSub = findViewById(R.id.text_active_profile_sub)
-        textStatus = findViewById(R.id.text_eq_status)
-        textSummary = findViewById(R.id.text_home_summary)
+        enhancedPrefs = EnhancedAudioPrefs(this)
+        textTitle = findViewById(R.id.text_home_title)
+        textDetail = findViewById(R.id.text_home_detail)
+        textKey = findViewById(R.id.text_home_key)
+        textEmpty = findViewById(R.id.text_home_empty)
         btnToggle = findViewById(R.id.btn_toggle_correction)
         graphHome = findViewById(R.id.graph_home)
-        bandsHome = findViewById(R.id.bands_home)
+        btnMeasureFirst = findViewById(R.id.btn_measure_first)
+        btnRemeasure = findViewById(R.id.btn_remeasure)
+        btnNight = findViewById(R.id.btn_home_night)
         btnModes = findViewById(R.id.btn_nav_modes)
-        badgeIndicator = findViewById(R.id.badge_correction)
-        badgeDot = findViewById(R.id.badge_dot)
-        badgeLabel = findViewById(R.id.badge_label)
         updateBar = findViewById(R.id.update_bar)
         updateBarText = findViewById(R.id.update_bar_text)
         updateBarInstall = findViewById(R.id.update_bar_install)
         cardPermissionBar = findViewById(R.id.card_permission_bar)
 
-        findViewById<Button>(R.id.btn_remeasure).setOnClickListener {
-            startActivity(Intent(this, MeasureActivity::class.java))
+        for (measure in listOf(btnMeasureFirst, btnRemeasure)) {
+            measure.setOnClickListener { startActivity(Intent(this, MeasureActivity::class.java)) }
         }
+        btnNight.setOnClickListener { stepNight() }
+        findViewById<Button>(R.id.btn_home_details).setOnClickListener { showDetails(it) }
         btnToggle.setOnClickListener { toggleCorrection() }
         btnAbBypass = findViewById(R.id.btn_ab_bypass)
         btnAbBypass.setOnClickListener { toggleBypass() }
         // The screens Home used to list are in the rail now; RailNav (wired by
         // TvActivity.onContentChanged) opens them, the same screens as before.
-        btnModes.setOnClickListener { startActivity(Intent(this, ModeActivity::class.java)) }
+        btnModes.setOnClickListener { startActivity(Intent(this, ListeningActivity::class.java)) }
         updateBarInstall.setOnClickListener { startPendingUpdate() }
         findViewById<Button>(R.id.update_bar_later).setOnClickListener {
             pendingUpdate?.let { updatePrefs.dismiss(it.versionCode) }
@@ -135,7 +138,6 @@ class MainActivity : TvActivity() {
             cardPermissionBar.visibility = View.GONE
         }
 
-        focusOnOpen(findViewById<Button>(R.id.btn_remeasure))
         maybeShowFirstRunGuide()
     }
 
@@ -197,6 +199,10 @@ class MainActivity : TvActivity() {
         loadActiveProfile()
         refreshModeButton()
         refreshStatus()
+        if (!focusChosen) {
+            focusChosen = true
+            focusOnOpen(if (shownProfile == null) btnMeasureFirst else btnToggle)
+        }
         // Ready: the summary now reads from the loaded profiles and the service status.
         screenTiming.ready()
         maybeCheckForUpdate()
@@ -284,8 +290,12 @@ class MainActivity : TvActivity() {
         }
     }
 
+    override fun onDestroy() {
+        details?.dismiss()
+        super.onDestroy()
+    }
+
     override fun onPause() {
-        stopPulse()
         if (statusReceiverRegistered) {
             unregisterReceiver(statusReceiver)
             statusReceiverRegistered = false
@@ -321,12 +331,17 @@ class MainActivity : TvActivity() {
         val next = !profileStore.bypassEnabled
         EqService.setBypass(this, next)
         refreshStatus()
-        if (next) textStatus.text = getString(R.string.ab_bypass_note)
     }
 
     private fun refreshModeButton() {
-        val decision = modeStore.currentDecision()
-        btnModes.text = getString(R.string.home_mode_button, decision.mode.title)
+        btnModes.text = getString(R.string.home_listening_button, ListeningSettings(this, modeStore).current().title)
+    }
+
+    /** Off, Light, Strong, the same level Extra effects sets. */
+    private fun stepNight() {
+        enhancedPrefs.nightLevel = enhancedPrefs.nightLevel.next()
+        if (EqService.running) EqService.send(this, EqService.ACTION_RELOAD_PREFS)
+        refreshStatus()
     }
 
     // What loadActiveProfile() last found, for the summary: it always runs first,
@@ -335,119 +350,156 @@ class MainActivity : TvActivity() {
     private var lastProfileForOutput = false
     private var lastOutputKnown = false
     private var lastOutputLabel: String? = null
+    private var shownProfile: Profile? = null
 
-    /** The two-line answer: what is applied, and which listening effects are on. */
-    private fun renderSummary(status: EqStatus?) {
-        val summary = HomeSummary.of(
-            StatusFacts.facts(
-                this, profileStore, status,
-                anyProfile = lastAnyProfile,
-                profileForOutput = lastProfileForOutput,
-                outputKnown = lastOutputKnown,
-                outputLabel = lastOutputLabel
-            )
-        )
-        textSummary.text = getString(R.string.home_summary_lines, summary.applied, summary.listening)
-        // The technical line below adds nothing to Off and Nothing-to-apply: say it once.
-        textStatus.visibility = if (summary.state == HomeSummary.State.OFF || summary.state == HomeSummary.State.NO_PROFILE) {
-            View.GONE
-        } else {
-            View.VISIBLE
-        }
-        textSummary.setTextColor(
-            ContextCompat.getColor(
-                this,
-                when (summary.state) {
-                    HomeSummary.State.FAULT -> R.color.cb_ember
-                    HomeSummary.State.APPLIED, HomeSummary.State.OFF -> R.color.cb_ink
-                    else -> R.color.cb_warning
-                }
-            )
-        )
-    }
+    private fun facts(status: EqStatus?) = StatusFacts.facts(
+        this, profileStore, status,
+        anyProfile = lastAnyProfile,
+        profileForOutput = lastProfileForOutput,
+        outputKnown = lastOutputKnown,
+        outputLabel = lastOutputLabel
+    )
 
     private fun refreshStatus() {
-        val on = profileStore.correctionEnabled
-        btnToggle.showSwitch(on, R.string.correction_on, R.string.correction_off)
-        // The A/B switch only means something while a correction is playing.
-        val bypass = profileStore.bypassEnabled
-        btnAbBypass.visibility = if (on) View.VISIBLE else View.GONE
-        btnAbBypass.text = getString(if (bypass) R.string.ab_hear_corrected else R.string.ab_hear_bypass)
         val status = profileStore.status()
-        // The switch above already says Off; this line says what Off means
-        // rather than repeating it. Errors always show, whatever the switch.
-        textStatus.text = when {
-            status?.isError == true -> status.message
-            !on -> getString(R.string.status_correction_off)
-            status == null -> getString(R.string.status_correction_starting)
-            else -> status.message
-        }
-        textStatus.setTextColor(
-            ContextCompat.getColor(this, if (status?.isError == true) R.color.cb_ember else R.color.cb_slate)
+        val facts = facts(status)
+        val state = HomeSummary.stateOf(facts)
+        val profile = shownProfile
+        val on = facts.correctionOn
+        btnToggle.showSwitch(on, R.string.correction_on, R.string.correction_off)
+
+        val headline = HomeSummary.headline(facts, profile?.takeUnless { it.manualOnly }?.name)
+        textTitle.setTextIfChanged(headline.title)
+        textDetail.setTextIfChanged(headline.detail)
+        textTitle.setTextColor(
+            ContextCompat.getColor(this, if (state == HomeSummary.State.FAULT) R.color.cb_warning else R.color.cb_ink)
         )
-        renderIndicator(status)
-        renderSummary(status)
-        // The status line has carried this caveat since 1.1.1; 1.3.0 also shows
-        // it on its own line, because a bitstream output silently undoes everything.
-        val passthrough = OutputRoute.mayPassThrough(this, OutputRoute.current(this)?.kind)
-        findViewById<TextView>(R.id.text_passthrough_warning).visibility = if (passthrough) View.VISIBLE else View.GONE
+
+        // The A/B switch only means something while a correction can be heard.
+        btnAbBypass.text = getString(if (facts.bypass) R.string.ab_hear_corrected else R.string.ab_hear_bypass)
+        setShown(btnAbBypass, on && profile != null, fallback = btnToggle)
+        setShown(btnMeasureFirst, profile == null, fallback = btnToggle)
+        setShown(btnRemeasure, profile != null, fallback = btnMeasureFirst)
+        btnRemeasure.text = getString(if (profile?.manualOnly == true) R.string.home_measure_first else R.string.home_measure_again)
+
+        val night = facts.night
+        val nightIdle = night != NightMode.Level.OFF && facts.appliedEngine != null &&
+            facts.appliedEngine != HomeSummary.DYNAMICS_PROCESSING
+        btnNight.showLevel(
+            getString(if (nightIdle) R.string.home_night_unavailable else R.string.home_night, night.title),
+            night != NightMode.Level.OFF && !nightIdle,
+            getString(R.string.home_night_spoken, night.title)
+        )
+
+        renderCurve(profile, hearing = state == HomeSummary.State.APPLIED && !facts.bypass)
+        findViewById<TextView>(R.id.text_passthrough_warning).visibility = if (mayPassThrough()) View.VISIBLE else View.GONE
     }
 
-    /**
-     * The playback-hint badge under the Correction switch. [LIVE][CorrectionIndicator.LIVE]
-     * pulses when the output-mix effect is configured and Android reports
-     * media playback. It does not prove that the stream traverses the effect.
-     * A stale playing flag cannot light it: the badge trusts it only while
-     * [EqService] is actually running.
-     */
-    private fun renderIndicator(status: EqStatus?) {
-        val state = correctionIndicator(
-            enabled = profileStore.correctionEnabled,
-            playing = EqService.running && status?.playing == true,
-            fault = status?.isError == true
-        )
-        if (state != lastIndicatorState) {
-            lastIndicatorState = state
-            if (state == CorrectionIndicator.OFF) {
-                badgeIndicator.visibility = View.GONE
-            } else {
-                badgeIndicator.visibility = View.VISIBLE
-                val (bgRes, tintRes, labelRes) = when (state) {
-                    CorrectionIndicator.FAULT ->
-                        Triple(R.drawable.bg_fault_badge, R.color.cb_ember, R.string.indicator_not_applied)
-                    CorrectionIndicator.STANDBY ->
-                        Triple(R.drawable.bg_on_badge, R.color.cb_signal_cyan, R.string.indicator_standby)
-                    CorrectionIndicator.LIVE ->
-                        Triple(R.drawable.bg_live_badge, R.color.cb_success, R.string.indicator_live)
-                    CorrectionIndicator.OFF -> return // handled above
-                }
-                badgeIndicator.setBackgroundResource(bgRes)
-                val tint = ContextCompat.getColor(this, tintRes)
-                badgeDot.setBackgroundColor(tint)
-                badgeLabel.setTextColor(tint)
-                badgeLabel.setText(labelRes)
+    // The title is a live region: setting the same words again would speak them again.
+    private fun TextView.setTextIfChanged(value: String) {
+        if (text.toString() != value) text = value
+    }
+
+    /** Hiding the control that has focus would drop focus to the first view on screen. */
+    private fun setShown(view: View, shown: Boolean, fallback: View) {
+        val lostFocus = !shown && view.hasFocus()
+        view.visibility = if (shown) View.VISIBLE else View.GONE
+        if (lostFocus) {
+            fallback.visibility = View.VISIBLE
+            fallback.requestFocus()
+        }
+    }
+
+    // A bitstream output silently undoes everything, so Home says it whenever it may apply (1.3.0).
+    private fun mayPassThrough() = OutputRoute.mayPassThrough(this, OutputRoute.current(this)?.kind)
+
+    private fun renderCurve(profile: Profile?, hearing: Boolean) {
+        val measured = profile?.takeIf { it.curve.size > 1 }
+        val manual = profile?.takeIf { it.manualOnly }
+        graphHome.visibility = if (measured != null || manual != null) View.VISIBLE else View.GONE
+        textKey.visibility = graphHome.visibility
+        textEmpty.visibility = if (profile == null) View.VISIBLE else View.GONE
+        if (measured != null) {
+            val hz = DoubleArray(measured.curve.size) { measured.curve[it].hz }
+            val room = DoubleArray(hz.size) { measured.curve[it].measuredDb }
+            val expected = DoubleArray(hz.size) {
+                room[it] + measured.correctionAt(hz[it]) + ManualEq.responseDb(measured.manualFilters, hz[it])
             }
+            val target = measured.targetDb(hz)
+            graphHome.setCurves(hz, room, expected, hearing, target)
+            textKey.setText(
+                when {
+                    target == null -> if (hearing) R.string.home_key_on else R.string.home_key_off
+                    hearing -> R.string.home_key_on_target
+                    else -> R.string.home_key_off_target
+                }
+            )
+        } else if (manual != null) {
+            val hz = DspConstants.ISO_CENTRES_HZ.filter { it in DspConstants.F_MIN..DspConstants.F_MAX }.toDoubleArray()
+            graphHome.setCurves(hz, null, DoubleArray(hz.size) { ManualEq.responseDb(manual.manualFilters, hz[it]) }, hearing)
+            textKey.setText(R.string.home_key_manual)
         }
-        // The pulse is animation state, not style state: restore it on every
-        // render, because returning to the screen stops it while the state
-        // itself did not change.
-        if (state == CorrectionIndicator.LIVE) startPulse() else stopPulse()
     }
 
-    private fun startPulse() {
-        if (pulse?.isRunning == true) return
-        pulse = ObjectAnimator.ofFloat(badgeDot, View.ALPHA, 1f, 0.25f).apply {
-            duration = 800
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
-            start()
-        }
+    /** Everything exact that Home leaves out: engine, effects, bands, the profile and the last message. */
+    private fun showDetails(returnFocus: View) {
+        if (details?.isShowing == true) return
+        val status = profileStore.status()
+        val facts = facts(status)
+        val summary = HomeSummary.of(facts)
+        val content = layoutInflater.inflate(R.layout.dialog_home_details, null)
+        content.findViewById<TextView>(R.id.details_summary).text =
+            getString(R.string.home_summary_lines, summary.applied, summary.listening)
+        content.findViewById<View>(R.id.details_passthrough).visibility = if (mayPassThrough()) View.VISIBLE else View.GONE
+
+        val profile = shownProfile
+        val live = if (EqService.running) profileStore.runtimeBands() else emptyList()
+        val bands = live.ifEmpty { profile?.let(::previewBands).orEmpty() }
+        val bandsTitle = content.findViewById<TextView>(R.id.details_bands_title)
+        val bandsView = content.findViewById<BandSlidersView>(R.id.details_bands)
+        bandsTitle.setText(if (live.isNotEmpty()) R.string.details_bands_live else R.string.details_bands_preview)
+        bandsView.setBands(bands)
+        for (view in listOf(bandsTitle, bandsView)) view.visibility = if (bands.isEmpty()) View.GONE else View.VISIBLE
+
+        val profileText = content.findViewById<TextView>(R.id.details_profile)
+        profileText.text = profile?.let { android.text.TextUtils.concat(it.name, "\n", describe(it)) }
+        profileText.visibility = if (profile == null) View.GONE else View.VISIBLE
+        val message = status?.message?.takeIf { facts.correctionOn || status.isError }
+        val messageText = content.findViewById<TextView>(R.id.details_status)
+        messageText.text = message?.let { getString(R.string.details_last_message, it) }
+        messageText.visibility = if (message == null) View.GONE else View.VISIBLE
+
+        details = AlertDialog.Builder(this)
+            .setTitle(R.string.details_title)
+            .setView(content)
+            .setPositiveButton(R.string.details_close, null)
+            .setOnDismissListener {
+                details = null
+                returnFocus.requestFocus()
+            }
+            .show()
     }
 
-    private fun stopPulse() {
-        pulse?.cancel()
-        pulse = null
-        badgeDot.alpha = 1f
+    private fun previewBands(profile: Profile): List<PlatformBand> {
+        if (profile.platformBands.isEmpty()) return emptyList()
+        val centres = profile.platformBands.map { it.centerHz }
+        val gains = BandMapping.gainsDb(profile, centres)
+        return centres.mapIndexed { index, hz -> PlatformBand(hz, (gains[index] * 100.0).roundToInt()) }
+    }
+
+    private fun describe(profile: Profile): CharSequence {
+        val output = profile.outputName ?: profile.outputKind?.let { OutputRoute.label(it) } ?: "any output"
+        val bands = QualityText.counted(profile.manualFilters.size, "tone band")
+        if (profile.manualOnly) return "Manual EQ · no room measurement · $bands · $output"
+        val targetName = "${tv.corebuilds.eq.dsp.Targets.label(profile.target)} target"
+        val rt = profile.rt60Seconds?.let { String.format(Locale.US, "RT60 %.2f s", it) } ?: "RT60 unknown"
+        val limit = if (profile.measurementNotes.isNotEmpty()) " · magnitude-only; phase unverified" else ""
+        val manual = if (profile.manualFilters.isNotEmpty()) " · $bands" else ""
+        return QualityText.prependTo(
+            this,
+            "$targetName · ${QualityText.counted(profile.filters.size, "filter")}$manual · $rt · ${profile.micType} · $output$limit",
+            QualityText.scoreOf(profile)
+        )
     }
 
     private fun loadActiveProfile() {
@@ -463,94 +515,7 @@ class MainActivity : TvActivity() {
         lastProfileForOutput = routed != null
         lastOutputKnown = OutputRoute.isIdentified(output?.kind)
         lastOutputLabel = output?.kind?.let { OutputRoute.label(it) }
-        val profile = routed?.let { modeStore.effectiveProfile(it, modeStore.currentDecision().mode) }
-        if (profile == null) {
-            val anotherOutputHasProfile = profiles.isNotEmpty()
-            textProfileName.text = getString(
-                if (anotherOutputHasProfile) R.string.output_profile_missing_name else R.string.no_profile
-            )
-            textProfileSub.text = if (!anotherOutputHasProfile) {
-                getString(R.string.no_profile_sub)
-            } else if (output == null || !OutputRoute.isIdentified(output.kind)) {
-                // Ambiguous and unconfirmed routes are not outputs a person can measure "for".
-                getString(R.string.output_profile_unknown_sub)
-            } else {
-                getString(R.string.output_profile_missing_sub, OutputRoute.label(output.kind))
-            }
-            findViewById<Button>(R.id.btn_remeasure).text = getString(R.string.action_measure)
-            graphHome.setData(DoubleArray(0), emptyList(), if (anotherOutputHasProfile) "NO PROFILE FOR THIS OUTPUT" else "NO MEASUREMENT YET")
-            bandsHome.setBands(emptyList())
-            bandsHome.visibility = View.INVISIBLE
-            return
-        }
-        findViewById<Button>(R.id.btn_remeasure).text = getString(
-            if (profile.manualOnly) R.string.action_measure else R.string.action_remeasure
-        )
-        textProfileName.text = profile.name
-        val outputLabel = profile.outputName
-            ?: profile.outputKind?.let { OutputRoute.label(it) }
-            ?: "any output"
-        if (profile.manualOnly) {
-            textProfileSub.text = "Manual EQ · no room measurement · ${profile.manualFilters.size} tone bands · $outputLabel"
-        } else {
-            val targetName = "${tv.corebuilds.eq.dsp.Targets.label(profile.target)} target"
-            val rt = profile.rt60Seconds?.let { String.format(Locale.US, "RT60 %.2f s", it) } ?: "RT60 unknown"
-            val measurementLimit = if (profile.measurementNotes.isNotEmpty()) " · magnitude-only; phase unverified" else ""
-            val manual = if (profile.manualFilters.isNotEmpty()) " · ${profile.manualFilters.size} tone bands" else ""
-            // Quality leads on Home: the line can run to a third line and
-            // ellipsize, and the score is the part worth keeping.
-            textProfileSub.text = QualityText.prependTo(
-                this,
-                "$targetName · ${profile.filters.size} filters$manual · $rt · ${profile.micType} · $outputLabel$measurementLimit",
-                QualityText.scoreOf(profile)
-            )
-        }
-
-        if (profile.curve.isNotEmpty()) {
-            val freqs = DoubleArray(profile.curve.size) { profile.curve[it].hz }
-            val measured = DoubleArray(profile.curve.size) { profile.curve[it].measuredDb }
-            val corr = DoubleArray(profile.curve.size) {
-                val hz = profile.curve[it].hz
-                profile.correctionAt(hz) + ManualEq.responseDb(profile.manualFilters, hz)
-            }
-            graphHome.setData(
-                freqs = freqs,
-                series = listOf(
-                    Series("MEASURED", ContextCompat.getColor(this, R.color.cb_slate), measured),
-                    Series("TOTAL EQ", ContextCompat.getColor(this, R.color.cb_signal_cyan), corr)
-                ),
-                title = "MEASURED vs TOTAL EQ",
-                yRange = 20.0,
-                tHz = profile.transitionHz
-            )
-        } else if (profile.manualOnly) {
-            val freqs = DspConstants.ISO_CENTRES_HZ
-                .filter { it in DspConstants.F_MIN..DspConstants.F_MAX }
-                .toDoubleArray()
-            val response = DoubleArray(freqs.size) { ManualEq.responseDb(profile.manualFilters, freqs[it]) }
-            graphHome.setData(
-                freqs = freqs,
-                series = listOf(Series("MANUAL EQ", ContextCompat.getColor(this, R.color.cb_signal_cyan), response)),
-                title = "MANUAL EQ · NOT ROOM-MEASURED",
-                yRange = 12.0,
-                tHz = profile.transitionHz
-            )
-        } else {
-            graphHome.setData(DoubleArray(0), emptyList(), "NO MEASUREMENT DATA")
-        }
-        val runtimeBands = if (EqService.running) profileStore.runtimeBands() else emptyList()
-        val profilePreview = if (profile.platformBands.isEmpty()) {
-            emptyList()
-        } else {
-            val centres = profile.platformBands.map { it.centerHz }
-            val gains = BandMapping.gainsDb(profile, centres)
-            profile.platformBands.mapIndexed { index, band ->
-                PlatformBand(band.centerHz, (gains[index] * 100.0).roundToInt())
-            }
-        }
-        val shownBands = runtimeBands.ifEmpty { profilePreview }
-        bandsHome.visibility = if (shownBands.isEmpty()) View.INVISIBLE else View.VISIBLE
-        bandsHome.setBands(shownBands)
+        shownProfile = routed?.let { modeStore.effectiveProfile(it, modeStore.currentDecision().mode) }
     }
 
     private companion object {

@@ -33,6 +33,40 @@ class HomeSummaryTest {
         assertEquals(State.NOT_RUNNING, HomeSummary.stateOf(applied.copy(measurementPaused = true, serviceRunning = false)))
     }
 
+    @Test fun `the headline says each state in plain words`() {
+        fun title(f: HomeSummary.Facts) = HomeSummary.headline(f, "Living room").title
+        assertEquals("Correction is on", title(applied))
+        assertEquals("You’re hearing it without", title(applied.copy(bypass = true)))
+        assertEquals("Correction is off", title(applied.copy(correctionOn = false, bypass = true)))
+        assertEquals("Paused for a measurement", title(applied.copy(measurementPaused = true)))
+        assertEquals("Let’s measure this room", title(applied.copy(anyProfile = false, profileForOutput = false)))
+        assertEquals("Starting correction", title(applied.copy(serviceRunning = false)))
+        assertEquals("Correction isn’t working", title(applied.copy(faultMessage = "Effect refused")))
+        assertEquals("Correction is paused", title(applied.copy(profileForOutput = false)))
+        assertEquals("Getting ready", title(applied.copy(appliedEngine = null)))
+    }
+
+    @Test fun `a refused switch says why`() {
+        val refused = "Android would not start the correction service: denied"
+        val off = HomeSummary.headline(applied.copy(correctionOn = false, faultMessage = refused), "Living room")
+        assertEquals("Correction is off", off.title)
+        assertEquals(refused, off.detail)
+        val stopped = HomeSummary.headline(applied.copy(serviceRunning = false, faultMessage = refused), "Living room")
+        assertEquals("Correction isn’t working", stopped.title)
+        assertEquals(refused, stopped.detail)
+    }
+
+    @Test fun `the headline names an output only when Android did`() {
+        assertEquals("TV speakers, using Living room.", HomeSummary.headline(applied, "Living room").detail)
+        assertEquals("TV speakers, using your own EQ.", HomeSummary.headline(applied, null).detail)
+        assertEquals("This output, using Living room.", HomeSummary.headline(applied.copy(outputKnown = false), "Living room").detail)
+        assertEquals("Nothing measured for TV speakers yet.", HomeSummary.headline(applied.copy(profileForOutput = false), null).detail)
+        assertEquals(
+            "The TV hasn’t said which speakers are in use.",
+            HomeSummary.headline(applied.copy(profileForOutput = false, outputKnown = false), null).detail
+        )
+    }
+
     @Test fun `applied never claims the stream passes through it`() {
         val line = HomeSummary.of(applied).applied
         assertTrue(line.startsWith("Applied by DynamicsProcessing · media is playing"))
@@ -55,7 +89,7 @@ class HomeSummaryTest {
             lowVolumeBass = true, autoLoudness = true, bassBoost = true, loudnessEnhancer = true
         )
         assertEquals(
-            "Listening: night light · clarity +2 dB · stereo speakers · auto loudness (no effect in this version) · bass boost (Android effect) · loudness (Android effect).",
+            "Listening: night light · clarity +2 dB · stereo speakers · auto loudness · bass boost (Android effect) · loudness (Android effect).",
             HomeSummary.listeningLine(busy)
         )
         val onEqualizer = applied.copy(night = NightMode.Level.STRONG, appliedEngine = "Equalizer")

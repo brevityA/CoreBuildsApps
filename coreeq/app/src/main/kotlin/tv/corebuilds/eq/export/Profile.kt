@@ -267,7 +267,9 @@ data class Profile(
      * would show a target the correction was never built for.
      */
     fun targetDb(freqs: DoubleArray): DoubleArray? = when {
-        target != CustomTarget.KEY -> Targets.targetCurve(target, freqs)
+        // A file from a newer version can name a target this one does not know.
+        target != CustomTarget.KEY ->
+            try { Targets.targetCurve(target, freqs) } catch (e: IllegalArgumentException) { null }
         targetPoints.size >= 2 -> TargetCurveImport.targetDb(targetPoints, freqs)
         else -> null
     }

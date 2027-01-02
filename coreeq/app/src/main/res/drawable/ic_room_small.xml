@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A small room from above, with the TV on its far wall. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="156dp" android:height="96dp"
+    android:viewportWidth="156" android:viewportHeight="96">
+    <path android:pathData="M53,28H103V68H53Z" android:fillColor="#00000000" android:strokeColor="@color/cb_slate"
+        android:strokeWidth="2" android:strokeLineJoin="round" />
+    <path android:pathData="M65,28H91" android:fillColor="#00000000" android:strokeColor="@color/cb_signal_cyan"
+        android:strokeWidth="5" android:strokeLineCap="round" />
+</vector>

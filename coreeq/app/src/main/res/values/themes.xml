@@ -242,7 +242,42 @@
         <item name="android:textSize">@dimen/cb_text_label</item>
     </style>
 
-    <!-- A choice among several (Content type): fills cyan when activated. -->
+    <!-- One of a list of choices: the name, and a note beside it. Lit when activated. -->
+    <style name="CoreEQ.ChoiceRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">52dp</item>
+        <item name="android:layout_marginTop">@dimen/cb_space_xs</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">@dimen/cb_space_md</item>
+        <item name="android:paddingEnd">@dimen/cb_space_md</item>
+        <item name="android:background">@drawable/bg_toggle</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+        <item name="android:stateListAnimator">@animator/focus_raise</item>
+    </style>
+
+    <style name="CoreEQ.ChoiceRow.Name" parent="android:Widget.TextView">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:duplicateParentState">true</item>
+        <item name="android:textColor">@color/choice_name</item>
+        <item name="android:textSize">@dimen/cb_text_label</item>
+        <item name="android:fontFamily">@font/outfit</item>
+        <item name="android:textFontWeight">600</item>
+    </style>
+
+    <style name="CoreEQ.ChoiceRow.Note" parent="android:Widget.TextView">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/cb_space_sm</item>
+        <item name="android:gravity">end</item>
+        <item name="android:textColor">@color/cb_slate</item>
+        <item name="android:textSize">@dimen/cb_text_data</item>
+        <item name="android:fontFamily">@font/outfit</item>
+    </style>
+
+    <!-- A choice among several: fills cyan when activated. -->
     <style name="CoreEQ.Chip" parent="Widget.CoreEQ.Button">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">@dimen/cb_target_min</item>

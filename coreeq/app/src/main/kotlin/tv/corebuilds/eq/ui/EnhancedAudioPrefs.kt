@@ -74,7 +74,20 @@ class EnhancedAudioPrefs(context: Context) {
      */
     var autoLoudnessEnabled: Boolean
         get() = prefs.getBoolean(KEY_AUTO_LOUDNESS, false)
-        set(value) = prefs.edit().putBoolean(KEY_AUTO_LOUDNESS, value).apply()
+        set(value) {
+            val editor = prefs.edit().putBoolean(KEY_AUTO_LOUDNESS, value)
+            // Switched on by this build: always the corrected version.
+            if (value) editor.putBoolean(KEY_AUTO_LOUDNESS_CORRECTED, true)
+            editor.apply()
+        }
+
+    /**
+     * Auto loudness was left on by a build whose version of it applied nothing
+     * (1.10.2 to 1.14.0). It stays that way until the viewer chooses the
+     * corrected version, which changes the sound ([tv.corebuilds.eq.apply.ToneLayers.loudnessLegacy]).
+     */
+    val autoLoudnessLegacy: Boolean
+        get() = autoLoudnessEnabled && !prefs.getBoolean(KEY_AUTO_LOUDNESS_CORRECTED, false)
 
     /**
      * The everyday volume of one output, in dB from that output's own volume
@@ -145,6 +158,7 @@ class EnhancedAudioPrefs(context: Context) {
             else (Math.round(db / CLARITY_STEP_DB) * CLARITY_STEP_DB).coerceIn(0.0, CLARITY_MAX_DB)
         private const val KEY_LOW_VOLUME_BASS = "low_volume_bass_v130"
         private const val KEY_AUTO_LOUDNESS = "auto_loudness_v1110"
+        private const val KEY_AUTO_LOUDNESS_CORRECTED = "auto_loudness_corrected_v1150"
         private const val KEY_STEREO_SPEAKERS = "stereo_speakers_v1100"
         private const val KEY_SURROUND_RESTORE = "surround_restore_mode_v1100"
         private const val KEY_SURROUND_PENDING = "surround_pending_v1100"

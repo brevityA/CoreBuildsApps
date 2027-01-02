@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   The rail (1.12.0): every screen with a rail includes this, as the first
-  child of a RailStageLayout. Its first row is the brand and the way Home;
-  the rest are the screens Home used to list. RailNav wires the clicks and
+  child of a RailStageLayout. The brand, then the screens (1.15.0: seven, the
+  rest are under Advanced). RailNav wires the clicks and
   marks the current screen (activated); RailStageLayout keeps the D-pad in
   the rail on Up and Down and moves it to the stage on Right.
   The ids are the Home menu's ids, so the screens they open did not change.
@@ -21,18 +21,25 @@
     android:clipChildren="false"
     android:accessibilityPaneTitle="@string/rail_navigation">
 
+    <TextView
+        style="@style/CoreEQ.Section"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="12dp"
+        android:accessibilityHeading="false"
+        android:text="@string/rail_brand" />
+
     <Button
         android:id="@+id/rail_home"
-        style="@style/Widget.CoreEQ.RailItem.Home"
+        style="@style/Widget.CoreEQ.RailItem"
         android:drawableStart="@drawable/ic_nav_home"
-        android:contentDescription="@string/rail_home_description"
         android:text="@string/rail_home" />
 
-    <TextView
-        style="@style/CoreEQ.MenuHeading"
-        android:paddingStart="12dp"
-        android:paddingBottom="4dp"
-        android:text="@string/menu_sound" />
+    <Button
+        android:id="@+id/btn_nav_listening"
+        style="@style/Widget.CoreEQ.RailItem"
+        android:drawableStart="@drawable/ic_nav_content_type"
+        android:text="@string/action_listening" />
 
     <Button
         android:id="@+id/btn_nav_manual_eq"
@@ -47,36 +54,10 @@
         android:text="@string/action_extras" />
 
     <Button
-        android:id="@+id/btn_nav_content_type"
-        style="@style/Widget.CoreEQ.RailItem"
-        android:drawableStart="@drawable/ic_nav_content_type"
-        android:text="@string/action_content_type" />
-
-    <TextView
-        style="@style/CoreEQ.MenuHeading"
-        android:layout_marginTop="14dp"
-        android:paddingStart="12dp"
-        android:paddingBottom="4dp"
-        android:text="@string/menu_setup" />
-
-    <Button
         android:id="@+id/btn_nav_profiles"
         style="@style/Widget.CoreEQ.RailItem"
         android:drawableStart="@drawable/ic_nav_profiles"
         android:text="@string/action_profiles" />
-
-    <Button
-        android:id="@+id/btn_nav_capability"
-        style="@style/Widget.CoreEQ.RailItem"
-        android:drawableStart="@drawable/ic_nav_capability"
-        android:text="@string/action_capability" />
-
-    <Button
-        android:id="@+id/btn_nav_setup"
-        style="@style/Widget.CoreEQ.RailItem"
-        android:drawableStart="@drawable/ic_nav_setup"
-        android:contentDescription="@string/action_setup"
-        android:text="@string/rail_setup" />
 
     <Button
         android:id="@+id/btn_nav_companion"
@@ -85,8 +66,8 @@
         android:text="@string/action_companion" />
 
     <Button
-        android:id="@+id/btn_nav_display_calibration"
+        android:id="@+id/btn_nav_advanced"
         style="@style/Widget.CoreEQ.RailItem"
-        android:drawableStart="@drawable/ic_nav_display"
-        android:text="@string/action_display_calibration" />
+        android:drawableStart="@drawable/ic_nav_advanced"
+        android:text="@string/action_advanced" />
 </LinearLayout>

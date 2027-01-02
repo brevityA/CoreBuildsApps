@@ -43,7 +43,7 @@ phone's QR scanner.</p>
 companion, and the test package <code>tv.corebuilds.eq.debug</code>, which
 behaves the same except that it has no update check.</p>
 
-<p><strong>Effective:</strong> 13 November 2026.</p>
+<p><strong>Effective:</strong> 2 January 2027.</p>
 
 <h2>There is no account, and no profile of you</h2>
 <p>Core EQ has no sign-in and no user identifier. It does not read your
@@ -59,7 +59,7 @@ and only for updates.</p>
 <tr>
   <td>The update check: once each time the app opens, while
       <em>Check for updates on open</em> is On (the default; switch it off on
-      Capability), and when you press <em>Check for updates</em></td>
+      What this TV supports), and when you press <em>Check for updates</em></td>
   <td>A request for one small version file. Your IP address is visible to the
       server, as with any download. The test package has no update check.</td>
   <td><code>raw.githubusercontent.com</code> (GitHub)</td>
@@ -112,7 +112,7 @@ and only for updates.</p>
 </div>
 
 <div class="note">
-<p>Nothing else is sent. The <em>Diagnostics summary</em> on Capability and the
+<p>Nothing else is sent. The <em>Diagnostics summary</em> on What this TV supports and the
 Support screen's codes are shown on screen and leave the TV only if you press
 <em>Copy</em> or scan the code yourself. Core EQ sends neither anywhere.</p>
 </div>
@@ -167,6 +167,9 @@ Support screen's codes are shown on screen and leave the TV only if you press
   <li><strong>Foreground service</strong> and <strong>media-playback
       foreground service</strong>: to keep correction running while you
       watch.</li>
+  <li><strong>Special-use foreground service</strong>: to bring correction
+      back after a restart on Android 15 and later, which refuse the
+      media-playback kind at that moment.</li>
   <li><strong>Run at startup</strong>: to restore correction after the TV
       restarts.</li>
   <li><strong>Display over other apps</strong> (optional): for the card that
@@ -192,7 +195,7 @@ from anyone, including children.</p>
 
 <h2>Your control</h2>
 <ul>
-  <li>Switch <em>Check for updates on open</em> off on Capability.</li>
+  <li>Switch <em>Check for updates on open</em> off on What this TV supports.</li>
   <li>Type the TV's address and code on the phone instead of scanning.</li>
   <li><em>Unpair this phone on the TV</em> revokes a phone; <em>Forget TV on
       this phone</em> removes the phone's saved token.</li>

@@ -46,7 +46,6 @@ ART = {
     "line": ("Core Line", "#f0883e", "coreline", "Sports and channel ticker"),
     "shift": ("Core Shift", "#a371f7", "coreshift", "Motion wallpaper browser"),
     "motion": ("Core Motion", "#58a6ff", "coremotion", "Projectivy wallpaper plugin"),
-    "doctor": ("Core Doctor", "#3fb950", "coredoctor", "Streaming diagnostics"),
     "eq": ("Core EQ", "#db61a2", "coreeq", "Room EQ from the remote"),
 }
 # Not a suite.json app: a public beta on the `launcher` pre-release lane, so
@@ -69,6 +68,8 @@ def load_apps() -> dict[str, dict]:
     wallpapers = json.loads((ROOT / "Wallpapers" / "manifest.json").read_text(encoding="utf-8"))["count"]
     apps = {}
     for key, app in suite["apps"].items():
+        if app.get("retired"):
+            continue
         if key not in ART:
             raise SystemExit(f"suite.json app {key!r} has no banner art in build_apps_banner.py")
         name, color, glyph, tagline = ART[key]
@@ -229,7 +230,7 @@ def _chip(x, y, text, color, size, anchor="start"):
 
 def subtitle() -> str:
     n = NUMBER_WORDS.get(len(REST), str(len(REST)))
-    return f"a home screen and an icon pack for your TV, and {n} apps beside them"
+    return f"a home screen and an icon pack for your TV, and {n} more apps beside them"
 
 
 def build_svg():

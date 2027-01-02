@@ -238,4 +238,28 @@ class DumpsysSessionsTest {
         )
         assertFalse(attachable.any { it.uid == 200 })
     }
+
+    /** Captured from an Android 14 TV emulator, one player playing. */
+    @Test
+    fun `an Android 14 player row is read, and its event log is not`() {
+        val audio = """
+PlaybackActivityMonitor dump time: 3:00:41 AM
+  players:
+(not logged)  AudioPlaybackConfiguration piid:263 deviceId:0 type:android.media.SoundPool u/pid:1000/529 state:idle attr:AudioAttributes: usage=USAGE_ASSISTANCE_SONIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:0 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x0, sampleRate=0}
+  AudioPlaybackConfiguration piid:367 deviceId:2 type:android.media.AudioTrack u/pid:10128/4770 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null sessionId:361 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x3, sampleRate=48000}
+12-28 02:58:23:886 new player piid:351 uid/pid:10133/4347 type:android.media.AudioTrack attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null session:345
+""".trimIndent()
+        val flinger = """
+  2 Tracks of which 1 are active
+    Type     Id Active Client Session Port Id S  Flags   Format Chn mask  SRate ST Usg CT  G db  L dB  R dB  VS dB   Server FrmCnt  FrmRdy F Underruns  Flushed BitPerfect   Latency
+       S     68    yes   4770     361      28 A  0x000 00000001 00000003  48000  3   1  0  -8.5     0     0     0  0008E600  48000  99999999 A         0        0      false   87.98 t
+""".trimIndent()
+        val all = DumpsysSessions.merge(DumpsysSessions.parse(flinger), DumpsysSessions.parse(audio))
+        val playing = DumpsysSessions.attachable(all, ourUid = 10127).single()
+        assertEquals(361, playing.sessionId)
+        assertEquals(10128, playing.uid)
+        assertEquals(4770, playing.pid)
+        assertEquals(true, playing.active)
+        assertEquals(false, DumpsysSessions.hasUnidentifiedCandidate(all))
+    }
 }

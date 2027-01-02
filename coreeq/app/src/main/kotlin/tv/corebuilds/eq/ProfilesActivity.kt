@@ -29,6 +29,7 @@ import tv.corebuilds.eq.export.ProfileStore
 import tv.corebuilds.eq.export.ProfileExchange
 import tv.corebuilds.eq.mode.ContentMode
 import tv.corebuilds.eq.mode.ContentModeStore
+import tv.corebuilds.eq.mode.ListeningSettings
 import tv.corebuilds.eq.ui.ProfileRouteLine
 import tv.corebuilds.eq.ui.CurveGraphView
 import tv.corebuilds.eq.ui.OverlayPermission
@@ -185,7 +186,7 @@ class ProfilesActivity : TvActivity() {
                 .setMessage("${profile.name}\n${profile.filters.size} room filters · ${profile.manualFilters.size} manual filters · ${imported.overlays.size} mode overlays\n\nThis imports settings and measurement provenance. It does not validate that the profile matches this device or output.")
                 .setPositiveButton("Import") { _, _ ->
                     profileStore.saveProfile(profile, setAsActive = true)
-                    imported.overlays.forEach { (mode, filters) -> modeStore.saveModeFilters(profile.id, mode, filters) }
+                    imported.overlays.forEach { (mode, filters) -> ListeningSettings(this, modeStore).saveSound(profile.id, mode, filters) }
                     EqService.send(this, EqService.ACTION_REAPPLY)
                     Toast.makeText(this, "Imported ${profile.name}", Toast.LENGTH_LONG).show()
                     loadProfiles()
@@ -518,14 +519,25 @@ class ProfilesActivity : TvActivity() {
         return if (named != null) "$label · $named" else label
     }
 
-    /** A dialog that cannot be stacked by a second press, with focus put back when it closes. */
+    /**
+     * Set by an answer that chooses where focus goes next. The dialog's dismiss
+     * message arrives after that answer has run, so putting focus back then
+     * would take it from where the answer sent it.
+     */
+    private var answerMovedFocus = false
+
+    /**
+     * A dialog that cannot be stacked by a second press, with focus put back when it
+     * closes, unless the answer already moved it ([answerMovedFocus]).
+     */
     private fun showGuarded(builder: AlertDialog.Builder, returnFocus: View, onShown: (AlertDialog) -> Unit = {}) {
         if (dialogOpen) return
         dialogOpen = true
+        answerMovedFocus = false
         val dialog = builder
             .setOnDismissListener {
                 dialogOpen = false
-                if (returnFocus.isShown && returnFocus.isEnabled) returnFocus.requestFocus()
+                if (!answerMovedFocus && returnFocus.isShown && returnFocus.isEnabled) returnFocus.requestFocus()
             }
             .create()
         dialog.show()
@@ -564,6 +576,7 @@ class ProfilesActivity : TvActivity() {
         // Land on the profile that took the deleted row's place (the next one), or on
         // the one before it when the last row went, or on Import when none are left.
         val target = if (profilesList.isEmpty()) -1 else deletedAt.coerceIn(0, profilesList.size - 1)
+        answerMovedFocus = true
         if (target >= 0) recyclerProfiles.scrollToPosition(target)
         recyclerProfiles.post {
             val row = if (target >= 0) recyclerProfiles.layoutManager?.findViewByPosition(target) else null
@@ -682,23 +695,21 @@ class ProfilesActivity : TvActivity() {
             val item = items[position]
             holder.textName.text = item.name
             val targetTitle = "${tv.corebuilds.eq.dsp.Targets.label(item.target)} target"
-            val rt = item.rt60Seconds?.let { String.format(Locale.US, "RT60 %.2f s", it) } ?: "RT60 unknown"
-            val measurementLimit = if (item.measurementNotes.isNotEmpty()) " · magnitude-only; phase unverified" else ""
             val overlays = ContentMode.entries
                 .filter { modeStore.modeFilters(item.id, it).isNotEmpty() }
                 .joinToString { it.title }
                 .takeIf { it.isNotEmpty() }
-                ?.let { " · mode EQ: $it" }
+                ?.let { " · your sound for $it" }
                 .orEmpty()
             holder.textSub.text = if (item.manualOnly) {
-                "Manual EQ only · not measured$overlays"
+                "Your own sound · not measured$overlays"
             } else {
-                val manual = if (item.manualFilters.isNotEmpty()) " · ${item.manualFilters.size} legacy manual bands" else ""
+                val manual = if (item.manualFilters.isNotEmpty()) " · your own changes" else ""
                 // Score first: the row is one line with an end ellipsis, and the
                 // details before it vary in length (review on #264).
                 QualityText.prependTo(
                     holder.itemView.context,
-                    "$targetTitle · ${item.filters.size} filters$manual$overlays · $rt · ${item.micType}$measurementLimit",
+                    "$targetTitle$manual$overlays",
                     QualityText.scoreOf(item)
                 )
             }

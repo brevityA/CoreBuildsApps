@@ -34,6 +34,10 @@ def block(suite: dict) -> str:
     wallpapers = json.loads((ROOT / "Wallpapers/manifest.json").read_text())["count"]
     for key in ["iconpack", "line", "shift", "motion", "doctor", "eq"]:
         app = suite["apps"][key]
+        # A retired app keeps its registry entry, because its tag, code and
+        # workflow still resolve, but the table people install from drops it.
+        if app.get("retired"):
+            continue
         releases = "../../releases"
         # A placeholder such as [USER TO SUPPLY] is printed as "none yet": the
         # public table must never ask anyone to type it into Downloader.

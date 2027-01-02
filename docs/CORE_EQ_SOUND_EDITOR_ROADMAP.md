@@ -44,7 +44,7 @@ tests exist on a branch; **released** means a `coreeq-v*` tag shipped it;
 | Listening model, Night levels, Clarity, Home status, profile safety, diagnostics (#474) | Merged (`7c66f595`) | 1.14.0, once tagged | NOT RUN |
 | Provenance, store preservation and locking, instrumentation, benchmark tool (C, #476) | Merged (`efc3822f`) | 1.14.0, once tagged | NOT RUN; benchmark NOT RUN |
 | Device name: maker named once (#464 via #478; #456 superseded) | Merged (`2f28a5e2`) | 1.14.0, once tagged | Reported defect seen on one supporter's phone (1.13.1); fix NOT RUN on a device |
-| S companion synchronisation, K validated Custom dynamics (compressor controls), T Warmth and Brightness, P parametric and advanced EQ, L listening presets, AL Auto loudness fix, N measurement quality (microphone and projector noise), K2, E | Planned; not built | No | — |
+| S companion synchronisation, K validated Custom dynamics (compressor controls), T Warmth and Brightness, P parametric and advanced EQ, L listening presets, N measurement quality (microphone and projector noise), K2, E | Planned; not built | No | — |
 
 1.14.0 deliberately leaves out compressor controls, Warmth and
 Brightness, advanced EQ, the expanded companion protocol and projector-noise
@@ -401,7 +401,7 @@ Design:
 | Listening presets, per-output | No | — | Planned | Planned | Global default | Migration reference | Needed | L |
 | Listening A/B | Correction A/B only | Calculation | Planned | Planned | Same | Yes | Listening | L |
 | Guidance with named triggers | Room hints only | Calculation | Planned | Planned | — | Rule tests | None | L |
-| Auto loudness | Switch; applies nothing (defect) | Pre-EQ bands | Yes | No | — | None today | — | AL |
+| Auto loudness | Switch; corrected, and asks first where an older version left it on (unreleased) | Pre-EQ bands | Yes | No | — | None today | — | AL |
 | Measurement-quality checks | SNR score only | Microphone capture | Planned | Planned | — | Planned | Needed | N |
 | Preset imports | 10 peaking bands | — | Yes | No | — | Yes | None | E |
 

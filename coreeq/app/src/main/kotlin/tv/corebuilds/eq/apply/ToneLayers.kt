@@ -50,6 +50,13 @@ data class ToneLayers(
      */
     val loudnessBandGains: DoubleArray = DoubleArray(10) { 0.0 },
     /**
+     * True for a viewer who had Auto loudness on before it was corrected and has
+     * not chosen the corrected version. 1.10.2 to 1.14.0 compared a band's
+     * index with a frequency, so every frequency got the last band's gain; that
+     * computation is kept for them, so an update never changes their sound.
+     */
+    val loudnessLegacy: Boolean = false,
+    /**
      * What is playing *now* (1.11.0), from Content type's auto-detect or manual
      * pick — the same resolution ExtraPlan gets. Only the stereo speech lift
      * listens to it ([presenceScale]): on Music there is no speech-in-the-fold
@@ -77,6 +84,7 @@ data class ToneLayers(
             lowVolumeBassDb.compareTo(other.lowVolumeBassDb) == 0 &&
             stereoDownmix == other.stereoDownmix &&
             loudnessBandGains.contentEquals(other.loudnessBandGains) &&
+            loudnessLegacy == other.loudnessLegacy &&
             contentType == other.contentType
 
     override fun hashCode(): Int {
@@ -85,6 +93,7 @@ data class ToneLayers(
         result = 31 * result + lowVolumeBassDb.hashCode()
         result = 31 * result + stereoDownmix.hashCode()
         result = 31 * result + loudnessBandGains.contentHashCode()
+        result = 31 * result + loudnessLegacy.hashCode()
         result = 31 * result + contentType.hashCode()
         return result
     }
@@ -122,10 +131,27 @@ data class ToneLayers(
         if (lowVolumeBassDb > 0.0) db += lowVolumeBassDb * lowShelf(hz) * rolloffFade(hz, profile.rolloffHz)
         // A manual profile measured nothing: its rolloffHz is Profile's 40 Hz default, not a speaker's.
         if (stereoDownmix) db += bassGuardDb(hz, if (profile.manualOnly) 0.0 else profile.rolloffHz)
-        // Full ISO 226 loudness compensation: the nearest manual band's gain.
-        val bandIdx = ManualEq.BAND_CENTRES_HZ.indices.minByOrNull { kotlin.math.abs(it - hz) }
-        if (bandIdx != null && loudnessBandGains.size > bandIdx) db += loudnessBandGains[bandIdx]
+        db += loudnessDb(hz, profile.rolloffHz)
         return db
+    }
+
+    /**
+     * Auto loudness at [hz]: the band gains interpolated in log frequency and
+     * held flat past the first and last band. A lift fades out below the
+     * speaker's roll-off like Low-volume bass does, because up to 6 dB more of
+     * what a small speaker cannot play only costs headroom and excursion.
+     */
+    private fun loudnessDb(hz: Double, rolloffHz: Double): Double {
+        val gains = loudnessBandGains
+        val centres = ManualEq.BAND_CENTRES_HZ
+        if (gains.size != centres.size) return 0.0
+        if (loudnessLegacy) return gains.last()
+        val hi = centres.indices.firstOrNull { centres[it] >= hz } ?: return gains.last()
+        val gain = if (hi == 0) gains[0] else {
+            val t = log2(hz / centres[hi - 1]) / log2(centres[hi] / centres[hi - 1])
+            gains[hi - 1] + t * (gains[hi] - gains[hi - 1])
+        }
+        return if (gain > 0.0) gain * rolloffFade(hz, rolloffHz) else gain
     }
 
     /** Status words for the service line, e.g. "dialogue +2 dB + low-volume bass +1.5 dB". */
@@ -139,7 +165,7 @@ data class ToneLayers(
         return listOfNotNull(
             speech,
             "low-volume bass +%.1f dB".format(java.util.Locale.US, lowVolumeBassDb).takeIf { lowVolumeBassDb > 0.0 },
-            "loudness compensation".takeIf { loudnessBandGains.any { it > 0.0 } }
+            "loudness compensation".takeIf { !loudnessLegacy && loudnessBandGains.any { it > 0.0 } }
         ).joinToString(" + ")
     }
 

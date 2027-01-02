@@ -124,6 +124,46 @@ class ListeningSettingsTest {
         }
     }
 
+    @Test fun `auto loudness left on by an older build stays old until the corrected one is chosen`() {
+        raw().edit().putBoolean("auto_loudness_v1110", true).commit()
+        assertTrue(EnhancedAudioPrefs(app).autoLoudnessLegacy)
+        ActivityScenario.launch(EnhancedAudioSettingsActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val row = activity.findViewById<Button>(R.id.btn_extras_auto_loudness)
+                val upgrade = activity.findViewById<Button>(R.id.btn_extras_auto_loudness_upgrade)
+                assertEquals("Auto loudness: On (old version)", row.text.toString())
+                assertEquals(android.view.View.VISIBLE, upgrade.visibility)
+                assertTrue("opening the screen must not choose for them", EnhancedAudioPrefs(activity).autoLoudnessLegacy)
+                upgrade.requestFocus()
+                upgrade.performClick()
+                ScreenHarness.idle()
+                val after = EnhancedAudioPrefs(activity)
+                assertTrue(after.autoLoudnessEnabled)
+                assertFalse(after.autoLoudnessLegacy)
+                assertEquals("Auto loudness: On", row.text.toString())
+                assertEquals(android.view.View.GONE, upgrade.visibility)
+                assertSame("focus must not be lost with the hidden button", row, ScreenHarness.focused(activity))
+            }
+        }
+    }
+
+    @Test fun `switching auto loudness on uses the corrected one and turns low-volume bass off`() {
+        val prefs = EnhancedAudioPrefs(app)
+        prefs.lowVolumeBassEnabled = true
+        ActivityScenario.launch(EnhancedAudioSettingsActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val upgrade = activity.findViewById<Button>(R.id.btn_extras_auto_loudness_upgrade)
+                assertEquals(android.view.View.GONE, upgrade.visibility)
+                activity.findViewById<Button>(R.id.btn_extras_auto_loudness).performClick()
+                ScreenHarness.idle()
+                val after = EnhancedAudioPrefs(activity)
+                assertTrue(after.autoLoudnessEnabled)
+                assertFalse(after.autoLoudnessLegacy || after.lowVolumeBassEnabled)
+                assertEquals(android.view.View.GONE, upgrade.visibility)
+            }
+        }
+    }
+
     @Test fun `reset turns every extra off and says so on screen`() {
         val prefs = EnhancedAudioPrefs(app)
         prefs.nightLevel = NightMode.Level.STRONG

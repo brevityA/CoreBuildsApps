@@ -58,20 +58,29 @@ import tv.corebuilds.eq.export.RepeatabilityCheck
 import tv.corebuilds.eq.export.ProfileStore
 import tv.corebuilds.eq.measure.CaptureEngine
 import tv.corebuilds.eq.measure.CaptureListener
+import tv.corebuilds.eq.measure.ListenPreview
 import tv.corebuilds.eq.measure.StimulusPlayer
+import tv.corebuilds.eq.companion.CompanionActivity
 import tv.corebuilds.eq.ui.CurveGraphView
+import tv.corebuilds.eq.ui.MeasureSummary
 import tv.corebuilds.eq.ui.QualityText
+import tv.corebuilds.eq.ui.RoomCurveView
 import tv.corebuilds.eq.ui.Series
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.concurrent.thread
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
  * Measure: play the sweep, record it through the remote, analyse it with
  * [SweepAnalysis], and save what was measured. Every number the saved
  * profile carries comes from this capture or from a choice made on screen.
+ *
+ * The screen asks one thing at a time ([Page]): the room, where to sit, then it
+ * listens and says what it found in plain words. Everything exact or optional
+ * is on [Page.MORE].
  */
 class MeasureActivity : TvActivity() {
 
@@ -88,6 +97,9 @@ class MeasureActivity : TvActivity() {
         val targetIndex: Int,
         val roomIndex: Int
     )
+
+    /** The four steps in order, then the page of extra choices, which is not a step. */
+    private enum class Page { ROOM, SIT, LISTEN, RESULT, MORE }
 
     /** What a sweep is for: a new measurement, or evidence about the one on screen. */
     private enum class SweepKind { PRIMARY, REPEAT, SEAT, CHECK }
@@ -128,6 +140,26 @@ class MeasureActivity : TvActivity() {
     private lateinit var textStatus: TextView
     private lateinit var textQuality: TextView
     private lateinit var textRepeatability: TextView
+    private lateinit var pages: Map<Page, View>
+    private lateinit var textNotice: TextView
+    private lateinit var textCountdown: TextView
+    private lateinit var textListenTitle: TextView
+    private lateinit var textListenSub: TextView
+    private lateinit var graphResult: RoomCurveView
+    private lateinit var btnListen: Button
+    private lateinit var btnListenStop: Button
+    private lateinit var btnAgain: Button
+    private lateinit var btnResultMore: Button
+    private lateinit var btnMoreDone: Button
+    private lateinit var listenPreview: ListenPreview
+    private var page = Page.ROOM
+    /** The side of the preview being heard; the solid line on the result curve. */
+    private var hearingCorrected = true
+
+    /** The profile the automatic first save wrote, and the result it holds. */
+    private data class AutoSaved(val profileId: String, val result: SweepResult)
+    private var autoSaved: AutoSaved? = null
+
     private lateinit var btnStart: Button
     private lateinit var btnRepeat: Button
     private lateinit var btnStop: Button
@@ -218,6 +250,22 @@ class MeasureActivity : TvActivity() {
         btnAddSeat = findViewById(R.id.btn_measure_add_seat)
         btnCheck = findViewById(R.id.btn_measure_check)
         btnRefine = findViewById(R.id.btn_measure_refine)
+        pages = mapOf(
+            Page.ROOM to findViewById(R.id.page_room), Page.SIT to findViewById(R.id.page_sit),
+            Page.LISTEN to findViewById(R.id.page_listen), Page.RESULT to findViewById(R.id.page_result),
+            Page.MORE to findViewById(R.id.page_more)
+        )
+        textNotice = findViewById(R.id.text_measure_notice)
+        textCountdown = findViewById(R.id.text_measure_countdown)
+        textListenTitle = findViewById(R.id.text_listen_title)
+        textListenSub = findViewById(R.id.text_listen_sub)
+        graphResult = findViewById(R.id.graph_result)
+        btnListen = findViewById(R.id.btn_measure_listen)
+        btnListenStop = findViewById(R.id.btn_listen_stop)
+        btnAgain = findViewById(R.id.btn_measure_again)
+        btnResultMore = findViewById(R.id.btn_result_more)
+        btnMoreDone = findViewById(R.id.btn_more_done)
+        listenPreview = ListenPreview(this)
 
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         roomIndex = prefs.getInt(KEY_ROOM, 1).coerceIn(ROOMS.indices)
@@ -258,20 +306,174 @@ class MeasureActivity : TvActivity() {
         btnCheck.setOnClickListener { startMeasurement(SweepKind.CHECK) }
         btnRefine.setOnClickListener { applyRefinement() }
         btnStop.setOnClickListener { cancelMeasurement("Stopped. Nothing was saved.") }
-        btnSave.setOnClickListener { saveAndFinish() }
+        for ((index, id) in ROOM_BUTTONS.withIndex()) {
+            findViewById<View>(id).setOnClickListener {
+                roomIndex = index
+                prefs.edit().putInt(KEY_ROOM, index).apply()
+                refreshChoices()
+                goTo(Page.SIT, btnStart)
+            }
+        }
+        findViewById<View>(R.id.btn_measure_more).setOnClickListener { goTo(Page.MORE, btnRoom) }
+        findViewById<View>(R.id.btn_measure_phone).setOnClickListener {
+            startActivity(Intent(this, CompanionActivity::class.java))
+        }
+        btnListen.setOnClickListener { listenOrSwitch() }
+        btnListenStop.setOnClickListener { stopListening() }
+        btnAgain.setOnClickListener { goTo(Page.SIT, btnStart) }
+        btnResultMore.setOnClickListener { goTo(Page.MORE, btnMoreDone) }
+        btnMoreDone.setOnClickListener { leaveMore() }
+        btnSave.setOnClickListener { saveAndFinish(turnOn = true) }
         btnImport.setOnClickListener { pickRewImport() }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = leaveOrAsk()
+            override fun handleOnBackPressed() = back()
         })
 
         refreshChoices()
-        textStatus.text = getString(R.string.measure_ready)
-        focusOnOpen(btnRoom)
+        textStatus.text = getString(R.string.measure_more_ready)
+        val output = OutputRoute.current(this)?.takeIf { OutputRoute.isIdentified(it.kind) }
+        findViewById<TextView>(R.id.text_room_sub).text = output
+            ?.let { getString(R.string.measure_room_sub_output, OutputRoute.label(it.kind)) }
+            ?: getString(R.string.measure_room_sub)
+        findViewById<TextView>(R.id.text_sit_sub).text = getString(R.string.measure_sit_sub, TOTAL_SECONDS.roundToInt())
+        renderSteps()
+        focusOnOpen(roomButton())
+    }
+
+    private fun roomButton(): View = findViewById(ROOM_BUTTONS[roomIndex])
+
+    private fun hasResult() = result != null || importResult != null
+
+    /**
+     * Show [next] and put focus on the first of [focus] that can take it. The old
+     * page goes only after focus has moved, so focus never lands on a control
+     * nobody chose. [notice] is the one line under the step.
+     */
+    private fun goTo(next: Page, vararg focus: View, notice: String? = null) {
+        if (next != Page.RESULT) stopListening()
+        page = next
+        pages.getValue(next).visibility = View.VISIBLE
+        if (focus.none { it.isShown && it.requestFocus() }) pages.getValue(next).requestFocus()
+        for ((other, view) in pages) if (other != next) view.visibility = View.GONE
+        showNotice(notice)
+        renderSteps()
+    }
+
+    private fun showNotice(text: String?) {
+        textNotice.text = text.orEmpty()
+        textNotice.visibility = if (text.isNullOrBlank()) View.GONE else View.VISIBLE
+    }
+
+    private fun renderSteps() {
+        val bar = findViewById<View>(R.id.step_bar)
+        bar.visibility = if (page == Page.MORE) View.INVISIBLE else View.VISIBLE
+        bar.contentDescription = getString(R.string.measure_step_spoken, minOf(page.ordinal, 3) + 1)
+        STEP_BARS.forEachIndexed { index, id -> findViewById<View>(id).isActivated = index <= page.ordinal }
+    }
+
+    private fun leaveMore() {
+        if (hasResult()) goTo(Page.RESULT, btnSave, btnAgain, notice = outputWarning()) else goTo(Page.ROOM, roomButton())
+    }
+
+    /** Back undoes one thing: the preview, the sweep, the page, and only then the screen. */
+    private fun back() {
+        when {
+            listenPreview.active -> stopListening()
+            measuring -> cancelMeasurement("Stopped. Nothing was saved.")
+            page == Page.MORE -> leaveMore()
+            page == Page.SIT && hasResult() -> goTo(Page.RESULT, btnSave, btnAgain, notice = outputWarning())
+            page == Page.SIT -> goTo(Page.ROOM, roomButton())
+            else -> leaveOrAsk()
+        }
+    }
+
+    /** True while the automatic save already holds exactly what is on screen. */
+    private fun alreadySaved(): Boolean =
+        autoSaved != null && autoSaved?.result === result && repeatabilityCheck == null && correctionCheck == null
+
+    private fun outputWarning(): String? =
+        if (importResult == null && measuredOutput?.kind == OutputRoute.AMBIGUOUS) getString(R.string.measure_output_ambiguous) else null
+
+    /** The result page, drawn from the same result Save keeps. */
+    private fun renderResult() {
+        val sweep = result
+        val imported = importResult
+        val text = when {
+            imported != null -> MeasureSummary.of(imported)
+            sweep != null -> MeasureSummary.of(sweep)
+            else -> return
+        }
+        findViewById<TextView>(R.id.text_result_title).text = text.title
+        findViewById<TextView>(R.id.text_result_detail).text =
+            if (alreadySaved()) getString(R.string.measure_result_saved, text.detail) else text.detail
+        val hz = imported?.centresHz ?: sweep!!.centresHz
+        val measured = imported?.measuredDb ?: sweep!!.measuredDb
+        val correction = imported?.correctionDb ?: sweep!!.correctionDb
+        graphResult.setCurves(hz, measured, DoubleArray(hz.size) { measured[it] + correction[it] }, hearingCorrected, imported?.targetDb ?: sweep!!.targetDb)
+        findViewById<TextView>(R.id.text_result_key).setText(if (hearingCorrected) R.string.home_key_on_target else R.string.home_key_off_target)
+        val on = profileStore.correctionEnabled
+        btnSave.setText(
+            when {
+                imported != null -> R.string.measure_import_save
+                alreadySaved() -> if (on) R.string.measure_saved_done else R.string.measure_saved_on
+                else -> if (on) R.string.measure_save_use else R.string.measure_save_on
+            }
+        )
+        val listening = listenPreview.active
+        // An import is saved for export; the chain it measured may not be this TV's.
+        btnListen.visibility = if (imported == null) View.VISIBLE else View.GONE
+        btnListen.setText(
+            when {
+                !listening -> R.string.measure_listen
+                hearingCorrected -> R.string.ab_hear_bypass
+                else -> R.string.ab_hear_corrected
+            }
+        )
+        btnListenStop.visibility = if (listening) View.VISIBLE else View.GONE
+        btnAgain.visibility = if (listening) View.GONE else View.VISIBLE
+        btnResultMore.visibility = btnAgain.visibility
+    }
+
+    /** First press plays the sample through the unsaved correction; later presses switch sides. */
+    private fun listenOrSwitch() {
+        val r = result ?: return
+        if (measuring || importing || sweepReanalysisInProgress) return
+        try {
+            if (listenPreview.active) {
+                listenPreview.hear(!hearingCorrected)
+                hearingCorrected = !hearingCorrected
+            } else {
+                EqService.send(this, EqService.ACTION_SUSPEND) // or the sample would be corrected twice
+                listenPreview.start(buildSweepProfile(r, System.currentTimeMillis())) { reason -> listeningEnded(reason) }
+                showNotice(getString(R.string.measure_listening))
+            }
+            renderResult()
+        } catch (e: Exception) {
+            Log.w(TAG, "Preview refused", e)
+            listenPreview.stop()
+            listeningEnded(e.message ?: e.javaClass.simpleName)
+        }
+    }
+
+    private fun stopListening() {
+        if (!listenPreview.active) return
+        listenPreview.stop()
+        listeningEnded(null)
+    }
+
+    private fun listeningEnded(refusal: String?) {
+        hearingCorrected = true
+        EqService.send(this, EqService.ACTION_RESUME)
+        if (isFinishing || isDestroyed) return
+        // Stop is about to disappear, so focus leaves it first.
+        if (page == Page.RESULT && btnListenStop.isFocused) btnListen.requestFocus()
+        renderResult()
+        showNotice(refusal?.let { getString(R.string.measure_listen_refused, it.trimEnd('.')) } ?: outputWarning())
     }
 
     /** A finished sweep or import that Save has not kept yet. */
     private fun hasUnsavedResult(): Boolean =
-        !measuring && !importing && (result != null || importResult != null) && btnSave.isVisible
+        !measuring && !importing && hasResult() && !alreadySaved() && btnSave.isVisible
 
     private var leaveDialogOpen = false
 
@@ -290,7 +492,7 @@ class MeasureActivity : TvActivity() {
         val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.measure_discard_title)
             .setMessage(R.string.measure_discard_message)
-            .setPositiveButton(R.string.measure_discard_save) { _, _ -> saveAndFinish() }
+            .setPositiveButton(R.string.measure_discard_save) { _, _ -> saveAndFinish(turnOn = false) }
             .setNeutralButton(R.string.measure_discard_confirm) { _, _ -> finish() }
             .setNegativeButton(R.string.measure_discard_keep, null)
             .setOnDismissListener {
@@ -395,12 +597,13 @@ class MeasureActivity : TvActivity() {
                         setSweepReanalysisBusy(false)
                         btnSave.visibility = View.GONE
                         btnRepeat.visibility = View.GONE
-                        btnStart.setText(R.string.measure_start)
                         showTargetOnly()
-                        textStatus.text = getString(
+                        val message = getString(
                             R.string.measure_failed,
                             "The saved sweep could not be re-analysed for this room and target. Measure again."
                         )
+                        textStatus.text = message
+                        if (page == Page.RESULT) goTo(Page.SIT, btnStart, notice = message)
                     }
                 }
             }
@@ -635,6 +838,7 @@ class MeasureActivity : TvActivity() {
             } catch (e: Exception) {
                 Log.w(TAG, "Check correction refused", e)
                 releaseCheckCorrection()
+                btnMoreDone.requestFocus()
                 textStatus.text = "${textStatus.text}\nCheck not run: this TV refused to run the correction on the " +
                     "check sweep (${e.message ?: e.javaClass.simpleName}). The correction is unchanged."
                 return
@@ -667,7 +871,7 @@ class MeasureActivity : TvActivity() {
             correctionCheck = null
             correctionCheckNote = null
             clearRefinement()
-            btnStart.setText(R.string.measure_start)
+            autoSaved = null
             btnRepeat.visibility = View.GONE
         }
         activeMicName = null
@@ -675,7 +879,16 @@ class MeasureActivity : TvActivity() {
         measuring = true
         btnStop.visibility = View.VISIBLE
         btnStop.isEnabled = true
-        btnStop.requestFocus() // Start is disabled for the sweep; keep focus somewhere usable
+        textListenTitle.text = when (kind) {
+            SweepKind.PRIMARY -> getString(R.string.measure_listen_title)
+            SweepKind.REPEAT -> getString(R.string.measure_listen_repeat)
+            SweepKind.SEAT -> getString(R.string.measure_listen_seat, seatsBefore.size + 1)
+            SweepKind.CHECK -> getString(R.string.measure_listen_check)
+        }
+        textListenSub.setText(R.string.measure_listen_sub)
+        textCountdown.visibility = View.VISIBLE
+        textCountdown.text = countdown(0f, TOTAL_SECONDS.toFloat())
+        goTo(Page.LISTEN, btnStop)
         measurementGeneration += 1
         val generation = measurementGeneration
         val selectedTargetIndex = targetIndex
@@ -698,7 +911,6 @@ class MeasureActivity : TvActivity() {
         btnRoom.isEnabled = false
         btnTarget.isEnabled = false
         btnCeiling.isEnabled = false
-        btnSave.setText(R.string.measure_save)
         btnSave.visibility = View.GONE
         btnImport.isEnabled = false
         updateRefineButtons()
@@ -707,8 +919,7 @@ class MeasureActivity : TvActivity() {
         renderQuality()
         EqService.send(this, EqService.ACTION_SUSPEND) // the service's correction must not colour the sweep
 
-        val total = LEAD_SECONDS + Sweep.STIMULUS_SECONDS + SweepAnalysis.TAIL_SECONDS
-        captureEngine.start(total, object : CaptureListener {
+        captureEngine.start(TOTAL_SECONDS, object : CaptureListener {
             override fun onRecording(info: CaptureInfo) {
                 if (measurementGeneration != generation) return
                 activeMicName = info.inputDeviceName?.takeIf { it.isNotBlank() }
@@ -740,11 +951,11 @@ class MeasureActivity : TvActivity() {
                 runOnUiThread {
                     if (!measuring || measurementGeneration != generation) return@runOnUiThread
                     progressMeasure.progress = ((secondsElapsed / totalSeconds) * 100f).roundToInt().coerceIn(0, 100)
-                    textStatus.text = String.format(
-                        Locale.US, "%.1f s of %.0f s · mic level %.0f dBFS · peak %.0f dBFS%s",
-                        secondsElapsed, totalSeconds, rmsDbfs, peakDbfs,
-                        if (peakDbfs > CLIP_DBFS) " · TOO LOUD" else ""
-                    )
+                    val left = countdown(secondsElapsed, totalSeconds)
+                    if (left != textCountdown.text.toString()) textCountdown.text = left
+                    if (peakDbfs > CLIP_DBFS) textListenSub.setText(R.string.measure_listen_loud)
+                    // The recording is complete; converting it can take a moment on a slow TV.
+                    if (secondsElapsed >= totalSeconds - 0.01f) showWorking()
                 }
             }
 
@@ -754,7 +965,7 @@ class MeasureActivity : TvActivity() {
                 val micAtCapture = activeMicName
                 runOnUiThread {
                     if (measuring && measurementGeneration == generation) {
-                        textStatus.text = getString(R.string.measure_analysing)
+                        showWorking()
                     }
                 }
                 analyse(samples, sampleRate, info, plan, micAtCapture, outputAtCapture, generation)
@@ -915,41 +1126,42 @@ class MeasureActivity : TvActivity() {
         correctionCheck = null
         correctionCheckNote = null
         clearRefinement()
-        btnStart.setText(R.string.measure_start_new)
         btnRepeat.visibility = View.VISIBLE
         btnRepeat.isEnabled = true
-        showResult(capture.result)
         btnSave.visibility = View.VISIBLE
-        btnSave.requestFocus()
-        maybeAutoApply(capture)
+        val saveFailed = maybeAutoApply(capture)
+        showResult(capture.result)
+        // A poor recording is better measured again than saved.
+        val poor = MeasurementQuality.tier(MeasurementQuality.score(capture.result)) == MeasurementQuality.Tier.RED
+        goTo(Page.RESULT, if (poor) btnAgain else btnSave, notice = saveFailed ?: outputWarning())
     }
 
     /**
      * Once per output kind, a clean (GREEN) first measurement is saved and applied without a
      * tap. Later measurements, weaker recordings, and outputs Android did not name are only
-     * shown, as before. The applied kinds are kept on the TV.
+     * shown, as before. The applied kinds are kept on the TV. Returns why the save failed, if it did.
      */
-    private fun maybeAutoApply(capture: SweepCapture) {
+    private fun maybeAutoApply(capture: SweepCapture): String? {
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         val device = OutputRoute.keyFor(capture.output).takeIf { it != OutputRoute.UNKNOWN }
         val applied = prefs.getStringSet(KEY_AUTO_APPLIED, emptySet()) ?: emptySet()
-        if (AutoApplyPolicy.decide(device, applied) != AutoApplyPolicy.Action.AUTO_APPLY) return
+        if (AutoApplyPolicy.decide(device, applied) != AutoApplyPolicy.Action.AUTO_APPLY) return null
         val tier = MeasurementQuality.tier(MeasurementQuality.score(capture.result))
-        if (tier != MeasurementQuality.Tier.GREEN) return
+        if (tier != MeasurementQuality.Tier.GREEN) return null
         val profile = buildSweepProfile(capture.result, System.currentTimeMillis())
         // A failed save must not count as applied: the next clean measurement may still auto-apply.
         try {
             profileStore.saveProfile(profile, setAsActive = true)
         } catch (e: Exception) {
             Log.w(TAG, "Auto-apply could not save the profile", e)
-            textStatus.text = getString(R.string.measure_auto_apply_failed)
-            return
+            return getString(R.string.measure_auto_apply_failed)
         }
         EqService.send(this, EqService.ACTION_REAPPLY)
         prefs.edit()
             .putStringSet(KEY_AUTO_APPLIED, AutoApplyPolicy.recordApplied(device!!, applied))
             .apply()
-        textStatus.text = getString(R.string.measure_auto_applied, profile.name)
+        autoSaved = AutoSaved(profile.id, capture.result)
+        return null
     }
 
     /**
@@ -980,10 +1192,9 @@ class MeasureActivity : TvActivity() {
         correctionCheckNote = null
         clearRefinement()
         result = averaged.result
-        btnStart.setText(R.string.measure_start_new)
-        showResult(averaged.result)
         btnSave.visibility = View.VISIBLE
-        btnSave.requestFocus()
+        showResult(averaged.result)
+        goTo(Page.MORE, btnMoreDone)
     }
 
     /**
@@ -1041,7 +1252,7 @@ class MeasureActivity : TvActivity() {
         appliedRefinement = refined
         refinementNote = null
         keepResultAfter(null)
-        textStatus.text = "${textStatus.text}\n${getString(R.string.measure_refine_applied)}"
+        textStatus.text = "${getString(R.string.measure_refine_applied)}\n${textStatus.text}"
     }
 
     /** A refinement belongs to one correction: a new sweep, seat or repeat drops it. */
@@ -1054,14 +1265,12 @@ class MeasureActivity : TvActivity() {
     /** Back to the result on screen after a seat or check sweep, with [note] under the summary. */
     private fun keepResultAfter(note: String?) {
         val r = result ?: return
-        btnStart.setText(R.string.measure_start_new)
         btnRepeat.visibility = View.VISIBLE
         btnRepeat.isEnabled = true
-        btnSave.setText(R.string.measure_save)
         btnSave.visibility = View.VISIBLE
         showResult(r, repeatComparison)
-        if (note != null) textStatus.text = "${textStatus.text}\n$note"
-        btnSave.requestFocus()
+        if (note != null) textStatus.text = "$note\n${textStatus.text}"
+        goTo(Page.MORE, btnMoreDone)
     }
 
     /** Worker-thread repeat comparison and path-gated averaging. */
@@ -1155,12 +1364,11 @@ class MeasureActivity : TvActivity() {
         captureInfo = baseline.captureInfo
         micName = baseline.micName
         measuredOutput = baseline.output
-        btnStart.setText(R.string.measure_start_new)
         btnRepeat.visibility = View.VISIBLE
         btnRepeat.isEnabled = true
-        showResult(savedResult, repeatComparison)
         btnSave.visibility = View.VISIBLE
-        btnSave.requestFocus()
+        showResult(savedResult, repeatComparison)
+        goTo(Page.MORE, btnMoreDone)
     }
 
     private fun repeatPathMismatch(first: SweepCapture, second: SweepCapture): String? {
@@ -1175,7 +1383,6 @@ class MeasureActivity : TvActivity() {
     }
 
     private fun showResult(r: SweepResult, comparison: RepeatabilityComparison? = null) {
-        btnSave.setText(R.string.measure_save)
         val graphSeries = mutableListOf(
             Series("MEASURED", ContextCompat.getColor(this, R.color.cb_slate), r.measuredDb)
         )
@@ -1245,6 +1452,7 @@ class MeasureActivity : TvActivity() {
             ).joinToString("\n")
         renderQuality()
         updateRefineButtons()
+        renderResult()
     }
 
     /** REW measurement import (plan M10): File → Export → Measurement as text. */
@@ -1329,6 +1537,7 @@ class MeasureActivity : TvActivity() {
         if (measuring || importing) return
         val target = activeTargetKey()
         val volume = ROOMS[roomIndex].volumeM3
+        val ceiling = chosenCeilingHz()
         setImportBusy(true)
         textStatus.text = getString(R.string.measure_importing)
 
@@ -1337,7 +1546,7 @@ class MeasureActivity : TvActivity() {
                 val text = readRewText(uri)
                 val (freqs, mags) = RewImport.parseMagnitudeText(text)
                 val source = RewMeasurement(freqs, mags)
-                val analyzed = RewImport.analyze(freqs, mags, target, volume)
+                val analyzed = RewImport.analyze(freqs, mags, target, volume, ceilingHz = ceiling)
                 Result.success(source to analyzed)
             } catch (e: Exception) {
                 Log.w(TAG, "REW import failed", e)
@@ -1355,6 +1564,7 @@ class MeasureActivity : TvActivity() {
                     // Tag it to the route estimate now, never as an all-output profile.
                     importedOutputEstimate = OutputRoute.current(this@MeasureActivity)
                     showImportResult(analyzed)
+                    goTo(Page.RESULT, btnSave)
                 }.onFailure { error ->
                     importFailed(error.message ?: "the file could not be read")
                 }
@@ -1388,11 +1598,12 @@ class MeasureActivity : TvActivity() {
     private fun reanalyzeImport(source: RewMeasurement) {
         val target = activeTargetKey()
         val volume = ROOMS[roomIndex].volumeM3
+        val ceiling = chosenCeilingHz()
         setImportBusy(true)
         textStatus.text = getString(R.string.measure_importing)
         val worker = thread(name = "CoreEqRewReanalysis", start = false) {
             val analyzed = try {
-                RewImport.analyze(source.frequenciesHz, source.magnitudesDb, target, volume, ceilingHz = chosenCeilingHz())
+                RewImport.analyze(source.frequenciesHz, source.magnitudesDb, target, volume, ceilingHz = ceiling)
             } catch (e: Exception) {
                 Log.w(TAG, "REW re-analysis failed", e)
                 null
@@ -1411,8 +1622,8 @@ class MeasureActivity : TvActivity() {
                     importInput = null
                     importedOutputEstimate = null
                     btnSave.visibility = View.GONE
-                    btnSave.setText(R.string.measure_save)
                     showTargetOnly()
+                    if (page != Page.MORE) goTo(Page.MORE, btnImport)
                     importFailed("the imported data could not be analysed for this target")
                 }
             }
@@ -1429,6 +1640,7 @@ class MeasureActivity : TvActivity() {
         btnImport.isEnabled = enabled
         btnRoom.isEnabled = enabled
         btnTarget.isEnabled = enabled
+        btnCeiling.isEnabled = enabled
         btnSave.isEnabled = !busy && !importing
         updateRefineButtons()
     }
@@ -1441,6 +1653,7 @@ class MeasureActivity : TvActivity() {
         btnImport.isEnabled = enabled
         btnRoom.isEnabled = enabled
         btnTarget.isEnabled = enabled
+        btnCeiling.isEnabled = enabled
         btnSave.isEnabled = !busy && !sweepReanalysisInProgress
         updateRefineButtons()
     }
@@ -1449,7 +1662,7 @@ class MeasureActivity : TvActivity() {
         // Preserve any previous unsaved result; a bad file must not destroy it.
         progressMeasure.progress = 0
         textStatus.text = getString(R.string.measure_import_failed, reason)
-        btnStart.requestFocus()
+        btnImport.requestFocus()
     }
 
     private fun showImportResult(imp: ImportResult) {
@@ -1465,8 +1678,6 @@ class MeasureActivity : TvActivity() {
         correctionCheckNote = null
         clearRefinement()
         btnRepeat.visibility = View.GONE
-        btnStart.setText(R.string.measure_start_new)
-        btnSave.setText(R.string.measure_import_save)
         graphMeasure.setData(
             imp.centresHz,
             listOf(
@@ -1494,7 +1705,7 @@ class MeasureActivity : TvActivity() {
         renderQuality()
         updateRefineButtons()
         btnSave.visibility = View.VISIBLE
-        btnSave.requestFocus()
+        renderResult()
     }
 
     private fun fail(message: String, kind: SweepKind = measurementKind) {
@@ -1510,10 +1721,8 @@ class MeasureActivity : TvActivity() {
                 repeatabilityCheck = null
                 repeatAverage = null
             }
-            btnStart.setText(R.string.measure_start_new)
             btnRepeat.visibility = View.VISIBLE
             btnRepeat.isEnabled = true
-            btnSave.setText(R.string.measure_save)
             btnSave.visibility = View.VISIBLE
             showResult(kept, repeatComparison)
             // Most failure messages end in a full stop already; the templates add their own.
@@ -1523,8 +1732,8 @@ class MeasureActivity : TvActivity() {
                 SweepKind.CHECK -> "Check not run: $reason. The correction is unchanged."
                 else -> "Repeat not compared: $reason. The first sweep remains available; nothing was averaged."
             }
-            textStatus.text = "${textStatus.text}\n$note"
-            btnStart.requestFocus()
+            textStatus.text = "$note\n${textStatus.text}"
+            goTo(Page.MORE, btnMoreDone)
             return
         }
         result = null
@@ -1543,12 +1752,10 @@ class MeasureActivity : TvActivity() {
         correctionCheckNote = null
         clearRefinement()
         btnRepeat.visibility = View.GONE
-        btnStart.setText(R.string.measure_start)
         btnSave.visibility = View.GONE
-        btnSave.setText(R.string.measure_save)
         textStatus.text = getString(R.string.measure_failed, message)
         renderQuality()
-        btnStart.requestFocus()
+        goTo(Page.SIT, btnStart, notice = getString(R.string.measure_failed, message))
     }
 
     private fun finishMeasuring() {
@@ -1584,24 +1791,30 @@ class MeasureActivity : TvActivity() {
                 repeatabilityCheck = null
                 repeatAverage = null
             }
-            btnStart.setText(R.string.measure_start_new)
             btnRepeat.visibility = View.VISIBLE
             btnRepeat.isEnabled = true
-            btnSave.setText(R.string.measure_save)
             btnSave.visibility = View.VISIBLE
             updateRefineButtons()
-            textStatus.text = when (kind) {
+            result?.let { showResult(it, repeatComparison) }
+            val note = when (kind) {
                 SweepKind.SEAT -> "$message The seat was not added; the result on screen is unchanged."
                 SweepKind.CHECK -> "$message The check did not finish; the correction is unchanged."
                 else -> "$message The first sweep remains available; nothing was averaged."
             }
+            textStatus.text = "$note\n${textStatus.text}"
+            goTo(Page.MORE, btnMoreDone)
         } else {
             textStatus.text = message
+            goTo(Page.SIT, btnStart, notice = message)
         }
-        btnStart.requestFocus()
     }
 
-    private fun saveAndFinish() {
+    /**
+     * Save keeps one profile per measurement: what the automatic first save wrote is
+     * updated, never copied. [turnOn] is the button that says so; the leave dialog's
+     * Save only keeps the profile.
+     */
+    private fun saveAndFinish(turnOn: Boolean) {
         val now = System.currentTimeMillis()
         val imp = importResult
         if (imp != null) {
@@ -1609,9 +1822,28 @@ class MeasureActivity : TvActivity() {
             return
         }
         val r = result ?: return
-        val profile = buildSweepProfile(r, now)
-        profileStore.saveProfile(profile, setAsActive = true)
-        profileStore.recordMeasurement("saved", "sweep", "Saved as a profile.", now)
+        stopListening()
+        // Gone if someone deleted it from the phone meanwhile: then this is a new save.
+        val stored = autoSaved?.let { saved -> profileStore.getAllProfiles().firstOrNull { it.id == saved.profileId } }
+        val profile = if (stored != null && alreadySaved()) {
+            stored
+        } else {
+            val built = buildSweepProfile(r, now)
+            val kept = if (stored == null) built else {
+                built.copy(id = stored.id, name = stored.name, manualFilters = stored.manualFilters)
+            }
+            try {
+                profileStore.saveProfile(kept, setAsActive = true)
+            } catch (e: Exception) {
+                Log.w(TAG, "Save failed", e)
+                showNotice(getString(R.string.measure_save_failed, e.message ?: e.javaClass.simpleName))
+                return
+            }
+            profileStore.recordMeasurement("saved", "sweep", "Saved as a profile.", now)
+            kept
+        }
+        val refused = if (turnOn && !profileStore.correctionEnabled) EqService.enable(this) else null
+        if (refused != null) profileStore.setStatus(refused, isError = true) // Home says why
         EqService.send(this, EqService.ACTION_REAPPLY)
         Toast.makeText(this, getString(R.string.measure_saved, profile.name), Toast.LENGTH_SHORT).show()
         finish()
@@ -1640,7 +1872,7 @@ class MeasureActivity : TvActivity() {
             repeatabilityCheck = savedRepeatability,
             deviceName = DeviceName.current(),
             stimulus = "sweep_${Sweep.SECONDS.roundToInt()}s",
-            captureSeconds = LEAD_SECONDS + Sweep.STIMULUS_SECONDS + SweepAnalysis.TAIL_SECONDS,
+            captureSeconds = TOTAL_SECONDS,
             volumeM3 = ROOMS[roomIndex].volumeM3,
             rt60Seconds = r.rt60Seconds,
             schroederHz = r.schroederHz,
@@ -1771,22 +2003,43 @@ class MeasureActivity : TvActivity() {
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
             if (kind == SweepKind.REPEAT) startRepeatMeasurement() else startMeasurement(kind)
         } else {
-            textStatus.text = getString(R.string.measure_failed,
+            val message = getString(R.string.measure_failed,
                 "Core EQ needs the microphone to hear the sweep. Allow it when asked, or in Settings → Apps → Core EQ → Permissions.")
+            textStatus.text = message
+            showNotice(message)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        EqService.resultOnScreen = true
     }
 
     override fun onPause() {
         super.onPause()
+        EqService.resultOnScreen = false
+        stopListening()
         cancelMeasurement("Measurement stopped because Core EQ left the screen. Nothing was saved.")
     }
 
     override fun onDestroy() {
         importThread?.interrupt()
         importThread = null
+        listenPreview.stop()
         releaseCheckCorrection()
         super.onDestroy()
     }
+
+    private fun showWorking() {
+        progressMeasure.progress = 100
+        textCountdown.visibility = View.INVISIBLE
+        textListenTitle.setText(R.string.measure_analysing)
+        textListenSub.setText(R.string.measure_analysing_sub)
+    }
+
+    /** Whole seconds left, so the count ends on 1 as the capture does. */
+    private fun countdown(elapsed: Float, total: Float): String =
+        ceil(total - elapsed).toInt().coerceAtLeast(1).toString()
 
     private fun interpolate(x: Double, xs: DoubleArray, ys: DoubleArray): Double {
         if (xs.isEmpty()) return 0.0
@@ -1823,7 +2076,14 @@ class MeasureActivity : TvActivity() {
         private const val KEY_CEILING = "ceiling_index"
         /** Silence recorded before the sweep, so the noise estimate and latency have room. */
         private const val LEAD_SECONDS = 0.5
+        /** One whole capture: the lead, the stimulus and the room's decay after it. */
+        private const val TOTAL_SECONDS = LEAD_SECONDS + Sweep.STIMULUS_SECONDS + SweepAnalysis.TAIL_SECONDS
         private const val CLIP_DBFS = -0.5
+        /** One button per entry of [ROOMS], in the same order. */
+        private val ROOM_BUTTONS = intArrayOf(
+            R.id.btn_room_small, R.id.btn_room_medium, R.id.btn_room_large, R.id.btn_room_open, R.id.btn_room_unsure
+        )
+        private val STEP_BARS = intArrayOf(R.id.step_bar_1, R.id.step_bar_2, R.id.step_bar_3, R.id.step_bar_4)
         /** Saved common 5-band preview; Home uses the live engine's read-back bands while correction is active. */
         private val DISPLAY_BANDS_HZ = doubleArrayOf(60.0, 230.0, 910.0, 3600.0, 14000.0)
 

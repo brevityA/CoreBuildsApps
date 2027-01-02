@@ -60,6 +60,7 @@ class EnhancedAudioSettingsActivity : TvActivity() {
     private lateinit var btnLoudness: Button
     private lateinit var btnNight: Button
     private lateinit var btnAutoLoudness: Button
+    private lateinit var btnAutoLoudnessUpgrade: Button
     private lateinit var btnReset: Button
     private lateinit var textDetailTitle: TextView
     private lateinit var textDetailBody: TextView
@@ -74,6 +75,7 @@ class EnhancedAudioSettingsActivity : TvActivity() {
         LOUDNESS(R.string.extras_name_loudness, R.string.extras_loudness_note),
         NIGHT(R.string.extras_name_night, R.string.extras_night_note),
         AUTO_LOUDNESS(R.string.extras_name_auto_loudness, R.string.extras_auto_loudness_note),
+        AUTO_LOUDNESS_UPGRADE(R.string.extras_name_auto_loudness_upgrade, R.string.extras_auto_loudness_upgrade_note),
         RESET(R.string.extras_name_reset, R.string.extras_reset_note)
     }
 
@@ -101,6 +103,7 @@ class EnhancedAudioSettingsActivity : TvActivity() {
         btnLoudness = findViewById(R.id.btn_extras_loudness)
         btnNight = findViewById(R.id.btn_extras_night)
         btnAutoLoudness = findViewById(R.id.btn_extras_auto_loudness)
+        btnAutoLoudnessUpgrade = findViewById(R.id.btn_extras_auto_loudness_upgrade)
         btnReset = findViewById(R.id.btn_extras_reset)
         textDetailTitle = findViewById(R.id.text_extras_detail_title)
         textDetailBody = findViewById(R.id.text_extras_detail_body)
@@ -114,6 +117,7 @@ class EnhancedAudioSettingsActivity : TvActivity() {
             btnLoudness to Row.LOUDNESS,
             btnNight to Row.NIGHT,
             btnAutoLoudness to Row.AUTO_LOUDNESS,
+            btnAutoLoudnessUpgrade to Row.AUTO_LOUDNESS_UPGRADE,
             btnReset to Row.RESET
         )) {
             button.setOnFocusChangeListener { _, hasFocus ->
@@ -165,10 +169,14 @@ class EnhancedAudioSettingsActivity : TvActivity() {
         )
         btnReset.setOnClickListener { resetAll() }
         btnAutoLoudness.setOnClickListener {
-            prefs.autoLoudnessEnabled = !prefs.autoLoudnessEnabled
-            // Auto loudness is mutually exclusive with low-volume bass.
-            if (prefs.autoLoudnessEnabled) prefs.lowVolumeBassEnabled = false
-            changed()
+            if (prefs.autoLoudnessEnabled) {
+                prefs.autoLoudnessEnabled = false
+                changed()
+            } else autoLoudnessOn()
+        }
+        btnAutoLoudnessUpgrade.setOnClickListener {
+            btnAutoLoudness.requestFocus() // before refresh() hides the focused button
+            autoLoudnessOn()
         }
         refresh()
         focusOnOpen(btnStereo)
@@ -291,6 +299,19 @@ class EnhancedAudioSettingsActivity : TvActivity() {
         textDetailStatus.visibility = View.VISIBLE
     }
 
+    /**
+     * The corrected Auto loudness. Like Low-volume bass it starts afresh: the
+     * volume now becomes this output's reference, so nothing is added until
+     * the volume goes below it. The two are mutually exclusive.
+     */
+    private fun autoLoudnessOn() {
+        prefs.clearLowVolumeReferences()
+        prefs.lowVolumeBassEnabled = false
+        prefs.autoLoudnessEnabled = true
+        LowVolumeBass.read(this, prefs) // records the reference, so the panel is right at once
+        changed()
+    }
+
     private fun changed() {
         refresh()
         if (EqService.running) EqService.send(this, EqService.ACTION_RELOAD_PREFS)
@@ -313,7 +334,13 @@ class EnhancedAudioSettingsActivity : TvActivity() {
             night != NightMode.Level.OFF,
             getString(R.string.extras_night_spoken, night.title)
         )
-        btnAutoLoudness.showSwitch(prefs.autoLoudnessEnabled, R.string.extras_auto_loudness_on, R.string.extras_auto_loudness_off)
+        val legacyLoudness = prefs.autoLoudnessLegacy
+        btnAutoLoudness.showSwitch(
+            prefs.autoLoudnessEnabled,
+            if (legacyLoudness) R.string.extras_auto_loudness_on_old else R.string.extras_auto_loudness_on,
+            R.string.extras_auto_loudness_off
+        )
+        btnAutoLoudnessUpgrade.visibility = if (legacyLoudness) View.VISIBLE else View.GONE
         renderDetail()
     }
 
@@ -366,6 +393,7 @@ class EnhancedAudioSettingsActivity : TvActivity() {
         Row.LOUDNESS -> btnLoudness
         Row.NIGHT -> btnNight
         Row.AUTO_LOUDNESS -> btnAutoLoudness
+        Row.AUTO_LOUDNESS_UPGRADE -> btnAutoLoudnessUpgrade
         Row.RESET -> btnReset
     }
 
@@ -393,6 +421,7 @@ class EnhancedAudioSettingsActivity : TvActivity() {
     /** While Auto loudness is on: where this output's reference sits and what it adds right now; null while off. */
     private fun autoLoudnessStatus(): String? {
         if (!prefs.autoLoudnessEnabled) return null
+        if (prefs.autoLoudnessLegacy) return getString(R.string.extras_auto_loudness_old_status)
         val route = OutputRoute.current(this)?.let { "${it.kind}|${it.name}" } ?: OutputRoute.UNKNOWN
         val reference = prefs.lowVolumeReferenceDb(route)
         val now = VolumeLevel.mediaDb(this)

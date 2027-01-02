@@ -29,6 +29,9 @@
     <item name="phone_mode_everyday" type="id" />
     <item name="phone_mode_gaming" type="id" />
     <item name="phone_mode_movie" type="id" />
+    <item name="phone_mode_music" type="id" />
+    <item name="phone_mode_news" type="id" />
+    <item name="phone_service_status" type="id" />
     <item name="phone_open_tv_setup" type="id" />
     <item name="phone_pair" type="id" />
     <item name="phone_pair_code" type="id" />

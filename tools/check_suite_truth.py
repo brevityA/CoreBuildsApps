@@ -228,11 +228,13 @@ def suite_hub_xml(suite: dict) -> str:
     name order so the file is diff-stable. A code the registry still holds
     as `[USER TO SUPPLY]` becomes an empty item - a hub that printed the
     placeholder would be sending people to type nonsense into Downloader.
+    A retired app is left out: the hub is a list of things to install.
     """
     rows = sorted(
         (app.get("name", key), app.get("applicationId", ""),
          app.get("downloader", ""))
-        for key, app in suite["apps"].items() if key != "iconpack"
+        for key, app in suite["apps"].items()
+        if key != "iconpack" and not app.get("retired")
     )
 
     def escape(value: str) -> str:

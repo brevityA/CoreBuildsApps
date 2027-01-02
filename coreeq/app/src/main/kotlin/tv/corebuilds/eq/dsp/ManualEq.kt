@@ -249,6 +249,8 @@ object ManualEq {
 
     /** Keep stored/custom presets finite, in range, unique by centre, and in the app's correction span. */
     fun sanitize(filters: List<PeakingFilter>): List<PeakingFilter> {
+        // Nearly every list is clean already, and Manual EQ checks dozens for each press.
+        if (isClean(filters)) return filters.toList()
         val byCentre = linkedMapOf<Double, PeakingFilter>()
         for (filter in filters) {
             if (!filter.fc.isFinite() || filter.fc !in 40.0..8_000.0) continue
@@ -262,6 +264,18 @@ object ManualEq {
             }
         }
         return byCentre.values.sortedBy { it.fc }
+    }
+
+    /** True when [sanitize] would change nothing: in range, no silent bands, centres rising. */
+    private fun isClean(filters: List<PeakingFilter>): Boolean {
+        var last = 0.0
+        for (filter in filters) {
+            // NaN fails every one of these.
+            if (!(filter.fc > last && filter.fc in 40.0..8_000.0)) return false
+            if (filter.q !in 0.4..4.0 || filter.gain !in MIN_GAIN_DB..MAX_GAIN_DB || abs(filter.gain) < 0.05) return false
+            last = filter.fc
+        }
+        return true
     }
 
     /** Combined magnitude of the manual peaking filters, in dB. */

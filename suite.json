@@ -63,6 +63,7 @@
     },
     "doctor": {
       "name": "Core Doctor",
+      "retired": "2027-01-02",
       "versionName": "0.1.0",
       "versionCode": 1,
       "tagPrefix": "doctor-v",
@@ -77,8 +78,8 @@
     },
     "eq": {
       "name": "Core EQ",
-      "versionName": "1.14.0",
-      "versionCode": 30,
+      "versionName": "1.15.0",
+      "versionCode": 31,
       "tagPrefix": "coreeq-v",
       "floatingTag": "coreeq",
       "downloader": "7946159",

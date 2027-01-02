@@ -31,6 +31,9 @@ import tv.corebuilds.eq.export.RepeatabilityCheck
 import tv.corebuilds.eq.measure.StimulusPlayer
 import tv.corebuilds.eq.mode.ContentMode
 import tv.corebuilds.eq.mode.ContentModeStore
+import tv.corebuilds.eq.mode.ContentType
+import tv.corebuilds.eq.mode.Listening
+import tv.corebuilds.eq.mode.ListeningSettings
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.net.InetAddress
@@ -122,7 +125,7 @@ internal class CompanionServer(
         port = server.localPort
         running = true
         Thread({ acceptLoop() }, "CoreEqCompanionServer").apply { isDaemon = true; start() }
-        updateStatus("Phone link ready on port $port. Pairing is off until you start it here.")
+        updateStatus("Ready. Start pairing when you have your phone.")
         return port
     }
 
@@ -133,7 +136,7 @@ internal class CompanionServer(
         pairingKey = key
         pairingExpiresElapsed = SystemClock.elapsedRealtime() + PAIRING_WINDOW_MS
         clearReplayCache()
-        updateStatus("Pairing code is active for two minutes. It is shown only on this TV.")
+        updateStatus("Scan the code with your phone, or type it in.")
         CompanionCrypto.encodeKey(key)
     }
 
@@ -141,7 +144,7 @@ internal class CompanionServer(
         pairingKey = null
         pairingExpiresElapsed = 0L
         clearReplayCache()
-        updateStatus(if (isPaired()) "Paired phone retained; new pairings are off." else "Pairing stopped.")
+        updateStatus(if (isPaired()) "Pairing stopped. Your phone is still paired." else "Pairing stopped.")
     }
 
     fun isPairing(): Boolean = pairingKey != null &&
@@ -153,7 +156,7 @@ internal class CompanionServer(
 
     @Synchronized
     fun revokePairing() {
-        check(running) { "Local phone link is stopped." }
+        check(running) { "Open Phone in Core EQ on the TV." }
         preferences.edit().remove(KEY_TOKEN).remove(KEY_CLIENT_NAME).remove(KEY_PAIRED_AT).apply()
         clearReplayCache()
         if (measurement != null) {
@@ -163,7 +166,7 @@ internal class CompanionServer(
             stimulusPlayer.stop()
             EqService.send(appContext, EqService.ACTION_RESUME)
         }
-        updateStatus("Phone pairing revoked.")
+        updateStatus("The phone was removed.")
     }
 
     private fun acceptLoop() {
@@ -408,11 +411,11 @@ internal class CompanionServer(
         if (!running || secret == null || SystemClock.elapsedRealtime() >= pairingExpiresElapsed) {
             pairingKey = null
             pairingExpiresElapsed = 0L
-            return@synchronized plain(403, "Pairing is not open")
+            return@synchronized plain(403, "choose Start pairing on the TV first")
         }
         val peer = peerAddress.hostAddress ?: return@synchronized plain(403, "Pairing code not accepted")
         if (!pairingAttemptLimiter.allow(peer, SystemClock.elapsedRealtime())) {
-            return@synchronized plain(429, "Too many pairing attempts; try again shortly")
+            return@synchronized plain(429, "too many tries, wait a moment")
         }
         try {
             if (!rememberNonce(envelope)) return@synchronized plain(409, "Request already used")
@@ -431,7 +434,7 @@ internal class CompanionServer(
             pairingAttemptLimiter.recordSuccess(peer)
             clearReplayCache()
             val response = CompanionCrypto.encryptJson(secret, PAIR_PATH, JSONObject().put("ok", true))
-            updateStatus("Paired to $client. Close this screen or revoke to end access.")
+            updateStatus("Paired to $client. It can connect while this screen is open.")
             HttpResponse(200, response)
         } catch (_: Exception) {
             Log.i(TAG, "Pairing request rejected")
@@ -440,7 +443,7 @@ internal class CompanionServer(
     }
 
     private fun rpc(envelope: ByteArray): HttpResponse {
-        val token = storedToken() ?: return plain(403, "Pair this phone on the TV first")
+        val token = storedToken() ?: return plain(403, "pair this phone with the TV first")
         return try {
             if (!rememberNonce(envelope)) return plain(409, "Request already used")
             val request = CompanionCrypto.decryptJson(token, RPC_PATH, envelope)
@@ -463,7 +466,7 @@ internal class CompanionServer(
             "profiles" -> profilesResponse()
             "activate_profile" -> activateProfile(request.getString("id"))
             "set_enabled" -> setEnabled(request.getBoolean("enabled"))
-            "set_mode" -> setMode(request.getString("mode"))
+            "set_mode" -> setMode(request.getString("mode"), request.optString("listening", ""))
             "start_measurement" -> startMeasurement(request)
             "repeat_measurement" -> startRepeatMeasurement(request)
             "upload_measurement" -> uploadMeasurement(request)
@@ -528,6 +531,7 @@ internal class CompanionServer(
             .put("profile_id", profile?.id ?: JSONObject.NULL)
             .put("profile_name", profile?.name ?: JSONObject.NULL)
             .put("mode", modeStore.currentDecision().mode.key)
+            .put("listening", ListeningSettings(appContext, modeStore).current().key)
             .put("service_status", status?.message ?: "No status reported")
             .put("service_error", status?.isError ?: false)
             .put("paired_client", pairedClientName() ?: "")
@@ -550,45 +554,47 @@ internal class CompanionServer(
 
     @Synchronized
     private fun activateProfile(id: String): JSONObject {
-        check(running) { "Local phone link is stopped." }
-        check(measurement == null) { "TV controls are paused during a phone measurement." }
+        check(running) { "Open Phone in Core EQ on the TV." }
+        check(measurement == null) { "Wait until the measurement is done." }
         val profile = profileStore.getAllProfiles().firstOrNull { it.id == id }
             ?: return JSONObject().put("ok", false).put("error", "That profile no longer exists on the TV")
         profileStore.setActiveProfile(profile.id)
         EqService.send(appContext, EqService.ACTION_REAPPLY)
-        updateStatus("Phone selected ${profile.name}.")
+        updateStatus("Your phone chose ${profile.name}.")
         return JSONObject().put("ok", true).put("profile_id", profile.id).put("profile_name", profile.name)
     }
 
     @Synchronized
     private fun setEnabled(enabled: Boolean): JSONObject {
-        check(running) { "Local phone link is stopped." }
-        check(measurement == null) { "TV controls are paused during a phone measurement." }
+        check(running) { "Open Phone in Core EQ on the TV." }
+        check(measurement == null) { "Wait until the measurement is done." }
         if (enabled) {
             val refused = EqService.enable(appContext)
             if (refused != null) return JSONObject().put("ok", false).put("error", refused)
         } else {
             EqService.disable(appContext)
         }
-        updateStatus(if (enabled) "Correction enabled from the phone." else "Correction turned off from the phone.")
+        updateStatus(if (enabled) "Correction switched on from your phone." else "Correction switched off from your phone.")
         return JSONObject().put("ok", true).put("correction_enabled", profileStore.correctionEnabled)
     }
 
     @Synchronized
-    private fun setMode(key: String): JSONObject {
-        check(running) { "Local phone link is stopped." }
-        check(measurement == null) { "TV controls are paused during a phone measurement." }
+    private fun setMode(key: String, listening: String = ""): JSONObject {
+        check(running) { "Open Phone in Core EQ on the TV." }
+        check(measurement == null) { "Wait until the measurement is done." }
         val mode = ContentMode.entries.firstOrNull { it.key == key }
             ?: return JSONObject().put("ok", false).put("error", "Unknown listening mode")
-        modeStore.selectMode(mode)
-        EqService.send(appContext, EqService.ACTION_REAPPLY)
-        updateStatus("Phone selected ${mode.title} mode.")
-        return JSONObject().put("ok", true).put("mode", mode.key).put("title", mode.title)
+        // Only a phone from 1.15.0 on names a Listening choice, and it must agree with the mode it sends.
+        val kind = Listening.fromKey(listening)?.takeIf { it.mode == mode } ?: Listening.of(mode, ContentType.GENERAL)
+        ListeningSettings(appContext, modeStore).choose(kind)
+        EqService.send(appContext, EqService.ACTION_RELOAD_PREFS)
+        updateStatus("Your phone chose ${kind.title}.")
+        return JSONObject().put("ok", true).put("mode", mode.key).put("listening", kind.key).put("title", kind.title)
     }
 
     @Synchronized
     private fun startMeasurement(request: JSONObject): JSONObject {
-        check(running) { "Local phone link is stopped." }
+        check(running) { "Open Phone in Core EQ on the TV." }
         val target = request.optString("target", "dialogue")
         if (target !in SUPPORTED_TARGETS) throw MeasurementException("Choose a supported target first.")
         val room = if (request.has("volume_m3") && !request.isNull("volume_m3")) request.optDouble("volume_m3", Double.NaN) else null
@@ -628,13 +634,13 @@ internal class CompanionServer(
         // Do not let the correction being measured colour its own sweep.
         EqService.send(appContext, EqService.ACTION_SUSPEND)
         startSweep(session)
-        updateStatus("The phone is recording; the TV has started the calibration sweep.")
+        updateStatus("Measuring. Keep the room quiet.")
         return measurementStartResponse(session)
     }
 
     @Synchronized
     private fun startRepeatMeasurement(request: JSONObject): JSONObject {
-        check(running) { "Local phone link is stopped." }
+        check(running) { "Open Phone in Core EQ on the TV." }
         val session = measurement ?: throw MeasurementException("No repeat is waiting on the TV.")
         if (request.optString("session_id") != session.id) {
             throw MeasurementException("That repeat session expired; start a new phone measurement.")
@@ -651,7 +657,7 @@ internal class CompanionServer(
         session.repeatOutput = session.activeOutput
         lastError = null
         startSweep(session)
-        updateStatus("The phone is recording the same-position repeat sweep.")
+        updateStatus("Measuring again. Keep the room quiet.")
         return measurementStartResponse(session).put("pass", 2)
     }
 
@@ -689,7 +695,7 @@ internal class CompanionServer(
                             MeasurementPhase.REPEAT_SWEEP -> session.repeatOutput = tagged
                             MeasurementPhase.WAITING_FOR_REPEAT -> Unit
                         }
-                        updateStatus("Playing the calibration sweep to ${tagged?.name ?: "the TV audio output"}.")
+                        updateStatus("Playing the tone through ${tagged?.name ?: "the TV"}.")
                     }
                 }
             )
@@ -707,7 +713,7 @@ internal class CompanionServer(
 
     @Synchronized
     private fun uploadMeasurement(request: JSONObject): JSONObject {
-        check(running) { "Local phone link is stopped." }
+        check(running) { "Open Phone in Core EQ on the TV." }
         val session = measurement ?: throw MeasurementException("No phone measurement is waiting on the TV.")
         val sessionId = request.optString("session_id", "")
         if (sessionId != session.id) throw MeasurementException("That measurement session expired; start a new one.")
@@ -743,7 +749,7 @@ internal class CompanionServer(
         for (sample in samples) peak = maxOf(peak, abs(sample))
         val peakDbfs = 20.0 * log10(maxOf(peak, 1e-9))
         if (peakDbfs > CLIP_DBFS) {
-            throw MeasurementException("The phone microphone clipped (${String.format(java.util.Locale.US, "%.1f", peakDbfs)} dBFS). Lower the TV volume and measure again.")
+            throw MeasurementException("It was too loud for the phone (${String.format(java.util.Locale.US, "%.1f", peakDbfs)} dBFS). Turn the TV down and measure again.")
         }
         val captureInfo = parseCaptureInfo(request.optJSONObject("capture"), rate)
         val result = try {
@@ -769,7 +775,7 @@ internal class CompanionServer(
             session.startedElapsedMs = SystemClock.elapsedRealtime()
             lastError = null
             scheduleMeasurementTimeout(session)
-            updateStatus("First phone sweep analysed; waiting for the same-position repeat.")
+            updateStatus("First one done. Waiting for the second.")
             return JSONObject()
                 .put("ok", true)
                 .put("awaiting_repeat", true)
@@ -802,7 +808,7 @@ internal class CompanionServer(
             repeatabilityCheck = repeatCheck
         )
         profileStore.saveProfile(profile, setAsActive = true)
-        updateStatus("Phone measurement saved as ${profile.name}.")
+        updateStatus("Saved as ${profile.name}.")
         val response = JSONObject()
             .put("ok", true)
             .put("profile_id", profile.id)
@@ -818,7 +824,7 @@ internal class CompanionServer(
 
     @Synchronized
     private fun saveFirstCapture(request: JSONObject): JSONObject {
-        check(running) { "Local phone link is stopped." }
+        check(running) { "Open Phone in Core EQ on the TV." }
         val session = measurement ?: throw MeasurementException("No first phone capture is waiting to save.")
         if (request.optString("session_id") != session.id) {
             throw MeasurementException("That repeat session expired; start a new phone measurement.")
@@ -831,7 +837,7 @@ internal class CompanionServer(
         val result = session.firstResult!!
         stimulusPlayer.stop()
         val profile = saveRetainedFirstCapture(session)
-        updateStatus("First phone sweep saved as ${profile.name}; the repeat was not compared.")
+        updateStatus("The first one is saved as ${profile.name}.")
         val response = JSONObject()
             .put("ok", true)
             .put("profile_id", profile.id)
@@ -1056,7 +1062,7 @@ internal class CompanionServer(
 
     @Synchronized
     private fun cancelMeasurement(request: JSONObject): JSONObject {
-        check(running) { "Local phone link is stopped." }
+        check(running) { "Open Phone in Core EQ on the TV." }
         val session = measurement ?: return JSONObject().put("ok", true).put("cancelled", false)
         if (request.optString("session_id") != session.id) return JSONObject().put("ok", false).put("error", "Measurement session does not match")
         stimulusPlayer.stop()
@@ -1064,7 +1070,7 @@ internal class CompanionServer(
         lastError = null
         clearMeasurementTimeout()
         EqService.send(appContext, EqService.ACTION_RESUME)
-        updateStatus("Phone measurement cancelled; nothing was saved.")
+        updateStatus("Measuring stopped. Nothing was saved.")
         return JSONObject().put("ok", true).put("cancelled", true)
     }
 
@@ -1115,9 +1121,9 @@ internal class CompanionServer(
     }
 
     private fun statusString(): String = when {
-        !running -> "Local phone link is stopped."
-        isPaired() -> "Paired to ${pairedClientName() ?: "Android phone"}; connection is local-only while this screen remains open."
-        else -> "Open Core EQ Companion on the phone and enter this TV's IP, port and temporary pairing code."
+        !running -> "Open Phone in Core EQ on the TV."
+        isPaired() -> "Paired to ${pairedClientName() ?: "Android phone"}. It can connect while this screen is open."
+        else -> "Ready. Start pairing when you have your phone."
     }
 
     private fun updateStatus(message: String) {

@@ -32,7 +32,7 @@ peaks or transients, which need a measurement on a TV.
 | Listening layers (inside headroom) | Clarity (presence box, 2.2 to 4.5 kHz) | `0`, `+1`, `+2`, `+3 dB` | `ListeningLayersTest` |
 | | Stereo speakers (speech lift, bass guard) | speech lift scaled by content type; music gets none | `ToneLayersTest` |
 | | Low-volume bass (shelf below 100 Hz) | `0` to `+3 dB` in half-dB steps | `ToneLayersTest` |
-| | Auto loudness (ISO 226, ten manual bands) | intended `±6 dB` per band at most; exclusive with Low-volume bass. **Known issue: no effect** since 1.10.2 (see below) | `LoudnessCompensationTest`, `AutoLoudnessKnownIssueTest` |
+| | Auto loudness (ISO 226, ten manual bands) | `±6 dB` per band at most, lifts faded below the roll-off; exclusive with Low-volume bass. An older stored "on" keeps the old, ineffective version (see below) | `LoudnessCompensationTest`, `AutoLoudnessTest` |
 | Headroom shift | Every band lowered by the largest positive band | `max(0, peak)` | `DpMappingTest`, `HeadroomAuditTest` |
 | DynamicsProcessing input gain | none | `0 dB`, read back after apply | `DynamicsProcessingEngine` read-back |
 | DynamicsProcessing pre-EQ | The only equalising stage | `25` bands: `24` correction bands from 40 Hz to 8 kHz, one guard band to 20 kHz | `DpMappingTest` |
@@ -56,17 +56,15 @@ about the configured gains, not the signal level (see the next section). `Listen
 layer to its maximum at once on a profile already at `+6 dB`, on both A/B
 sides, and finds no band above 0.
 
-**Known issue: Auto loudness has no effect.** Its lookup of the nearest
-manual band compares a band *index* with a frequency in hertz
+**Auto loudness, 1.10.2 to 1.14.0, had no effect.** Its lookup of the nearest
+manual band compared a band *index* with a frequency in hertz
 (`ToneLayers.responseDb`), so every frequency receives the gain of the last
 manual band, 8 kHz. The result is one uniform positive gain across all bands,
 and the headroom shift removes a uniform positive gain exactly, so the
 configured bands are identical with Auto loudness on or off
-(`AutoLoudnessKnownIssueTest`). The code has been this way since 1.10.2.
-This batch changes no sound: Extra effects and Home now say the switch has no
-effect. Fixing it changes the sound for everyone who has the switch on, so
-the fix is a separate change (roadmap milestone AL) that asks those users
-before it takes effect.
+(`AutoLoudnessTest`). The corrected version interpolates between the bands in
+log frequency. A viewer whose switch was already on keeps the old computation
+until they choose the corrected one in Extra effects (roadmap milestone AL).
 
 **The A/B bypass side** is flat at the mean of what the correction actually
 applies, so it is never positive and plays at the same average level
