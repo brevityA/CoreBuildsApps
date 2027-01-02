@@ -10,11 +10,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSettings
 import tv.corebuilds.eq.R
 import tv.corebuilds.eq.SetupActivity
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = ScreenHarness.TV)
 class SetupScreenTest {
 
     @Before
