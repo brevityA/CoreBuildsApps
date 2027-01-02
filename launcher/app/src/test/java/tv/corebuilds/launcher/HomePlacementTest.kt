@@ -1,6 +1,7 @@
 package tv.corebuilds.launcher
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -235,5 +236,20 @@ class HomePlacementTest {
                 val c = contrast(text, over(stop, art))
                 assertTrue("contrast $c", c >= 4.5)
             }
+        // White badges behind dark cards' words: their second text at 7:1, not just enough.
+        WidgetCard.posterScrim(0xFF0A0D10.toInt(), pale = true).forEach { stop ->
+            val c = contrast(0xFFAAB4C0.toInt(), over(stop, 0xFFFFFFFF.toInt()))
+            assertTrue("pale contrast $c", c >= 7.0)
+        }
+    }
+
+    @Test
+    fun aPalePictureIsToldFromADarkOne() {
+        fun art(ground: Int) = android.graphics.Bitmap.createBitmap(320, 180, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(ground) }
+        val white = art(0xFFF4F4F4.toInt()); val night = art(0xFF1B2430.toInt())
+        WidgetPictures.note(white, white); WidgetPictures.note(night, night)
+        assertTrue(WidgetPictures.pale(white))
+        assertFalse(WidgetPictures.pale(night))
+        assertFalse("one nobody looked at", WidgetPictures.pale(art(0xFFFFFFFF.toInt())))
     }
 }

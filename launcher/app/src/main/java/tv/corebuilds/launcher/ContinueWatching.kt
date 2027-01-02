@@ -288,6 +288,7 @@ internal object WatchNext {
             if (drawn.complete) partial.remove(uri) else partial.put(uri, android.os.SystemClock.elapsedRealtime())
             val gpu = GpuBitmaps.of(drawn.bitmap) ?: drawn.bitmap
             AppChannels.backdrop(gpu, pixels = drawn.field ?: drawn.bitmap)
+            WidgetPictures.note(gpu, drawn.bitmap)
             artCache.put(uri, gpu)
             return gpu
         }
@@ -295,6 +296,7 @@ internal object WatchNext {
         // The backdrop needs this poster's pixels: take them now, then move the poster to graphics memory.
         val gpu = GpuBitmaps.of(bitmap) ?: bitmap
         AppChannels.backdrop(gpu, pixels = bitmap)
+        WidgetPictures.note(gpu, bitmap)
         partial.remove(uri)
         artCache.put(uri, gpu)
         return gpu

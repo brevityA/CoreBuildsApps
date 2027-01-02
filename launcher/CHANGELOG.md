@@ -30,6 +30,8 @@ first sentence after a lead is its detail line.
 
 - **Undo after a new look.** Changing the theme, colours or fonts emptied the Undo list. It now stays.
 - **No test offered to a full version.** Going back from a test to a full version could still offer the test Core had last heard of.
+- **OK on the clock does something.** The clock widget said OK to open, but nothing happened. OK now opens its settings.
+- **Up next reads over pale pictures.** A game's badges on white showed as a grey haze behind the words. Pale pictures are now darker there.
 - **Settings notes are no longer cut short.** Longer explanations under a setting ended in dots, 12 of them in English and more in the other languages. They now show in full.
 
 ## [0.15.2-test2] — 2027-01-01

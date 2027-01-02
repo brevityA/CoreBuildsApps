@@ -233,15 +233,14 @@ internal fun LauncherActivity.updateWidgetArt(card: WidgetCard) {
     }
 }
 
-/** OK on a widget: play or pause, open what is up next, or (This TV) free memory. The clock has nothing to open. */
+/** OK on a widget: play or pause, open what is up next, or (This TV) free memory. The clock and the weather open their own page. */
 internal fun LauncherActivity.widgetClicked(widget: WidgetKind) {
     when (widget) {
         // Without access it can show nothing: OK goes where access is turned on.
         WidgetKind.NOW_PLAYING -> if (NowPlayingReader.allowed(this)) performAction(KeyAction.PlayPause) else openPanel { statusPage() }
         WidgetKind.UP_NEXT -> nextUp(System.currentTimeMillis()).firstOrNull()?.let { resume(it) }
         WidgetKind.STATS -> freeUpMemory()
-        WidgetKind.CLOCK -> Unit
-        WidgetKind.WEATHER -> openPanel { widgetPage(WidgetKind.WEATHER) }
+        WidgetKind.CLOCK, WidgetKind.WEATHER -> openPanel { widgetPage(widget) }
         WidgetKind.COUNTDOWN, WidgetKind.COUNTDOWN_2, WidgetKind.COUNTDOWN_3 -> countdownItem(System.currentTimeMillis(), widget)?.let { resume(it) } ?: openPanel { widgetPage(widget) }
         WidgetKind.PHOTOS, WidgetKind.PHOTOS_2, WidgetKind.PHOTOS_3 -> widgetCard(widget)?.takeIf { it.photoName != null }?.let { nextPhoto(it) } ?: openPanel { photosPage(widget) }
         WidgetKind.APPS, WidgetKind.APPS_2, WidgetKind.APPS_3 -> widgetCard(widget)?.app?.let { tapCard(it) } ?: openPanel { widgetAppsPage(widget) }

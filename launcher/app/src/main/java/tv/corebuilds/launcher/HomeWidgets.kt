@@ -754,7 +754,7 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
             artView.alpha = if (poster) 0.95f else if (box == WidgetStyle.GLASS) 0.45f else 0.7f
             val ground = if (Palette.surface == SurfaceTone.LIGHT) 0xFFEEF3F7.toInt() else 0xFF0A0D10.toInt()
             // Up next fills its card with text from the top down, over posters that may be white: dark all over.
-            scrim.background = if (widget == WidgetKind.UP_NEXT) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, posterScrim(ground))
+            scrim.background = if (widget == WidgetKind.UP_NEXT) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, posterScrim(ground, bitmap != null && WidgetPictures.pale(bitmap)))
             else GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(Accent.withAlpha(ground, 0xF0), Accent.withAlpha(ground, 0xB0), Accent.withAlpha(ground, 0x40)))
         } else artView.setImageDrawable(null)
@@ -936,9 +936,12 @@ internal class WidgetCard(context: Context, val widget: WidgetKind) : FocusCard(
             return if (dark) ends.maxBy(Palette::luminance) else ends.minBy(Palette::luminance)
         }
 
-        /** Over Up next's poster, top to bottom: enough that every line reads on the brightest picture. */
-        fun posterScrim(ground: Int): IntArray =
-            intArrayOf(Accent.withAlpha(ground, 0xD8), Accent.withAlpha(ground, 0xD8), Accent.withAlpha(ground, 0xE8))
+        /**
+         * Over Up next's poster, top to bottom: enough that every line reads on the brightest picture.
+         * A [pale] one, such as a game's badges on white, would still be a grey haze behind dark cards' words, so it gets more.
+         */
+        fun posterScrim(ground: Int, pale: Boolean = false): IntArray =
+            (if (pale && Palette.surface != SurfaceTone.LIGHT) intArrayOf(0xF0, 0xF0, 0xF4) else intArrayOf(0xD8, 0xD8, 0xE8)).map { Accent.withAlpha(ground, it) }.toIntArray()
 
         /** The headline's largest size per widget: the clock's time is the big one. */
         private val HEAD_MAX = WidgetKind.entries.map { when (it.base) { WidgetKind.CLOCK -> 46f; WidgetKind.COUNTDOWN -> 38f; else -> 26f } }

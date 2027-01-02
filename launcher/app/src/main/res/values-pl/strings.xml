@@ -1286,7 +1286,7 @@
     <string name="widget_stats">Ten telewizor</string>
     <string name="widget_up_next">Następne</string>
     <string name="widget_hi_lo">Maks. %1$d° · min. %2$d°</string>
-    <string name="widget_nothing_playing">Nic nie jest odtwarzane</string>
+    <string name="widget_nothing_playing">Nic nie gra</string>
     <string name="widget_needs_media">Włącz w Core na tym TV</string>
     <string name="widget_play_hint_idle">Odtwórz muzykę lub program</string>
     <string name="widget_play_hint">OK, aby odtworzyć lub wstrzymać</string>

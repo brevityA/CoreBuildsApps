@@ -59,6 +59,14 @@ internal object WidgetPictures {
         null
     }
 
+    private val pale = java.util.WeakHashMap<Bitmap, Boolean>()
+
+    /** Remembers whether [shown]'s picture has a part as light as a white page; [pixels] is the copy that can be read. Off the main thread. */
+    fun note(shown: Bitmap, pixels: Bitmap) = (Palette.luminance(brightest(pixels)) > 0.5).let { p -> synchronized(pale) { pale[shown] = p } }
+
+    /** True for a picture [note] found pale: words over it need it darker. */
+    fun pale(shown: Bitmap): Boolean = synchronized(pale) { pale[shown] == true }
+
     /** Halved until each pixel stands for a patch about as large as a word, then the brightest of them. */
     fun brightest(bitmap: Bitmap): Int {
         var small = bitmap

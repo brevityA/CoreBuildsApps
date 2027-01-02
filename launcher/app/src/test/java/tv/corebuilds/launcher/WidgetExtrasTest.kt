@@ -205,6 +205,12 @@ class WidgetExtrasTest {
     }))
 
     @Test
+    fun okOnTheClockOpensItsPage() = home { a ->
+        a.widgetClicked(WidgetKind.CLOCK); HomeHarness.settle()
+        assertTrue(HomeHarness.descendants(a.window.decorView).filterIsInstance<SidePanel>().single().isOpen)
+    }
+
+    @Test
     fun countdownGoesToTheNextShowAPickedOneOrADate() = home { a ->
         val now = System.currentTimeMillis()
         val hour = 3_600_000L
