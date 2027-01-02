@@ -32,6 +32,9 @@ import tv.corebuilds.eq.mode.ContentType
 import tv.corebuilds.eq.ui.screens.ScreenHarness
 import tv.corebuilds.eq.ui.screens.ScreenSeed
 import java.time.Duration
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.TimeUnit
 
 /**
  * The real service against a TV that refuses the output-mix effect and later
@@ -44,9 +47,11 @@ class OutputMixRefusalServiceTest {
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
     private val store get() = ProfileStore(app)
     private fun status() = store.status()?.message.orEmpty()
+    private val releaseProbes = CountDownLatch(1)
 
     @Before fun tv() {
         ScreenHarness.prepareTv()
+        holdRouteProbes()
         ScreenSeed.measuredRoom()
         store.correctionEnabled = true
         confirmSpeaker()
@@ -57,6 +62,8 @@ class OutputMixRefusalServiceTest {
     @After fun clear() {
         EffectGate.refuse = false
         OutputRoute.invalidateProbeCache()
+        releaseProbes.countDown()
+        awaitRouteProbes { }
     }
 
     @Test fun `a refused output-mix effect is asked for again and then applied`() = service {
@@ -178,6 +185,29 @@ class OutputMixRefusalServiceTest {
         } finally {
             controller.destroy()
         }
+    }
+
+    /**
+     * Keeps the real route probe off its thread for the length of a test. One
+     * left over from an earlier test ends whenever this test moves the clock,
+     * and its "unconfirmed" answer replaced [confirmSpeaker]'s: correction then
+     * paused and no retry was made.
+     */
+    private fun holdRouteProbes() = awaitRouteProbes { releaseProbes.await(60, TimeUnit.SECONDS) }
+
+    /** Lets every probe already asked for end, then runs [next] on the probe thread. */
+    private fun awaitRouteProbes(next: () -> Unit) {
+        val probes = OutputRoute::class.java.getDeclaredField("probeExecutor").apply { isAccessible = true }
+            .get(OutputRoute) as ExecutorService
+        val reached = CountDownLatch(1)
+        probes.execute { reached.countDown(); next() }
+        val until = System.nanoTime() + 10_000_000_000
+        // A probe under way waits for the clock, which starts again for every
+        // test, so its deadline can be an hour off. Move on in large steps.
+        while (!reached.await(10, TimeUnit.MILLISECONDS) && System.nanoTime() < until) {
+            SystemClock.setCurrentTimeMillis(SystemClock.uptimeMillis() + 600_000)
+        }
+        assertEquals("an earlier route probe never ended", 0L, reached.count)
     }
 
     private fun after(ms: Long) {
