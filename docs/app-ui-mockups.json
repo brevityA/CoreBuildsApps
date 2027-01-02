@@ -11,7 +11,7 @@
     "app-ui-launcher-compat.png": "66f222843caa0c00915fc9ddedaf103b53a90262072c8fb8fdba39be4c6bf4f2",
     "app-ui-settings-display.png": "83c789a107051747ceb4c18c02865a9a94557613992ec60b8d97d6c8527436d3",
     "app-ui-settings.png": "c8046884b8f2c705cd912e62b2d08d8a1c014d488240e4c3d3043a81baf5923e",
-    "app-ui-suite.png": "ffc8817a5db8b5ad731cc10146c37c8e8fd7fe15be6215b9bd77233d07702026",
+    "app-ui-suite.png": "7c6f6295719a973283cae9d70af19c3da4da8bd6e7b8556f99449225dfe28f45",
     "app-ui-wallpapers.png": "a8ead49c03651d5cfbf10bda9a55c563b756cf3d073d898613db5f112f367f78"
   },
   "generator": "tools/build_app_ui_mockups.py",
@@ -105,7 +105,7 @@
     "app/src/main/res/values/integers.xml": "11f53fa581807ef4bc77de22cd01c3ad55db7e180b0d13a051a1a6cdbf819c6e",
     "app/src/main/res/values/issue_prefill.xml": "fd4289936e2a4f5b8491b14ceb908ba972308003865b750f3c65f1e6a2c7ad57",
     "app/src/main/res/values/strings.xml": "d7df2c85be8f3c289ef0b0c842f4fcb4997a3f4a4000239c999a5c606420ee01",
-    "app/src/main/res/values/suite_hub.xml": "aff339700a9e6751b31ed189c2695e77ce18b80332f104f94e9235cdd05ef74a",
+    "app/src/main/res/values/suite_hub.xml": "ecb9eca98fd982012ec78ad6e7b24bfadb448a70e45babe595571489980c6a35",
     "app/src/main/res/values/themes.xml": "c8c16d9d4c74f91c2244c9d853d0bf0eb2be75abf0bc6c0804193df4b5ce5a20",
     "app/src/play/res/values/icon_pack.xml": "44f2c82b6c81977bcff12230eda1b02350390cf806849f090b86edca1c63fe38",
     "app/src/test/java/tv/corebuilds/iconpack/screens/DocsFramesTest.kt": "c28a6a9efefedbd63ec63254860bc05fcd654545aa1c293f15c7beac81e3e46c",

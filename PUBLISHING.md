@@ -13,7 +13,7 @@ This repo ships seven products from independent Gradle roots. Keep versioned tag
 | Core Shift | `shift-v<version>` | `shift` | `coreshift-release.apk` | `8829421` |
 | Core Motion | `motion-v<version>` | `motion` | `coremotion-release.apk` | `[USER TO SUPPLY]` |
 | Core Doctor (retired, no new releases) | `doctor-v<version>` | `doctor` | `coredoctor-release.apk` | `8664938` |
-| Core EQ | `coreeq-v<version>` | `coreeq` | `coreeq-release.apk` | `7946159` |
+| Core EQ | `coreeq-v<version>` | `coreeq` | `coreeq-release.apk` | `3795982` |
 | Core Builds Launcher (public beta, pre-release) | `launcher-v<version>` | `launcher` | `core-builds-launcher.apk` plus `core-keys.apk` | `9745273` |
 | Core EQ (legacy test channel; publication disabled) | none | `coreeq-test` | `coreeq-debug.apk` | none |
 | Icon Pack (test channel) | none — `workflow_dispatch` only | `iconpack-test` | `iconpack-test.apk` | `9255317` |
