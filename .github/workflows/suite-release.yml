@@ -162,6 +162,28 @@ jobs:
           )" \
             dist/coreline-release.apk
           gh release edit coreline --draft=false --latest=false
+      - name: Publish the floating Core Shift release
+        # Same rule as Core Line: Downloader (8829421) and the feed's apkUrl
+        # both serve this file, so it must be the one whose SHA-256 is fed.
+        if: needs.select.outputs.publish == 'true' && needs.select.outputs.app == 'coreshift' && startsWith(github.ref, 'refs/tags/shift-v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git tag -f shift "$GITHUB_SHA"
+          git push -f origin refs/tags/shift
+          gh release delete shift --yes 2>/dev/null || true
+          gh release create shift --draft \
+            --title "Core Shift (latest)" \
+            --notes "$(cat <<'NOTES'
+          Always the current Core Shift APK. Versioned notes live on `shift-v*` releases.
+
+          Downloader (generate the numeric code **once** at https://go.aftvnews.com/):
+          https://github.com/brevityA/CoreBuildsApps/releases/download/shift/coreshift-release.apk
+          NOTES
+          )" \
+            dist/coreshift-release.apk
+          gh release edit shift --draft=false --latest=false
       # Last: installed copies poll this file, so it goes to main only once the
       # releases above carry the APK it names.
       - name: Sync updater metadata back to main

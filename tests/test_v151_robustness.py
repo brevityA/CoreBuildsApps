@@ -295,6 +295,19 @@ class VersionAndCiTests(unittest.TestCase):
         self.assertLess(floating, feed)
         self.assertIn("dist/coreline-release.apk", suite[floating:feed])
 
+    def test_core_shift_has_one_publisher_and_the_feed_goes_last(self):
+        # Core Shift kept the 1.5.0 wiring above until 2.3.7.
+        apk = read(".github/workflows/core-shift-apk.yml")
+        self.assertNotIn("gh release", apk)
+        self.assertNotIn("git push", apk)
+        suite = read(".github/workflows/suite-release.yml")
+        floating = suite.index("- name: Publish the floating Core Shift release")
+        feed = suite.index("- name: Sync updater metadata back to main")
+        self.assertLess(suite.index("- name: Publish GitHub Release assets"), floating)
+        self.assertLess(floating, feed)
+        self.assertIn("dist/coreshift-release.apk", suite[floating:feed])
+        self.assertIn("gh release edit shift --draft=false --latest=false", suite)
+
 
 class MappingAndFocusTests(unittest.TestCase):
     def test_weatherbug_is_not_streamflix(self):
