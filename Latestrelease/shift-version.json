@@ -1,8 +1,9 @@
 {
-  "versionCode": 11,
-  "versionName": "2.3.5",
-  "releaseDate": "2026-08-25",
+  "versionCode": 12,
+  "versionName": "2.3.7",
+  "releaseDate": "2027-01-02",
   "apkUrl": "https://github.com/brevityA/CoreBuildsApps/releases/download/shift/coreshift-release.apk",
   "releaseNotesUrl": "https://github.com/brevityA/CoreBuildsApps/releases",
-  "minSdk": 26
+  "minSdk": 26,
+  "apkSha256": "2cc7f8893ae713ac6478ca87638de4c8606da10ad77bb08e0b3cd2cbb31bb1ab"
 }
