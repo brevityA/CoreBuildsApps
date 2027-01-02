@@ -396,6 +396,14 @@ def collect() -> list[str]:
         for activity in (".InspectorActivity", ".SuiteActivity"):
             check(f'android:name="{activity}"' in manifest,
                   f"{name} manifest: {activity} not registered")
+    strings_xml = read(ROOT / "app" / "src" / "main" / "res" / "values" / "strings.xml")
+    for reader in (ROOT / ".github" / "workflows" / "device-check.yml",
+                   ROOT / "tools" / "emulator_pass.sh"):
+        wanted = re.findall(r'name="([a-z_]+)">', read(reader))
+        check(bool(wanted), f"{reader.name}: no longer reads its count from a string resource")
+        for name in wanted:
+            check(f'<string name="{name}">' in strings_xml,
+                  f"{reader.name} reads string {name}, which strings.xml no longer has")
     for res in (ROOT / "app" / "src" / "main" / "res" / "values" / "suite_hub.xml",):
         check(res.is_file() and "suite_hub_pkgs" in read(res),
               f"{res}: generated suite hub resource missing")
