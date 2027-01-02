@@ -24,8 +24,8 @@ android {
         minSdk = 28
         targetSdk = 37
         // Always the launcher's version (tests/test_gradle_envelope.py holds them together).
-        versionCode = 39
-        versionName = "0.15.2-test2"
+        versionCode = 40
+        versionName = "0.16.0"
     }
 
     sourceSets {

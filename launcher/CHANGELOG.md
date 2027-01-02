@@ -7,15 +7,19 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+## [0.16.0] — 2027-01-02
+
 ### New
 
 - **Your phone as a remote.** Scan a code and use the phone as a remote and keyboard, set a wallpaper or look, and arrange Home. No app to install, and nothing leaves your home network. Customise › Phone.
 - **Look gallery.** Whole looks for Home, put on with one press. Your apps, rows, widgets and text size stay, and your own look is kept to go back to. Customise › Look › Look gallery, where you can also send in your own.
 - **Kids' limits.** TV time a day and a bedtime, for the whole TV or for each profile. Core warns 5 minutes before, then locks Home until the PIN gives more time. With Core Keys on it also leaves the open app. Customise › Apps › Kids' limits.
 - **Seven more languages.** Italian, Dutch, Polish, Turkish, Swedish, Danish and Norwegian, twelve in all. They are machine-drafted and no native speaker has checked them yet, so please report wording that reads wrong. Core follows the TV's language; Android 13 and newer can also choose one in Customise › System › Language.
+- **A Countdown widget.** It counts down to the next game or show, one you pick, or a date of your own that comes round every year, such as a birthday. OK opens the game or show.
+- **A Photos widget.** Up to 20 of your own pictures or Core Builds' wallpapers take turns on Home. OK shows the next one; each stays for 1, 5, 15 or 60 minutes.
+- **An App shortcuts widget.** Up to six apps in one card. The arrows move between them and OK opens one. It shows your first favourites until you choose.
 - **More than one of the same widget.** Up to three Countdowns, Photos and App shortcuts, each with its own contents, look and place. Hold OK on one › Another widget. Home holds 10 widgets in all.
 - **Test versions wait for the next full one.** A test version no longer moves to the next test by itself. Customise › System › Updates › Test builds turns that back on, and an offer of a test now says so.
-
 - **A PIN pad.** A PIN is entered with the arrows and OK, or the remote's number keys. No keyboard covers the screen.
 
 ### Changed
@@ -28,13 +32,17 @@ first sentence after a lead is its detail line.
 
 ### Fixed
 
-- **Undo after a new look.** Changing the theme, colours or fonts emptied the Undo list. It now stays.
-- **No test offered to a full version.** Going back from a test to a full version could still offer the test Core had last heard of.
+- **Home remembers where you were.** When the TV closes Core to free memory while you watch something, or you change the TV's text size, you come back to the card you were on, not the first one.
 - **Home no longer closes while tidying up.** Clearing out old widget pictures at the moment Android was saving Core's settings closed Home with an error.
 - **A corrected clock no longer holds things up.** When a TV started with the wrong date and was then put right, scores, weather, the TV guide and Core Keys' repair could wait hours for the old time to come round. They now carry on at once.
+- **Undo after a new look.** Changing the theme, colours or fonts emptied the Undo list. It now stays.
+- **No test offered to a full version.** Going back from a test to a full version could still offer the test Core had last heard of.
 - **OK on the clock does something.** The clock widget said OK to open, but nothing happened. OK now opens its settings.
 - **Up next reads over pale pictures.** A game's badges on white showed as a grey haze behind the words. Pale pictures are now darker there.
 - **Settings notes are no longer cut short.** Longer explanations under a setting ended in dots, 12 of them in English and more in the other languages. They now show in full.
+- **Many widgets leave room for your rows.** With so many above the rows that they needed a third line, the rows were pushed off the screen. They now get narrower to fit on two.
+- **Now Line's cards no longer overlap.** With nothing on now, the last app you opened and the next show could sit on top of each other. Each side now keeps clear of the Now line.
+- **Control Room's numbers no longer cover a logo.** On a transparent icon the number stands in the tile's corner, above the logo.
 
 ## [0.15.2-test2] — 2027-01-01
 
