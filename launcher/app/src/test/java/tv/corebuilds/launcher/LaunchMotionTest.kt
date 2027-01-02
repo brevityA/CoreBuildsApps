@@ -118,7 +118,9 @@ class LaunchMotionTest {
             // Lift and Hexagon keep the card in the middle, at its own shape.
             if (style == LaunchStyle.LIFT || style == LaunchStyle.HEXAGON) {
                 assertEquals(android.graphics.Color.RED, seen.getPixel(960, 540))
-                assertEquals(0xFF123456.toInt(), seen.getPixel(400, 540))
+                // On its ground, lit by its own colour close by and not at the edge.
+                assertEquals(0xFF123456.toInt(), seen.getPixel(0, 540))
+                assertTrue(android.graphics.Color.luminance(seen.getPixel(500, 540)) > android.graphics.Color.luminance(0xFF123456.toInt()))
             }
         }
     }
@@ -134,6 +136,29 @@ class LaunchMotionTest {
             (cover.parent as android.view.ViewGroup).removeView(cover)
             assertEquals(style.name, 0.8f, card.alpha)
         }
+    }
+
+    /** Home is drawn a little larger during an opening and is exactly itself after it, or after the way back. */
+    @Test
+    fun homeIsItsOwnSizeAfterAnOpeningAndAfterTheWayBack() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+        val home = activity.findViewById<android.view.View>(android.R.id.content)
+        val card = FocusCard(activity, RowKind.FAVOURITES).apply { layout(0, 0, 200, 100) }
+        val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+        val cover = LaunchMotion.cover(activity, card, "Films", LaunchStyle.LIFT) {}!!
+        // Long enough for the waiting line, which runs until the app comes.
+        looper.idleFor(java.time.Duration.ofMillis(4000))
+        assertTrue(home.scaleX > 1.01f)
+        (cover.parent as android.view.ViewGroup).removeView(cover)
+        assertEquals(1f, home.scaleX)
+        val back = LaunchMotion.settle(activity, card, LaunchStyle.LIFT)!!
+        assertEquals(0f, card.alpha)
+        looper.idleFor(java.time.Duration.ofMillis(1500))
+        assertEquals("it takes itself away", null, back.parent)
+        assertEquals(1f, home.scaleX)
+        assertEquals(1f, card.alpha)
+        // Openings that do not carry the card have nothing to bring back.
+        assertEquals(null, LaunchMotion.settle(activity, card, LaunchStyle.COVER))
     }
 
     @Test

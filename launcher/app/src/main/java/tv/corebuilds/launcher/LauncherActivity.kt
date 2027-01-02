@@ -372,7 +372,11 @@ class LauncherActivity : Activity() {
         if (!showArt.covers) backdrop.startDrift()
         if (returningFromApp) {
             returningFromApp = false
-            riseRows(gentle = true)
+            // Back on the card that opened it: that goes back to its place. Otherwise the rows rise.
+            val card = openedFrom?.first?.takeIf { it.isAttachedToWindow && it === window.currentFocus && !panel.isOpen }
+            settling = card?.let { LaunchMotion.settle(this, it, openedFrom!!.second) }
+            openedFrom = null
+            if (settling == null) riseRows(gentle = true)
         }
         lastSlideAt = lastSlideAt.takeIf { it > 0 } ?: System.currentTimeMillis()
         ticker.removeCallbacks(tick)
@@ -559,6 +563,7 @@ class LauncherActivity : Activity() {
 
     override fun onStop() {
         dropCover()
+        dropSettling()
         if (::widgetHost.isInitialized) try { widgetHost.stopListening() } catch (_: RuntimeException) {}
         // Home has left: Customise and the PIN lock page ask for the PIN again.
         AppLock.unlocked = false
@@ -3800,14 +3805,46 @@ class LauncherActivity : Activity() {
     }
 
     private fun openInput(input: HdmiInput) {
-        try {
-            startActivity(TvInputs.intent(this, input.id), launchOptions())
-            returningFromApp = true
-        } catch (_: ActivityNotFoundException) {
-            toast(getString(R.string.qs_unavailable))
-        } catch (_: SecurityException) {
-            toast(getString(R.string.qs_unavailable))
+        openFromCard(input.label) { options ->
+            try {
+                startActivity(TvInputs.intent(this, input.id), options)
+                returningFromApp = true
+                true
+            } catch (_: RuntimeException) {
+                // No app for it, or not allowed.
+                toast(getString(R.string.qs_unavailable))
+                false
+            }
         }
+    }
+
+    /**
+     * The chosen opening from the focused card, for apps, inputs and Continue watching alike.
+     * [start] starts it with the window animation it is given; false when nothing opened.
+     */
+    internal fun openFromCard(label: String, style: LaunchStyle = Motion.launch, start: (android.os.Bundle?) -> Boolean) {
+        // A second OK while the card is still growing: it is already on its way.
+        if (launchCover != null && !paused) return
+        dropSettling()
+        val card = launchFrom()
+        openedFrom = card?.let { it to style }
+        if (card == null || !LaunchMotion.drawsCover(style)) { start(LaunchMotion.options(this, card, style)); return }
+        // Core grows the card to the whole screen, and the app fades in over it.
+        dropCover()
+        launchCover = LaunchMotion.cover(this, card, label, style) { if (!start(LaunchMotion.options(this, null, style, covered = true))) dropCover() }
+        // Once the app starts Home pauses, and the cover stays until Home is out of sight, however
+        // slowly the app comes up. If nothing took over, Home is uncovered after a while.
+        launchCover?.let { c -> c.postDelayed({ if (launchCover === c && !paused) dropCover() }, COVER_GIVE_UP_MS) }
+    }
+
+    /** The card, and opening, the app in front came from. */
+    private var openedFrom: Pair<View, LaunchStyle>? = null
+    /** The card on its way back, just after returning. */
+    private var settling: View? = null
+
+    private fun dropSettling() {
+        settling?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        settling = null
     }
 
     /** Set when Home hands over to an app or input, so the rows slide back in on return. */
@@ -4003,37 +4040,22 @@ class LauncherActivity : Activity() {
             .addCategory(if (app.tvOptimized) Intent.CATEGORY_LEANBACK_LAUNCHER else Intent.CATEGORY_LAUNCHER)
             .setComponent(ComponentName(app.packageName, app.activityName))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        // A second OK while the card is still growing: the app is already on its way.
-        if (launchCover != null && !paused) return
-        val card = launchFrom()
         // The app's own page can pick its opening; otherwise Look's.
-        val style = AppTweaks.launch(this, app.packageName) ?: Motion.launch
-        if (card != null && LaunchMotion.drawsCover(style)) {
-            // Grow and Cover: Core grows the card to the whole screen, and the app fades in over it.
-            dropCover()
-            launchCover = LaunchMotion.cover(this, card, app.label, style) { startApp(app, intent, null, style, covered = true) }
-            // An app that never shows leaves Home in front: uncover it after a while either way.
-            // Once the app starts Home pauses, and the cover stays until Home is out of sight, however
-            // slowly the app comes up. If nothing took over, Home is uncovered after a while.
-            launchCover?.let { c -> c.postDelayed({ if (launchCover === c && !paused) dropCover() }, COVER_GIVE_UP_MS) }
-            return
-        }
-        startApp(app, intent, card, style)
+        openFromCard(app.label, AppTweaks.launch(this, app.packageName) ?: Motion.launch) { options -> startApp(app, intent, options) }
     }
 
-    private fun startApp(app: LaunchableApp, intent: Intent, card: View?, style: LaunchStyle, covered: Boolean = false) {
-        try {
-            startActivity(intent, LaunchMotion.options(this, card, style, covered))
-            returningFromApp = true
-            LauncherPreferences.recordLaunch(applicationContext, app.packageName)
-        } catch (_: ActivityNotFoundException) {
-            dropCover()
-            toast(getString(R.string.app_no_longer_available, app.label))
-            refreshApps()
-        } catch (_: SecurityException) {
-            dropCover()
-            toast(getString(R.string.app_launch_blocked, app.label))
-        }
+    private fun startApp(app: LaunchableApp, intent: Intent, options: android.os.Bundle?): Boolean = try {
+        startActivity(intent, options)
+        returningFromApp = true
+        LauncherPreferences.recordLaunch(applicationContext, app.packageName)
+        true
+    } catch (_: ActivityNotFoundException) {
+        toast(getString(R.string.app_no_longer_available, app.label))
+        refreshApps()
+        false
+    } catch (_: SecurityException) {
+        toast(getString(R.string.app_launch_blocked, app.label))
+        false
     }
 
     internal fun openAppInfo(app: LaunchableApp) {

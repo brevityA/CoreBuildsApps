@@ -17,6 +17,8 @@ first sentence after a lead is its detail line.
 
 ### Changed
 
+- **A smoother opening.** Home comes forward as the card lifts, and the card glows in its own colour. An app that takes a while keeps a small line moving. Back in Home, the card returns to its place.
+- **Inputs and Continue watching open like apps.** They now use the opening you chose in Look.
 - **Messages and pop-ups look like Core.** Short messages always show at the bottom left, clear of Customise and over any pop-up, and a new one replaces the last instead of waiting for it.
 - **Widgets fill the width.** Widgets above the rows share out the space, so no line ends half empty. Two lines hold an equal number, or one more on the first.
 - **Customise says when widgets will not show.** In a layout without them, Choose widgets says so and switches Home to Rows with one press.

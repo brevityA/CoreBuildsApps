@@ -379,10 +379,16 @@ internal fun LauncherActivity.openWatch(item: WatchItem) {
         Notice.show(this, R.string.watch_cannot_open)
         return
     }
-    try {
-        startActivity(intent)
-    } catch (_: Exception) {
-        Notice.show(this, R.string.watch_cannot_open)
+    val pkg = intent.component?.packageName ?: intent.`package` ?: item.packageName
+    openFromCard(item.title, pkg?.let { AppTweaks.launch(this, it) } ?: Motion.launch) { options ->
+        try {
+            startActivity(intent, options)
+            returningFromApp = true
+            true
+        } catch (_: Exception) {
+            Notice.show(this, R.string.watch_cannot_open)
+            false
+        }
     }
 }
 

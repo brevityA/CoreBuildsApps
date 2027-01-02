@@ -258,6 +258,9 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
     /** How far the hex cut runs along each edge: the mark's corner, scaled down on small cards. */
     private fun cutX(w: Float = width.toFloat(), h: Float = height.toFloat()) = minOf(context.dp(13).toFloat(), h * 0.16f, w * 0.16f)
 
+    /** The cut of this card's corners; 0 when they are round. */
+    val cornerCut: Float get() = if (cut) cutX() else 0f
+
     /** The colour of this card's edge light: the app's own colour where it has one. */
     open val edgeAccent: Int get() = Accent.primary
 
