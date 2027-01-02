@@ -46,8 +46,7 @@
   --cb-plate-clear: rgba(5, 7, 10, 0);
   --cb-plate-edge: rgba(255, 255, 255, 0.12);
   --cb-live-plate: #2A0911;
-  /* An off step dot. Not --cb-hairline, which is written ARGB (#0FFFFFFF)
-     and reads in CSS as opaque cyan. */
+  /* An off step dot: brighter than --cb-hairline, so it still counts at 3m. */
   --cb-dot-off: rgba(255, 255, 255, 0.18);
   --cb-scrim: rgba(0, 0, 0, 0.65);
   --cb-slate: #8B949E;
@@ -62,9 +61,9 @@
 
   /* Interaction-state colours, not brand accents. Each has one meaning slot
      and may not be reused for identity or artwork. */
-  --cb-focus-glow: #3300D4FF; /* halo behind the ring, so focus reads at 3m */
-  --cb-ripple: #2E00D4FF;     /* press feedback, brand cyan not platform grey */
-  --cb-hairline: #0FFFFFFF;   /* resting border: 1dp at 6% white */
+  --cb-focus-glow: rgba(0, 212, 255, 0.20); /* halo behind the ring, so focus reads at 3m */
+  --cb-ripple: rgba(0, 212, 255, 0.18);   /* press feedback, brand cyan not platform grey */
+  --cb-hairline: rgba(255, 255, 255, 0.06); /* resting border: 1dp at 6% white */
 
   /* ---- Status colours (fixed across every theme) ------------------------
      A game in progress is red in Core midnight and red in Stadium night.

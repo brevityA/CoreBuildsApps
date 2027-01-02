@@ -157,6 +157,10 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--cb-space-sm);
 }
+/* A field beside a taller one keeps its own height. */
+.split .field-label {
+  align-content: start;
+}
 .split--checks {
   margin-top: var(--cb-space-lg);
 }
@@ -243,13 +247,17 @@
   flex-wrap: wrap;
   gap: var(--cb-space-xs);
 }
+.league-list {
+  display: grid;
+  gap: var(--cb-space-xs);
+}
 .league-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--cb-space-sm);
-  min-width: 148px;
-  padding: var(--cb-space-xs) 10px;
+  min-height: var(--cb-target-min);
+  padding: var(--cb-space-xs) var(--cb-space-sm);
   border-radius: var(--cb-radius-button);
   background: var(--surface-card);
   border: 1px solid var(--cb-hairline);
@@ -539,6 +547,11 @@
   width: var(--mark-size);
   height: var(--mark-size);
   border-radius: var(--cb-radius-card-inner);
+}
+/* The letters sit behind the logo until it loads (or for good, if it never
+   does): sized to the box, or their ends stick out beside the artwork. */
+.team-row .mark:not(.mark--row):not(.mark--mono) {
+  font-size: calc(var(--mark-size) * 0.42);
 }
 .mark__img {
   position: absolute;

@@ -81,7 +81,7 @@ test('the chyron and the floating ticker both paint from lib/crawl.mjs', () => {
   assert.match(chyron, /from '\/lib\/crawl\.mjs'/);
   assert.doesNotMatch(chyron, /Team vs Team/);
   const overlay = read('public/js/overlay.js');
-  assert.match(overlay, /crawlHtml\(events, state, finalSeen\)/);
+  assert.match(overlay, /crawlHtml\(events, state, finalSeen, Date\.now\(\), loading\)/);
   assert.doesNotMatch(overlay, /Waiting for a slate/);
 });
 

@@ -86,9 +86,9 @@ NHL: TOR vs MTL - TSN4 / SN Ontario
 {"title":"Inter Miami vs LAFC","channels":["Apple TV+","TSN1"]}
 ```
 
-A bundled sample feed ships so the crawl is never empty on first launch. Turn it off once you have your own.
+No made-up games: if the scoreboards cannot be reached, the TV app shows its last real scores, or says so.
 
-Built-in scoreboards (when the network can reach them): NFL, NBA, MLB, NHL, NCAAF, NCAAB, WNBA, EPL, MLS, UCL, UFC, F1. If those APIs are blocked, Core Line falls back to a labeled demo slate so you can still judge the product.
+Built-in scoreboards (when the network can reach them): NFL, NBA, MLB, NHL, NCAAF, NCAAB, WNBA, EPL, MLS, UCL, UFC, F1. If those APIs are blocked, the web preview falls back to a labeled demo slate so you can still judge the product.
 
 ## Remote
 

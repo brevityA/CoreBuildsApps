@@ -10,7 +10,8 @@
 import { store } from '../core/store.js';
 import { emit } from '../core/bus.js';
 import { $, esc, setHidden } from '../core/dom.js';
-import { accentFor, statusOf, startLabel } from '../core/format.js';
+import { accentFor, statusOf } from '../core/format.js';
+import { startLabel } from '/lib/start-label.mjs';
 import { matchesFor, openMatchedChannel } from '../data/playlist.js';
 import { watchEvent, openWebForEvent } from '../data/watch.js';
 import { teamLine } from '/lib/team-rows.mjs';
@@ -34,7 +35,10 @@ export function openGameDetail(ev) {
   lastFocus = document.activeElement;
   $('gameDetailPanel').innerHTML = detailHtml(ev, detailMatches);
   setHidden('gameDetail', false);
-  $('gameDetailPanel')?.querySelector('.focusable')?.focus();
+  const panel = $('gameDetailPanel');
+  // Watch is why a game is opened; Close, first in the markup, is not.
+  (panel?.querySelector('[data-action="watch"]') || panel?.querySelector('.focusable'))?.focus({ preventScroll: true });
+  if (panel) panel.scrollTop = 0;
 }
 
 export function closeGameDetail() {
@@ -65,6 +69,8 @@ export function watchDetailWeb() {
 
 export function detailHtml(ev, matches) {
   const { badge, label } = statusOf(ev);
+  // One time, the viewer's own: the scoreboard's is a US Eastern sentence.
+  const when = ev.status === 'upcoming' ? (startLabel(ev, store.state) || label) : label;
   const pills = (ev.channels || []).map((c) => `<span class="pill">${esc(c)}</span>`).join('');
   const teams = ev.away && ev.home
     ? `<div class="teams">${teamLine(ev.away, ev)}${teamLine(ev.home, ev)}</div>`
@@ -74,10 +80,10 @@ export function detailHtml(ev, matches) {
   if (!store.playlistChannels.length) {
     channelBlock = `
       <p class="hint">Import your IPTV playlist to see which of your channels carry this game.</p>
-      <button class="btn btn--ghost focusable" data-action="open-channels-settings">Set up in Settings → Channels</button>`;
+      <button class="btn btn--ghost focusable" data-action="open-channels-settings">Add your playlist</button>`;
   } else if (!matches.length) {
     channelBlock = `
-      <p class="hint">No channels matched ${esc((ev.channels || []).join(', ') || 'this game')}. Your provider may carry it under a different network name${store.state.guide.fetchedAt ? '' : ' — adding your TV guide in Settings → Channels finds more'}.</p>`;
+      <p class="hint">No channels matched ${esc((ev.channels || []).join(', ') || 'this game')}. Your provider may carry it under a different network name${store.state.guide.fetchedAt ? '' : ' — adding your TV guide in Settings › Sources finds more'}.</p>`;
   } else {
     channelBlock = matches.map((m, i) => `
       <button class="gd-row focusable" data-action="open-channel" data-mindex="${i}">
@@ -92,9 +98,8 @@ export function detailHtml(ev, matches) {
   return `
     <header class="gd-head">
       <div class="gd-meta">
-        <span class="badge badge--${badge}">${esc(label)}</span>
+        <span class="badge badge--${badge}">${esc(when)}</span>
         <span style="--acc:${esc(accentFor(ev))}">${esc(ev.league || ev.feed || '')}</span>
-        ${ev.status === 'upcoming' && startLabel(ev) ? `<span>${esc(startLabel(ev))}</span>` : ''}
       </div>
       <button class="btn--icon focusable" data-action="detail-close" aria-label="Close">&#10005;</button>
     </header>

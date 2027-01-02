@@ -13,8 +13,9 @@
 
 import { store } from '../core/store.js';
 import { emit } from '../core/bus.js';
-import { $, esc, cssEscape, setHidden } from '../core/dom.js';
-import { accentStyle, statusOf, cardFavTeams, favSet, startLabel } from '../core/format.js';
+import { $, esc, cssEscape, setHidden, setText } from '../core/dom.js';
+import { accentStyle, statusOf, cardFavTeams, favSet } from '../core/format.js';
+import { startLabel } from '/lib/start-label.mjs';
 import { LEAGUES } from '/lib/scoreboard.mjs';
 import { buildRows, pickFeatured } from '/lib/home-rows.mjs';
 import { gameTeams, heroMatch } from '/lib/team-rows.mjs';
@@ -32,11 +33,16 @@ export function captureFocus() {
       action: el.dataset.action || '',
     };
   }
+  // The empty state's button goes away with the empty state.
+  if (el.closest('#empty')) return { empty: true };
   return { other: true };
 }
 
 export function restoreFocus(snap) {
   if (snap?.other) return;
+  // Nothing to stand on yet. Falling through to the menu here would leave the
+  // viewer there once the games arrive.
+  if (store.loading && !store.events.length) return;
   if (snap?.eventId) {
     const scope = snap.hero ? $('hero') : snap.row ? $('rows')?.querySelector(`[data-row="${cssEscape(snap.row)}"]`) : null;
     const same = scope?.querySelector(`.focusable[data-id="${cssEscape(snap.eventId)}"][data-action="${cssEscape(snap.action)}"]`)
@@ -90,8 +96,24 @@ export function renderBoard(list) {
     featuredId,
     leagueOrder: (store.state.leagues || []).map((id) => LEAGUES[id]?.label).filter(Boolean),
   }));
-  setHidden('empty', list.length > 0);
+  renderEmpty(list.length === 0);
   restoreFocus(snap);
+}
+
+const EMPTY = {
+  loading: ['Just a moment', 'Loading today\u2019s games', 'The latest scores are on their way.'],
+  offline: ['No connection', 'Can\u2019t reach the scores', 'Core Line keeps trying. Check that this TV is online.'],
+  none: ['All quiet', 'No games right now', 'None of the leagues you follow has a game listed. You can pick more leagues, or add a feed, in Settings.'],
+};
+
+function renderEmpty(shown) {
+  setHidden('empty', !shown);
+  if (!shown) return;
+  const [kicker, title, body] = store.loading ? EMPTY.loading : store.offline ? EMPTY.offline : EMPTY.none;
+  setText('emptyKicker', kicker);
+  setText('emptyTitle', title);
+  setText('emptyBody', body);
+  setHidden('emptyAction', store.loading);
 }
 
 /**
@@ -190,7 +212,7 @@ export function gameCard(ev) {
   const favOn = teams.length > 0 && teams.every((t) => favs.has(t));
   // Upcoming games show their local start time; ESPN's `detail` for a game
   // that has not started is a full date sentence that no card can fit.
-  const when = ev.status === 'upcoming' ? (startLabel(ev) || label) : label;
+  const when = ev.status === 'upcoming' ? (startLabel(ev, store.state) || label) : label;
   const [net, ...more] = ev.channels || [];
   return `
     <article class="card focusable" role="listitem" tabindex="0" data-action="game-detail" data-id="${esc(ev.id)}" style="${esc(accentStyle(ev))}">

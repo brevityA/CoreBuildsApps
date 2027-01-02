@@ -130,13 +130,18 @@ button {
 }
 
 /* A labelled control rings its whole label, not just the 18px checkbox inside
-   it (AUDIT D3). The ring is on the row so the D-pad target is the row. */
+   it (AUDIT D3). One ring only: the box inside draws none of its own, a league
+   row takes it from its label, and a field or a stepper button, which shows
+   its own, never rings the label around it as well. */
 [data-tv] .check:focus-within,
-[data-tv] .league-toggle:focus-within,
-[data-tv] label:has(.focusable:focus) {
+[data-tv] .league-toggle:has(input:focus) {
   outline: var(--cb-focus-ring) solid var(--accent);
-  outline-offset: var(--cb-focus-gap);
+  outline-offset: calc(-1 * var(--cb-focus-ring));
   border-radius: var(--cb-radius-button);
+}
+[data-tv] .check input.focusable:focus,
+[data-tv] .league-toggle .check:focus-within {
+  outline: none;
 }
 
 /* `hidden` must always win over component display rules. The settings drawer

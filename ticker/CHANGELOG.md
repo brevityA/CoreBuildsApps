@@ -8,8 +8,43 @@ The repo-root `CHANGELOG.md` is the icon pack's. Core Line keeps its own here.
 
 ## [Unreleased]
 
+## [1.6.0] — 2027-01-02
+
+### Changed
+
+- **A calmer look.** Every thin border was meant to be a faint white and
+  came out as bright cyan. Cards, buttons and panels now sit back, and the
+  cyan ring marks only what you have selected.
+- **The menu says what it does.** Its icons are redrawn as one set, and the
+  one you are on shows its name.
+- **Rows line up as you move.** The row you go to slides to the top with its
+  title, instead of leaving the one above cut in half. Down from the featured
+  game lands on the first card, and Up at the top of Home stays there.
+- **A game opens on Watch,** not on Close.
+- **Settings are shorter and plainer.** Every explanation is cut to a sentence
+  or two, the ticker has its own group, its speed reads Slow to Very fast, and
+  leagues are one tidy list.
+
 ### Fixed
 
+- **No more made-up games.** A bundled sample feed was on by default and mixed
+  invented games in with the real ones, and sample scores showed for a moment
+  at every start. Both are gone: Core Line opens with its last real scores, or
+  says it is loading, or says it can't reach the scores.
+- **A game that has not started shows no score.** It used to read "0 0".
+- **A game on another day says which day.** "7:05 AM" could mean next month;
+  it now reads "Sun 7:05 AM" within the week and "Feb 20" after it. The
+  24-hour clock setting applies here too.
+- **Setup keeps its question on screen.** The teams step opened scrolled past
+  its own title. Leaving setup now always leaves something selected.
+- **Your league order shows, and sticks.** Moving a league changed Home but not
+  the list, and turning one off and on again sent it to the end.
+- **Ticking or moving a league keeps your place.** The list used to lose the
+  selection each time.
+- **One ring, not three.** Ticked rows and steppers in Settings drew several
+  highlights at once.
+- **The first moment of a start is clean.** It no longer flashes a half-drawn
+  page showing 00:00.
 - **Updates install on Android 9.** The in-app update refused every download
   there as signed differently, Fire TV on Fire OS 7 included: Android 9
   leaves the key out of an APK unless it is asked the old way too.

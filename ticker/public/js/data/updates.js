@@ -120,7 +120,7 @@ export function installUpdateFlow() {
   if (bridge?.installUpdateVerified) {
     try {
       if (bridge.installUpdateVerified(url, updateInfo?.apkSha256 || '', Number(updateInfo?.latestCode || 0))) {
-        emit('toast', 'Downloading verified update — the installer opens when ready');
+        emit('toast', 'Downloading the update. The installer opens when it is ready');
         return;
       }
     } catch { /* fall back to legacy/native */ }
@@ -128,7 +128,7 @@ export function installUpdateFlow() {
   if (bridge?.installUpdate) {
     try {
       if (bridge.installUpdate(url)) {
-        emit('toast', 'Downloading update — the installer opens when ready');
+        emit('toast', 'Downloading the update. The installer opens when it is ready');
         return;
       }
     } catch { /* fall back to browser */ }

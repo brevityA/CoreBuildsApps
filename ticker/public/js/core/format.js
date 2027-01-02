@@ -62,11 +62,3 @@ export function clockOptions(fmt) {
     ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
     : { hour: 'numeric', minute: '2-digit' };
 }
-
-/** "7:00 PM" from an ISO start, in the viewer's own timezone. */
-export function startLabel(ev) {
-  if (!ev.start) return '';
-  const d = new Date(ev.start);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-}

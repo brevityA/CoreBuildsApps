@@ -13,7 +13,6 @@ export const OVERSCAN_MAX = 80;
 export const DEFAULTS = {
   leagues: [...DEFAULT_LEAGUES],
   feeds: [],
-  sampleFeed: true,
   speed: 52,
   favorites: '',
   showFinals: true,
@@ -92,7 +91,9 @@ export function sanitizeState(raw) {
     .map((f) => ({ url: String(f.url), label: String(f.label || 'RSS').slice(0, 24) }))
     .slice(0, 20);
 
-  out.sampleFeed = Boolean(out.sampleFeed);
+  // The bundled sample feed (on by default until 1.6.0) put made-up games among
+  // the real ones: drop the stored switch with it.
+  delete out.sampleFeed;
   out.showFinals = Boolean(out.showFinals);
   out.wakeLock = Boolean(out.wakeLock);
   // overlay: accept booleans, or string "true"/"false" from legacy persisted data
@@ -257,11 +258,16 @@ export function readPlaylistChannels() {
   }
 }
 
-export function readCachedSlate() {
+/** The last slate with the time it was stored: `{ at, payload }`, or null. */
+export function readCachedEntry() {
   try {
     const raw = localStorage.getItem(`${KEY}.slate`);
-    return raw ? JSON.parse(raw).payload : null;
+    return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
+}
+
+export function readCachedSlate() {
+  return readCachedEntry()?.payload || null;
 }

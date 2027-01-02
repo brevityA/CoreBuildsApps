@@ -141,6 +141,15 @@
   height: 48px;
   font-size: 1.3rem;
 }
+/* Room for the ring, which is drawn inside the row so the page edge never
+   cuts it. */
+[data-tv] .check {
+  padding-inline: var(--cb-space-sm);
+}
+[data-tv] .league-toggle .check {
+  flex: 1;
+  padding-inline: 0;
+}
 [data-tv] .check input {
   width: 26px;
   height: 26px;

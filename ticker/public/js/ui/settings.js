@@ -12,6 +12,8 @@
  * values.
  */
 
+import { speedWord } from '/lib/speed-word.mjs';
+import { leagueRows, toggleLeague } from '/lib/league-order.mjs';
 import { LEAGUES } from '/lib/scoreboard.mjs';
 import {
   VPN_OPACITY,
@@ -102,7 +104,6 @@ export function applyChrome() {
   // number over a television's 5%.
   if (s.overscan != null) root.style.setProperty('--overscan', `${s.overscan}px`);
 
-  set($('sampleFeed'), 'checked', s.sampleFeed);
   set($('speed'), 'value', s.speed);
   set($('refreshSec'), 'value', String(s.refreshSec));
   set($('position'), 'value', s.position);
@@ -115,7 +116,7 @@ export function applyChrome() {
   set($('showFinals'), 'checked', s.showFinals);
   set($('wakeLock'), 'checked', s.wakeLock);
   set($('alerts'), 'checked', s.alerts);
-  setText('speedVal', `${s.speed} px/s`);
+  setText('speedVal', speedWord(s.speed));
   setText('overscanVal', `${currentOverscan()} px`);
 
   renderLeagueToggles();
@@ -253,12 +254,12 @@ function updateOverlayHint(platform) {
   const hint = $('overlayHint');
   if (!hint || !isNativeShell()) return;
   if (platform === 'unsupported') {
-    hint.textContent = 'Floating ticker is not available on Fire TV. The operating system blocks overlay windows on all Fire TV devices.';
+    hint.textContent = 'Not available on Fire TV, which blocks anything drawn over other apps.';
     if ($('overlayEnabled')) $('overlayEnabled').disabled = true;
   } else if (globalThis.CORELINE_TV) {
-    hint.textContent = 'Draws the crawl on top of every app. On Google TV or Shield, grant Display over other apps if the toggle asks. Stock Android TV often has no screen for that permission.';
+    hint.textContent = 'Scores scroll across the screen whatever you are watching. Your TV may ask you to allow “Display over other apps”; some TVs don’t offer it.';
   } else {
-    hint.textContent = 'Draws the crawl on top of every app, edge to edge. Stop it from the notification or untick this box.';
+    hint.textContent = 'Scores scroll across the screen whatever you are watching. You can also stop it from the notification.';
   }
 }
 
@@ -266,6 +267,7 @@ export function openDrawer(open) {
   const drawer = $('drawer');
   if (!drawer) return;
   if (open && !$('gameDetail').hidden) emit('detail:close');
+  if (open) renderLeagueToggles(); // while still hidden: the leagues that are on come first
   drawer.hidden = !open;
   if (open) {
     // The VPN state is live, not a snapshot from when the drawer was built.
@@ -318,11 +320,31 @@ export function activateDrawerSection(requested) {
   }
 }
 
+/**
+ * Redraw a list without dropping the remote. Ticking or moving a row rebuilds
+ * it, which used to leave nothing selected; focus goes back to the same
+ * control, or to the row's other one when that end of the list is reached.
+ */
+function keepFocus(host, draw) {
+  const was = host.contains(document.activeElement) ? document.activeElement : null;
+  const { leagueId, url, action } = was?.dataset || {};
+  draw();
+  if (!was) return;
+  const row = [...host.querySelectorAll('.focusable:not([disabled])')]
+    .filter((el) => (leagueId ? el.dataset.leagueId === leagueId : el.dataset.url === url));
+  const next = row.find((el) => el.dataset.action === action)
+    || row.find((el) => el.dataset.action)
+    || row[0]
+    || host.querySelector('.focusable:not([disabled])');
+  next?.focus({ preventScroll: true });
+  next?.scrollIntoView({ block: 'nearest' });
+}
+
 export function renderFeeds() {
   const host = $('feedList');
   if (!host) return;
   const feeds = store.state.feeds;
-  host.innerHTML = feeds.map((feed, i) => `
+  keepFocus(host, () => { host.innerHTML = feeds.map((feed, i) => `
     <li>
       <div class="feed-list__text"><b>${esc(feed.label)}</b><span>${esc(feed.url)}</span></div>
       <div class="row-actions">
@@ -331,15 +353,19 @@ export function renderFeeds() {
         <button class="btn btn--ghost focusable" data-action="remove-feed" data-url="${esc(feed.url)}">Remove</button>
       </div>
     </li>`).join('')
-    || '<li><span class="hint hint--small">No custom feeds yet — add one above or keep the sample on.</span></li>';
+    || '<li><span class="hint hint--small">No feeds added yet.</span></li>'; });
 }
+
+/** The order the league rows are in; fixed while the drawer is open. */
+let leagueShown = null;
 
 export function renderLeagueToggles() {
   const host = $('leagueToggles');
   if (!host) return;
+  leagueShown = leagueRows(Object.keys(LEAGUES), store.state.leagues, $('drawer')?.hidden === false ? leagueShown : null);
   // Every known league is listed, not just the enabled ones: a league that is
   // off and invisible can never be turned on.
-  host.innerHTML = Object.keys(LEAGUES).map((id) => {
+  keepFocus(host, () => { host.innerHTML = leagueShown.map((id) => {
     const league = LEAGUES[id];
     if (!league) return '';
     const checked = store.state.leagues.includes(id);
@@ -356,14 +382,12 @@ export function renderLeagueToggles() {
           <button class="btn--mini focusable" data-action="league-down" data-league-id="${esc(id)}" aria-label="Move ${esc(league.label)} down" ${pos === store.state.leagues.length - 1 ? 'disabled' : ''}>&#9660;</button>
         </div>` : ''}
       </div>`;
-  }).join('');
+  }).join(''); });
 
   host.querySelectorAll('input[data-league-id]').forEach((input) => {
     input.addEventListener('change', () => {
       const id = input.dataset.leagueId;
-      store.state.leagues = input.checked
-        ? [...new Set([...store.state.leagues, id])]
-        : store.state.leagues.filter((x) => x !== id);
+      store.state.leagues = toggleLeague(leagueShown, store.state.leagues, id, input.checked);
       persist();
       renderLeagueToggles();
       refresh();
@@ -374,7 +398,7 @@ export function renderLeagueToggles() {
 export function nudgeSpeed(delta) {
   store.state.speed = clampInt(store.state.speed + delta, SPEED_MIN, SPEED_MAX, 52);
   set($('speed'), 'value', store.state.speed);
-  setText('speedVal', `${store.state.speed} px/s`);
+  setText('speedVal', speedWord(store.state.speed));
   persist();
   emit('speed', store.state.speed);
 }
@@ -415,15 +439,9 @@ export function nudgeVpnDot(delta) {
 
 /** Wire every control in the drawer. Called once from app.js. */
 export function wireSettings() {
-  $('sampleFeed')?.addEventListener('change', (e) => {
-    store.state.sampleFeed = e.target.checked;
-    persist();
-    refresh();
-  });
-
   $('speed')?.addEventListener('input', (e) => {
     store.state.speed = clampInt(e.target.value, SPEED_MIN, SPEED_MAX, 52);
-    setText('speedVal', `${store.state.speed} px/s`);
+    setText('speedVal', speedWord(store.state.speed));
     persist();
     emit('speed', store.state.speed);
   });
@@ -517,8 +535,8 @@ export function wireSettings() {
       e.target.checked = started || bridge?.overlayActive?.() === true;
       if (!started) {
         emit('toast', globalThis.CORELINE_TV
-          ? 'Enable “Display over other apps” for Core Line in Settings, then retick'
-          : 'Allow “display over other apps” for Core Line, then retick');
+          ? 'Allow “Display over other apps” for Core Line in your TV’s settings, then tick this again'
+          : 'Allow “Display over other apps” for Core Line, then tick this again');
       }
     } else {
       bridge?.stopOverlay?.();
@@ -539,8 +557,8 @@ export function wireSettings() {
       e.target.checked = started || bridge?.scoreBugActive?.() === true;
       if (!started) {
         emit('toast', globalThis.CORELINE_TV
-          ? 'Enable “Display over other apps” for Core Line in Settings, then retick'
-          : 'Allow “display over other apps” for Core Line, then retick');
+          ? 'Allow “Display over other apps” for Core Line in your TV’s settings, then tick this again'
+          : 'Allow “Display over other apps” for Core Line, then tick this again');
       }
     } else {
       bridge?.stopScoreBug?.();
@@ -573,8 +591,8 @@ export function wireSettings() {
       e.target.checked = bridge?.vpnDotActive?.() === true;
       if (!started) {
         emit('toast', globalThis.CORELINE_TV
-          ? 'Enable “Display over other apps” for Core Line in Settings, then retick'
-          : 'Allow “display over other apps” for Core Line, then retick');
+          ? 'Allow “Display over other apps” for Core Line in your TV’s settings, then tick this again'
+          : 'Allow “Display over other apps” for Core Line, then tick this again');
       }
       if (store.state.vpnDot !== e.target.checked) {
         store.state.vpnDot = Boolean(e.target.checked);
@@ -637,8 +655,8 @@ export function wireSettings() {
   on('feed:remove', (url) => { removeFeed(url); refresh(); });
   on('feed:up', (url) => { moveFeed(url, -1); refresh(); });
   on('feed:down', (url) => { moveFeed(url, 1); refresh(); });
-  on('league:up', (id) => { moveLeague(id, -1); refresh(); });
-  on('league:down', (id) => { moveLeague(id, 1); refresh(); });
+  on('league:up', (id) => { moveLeague(id, -1); renderLeagueToggles(); refresh(); });
+  on('league:down', (id) => { moveLeague(id, 1); renderLeagueToggles(); refresh(); });
 }
 
 export { addFeed, removeFeed, moveFeed, moveLeague };

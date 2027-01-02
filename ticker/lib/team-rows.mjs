@@ -20,6 +20,12 @@
 import { escapeHtml, teamMark } from './logos.mjs';
 
 /**
+ * A team's score, or nothing before the game starts: the scoreboards send 0
+ * for a game that has not begun, and "0 0" under "7:30 PM" reads as nil-nil.
+ */
+const scoreOf = (team, ev) => (ev?.status === 'upcoming' ? '' : team?.score ?? '');
+
+/**
  * One competitor's line: mark, name, score.
  *
  * Shared by the hero banner and the game detail, which is what keeps a logo
@@ -35,7 +41,7 @@ export function teamLine(team, event) {
     <div class="team-row">
       <div class="abbr">${teamMark(team)}</div>
       <div class="team-name">${escapeHtml(team?.name || '')}</div>
-      <div class="score ${win ? 'is-win' : ''}">${escapeHtml(team?.score ?? '')}</div>
+      <div class="score ${win ? 'is-win' : ''}">${escapeHtml(scoreOf(team, event))}</div>
     </div>`;
 }
 
@@ -49,7 +55,7 @@ export function gameTeams(ev) {
   const line = (team) => `
     <div class="gt ${team?.winner ? 'is-win' : ''}">`
     + `<span class="who">${teamMark(team, { compact: true })}</span>`
-    + `<span class="sc">${escapeHtml(team?.score ?? '')}</span></div>`;
+    + `<span class="sc">${escapeHtml(scoreOf(team, ev))}</span></div>`;
   return `<div class="game-teams">${line(ev.away)}${line(ev.home)}</div>`;
 }
 
@@ -67,11 +73,11 @@ export function heroMatch(ev) {
       <span class="hm__mark">${teamMark(team)}</span>
       <span class="hm__name">${escapeHtml(team?.name || team?.abbr || '')}</span>
     </div>`;
-  const a = ev?.away?.score;
-  const h = ev?.home?.score;
-  const hasScore = (a ?? '') !== '' || (h ?? '') !== '';
+  const a = scoreOf(ev?.away, ev);
+  const h = scoreOf(ev?.home, ev);
+  const hasScore = a !== '' || h !== '';
   const score = hasScore
-    ? `${escapeHtml(String(a ?? 0))}<span class="hm__dash">&ndash;</span>${escapeHtml(String(h ?? 0))}`
+    ? `${escapeHtml(String(a || 0))}<span class="hm__dash">&ndash;</span>${escapeHtml(String(h || 0))}`
     : '<span class="hm__vs">vs</span>';
   return `<div class="hm">${side(ev?.away, false)}<div class="hm__score">${score}</div>${side(ev?.home, true)}</div>`;
 }

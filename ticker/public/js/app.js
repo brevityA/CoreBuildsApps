@@ -12,8 +12,9 @@
  */
 
 import { toTickerText } from '/lib/parser.mjs';
-import { buildDemoSlate } from '/lib/scoreboard.mjs';
+import { bootSlate } from '/lib/boot-slate.mjs';
 import { isNativeShell, hydrateClientSlateRegistry, getClientSlateRegistry } from '/lib/client-slate.mjs';
+import { readCachedEntry } from './state.js';
 import { store, persist } from './core/store.js';
 import { on, emit } from './core/bus.js';
 import { $, setText, toggleAttr } from './core/dom.js';
@@ -142,6 +143,7 @@ function wireBus() {
     // Only a scoreboard refresh says what the slate is: a guide-only update keeps it as it was.
     // A finished refresh that fell back to the demo slate is no real slate: a waiting link gets
     // the offline answer, never a demo game.
+    if (!payload?.guide) store.loading = false;
     if (!payload?.guide) slateKind = payload?.demo || payload?.offline ? 'offline' : 'live';
     if (slateKind) openLinkedGame();
     syncHomeFeed();
@@ -371,9 +373,11 @@ async function init() {
     },
   });
 
-  // Paint immediately from cache or the demo slate so the crawl is never
-  // empty while the first network round-trip is in flight.
-  store.events = buildDemoSlate();
+  // Paint immediately from the last real slate; without one, Home and the
+  // crawl say the games are loading (never a made-up game: lib/boot-slate.mjs).
+  store.events = bootSlate(readCachedEntry());
+  // The markup's placeholders ("00:00", "0 Live") stay hidden until now.
+  document.documentElement.removeAttribute('data-booting');
   render();
   startChyron();
   applyTicker(); // stops the loop startChyron began if the ticker is off

@@ -39,7 +39,7 @@ export function maybeShowOnboarding() {
   returnFocus = document.activeElement;
   render();
   setHidden('onboard', false);
-  $('onboard')?.querySelector('.focusable')?.focus();
+  focusFirst();
 }
 
 export function isOnboarding() {
@@ -55,7 +55,14 @@ export function nextStep() {
   step += 1;
   if (step >= STEPS) return finish();
   render();
-  $('onboard')?.querySelector('.focusable')?.focus();
+  focusFirst();
+}
+
+/** The step's first control, with its question in view: a plain focus() scrolled the heading away. */
+function focusFirst() {
+  const body = $('onboardBody');
+  if (body) body.scrollTop = 0;
+  $('onboard')?.querySelector('.focusable')?.focus({ preventScroll: true });
 }
 
 export function finish() {
@@ -79,7 +86,7 @@ on('slate', () => {
   const chips = $$('#onboardBody [data-abbr]');
   const again = focused ? chips.find((c) => c.dataset.abbr === focused) : null;
   if (again) again.focus();
-  else if (!$('onboard')?.contains(document.activeElement)) $('onboard')?.querySelector('.focusable')?.focus();
+  else if (!$('onboard')?.contains(document.activeElement)) focusFirst();
 });
 
 function render() {
@@ -118,7 +125,7 @@ function leaguesStep() {
   return `
     <div class="kicker">Step 1 of 2</div>
     <h2 class="onboard__title">Which leagues do you watch?</h2>
-    <p class="hint">Each one gets its own row on Home and a place on the crawl. Change them any time in Settings › Teams &amp; leagues.</p>
+    <p class="hint">Each one gets its own row on Home. You can change them any time in Settings.</p>
     <div class="chip-grid">${chips}</div>`;
 }
 
@@ -151,7 +158,7 @@ function teamsStep() {
   return `
     <div class="kicker">Step 2 of 2</div>
     <h2 class="onboard__title">Which teams do you follow?</h2>
-    <p class="hint">Picked teams get their own My teams row on Home, lead the crawl, stay on the scoreboard while they play, and get a score alert when something happens.</p>
+    <p class="hint">They get their own row on Home, come first on the ticker, and tell you when the score changes.</p>
     ${groups || `<p class="hint" role="status">${empty}</p>`}`;
 }
 

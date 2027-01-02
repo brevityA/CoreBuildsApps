@@ -27,7 +27,7 @@ export function initTvNav(root) {
       next.focus({ preventScroll: true });
       // Keep the focused item fully visible: Home's rows (the row, then the
       // card within it), and the drawer sections.
-      reveal(next);
+      reveal(next, event.repeat);
     }
   };
   const onFocusIn = (event) => noteRowFocus(event.target);
@@ -83,11 +83,42 @@ export function closeTopLayer() {
  * Scroll [el] into view the way a launcher does: its whole row first (title
  * included), then the card within the row's own sideways scroll.
  */
-function reveal(el) {
+function reveal(el, held = false) {
   try {
-    el.closest('.row, #hero')?.scrollIntoView({ block: 'nearest' });
-    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const row = el.closest('.row, #hero');
+    if (!row) { revealInPane(el); return; }
+    // The row goes to the top, title first, so the one above is never left cut
+    // in half. The first row stays under the featured game when both fit.
+    // A held key jumps: a glide per press would trail behind it.
+    const top = row.id === 'hero' || row.matches(':first-child');
+    row.scrollIntoView({ block: top ? 'nearest' : 'start', behavior: held || lessMotion() ? 'auto' : 'smooth' });
+    // By hand: scrollIntoView on the card would cancel the glide above.
+    const track = el.closest('.row__track');
+    if (track) {
+      const t = track.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const pad = parseFloat(getComputedStyle(track).paddingLeft) || 0;
+      if (r.left < t.left + pad) track.scrollLeft -= t.left + pad - r.left;
+      else if (r.right > t.right - pad) track.scrollLeft += r.right - t.right + pad;
+    }
   } catch { /* older WebView */ }
+}
+
+const lessMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * A control in a scrolling pane (setup, Settings, search). One that shows with
+ * the pane at its top takes it there, so the heading above the first controls
+ * comes back: no control sits on a heading, and no key press reached it.
+ */
+function revealInPane(el) {
+  const pane = el.closest('.onboard__body, .drawer__sections');
+  if (pane) {
+    const r = el.getBoundingClientRect();
+    const p = pane.getBoundingClientRect();
+    if (r.bottom - p.top + pane.scrollTop <= pane.clientHeight - 8) { pane.scrollTop = 0; return; }
+  }
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 const lastInRow = new WeakMap();
@@ -119,6 +150,9 @@ function adjacentRow(current, dir, nodes) {
   // still on screen.
   const last = lastInRow.get(target);
   if (last && cards.includes(last)) return last;
+  // From the featured strip, its first card: Watch sits at the far right, and
+  // the card under it is the fourth.
+  if (!here) return cards[0];
   const x = box(current).cx;
   return cards.reduce((best, el) => (Math.abs(box(el).cx - x) < Math.abs(box(best).cx - x) ? el : best));
 }
@@ -185,6 +219,9 @@ function nearest(current, dir) {
     // happens to sit under the current card.
     const step = adjacentRow(current, dir, nodes);
     if (step) return step;
+    // Up from the top of Home stays there. The menu is to the left, and Up
+    // used to land on its Search button.
+    if (dir === 'up' && current.closest('#stageBody')) nodes = nodes.filter((el) => el.closest('#stageBody'));
   }
 
   const inRail = current.closest('.drawer__rail');

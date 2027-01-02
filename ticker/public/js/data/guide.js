@@ -139,7 +139,7 @@ export function notePlaylistGuideUrls(urls) {
 export function saveGuideUrl() {
   const input = $('guideUrl');
   const url = input?.value.trim() || '';
-  if (!/^https?:\/\//i.test(url)) { emit('toast', 'Paste an http(s) XMLTV link'); return; }
+  if (!/^https?:\/\//i.test(url)) { emit('toast', 'Paste a guide link that starts with http'); return; }
   store.state.guide = { ...store.state.guide, url: url.slice(0, 500), fetchedAt: 0, error: '' };
   persist();
   if (input) input.value = '';

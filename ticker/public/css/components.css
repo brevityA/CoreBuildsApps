@@ -112,6 +112,7 @@
 .btn--icon:hover,
 .btn--icon:focus-visible,
 [data-tv] .btn--icon:focus {
+  outline: none; /* one ring: the stroke inside the bounds below */
   color: var(--accent);
   border-color: var(--accent);
   box-shadow: none;
@@ -140,6 +141,7 @@
 .btn--mini:hover,
 .btn--mini:focus-visible,
 [data-tv] .btn--mini:focus {
+  outline: none;
   color: var(--cb-ink);
   border-color: var(--accent);
   box-shadow: none;
@@ -228,7 +230,8 @@
 .field::placeholder {
   color: var(--cb-slate);
 }
-.field:focus {
+.field:focus,
+[data-tv] .field:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: inset 0 0 0 var(--cb-focus-ring) var(--accent);
@@ -243,7 +246,7 @@ input[type="range"] {
 /* A labelled row: the whole label is the ring, the whole label is the target. */
 .check {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--cb-space-sm);
   color: var(--cb-slate);
   font-size: var(--cb-text-data);
@@ -254,7 +257,6 @@ input[type="range"] {
 .check input {
   width: 18px;
   height: 18px;
-  margin-top: 2px;
   flex: 0 0 auto;
 }
 .check:hover {
@@ -282,6 +284,8 @@ input[type="range"] {
   border-radius: var(--cb-radius-card);
   border: 1px solid var(--cb-hairline);
   background-color: var(--surface-card);
+  /* Clips the league edge below to the card's own corners. */
+  overflow: hidden;
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
   transition: border-color var(--dur) var(--ease), transform var(--dur-focus) var(--ease),
     box-shadow var(--dur-focus) var(--ease);
@@ -294,7 +298,6 @@ input[type="range"] {
   position: absolute;
   inset: 0 auto 0 0;
   width: 3px;
-  border-radius: var(--cb-radius-card) 0 0 var(--cb-radius-card);
   background: var(--acc, var(--accent));
 }
 

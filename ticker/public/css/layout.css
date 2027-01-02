@@ -74,6 +74,13 @@
   grid-row: auto;
 }
 
+/* Until app.js has painted once, the page is its own placeholders at phone
+   size. The boot fallback card sits outside both and still shows. */
+[data-booting] .app,
+[data-booting] .chyron {
+  visibility: hidden;
+}
+
 /* ---- Rail: the menu -----------------------------------------------------
    Icons only. It used to be a 300dp column of brand, counts, health, My
    Teams and the league list, which on a 1080p panel (960dp) left the board
@@ -99,6 +106,28 @@
   flex-direction: column;
   align-items: center;
   gap: var(--cb-space-sm);
+}
+
+/* What the focused menu button does: four icons are a guess without it. */
+[data-tv] .rail__actions .btn--icon {
+  position: relative;
+}
+[data-tv] .rail__actions .btn--icon:focus::after {
+  content: attr(aria-label);
+  position: absolute;
+  left: calc(100% + var(--cb-space-xs));
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  padding: var(--cb-space-xs) var(--cb-space-sm);
+  border-radius: var(--cb-radius-button);
+  border: 1px solid var(--cb-plate-edge);
+  background: var(--surface-raised);
+  color: var(--cb-ink);
+  font-size: var(--cb-text-label);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* ---- Stage (right pane) ------------------------------------------------- */

@@ -10,15 +10,16 @@
  *     cycle can never overlap the next tick.
  *   - Generation guard. A slow response that lands after a newer refresh has
  *     started is discarded rather than applied.
- *   - Never blank. On failure the app falls back to the cached slate, then to
- *     the bundled sample feed, then to the demo slate. The crawl always has
- *     something to say.
+ *   - Never blank, never made up. On failure the app falls back to the cached
+ *     slate; with none, Home and the crawl say the scores cannot be reached.
+ *     Only the web preview still falls back to the (labelled) demo slate.
  */
 
 import { buildClientSlate, isNativeShell } from '/lib/client-slate.mjs';
 import { compareEvents, buildDemoSlate, mergeEvents } from '/lib/scoreboard.mjs';
 import { parseFeed } from '/lib/parser.mjs';
-import { cacheSlate, readCachedSlate } from '../state.js';
+import { bootSlate, realSlate } from '/lib/boot-slate.mjs';
+import { cacheSlate, readCachedEntry, readCachedSlate } from '../state.js';
 import { store, persist } from '../core/store.js';
 import { emit } from '../core/bus.js';
 import { favSet, isFav } from '../core/format.js';
@@ -26,8 +27,6 @@ import { $, timeout, setText } from '../core/dom.js';
 
 export const MAX_FEEDS = 20;
 const REFRESH_TIMEOUT_MS = 25_000;
-
-const SAMPLE_FEED = { url: `${location.origin}/feeds/sample-sports.xml`, label: 'Sample' };
 
 let refreshTimer = null;
 let refreshGen = 0;
@@ -40,17 +39,14 @@ export function armRefreshTimer() {
 }
 
 export function activeFeeds() {
-  return [
-    ...store.state.feeds,
-    ...(store.state.sampleFeed ? [SAMPLE_FEED] : []),
-  ].slice(0, MAX_FEEDS);
+  return store.state.feeds.slice(0, MAX_FEEDS);
 }
 
 export async function refresh(manual = false) {
   if (refreshing) return;
   refreshing = true;
   emit('refresh:start', { manual });
-  if (manual) emit('toast', 'Refreshing slate…');
+  if (manual) emit('toast', 'Updating scores…');
 
   const gen = ++refreshGen;
   try {
@@ -63,7 +59,14 @@ export async function refresh(manual = false) {
     if (!data) throw new Error('refresh timed out');
     if (gen !== refreshGen) return; // superseded
 
+    if (isNativeShell() && data.demo) {
+      const real = realSlate(data);
+      if (real.offline) throw new Error('no scoreboard answered');
+      data.demo = false;
+      data.events = real.events;
+    }
     store.events = data.events || [];
+    store.offline = false;
     cacheSlate(data);
     updateHealth(data);
     // Only the demo warning earns a line in the top bar; a timestamp that
@@ -72,19 +75,20 @@ export async function refresh(manual = false) {
 
     emit('slate', { manual, demo: Boolean(data.demo) });
     if (manual) {
-      emit('toast', data.demo ? 'Showing demo slate' : `Loaded ${store.events.length} listings`);
+      emit('toast', data.demo ? 'Showing demo games' : `Scores updated · ${store.events.length} games`);
     }
   } catch (err) {
     if (gen !== refreshGen) return;
-    const cached = readCachedSlate();
-    if (cached?.events?.length) {
-      store.events = cached.events;
+    const cached = isNativeShell() ? bootSlate(readCachedEntry()) : readCachedSlate()?.events || [];
+    store.offline = true;
+    if (cached.length) {
+      store.events = cached;
       emit('slate', { manual, stale: true });
-      if (manual) emit('toast', 'Could not refresh — showing last slate');
+      if (manual) emit('toast', 'Could not update: showing the last scores');
     } else {
-      store.events = await localFallback();
+      store.events = isNativeShell() ? [] : await localFallback();
       emit('slate', { manual, offline: true });
-      if (manual) emit('toast', 'Offline slate');
+      if (manual) emit('toast', 'Could not reach the scoreboards');
     }
     updateHealth({ demo: false, health: { degraded: 1, stale: 0 } });
     console.warn('core-line refresh failed', err);

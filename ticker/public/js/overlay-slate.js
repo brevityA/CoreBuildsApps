@@ -9,17 +9,17 @@
  * copy of that logic, so the two surfaces cannot disagree about what is on.
  */
 
-import { loadState, readCachedSlate } from './state.js';
+import { loadState, readCachedSlate, readCachedEntry } from './state.js';
+import { bootSlate, realSlate } from '/lib/boot-slate.mjs';
 import { buildClientSlate, hydrateClientSlateRegistry, isNativeShell } from '/lib/client-slate.mjs';
 import { buildDemoSlate, mergeEvents } from '/lib/scoreboard.mjs';
 import { parseFeed } from '/lib/parser.mjs';
 
-const SAMPLE = { url: `${location.origin}/feeds/sample-sports.xml`, label: 'Sample' };
-
 /**
- * @param {(events: object[]) => void} onEvents  called with every new slate
- * @param {{ demoFallback?: boolean }} opts  the crawl shows a demo slate while
- *   it waits; the bug would rather show nothing than a fake score
+ * @param {(events: object[]) => void} onEvents  called with every new slate;
+ *   the first call has `{ loading: true }` when there is nothing to show yet
+ * @param {{ demoFallback?: boolean }} opts  the crawl shows a demo slate when
+ *   nothing loads; the bug would rather show nothing than a fake score
  */
 export function startOverlaySlate(onEvents, { demoFallback = true } = {}) {
   let state = loadState();
@@ -27,9 +27,8 @@ export function startOverlaySlate(onEvents, { demoFallback = true } = {}) {
 
   hydrateClientSlateRegistry();
 
-  const cached = readCachedSlate();
-  if (cached?.events?.length) onEvents(cached.events);
-  else if (demoFallback) onEvents(buildDemoSlate());
+  const first = bootSlate(readCachedEntry());
+  onEvents(first, { loading: first.length === 0 });
 
   async function refresh() {
     if (refreshing) return;
@@ -41,7 +40,7 @@ export function startOverlaySlate(onEvents, { demoFallback = true } = {}) {
     } catch {
       const cachedSlate = readCachedSlate();
       if (cachedSlate?.events?.length) onEvents(cachedSlate.events);
-      else if (demoFallback) onEvents(await localFallback());
+      else if (demoFallback && !isNativeShell()) onEvents(await localFallback());
     } finally {
       refreshing = false;
     }
@@ -67,8 +66,14 @@ function freshCache(state) {
 }
 
 async function loadSlate(state) {
-  const feeds = [...(state.feeds || []), ...(state.sampleFeed ? [SAMPLE] : [])].slice(0, 20);
-  if (isNativeShell()) return buildClientSlate({ leagues: state.leagues, feeds });
+  const feeds = (state.feeds || []).slice(0, 20);
+  if (isNativeShell()) {
+    const data = await buildClientSlate({ leagues: state.leagues, feeds });
+    if (!data.demo) return data;
+    const real = realSlate(data);
+    if (real.offline) throw new Error('no scoreboard answered');
+    return { ...data, demo: false, events: real.events };
+  }
   const query = new URLSearchParams({
     leagues: (state.leagues || []).join(','),
     feeds: feeds.map((f) => `${encodeURIComponent(f.url)}|${encodeURIComponent(f.label)}`).join(','),

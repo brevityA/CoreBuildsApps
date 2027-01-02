@@ -65,7 +65,8 @@ export function restoreFocus(previous) {
   // keyboard, which is not what closing a dialog should do.
   const typing = (el) => /^(input|textarea|select)$/i.test(el.tagName)
     && !['button', 'submit', 'checkbox', 'radio', 'range'].includes((el.type || '').toLowerCase());
-  const usable = (el) => el && el.isConnected && !el.closest('[hidden]')
+  // <body> is connected and has a width, and focusing it selects nothing.
+  const usable = (el) => el && el !== document.body && el.isConnected && !el.closest('[hidden]')
     && el.getBoundingClientRect().width > 0 && !typing(el);
   const target = [previous,
     document.querySelector('#hero [data-action="watch"]'),

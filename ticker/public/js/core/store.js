@@ -22,6 +22,10 @@ export const store = {
   playlistChannels: readPlaylistChannels(),
   /** Installed, launchable apps from the TV shell. */
   installedApps: [],
+  /** True until the first refresh of this session has finished. */
+  loading: true,
+  /** True while the scoreboards cannot be reached. */
+  offline: false,
 };
 
 export function persist() {

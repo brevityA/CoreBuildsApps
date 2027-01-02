@@ -83,11 +83,11 @@ export function setBug(liveCount) {
  */
 export function renderCrawl(events) {
   if (!ticker) return;
-  ticker.setItems(crawlHtml(events, store.state, finalSeen));
+  ticker.setItems(crawlHtml(events, store.state, finalSeen, Date.now(), store.loading));
 }
 
 /** The crawl's markup for `events` under `state` (shared with overlay.js). */
-export function crawlHtml(events, state, seen, now = Date.now()) {
+export function crawlHtml(events, state, seen, now = Date.now(), loading = false) {
   noteFinals(events, seen, now);
   const { items, next } = crawlItems(events, {
     favorites: state.favorites,
@@ -96,17 +96,17 @@ export function crawlHtml(events, state, seen, now = Date.now()) {
     now,
   });
   if (items.length) return items.map(tickHtml).join('');
-  return idleHtml(next, state.clockFmt);
+  return idleHtml(next, state.clockFmt, loading);
 }
 
 /** Nothing worth crawling: say when the next game is, never a made-up matchup. */
-function idleHtml(next, clockFmt) {
+function idleHtml(next, clockFmt, loading) {
   const text = next
     ? `Next game · ${new Date(next).toLocaleString([], {
       weekday: next - Date.now() > 20 * 3600e3 ? 'short' : undefined,
       ...clockOptions(clockFmt),
     })}`
-    : 'No games on right now';
+    : loading ? 'Loading today\u2019s games' : store.offline ? 'Can\u2019t reach the scores right now' : 'No games on right now';
   return `<span class="tick tick--idle">${esc(text)}<span class="tick__sep">${SEPARATOR}</span></span>`;
 }
 
