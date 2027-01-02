@@ -18,6 +18,16 @@ Core Launcher has no account, no analytics, no crash reporting and no remote con
 
 Wireless debugging (0.6.0) stays on the TV too. Pair Core with this TV looks for this TV's own pairing and connect ports over mDNS (`_adb-tls-pairing._tcp`, `_adb-tls-connect._tcp`) and ignores any service that is not at one of the TV's own addresses, so a phone pairing on the same network is never used. Core then connects to the TV's own address over TLS 1.3. The pairing code you type, plus a secret drawn from that TLS session, proves both ends (SPAKE2, as adbd does). Core's Wireless debugging key is made on the TV, sealed with an Android Keystore key, and kept in Core's own files. If Core holds the settings permission and finds Wireless debugging off, it switches it on (`adb_wifi_enabled`) for one command and off again after.
 
+## Your phone, on the home network
+
+Customise › Phone turns the phone into a remote and a keyboard, and lets it set a wallpaper or a look and arrange Home. While it is on, Core opens one port on the TV's own address in the home network (`192.168.x.x`, `10.x.x.x` or `172.16–31.x.x`) and refuses anything from outside those. Nothing goes through a server on the internet, and Core's page on the phone loads nothing from anywhere else.
+
+- **Off until you start it**, from Customise or Quick settings, and behind the PIN when Customise is. It ends after 30 minutes without use, when you turn it off on the TV or the phone, and when Core restarts.
+- **Who can use it.** Only a phone that scanned the code. Each start makes a new 256-bit key, which is in the code after the address's `#`: a browser never sends that part. Every message both ways is sealed with it (ChaCha20-Poly1305), and a repeated one is refused.
+- **What anyone else on the network can see:** the page itself, which holds no secret, and that sealed messages pass.
+- **What it can do:** what the remote can. A PIN or the kids' lock stops it too. What you type goes to the TV and is never logged or kept. A picture becomes Home's wallpaper, and a look is a file of Home's settings that you keep.
+- **In other apps** Core Keys passes the buttons on and, on Android 13 and later, types into the open text box. It does not read what is in the box. Without that, Core uses the TV's own debug port, described above, if you set that up.
+
 ## Hosts chosen by other apps, not by Core
 
 These features fetch from addresses that other apps on the TV, or Radio Browser, supply. Core does not pick these hosts and sends nothing but a `GET`.

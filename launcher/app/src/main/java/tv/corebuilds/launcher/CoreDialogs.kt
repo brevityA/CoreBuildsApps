@@ -90,6 +90,7 @@ internal fun Context.showInCore(dialog: android.app.Dialog) {
     dialog.window?.setBackgroundDrawable(android.graphics.drawable.InsetDrawable(
         CorePlate.of(this, getColor(R.color.cb_night), getColor(R.color.cb_line), 18), dp(16)))
     dialog.show()
+    CoreWindows.note(dialog.window?.decorView)
     if (dialog !is AlertDialog) return
     dialog.findViewById<TextView>(resources.getIdentifier("alertTitle", "id", "android"))?.apply {
         typeface = Voice.display

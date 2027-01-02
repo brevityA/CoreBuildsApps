@@ -76,6 +76,7 @@ class CoreKeysService : AccessibilityService() {
         updatingSince = pairPrefs?.let(Bridge::updatingSince) ?: 0L
         pairChanged()
         handler.post(kidsLook)
+        handler.post(phoneLook)
         // Switched on (or back on): not parked. A connect at boot keeps the day counted so far;
         // one mid-session is someone switching it on, who gets a fresh day to set up a remap.
         pairPrefs?.let { p ->
@@ -137,6 +138,113 @@ class CoreKeysService : AccessibilityService() {
         return sceneApp(pkg) || pkg == try { TvInputs.intent(this, "x").resolveActivity(packageManager)?.packageName } catch (_: RuntimeException) { null }
     }
 
+    // ---------------------------------------------------------------- the phone link
+
+    private var phoneOn = false
+    private var phoneSign: android.view.View? = null
+    /** Held only while the link is on: Android may freeze Core behind another app, and the phone talks to Core. */
+    private var phoneHold: android.content.ContentProviderClient? = null
+    private val phoneLook = Runnable {
+        val on = pairPrefs?.getBoolean(PhoneLink.KEY_ON, false) == true
+        if (on != phoneOn) if (on) phoneOn() else phoneOff()
+    }
+
+    private fun phoneOn() {
+        phoneOn = true
+        Log.i(TAG, "phone link on")
+        phoneTyping(true)
+        // Unstable: Android ends an app that holds a dying one's provider the usual way.
+        phoneHold = try { contentResolver.acquireUnstableContentProviderClient(Bridge.uri(this, Bridge.PREFS)) } catch (_: RuntimeException) { null }
+        watchCore()
+        showPhoneSign()
+    }
+
+    private fun phoneOff() {
+        if (!phoneOn) return
+        phoneOn = false
+        Log.i(TAG, "phone link off")
+        phoneTyping(false)
+        phoneHold?.close()
+        phoneHold = null
+        showPhoneSign()
+    }
+
+    /** Android's way for a service to type into the field that has the keyboard. Asked for only while the link is on; what is in the field is never read. */
+    private fun phoneTyping(on: Boolean) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return
+        try {
+            val info = serviceInfo ?: return
+            val bit = android.accessibilityservice.AccessibilityServiceInfo.FLAG_INPUT_METHOD_EDITOR
+            info.flags = if (on) info.flags or bit else info.flags and bit.inv()
+            serviceInfo = info
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "typing refused", e)
+        }
+    }
+
+    /** Over apps only: Home has its own. */
+    private fun showPhoneSign() {
+        val want = phoneOn && front != null && front != Bridge.launcherPackage(this)
+        if (want == (phoneSign != null)) return
+        val wm = getSystemService(WindowManager::class.java) ?: return
+        phoneSign?.let { try { wm.removeView(it) } catch (_: IllegalArgumentException) {} }
+        phoneSign = null
+        if (!want) return
+        val fit = Screen.fit(this)
+        val view = phoneSignView(fit)
+        val params = WindowManager.LayoutParams(
+            fit.dp(PHONE_SIGN), fit.dp(PHONE_SIGN), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = android.view.Gravity.BOTTOM or android.view.Gravity.RIGHT
+            x = fit.dp(PHONE_SIGN_MARGIN); y = fit.dp(PHONE_SIGN_MARGIN)
+            title = getString(R.string.phone_title)
+        }
+        try { wm.addView(view, params); phoneSign = view } catch (e: RuntimeException) { Log.w(TAG, "phone sign refused", e) }
+    }
+
+    private fun fromPhone(m: android.os.Message) {
+        val r = try { if (!phoneOn) PhoneInput.Result.NO_WAY else if (m.what == PhoneInput.TEXT) phoneText(m.data?.getString("text").orEmpty()) else phoneKey(m.arg1) }
+            catch (e: RuntimeException) { Log.w(TAG, "phone: ${e.javaClass.simpleName}"); PhoneInput.Result.NO_WAY }
+        try { m.replyTo?.send(android.os.Message.obtain(null, m.what, r.ordinal, 0)) } catch (_: android.os.RemoteException) {}
+    }
+
+    private fun phoneKey(code: Int): PhoneInput.Result {
+        val done = when (code) {
+            KeyEvent.KEYCODE_BACK -> performGlobalAction(GLOBAL_ACTION_BACK)
+            // As the remote's Home button, the way out included.
+            KeyEvent.KEYCODE_HOME -> if (escape.escaped) { openTvHome(); true } else if (homeButtonEnabled()) goHome() else performGlobalAction(GLOBAL_ACTION_HOME)
+            else -> {
+                if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return PhoneInput.Result.NO_WAY
+                when (code) {
+                    KeyEvent.KEYCODE_DPAD_UP -> performGlobalAction(GLOBAL_ACTION_DPAD_UP)
+                    KeyEvent.KEYCODE_DPAD_DOWN -> performGlobalAction(GLOBAL_ACTION_DPAD_DOWN)
+                    KeyEvent.KEYCODE_DPAD_LEFT -> performGlobalAction(GLOBAL_ACTION_DPAD_LEFT)
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> performGlobalAction(GLOBAL_ACTION_DPAD_RIGHT)
+                    // Android offers no held press here: a held OK arrives as a short one.
+                    KeyEvent.KEYCODE_DPAD_CENTER -> performGlobalAction(GLOBAL_ACTION_DPAD_CENTER)
+                    KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_ENTER -> {
+                        val field = inputMethod?.currentInputConnection ?: return PhoneInput.Result.NO_FIELD
+                        val action = (inputMethod?.currentInputEditorInfo?.imeOptions ?: 0) and android.view.inputmethod.EditorInfo.IME_MASK_ACTION
+                        if (code == KeyEvent.KEYCODE_ENTER && action > android.view.inputmethod.EditorInfo.IME_ACTION_NONE) field.performEditorAction(action)
+                        else for (a in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) field.sendKeyEvent(KeyEvent(a, code))
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }
+        return if (done) PhoneInput.Result.DONE else PhoneInput.Result.NO_WAY
+    }
+
+    private fun phoneText(text: String): PhoneInput.Result {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return PhoneInput.Result.NO_WAY
+        val field = inputMethod?.currentInputConnection ?: return PhoneInput.Result.NO_FIELD
+        field.commitText(text, 1, null)
+        return PhoneInput.Result.DONE
+    }
+
     // ---------------------------------------------------------------- stats card
 
     private var statsPrefs: android.content.SharedPreferences? = null
@@ -189,6 +297,7 @@ class CoreKeysService : AccessibilityService() {
         if (key != KeysPark.KEY_SETTINGS_SEEN && key != KeysPark.KEY_ON_SINCE && key != KeysPark.KEY_SWITCHED && key != Bridge.KEY_HEARD) pairChanged()
         // Without asking which key: the add-on's copy of the file never says.
         handler.post(kidsLook)
+        handler.post(phoneLook)
         // Over: cancelled or did not take (Core is still the old one, and there), or done.
         handler.post {
             updatingSince = pairPrefs?.let(Bridge::updatingSince) ?: 0L
@@ -332,6 +441,7 @@ class CoreKeysService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        phoneOff()
         dropBootCover()
         homeWorker.shutdown()
         coreWatch?.let { try { it.unlinkToDeath(coreEnded, 0) } catch (_: RuntimeException) {} }
@@ -443,6 +553,7 @@ class CoreKeysService : AccessibilityService() {
                 val core = Bridge.launcherPackage(this)
                 if (front == core && pkg != core) { leftCoreAt = System.currentTimeMillis(); coreUp = false }
                 front = pkg
+                showPhoneSign()
                 // An app came up: ask about TV time now, not in half a minute.
                 if (pkg != core) handler.post(kidsLook)
                 // Core's own screen: the splash Android puts up first is a window of Core's too, and shows even when Core is stuck.
@@ -888,7 +999,13 @@ class CoreKeysService : AccessibilityService() {
     private var coreWatch: android.os.IBinder? = null
     private var linking = false
     private var coreLeaving = false
-    private val leaving = android.os.Messenger(android.os.Handler(android.os.Looper.getMainLooper()) { coreLeaving = true; true })
+    private val leaving = android.os.Messenger(android.os.Handler(android.os.Looper.getMainLooper()) { m ->
+        when (m.what) {
+            PhoneInput.KEY, PhoneInput.TEXT -> fromPhone(m)
+            else -> coreLeaving = true
+        }
+        true
+    })
     private val coreEnded = android.os.IBinder.DeathRecipient { handler.post { coreDied() } }
 
     private val lateCheck = Runnable {
@@ -960,6 +1077,8 @@ class CoreKeysService : AccessibilityService() {
     private fun coreDied() {
         coreWatch = null
         coreUp = false
+        // It went with Core.
+        phoneOff()
         val meant = coreLeaving || Bridge.isUpdating(updatingSince)
         coreLeaving = false
         if (meant) return
@@ -1035,6 +1154,9 @@ class CoreKeysService : AccessibilityService() {
             returnFocus = { null }
             onHidden = { removeOverlay() }
             onRestart = { restartCore() }
+            onPhone = {
+                startActivity(Bridge.launcherIntent(this@CoreKeysService).putExtra(LauncherActivity.EXTRA_OPEN_PHONE, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
             // Core asks for the PIN, and has the pages and pickers.
             onLocked = { openCore(LauncherActivity.EXTRA_OPEN_KEY, it) }
             onEdit = { openCore(LauncherActivity.EXTRA_QS_EDIT, it) }

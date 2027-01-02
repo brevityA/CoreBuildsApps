@@ -144,4 +144,6 @@ Core EQ carries the same four files, byte-identical (the SHA-256 values above
 hold), under `coreeq/app/src/main/java/io/nayuki/qrcodegen/`, with its own
 copy of the wrapper at `coreeq/app/src/main/kotlin/tv/corebuilds/eq/ui/QrBitmap.kt`.
 Both apps use them for the Support screen's two codes; the icon pack also uses
-them for the auditor's.
+them for the auditor's. The Core Builds Launcher carries the same four files,
+byte-identical, under `launcher/app/src/main/java/io/nayuki/qrcodegen/`, for the
+code a phone scans (`PhonePages.kt`).

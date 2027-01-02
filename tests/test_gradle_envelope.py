@@ -1093,6 +1093,34 @@ class PrivateLauncherPrototypeContract(unittest.TestCase):
         keys = (self.SRC.parents[6] / "keys/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
         self.assertNotIn("android.permission.INTERNET", keys)
 
+    def test_the_phone_link_is_off_until_started_and_stays_on_the_home_network(self):
+        # The one port Core opens: PhoneServer.kt, started only from Customise or Quick settings › Phone.
+        both = {p.name: p.read_text(encoding="utf-8") for p in self.SRC.glob("*.kt")}
+        self.assertEqual([n for n, s in both.items() if "ServerSocket(" in s], ["PhoneServer.kt"])
+        self.assertEqual(sorted(n for n, s in both.items() if "PhoneLink.start(" in s), ["PhonePages.kt"])
+        server = both["PhoneServer.kt"]
+        self.assertIn("a is Inet4Address && a.isSiteLocalAddress", server)
+        self.assertIn("if (!homeAddress(s.inetAddress)", server)
+        self.assertIn("default-src 'none'", server)
+        link = both["PhoneLink.kt"]
+        self.assertIn("const val IDLE_MS = 30 * 60_000L", link)
+        self.assertIn("if (Bridge.isAddon(app)) return false", link)
+        # Typed words never reach the log, and the phone names a button, never a key code or a command.
+        for name in ("PhoneLink.kt", "PhoneServer.kt", "PhoneInput.kt"):
+            for line in both[name].splitlines():
+                if "Log." in line:
+                    self.assertNotRegex(line, r"\$(text|ask|plain|typed|link|url)|e\.message|, e\)", name)
+        self.assertIn('Regex("[A-Za-z0-9 @._+:/,?=#-]{1,500}")', both["PhoneInput.kt"])
+        # Core Keys may type into the field with the keyboard, only while the link is on, and never reads it.
+        keys = both["CoreKeysService.kt"]
+        self.assertIn("if (on) info.flags or bit else info.flags and bit.inv()", keys)
+        for reading in ("getSurroundingText", "getTextBeforeCursor", "getSelectedText", "rootInActiveWindow", "takeScreenshot"):
+            self.assertNotIn(reading, "".join(both.values()))
+        access = (ROOT / "launcher/app/src/main/res/xml/core_access.xml").read_text(encoding="utf-8")
+        self.assertIn('android:accessibilityFlags="flagRequestFilterKeyEvents"', access)
+        doc = (ROOT / "launcher/docs/NETWORK.md").read_text(encoding="utf-8")
+        self.assertIn("## Your phone, on the home network", doc)
+
     def test_home_never_forces_default_home_or_removes_apps(self):
         sources = "".join(p.read_text(encoding="utf-8") for p in self.SRC.glob("*.kt"))
         # The Home role is the user's choice: hand off to Android's settings.

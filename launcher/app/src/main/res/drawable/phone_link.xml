@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Core's own drawing: a phone with a remote's ring on its screen. Tinted at runtime. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M8,2h8a2,2 0,0 1,2 2v16a2,2 0,0 1,-2 2H8a2,2 0,0 1,-2 -2V4a2,2 0,0 1,2 -2zM8,4v16h8V4z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M12,8a3,3 0,1 1,0 6a3,3 0,1 1,0 -6zM12,9.7a1.3,1.3 0,1 0,0 2.6a1.3,1.3 0,1 0,0 -2.6z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M10.5,16.5h3v1.4h-3z" />
+</vector>

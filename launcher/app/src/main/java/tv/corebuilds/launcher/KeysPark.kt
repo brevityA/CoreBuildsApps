@@ -104,7 +104,7 @@ internal object KeysPark {
             unpark(context)
             return true
         }
-        val busy = p.getBoolean("learning", false) || (p.getString(AdbSetup.STATE, AdbSetup.IDLE) ?: AdbSetup.IDLE) != AdbSetup.IDLE
+        val busy = p.getBoolean("learning", false) || p.getBoolean(PhoneLink.KEY_ON, false) || (p.getString(AdbSetup.STATE, AdbSetup.IDLE) ?: AdbSetup.IDLE) != AdbSetup.IDLE
         if (!shouldPark(auto(context), Bridge.keysOn(context), p.getLong(KEY_ON_SINCE, 0L), now, jobs, busy)) return false
         Log.i(TAG, "Core Keys idle for a day: parking it")
         p.edit().putBoolean(KEY_PARKED, true).putBoolean(KEY_PARK, true).apply()

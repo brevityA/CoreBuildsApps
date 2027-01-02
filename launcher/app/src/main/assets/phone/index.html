@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0D1117">
+<title>Core</title>
+<style>
+:root{--bg:#0D1117;--card:#151923;--panel:#1A2030;--line:#2A3346;--ink:#E6EDF3;--soft:#9AA5B1;--cyan:#00D4FF;--on:#04202B}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Outfit,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+h1{font-size:20px;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+h2{font-size:15px;color:var(--soft);font-weight:600;margin:24px 0 8px}
+button,.file{font:inherit;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:10px 16px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:active,.file:active{background:var(--line)}
+button:focus-visible,textarea:focus-visible,input:focus-visible+.file,input:focus-visible+i{outline:3px solid var(--cyan);outline-offset:2px}
+button:disabled{opacity:.4}
+.main{background:var(--cyan);border-color:var(--cyan);color:var(--on)}
+.main:active{background:#00ABD3}
+.quiet{min-height:44px;padding:8px 14px;font-size:14px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--card);border-radius:14px;padding:4px;margin-bottom:20px}
+nav button{background:none;border-color:transparent;padding:8px 2px;font-size:14px;min-width:0;overflow-wrap:anywhere;line-height:1.2}
+nav button[aria-selected=true]{background:var(--panel);color:var(--cyan);border-color:var(--line)}
+p{color:var(--soft);margin:0 0 14px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:0 auto 22px}
+.pad button{aspect-ratio:1;padding:0;display:grid;place-items:center;border-radius:18px}
+.pad svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:420px;margin:0 auto 10px}
+.three button{padding:10px 4px;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+textarea{width:100%;min-height:96px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;resize:vertical}
+.stack{display:grid;gap:10px}
+.file{display:grid;place-items:center;text-align:center}
+.hide{position:absolute;opacity:0;width:1px;height:1px}
+#shot{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:var(--card);margin-bottom:10px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+li{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:12px;padding:4px 6px 4px 14px;min-height:52px}
+li span{flex:1;min-width:0;overflow-wrap:anywhere}
+li button{min-height:44px;min-width:44px;padding:0}
+li svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+li label{display:grid;place-items:center;min-width:72px;min-height:48px;font-size:12px;color:var(--soft);text-align:center;cursor:pointer}
+label i{display:block;width:40px;height:24px;border-radius:12px;background:var(--line);position:relative}
+label i:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--ink)}
+input:checked+i{background:var(--cyan)}
+input:checked+i:after{left:19px;background:var(--on)}
+#note{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:528px;margin:0 auto;background:var(--panel);border:1px solid var(--cyan);border-radius:12px;padding:12px 16px}
+#over{padding:18vh 0;text-align:center;font-size:18px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app" hidden>
+<header><h1 id="tv">Core</h1><button class="quiet" id="bye" data-w="off"></button></header>
+<nav role="tablist">
+<button role="tab" data-tab="remote" data-w="remote"></button><button role="tab" data-tab="type" data-w="type"></button><button role="tab" data-tab="look" data-w="picture"></button><button role="tab" data-tab="arrange" data-w="home"></button>
+</nav>
+<section id="remote">
+<div class="pad">
+<i></i><button data-key="up" data-l="up"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button><i></i>
+<button data-key="left" data-l="left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="main" data-key="ok" data-hold="hold" data-w="ok"></button><button data-key="right" data-l="right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+<i></i><button data-key="down" data-l="down"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button><i></i>
+</div>
+<div class="three"><button data-key="back" data-w="back"></button><button data-key="home" data-w="homeKey"></button><button data-key="play" data-w="play"></button></div>
+<div class="three"><button data-key="quieter" data-w="quieter"></button><button data-key="mute" data-w="mute"></button><button data-key="louder" data-w="louder"></button></div>
+</section>
+<section id="type" hidden>
+<p data-w="typeHint" id="th"></p>
+<textarea id="words" maxlength="2000" autocomplete="off" autocapitalize="off" spellcheck="false" aria-labelledby="th"></textarea>
+<div class="stack"><button class="main" id="send" data-w="send"></button></div>
+<div class="three" style="margin-top:10px;grid-template-columns:1fr 1fr"><button data-key="erase" data-w="erase"></button><button data-key="enter" data-w="enter"></button></div>
+</section>
+<section id="look" hidden>
+<p data-w="pictureHint"></p>
+<img id="shot" alt="" hidden>
+<div class="stack"><input type="file" accept="image/*" id="photo" class="hide"><label class="file" for="photo" data-w="pick"></label><button class="main" id="set" data-w="set" disabled></button></div>
+<h2 data-w="lookHint"></h2>
+<div class="stack"><button id="save" data-w="lookSave"></button><input type="file" accept=".json,application/json" id="lookfile" class="hide"><label class="file" for="lookfile" data-w="lookUse"></label></div>
+</section>
+<section id="arrange" hidden>
+<div id="lists"></div>
+</section>
+</div>
+<div id="over" hidden></div>
+<div id="note" role="status" hidden></div>
+<script>
+"use strict";
+const W=__WORDS__;
+// ---- ChaCha20-Poly1305 (RFC 8439). A browser has no cipher of its own on a plain http page.
+const rotl=(v,n)=>v<<n|v>>>32-n;
+function quarter(x,a,b,c,d){x[a]=x[a]+x[b]|0;x[d]=rotl(x[d]^x[a],16);x[c]=x[c]+x[d]|0;x[b]=rotl(x[b]^x[c],12);x[a]=x[a]+x[b]|0;x[d]=rotl(x[d]^x[a],8);x[c]=x[c]+x[d]|0;x[b]=rotl(x[b]^x[c],7)}
+function chacha(key,count,nonce,data){
+  const k=new DataView(key.buffer,key.byteOffset,32),v=new DataView(nonce.buffer,nonce.byteOffset,12),s=new Int32Array(16),x=new Int32Array(16),out=new Uint8Array(data.length);
+  s.set([0x61707865,0x3320646e,0x79622d32,0x6b206574]);
+  for(let i=0;i<8;i++)s[4+i]=k.getInt32(i*4,true);
+  for(let i=0;i<3;i++)s[13+i]=v.getInt32(i*4,true);
+  for(let at=0;at<data.length;at+=64){
+    s[12]=count++;x.set(s);
+    for(let r=0;r<10;r++){quarter(x,0,4,8,12);quarter(x,1,5,9,13);quarter(x,2,6,10,14);quarter(x,3,7,11,15);quarter(x,0,5,10,15);quarter(x,1,6,11,12);quarter(x,2,7,8,13);quarter(x,3,4,9,14)}
+    const end=Math.min(64,data.length-at);
+    for(let i=0;i<end;i++)out[at+i]=data[at+i]^(x[i>>2]+s[i>>2]|0)>>>(i&3)*8;
+  }
+  return out;
+}
+// 130-bit numbers as ten limbs of 13 bits: every product and sum stays exact in a double.
+function limbs(b,at,l){for(let i=0;i<10;i++){const bit=13*i,o=at+(bit>>3);l[i]=(b[o]|b[o+1]<<8|b[o+2]<<16)>>>(bit&7)&8191}}
+function poly(key,msg){
+  const rb=new Uint8Array(20);rb.set(key.subarray(0,16));
+  for(const i of[3,7,11,15])rb[i]&=15;for(const i of[4,8,12])rb[i]&=252;
+  const r=new Float64Array(10),m=new Float64Array(10),h=new Float64Array(10),d=new Float64Array(10),block=new Uint8Array(20);
+  limbs(rb,0,r);
+  for(let at=0;at<msg.length;at+=16){
+    const n=Math.min(16,msg.length-at);block.fill(0);for(let i=0;i<n;i++)block[i]=msg[at+i];block[n]=1;limbs(block,0,m);
+    for(let i=0;i<10;i++)h[i]+=m[i];
+    for(let i=0;i<10;i++){let t=0;for(let j=0;j<10;j++)t+=j<=i?h[j]*r[i-j]:5*h[j]*r[10+i-j];d[i]=t}
+    let c=0;for(let i=0;i<10;i++){const t=d[i]+c;c=Math.floor(t/8192);h[i]=t-c*8192}
+    h[0]+=c*5;c=Math.floor(h[0]/8192);h[0]-=c*8192;h[1]+=c;
+  }
+  let a=0n,s=0n;for(let i=9;i>=0;i--)a=a*8192n+BigInt(h[i]);a%=(1n<<130n)-5n;
+  for(let i=15;i>=0;i--)s=s<<8n|BigInt(key[16+i]);
+  a+=s;const tag=new Uint8Array(16);for(let i=0;i<16;i++){tag[i]=Number(a&255n);a>>=8n}
+  return tag;
+}
+function tagOf(key,nonce,aad,sealed){
+  const pad=n=>n+15&~15,at=pad(aad.length),all=new Uint8Array(at+pad(sealed.length)+16),v=new DataView(all.buffer);
+  all.set(aad);all.set(sealed,at);v.setUint32(all.length-16,aad.length,true);v.setUint32(all.length-8,sealed.length,true);
+  return poly(chacha(key,0,nonce,new Uint8Array(32)),all);
+}
+const bytes=t=>new TextEncoder().encode(t),TO_TV=bytes("core-phone-1 to tv"),TO_PHONE=bytes("core-phone-1 to phone");
+function seal(key,way,plain,nonce){const c=chacha(key,1,nonce,plain),o=new Uint8Array(12+c.length+16);o.set(nonce);o.set(c,12);o.set(tagOf(key,nonce,way,c),12+c.length);return o}
+function open(key,way,b){
+  if(b.length<28)return null;
+  const nonce=b.slice(0,12),c=b.slice(12,-16),t=tagOf(key,nonce,way,c);let bad=0;for(let i=0;i<16;i++)bad|=t[i]^b[b.length-16+i];
+  return bad?null:chacha(key,1,nonce,c);
+}
+// ---- the TV
+const $=id=>document.getElementById(id);
+let KEY=null,count=0,line=Promise.resolve(),waiting=0,over=false;
+const PAGE=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,"0")).join("");
+function readKey(t){try{const s=atob(t.replace(/-/g,"+").replace(/_/g,"/")),k=Uint8Array.from(s,c=>c.charCodeAt(0));return k.length===32?k:null}catch(e){return null}}
+function end(text){over=true;$("app").hidden=true;$("note").hidden=true;$("over").textContent=text;$("over").hidden=false}
+async function post(ask,extra){
+  const n=++count,text=bytes(JSON.stringify(Object.assign({page:PAGE,n},ask))),plain=new Uint8Array(4+text.length+(extra?extra.length:0));
+  new DataView(plain.buffer).setUint32(0,text.length);plain.set(text,4);if(extra)plain.set(extra,4+text.length);
+  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),extra?60000:15000);
+  try{
+    const r=await fetch("/c",{method:"POST",body:seal(KEY,TO_TV,plain,crypto.getRandomValues(new Uint8Array(12))),signal:stop.signal,cache:"no-store"});
+    if(r.status===403){end(W.scan);return null}
+    if(!r.ok)throw 0;
+    const b=open(KEY,TO_PHONE,new Uint8Array(await r.arrayBuffer()));if(!b)throw 0;
+    const a=JSON.parse(new TextDecoder().decode(b.subarray(4,4+new DataView(b.buffer,b.byteOffset).getUint32(0))));
+    if(a.n!==n||a.page!==PAGE)throw 0;
+    return a;
+  }catch(e){if(!over)note(W.gone);return null}finally{clearTimeout(timer)}
+}
+const WHY={home:"whyHome",apps:"whyApps",field:"whyField",letters:"whyLetters",picture:"whyPicture",busy:"whyBusy"};
+// One at a time and in order: the TV refuses a message that is older than the last.
+function ask(what,extra){
+  waiting++;
+  const mine=line.then(()=>over?null:post(what,extra)).then(a=>{waiting--;if(a&&!a.ok)note(W[WHY[a.why]]||W.whyBad);return a&&a.ok?a:null});
+  line=mine.catch(()=>{});return mine;
+}
+let hush;function note(t){const n=$("note");n.textContent=t;n.hidden=false;clearTimeout(hush);hush=setTimeout(()=>{n.hidden=true},4500)}
+// ---- remote: a held arrow or volume button repeats, but never queues up behind a slow TV
+const REPEATS=["up","down","left","right","quieter","louder","erase"];
+document.querySelectorAll("[data-key]").forEach(b=>{
+  const key=b.dataset.key,hold=b.dataset.hold;let later,held=false;
+  const press=()=>{if(navigator.vibrate)navigator.vibrate(8);ask({do:"key",key})};
+  const again=()=>{if(waiting===0)ask({do:"key",key});later=setTimeout(again,160)};
+  const stop=()=>clearTimeout(later);
+  b.addEventListener("pointerdown",e=>{if(e.button)return;held=true;
+    // OK waits to see whether it is held: a hold opens the options.
+    if(hold){clearTimeout(later);later=setTimeout(()=>{later=0;if(navigator.vibrate)navigator.vibrate(25);ask({do:"key",key:hold})},500);return}
+    press();if(REPEATS.includes(key))later=setTimeout(again,450)});
+  for(const t of["pointerup","pointercancel","pointerleave"])b.addEventListener(t,()=>{if(hold&&later&&t==="pointerup")press();stop();later=0});
+  // A screen reader or a keyboard clicks without a pointer.
+  b.addEventListener("click",()=>{if(!held)press();held=false});
+  b.addEventListener("contextmenu",e=>e.preventDefault());
+});
+addEventListener("blur",()=>document.querySelectorAll("[data-key]").forEach(b=>b.dispatchEvent(new Event("pointercancel"))));
+$("send").onclick=async()=>{const t=$("words").value;if(!t)return;if(await ask({do:"text",text:t})){$("words").value="";note(W.done)}};
+// ---- picture: made smaller here, so the TV never has to open a 50-megapixel photo
+let picture=null;
+$("photo").onchange=async()=>{
+  const f=$("photo").files[0];$("photo").value="";if(!f)return;
+  const url=URL.createObjectURL(f);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    const s=Math.min(1,Math.max(3840/img.naturalWidth,2160/img.naturalHeight)),k=Math.min(s,8192/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");
+    c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    let blob;for(const q of[.9,.8,.65,.5]){blob=await new Promise(r=>c.toBlob(r,"image/jpeg",q));if(blob&&blob.size<6e6)break}
+    if(!blob||blob.size>10e6)throw 0;
+    picture=new Uint8Array(await blob.arrayBuffer());
+    if($("shot").src)URL.revokeObjectURL($("shot").src);
+    $("shot").src=URL.createObjectURL(blob);$("shot").hidden=false;$("set").disabled=false;
+  }catch(e){note(W.whyPicture)}finally{URL.revokeObjectURL(url)}
+};
+$("set").onclick=async()=>{if(!picture)return;$("set").disabled=true;note(W.sending);
+  // Drawn first: sealing a large picture holds the page for a moment.
+  await new Promise(r=>setTimeout(r,60));
+  if(await ask({do:"picture"},picture))note(W.done);$("set").disabled=false};
+$("save").onclick=async()=>{const a=await ask({do:"look"});if(!a)return;
+  const l=document.createElement("a"),u=URL.createObjectURL(new Blob([a.look],{type:"application/json"}));l.href=u;l.download="core-look.json";document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)};
+$("lookfile").onchange=async()=>{const f=$("lookfile").files[0];$("lookfile").value="";if(!f)return;if(f.size>200000){note(W.whyBad);return}
+  if(await ask({do:"use look",look:await f.text()}))note(W.done)};
+// ---- Home
+const ICON={up:"M6 15l6-6 6 6",down:"M6 9l6 6 6-6"};
+function el(tag,text){const e=document.createElement(tag);if(text!=null)e.textContent=text;return e}
+function arrow(way,name,off,go){const b=el("button"),s=document.createElementNS("http://www.w3.org/2000/svg","svg"),p=document.createElementNS(s.namespaceURI,"path");
+  s.setAttribute("viewBox","0 0 24 24");p.setAttribute("d",ICON[way]);s.append(p);b.append(s);b.disabled=off;b.setAttribute("aria-label",(way==="up"?W.moveUp:W.moveDown)+": "+name);b.onclick=go;return b}
+function toggle(word,name,on,go){const l=el("label"),c=el("input");c.type="checkbox";c.className="hide";c.checked=on;c.setAttribute("aria-label",word+": "+name);l.append(c,el("i"),document.createTextNode(word));
+  c.onchange=async()=>{const want=c.checked;c.disabled=true;if(!await go(want))c.checked=!want;c.disabled=false};return l}
+function ordered(title,list,what,extra){
+  const box=document.createDocumentFragment(),ul=el("ul");if(!list.length)return box;box.append(el("h2",title),ul);
+  const draw=focus=>{ul.replaceChildren(...list.map((x,i)=>{const li=el("li");li.append(el("span",x.name));if(extra){const t=extra(x);if(t)li.append(t)}
+    const move=by=>async()=>{const old=list.slice();list.splice(i+by,0,list.splice(i,1)[0]);draw([i+by,by]);
+      if(!await ask({do:what,order:list.map(y=>y.id)})){list.splice(0,list.length,...old);draw()}};
+    li.append(arrow("up",x.name,i===0,move(-1)),arrow("down",x.name,i===list.length-1,move(1)));return li}));
+    if(focus){const b=ul.children[focus[0]].querySelectorAll("button"),f=b[focus[1]<0?0:1];(f.disabled?b[focus[1]<0?1:0]:f).focus({preventScroll:true})}};
+  draw();return box;
+}
+async function arrange(){
+  const a=await ask({do:"home"});if(!a)return;
+  const box=$("lists"),apps=el("ul");
+  apps.append(...a.apps.map(x=>{const li=el("li");li.append(el("span",x.name),
+    toggle(W.favourite,x.name,x.favourite,async on=>{const ok=await ask({do:"app",id:x.id,favourite:on});if(ok)arrange();return ok}),
+    toggle(W.shown,x.name,!x.hidden,on=>ask({do:"app",id:x.id,hidden:!on})));return li}));
+  box.replaceChildren(ordered(W.favourites,a.favourites,"favourites"),
+    ordered(W.rows,a.rows,"rows",x=>x.fixed?null:toggle(W.shown,x.name,x.on,async on=>{const ok=await ask({do:"row",id:x.id,on});if(ok)x.on=on;return ok})),el("h2",W.apps),apps);
+}
+// ---- start
+const TABS=["remote","type","look","arrange"];
+function show(tab){TABS.forEach(t=>{$(t).hidden=t!==tab});document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));if(tab==="arrange")arrange()}
+document.querySelectorAll("[data-tab]").forEach(b=>{b.onclick=()=>show(b.dataset.tab)});
+document.querySelectorAll("[data-w]").forEach(e=>{e.textContent=W[e.dataset.w]});
+document.querySelectorAll("[data-l]").forEach(e=>e.setAttribute("aria-label",W[e.dataset.l]));
+$("bye").onclick=async()=>{if(await ask({do:"bye"}))end(W.scan)};
+document.title=W.title;
+addEventListener("hashchange",()=>location.reload());
+(async()=>{KEY=readKey(location.hash.slice(1));if(!KEY){end(W.scan);return}
+  const a=await ask({do:"hello"});if(over)return;if(!a){end(W.gone);return}
+  $("tv").textContent=a.tv;$("app").hidden=false;show("remote")})();
+</script>
+</body>
+</html>

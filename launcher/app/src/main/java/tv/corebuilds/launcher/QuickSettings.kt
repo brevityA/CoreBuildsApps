@@ -107,7 +107,7 @@ internal data class QsApp(val packageName: String) : QsItem {
 }
 
 /** Core's own tiles, in the order a new install has them. */
-internal enum class QsTile : QsItem { VOLUME, INPUTS, PICTURE, SOUND, CORE_EQ, KEYSTONE, NETWORK, BLUETOOTH, STATS, ACCESSIBILITY, DATE_TIME, ALL_SETTINGS, CUSTOMISE, THEME, SWITCHER, ASSISTANT, RESTART;
+internal enum class QsTile : QsItem { VOLUME, INPUTS, PICTURE, SOUND, CORE_EQ, KEYSTONE, NETWORK, BLUETOOTH, STATS, ACCESSIBILITY, DATE_TIME, ALL_SETTINGS, CUSTOMISE, THEME, SWITCHER, ASSISTANT, RESTART, PHONE;
     override val key get() = name
 }
 
@@ -221,6 +221,7 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
     /** Opens the launcher's own Customise sheet. */
     var onCustomise: (() -> Unit)? = null
     var onRestart: (() -> Unit)? = null
+    var onPhone: (() -> Unit)? = null
     var onSwitcher: (() -> Unit)? = null
     /** Opens an app or input behind the PIN: a package name, or "input:<id>". */
     var onLocked: ((String) -> Unit)? = null
@@ -532,7 +533,7 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
                 QsTile.INPUTS -> 1
                 QsTile.PICTURE, QsTile.SOUND, QsTile.CORE_EQ, QsTile.KEYSTONE -> 2
                 QsTile.NETWORK, QsTile.BLUETOOTH, QsTile.STATS, QsTile.ACCESSIBILITY, QsTile.DATE_TIME, QsTile.ALL_SETTINGS -> 3
-                QsTile.CUSTOMISE, QsTile.THEME, QsTile.SWITCHER, QsTile.ASSISTANT, QsTile.RESTART -> 4
+                QsTile.CUSTOMISE, QsTile.THEME, QsTile.SWITCHER, QsTile.ASSISTANT, QsTile.RESTART, QsTile.PHONE -> 4
             }
             if (group != lastGroup && group != 0) {
                 header(when (group) { 1 -> R.string.qs_inputs; 2 -> R.string.qs_display_sound; 3 -> R.string.qs_device; 4 -> R.string.qs_launcher; else -> R.string.group_apps })
@@ -617,6 +618,9 @@ internal class QuickSettings(context: Context) : FrameLayout(context) {
                 })
                 QsTile.RESTART -> add(tile(R.drawable.qs_restart, context.getString(R.string.restart_core), context.getString(R.string.restart_core_meta)) {
                     close(); onRestart?.invoke()
+                })
+                QsTile.PHONE -> add(tile(R.drawable.phone_link, context.getString(R.string.phone_title), context.getString(R.string.phone_tile_meta)) {
+                    close(); onPhone?.invoke()
                 })
                 QsTile.THEME -> if (MonetScheme.system(context) != null) add(tile(
                     R.drawable.qs_palette,

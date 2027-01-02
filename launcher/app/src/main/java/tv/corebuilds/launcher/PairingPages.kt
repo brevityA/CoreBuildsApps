@@ -253,16 +253,18 @@ internal fun LauncherActivity.restoreBackup() {
     if (!startPicker(pick, REQUEST_RESTORE, getString(R.string.setting_restore))) toast(getString(R.string.toast_restore_none))
 }
 
-internal fun LauncherActivity.applyLook(json: String?) {
+/** False when it was not a look. */
+internal fun LauncherActivity.applyLook(json: String?): Boolean {
     val n = json?.let { LookShare.apply(applicationContext, it) } ?: -1
     if (n < 0) {
         toast(getString(R.string.toast_look_failed))
-        return
+        return false
     }
     panel.close()
     renderedKey = null
     toast(getString(R.string.toast_look_used, n))
     refreshApps()
+    return true
 }
 
 internal fun LauncherActivity.applyBackup(json: String?) {

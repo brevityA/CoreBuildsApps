@@ -45,6 +45,7 @@ internal fun LauncherActivity.qsTileName(tile: QsTile) = getString(when (tile) {
     QsTile.SWITCHER -> R.string.switcher_tile
     QsTile.ASSISTANT -> R.string.shortcut_gemini
     QsTile.RESTART -> R.string.restart_core
+    QsTile.PHONE -> R.string.phone_title
 })
 
 internal fun LauncherActivity.qsItemName(item: QsItem): String = when (item) {

@@ -130,6 +130,11 @@ class LauncherActivity : Activity() {
     /** Over Home while TV time is up, and what it says. */
     internal var kidsLock: android.app.Dialog? = null
     internal var kidsLockFor: Pair<KidsLimits.Why, Long>? = null
+    /** The phone link's code, while it shows, and the small sign that the link is on ([PhoneLink]). */
+    internal var phoneCode: android.app.Dialog? = null
+    internal var phoneSign: View? = null
+    private val phoneHome = PhoneHomeOf(this)
+    internal val isMoving get() = moving != null
     internal lateinit var quick: QuickSettings
     internal lateinit var setup: SetupScreen
     internal lateinit var updatePrompt: UpdatePrompt
@@ -270,6 +275,11 @@ class LauncherActivity : Activity() {
         if (intent?.getBooleanExtra(EXTRA_OPEN_SWITCHER, false) == true) { intent.removeExtra(EXTRA_OPEN_SWITCHER); customiseButton.post { openSwitcher() } }
         if (intent?.getBooleanExtra(EXTRA_OPEN_LIVE, false) == true) { intent.removeExtra(EXTRA_OPEN_LIVE); customiseButton.post { openLiveGuide() } }
         intent?.getStringExtra(EXTRA_OPEN_KEY)?.let { key -> intent.removeExtra(EXTRA_OPEN_KEY); customiseButton.post { openByKey(key) } }
+        if (intent?.getBooleanExtra(EXTRA_OPEN_PHONE, false) == true) { intent.removeExtra(EXTRA_OPEN_PHONE); customiseButton.post { openPanel { phonePage() } } }
+        CoreWindows.note(window.decorView)
+        PhoneLink.home = phoneHome
+        PhoneLink.onChange = { phoneChanged() }
+        if (PhoneLink.on) phoneChanged()
         intent?.getStringExtra(EXTRA_QS_EDIT)?.let { place -> intent.removeExtra(EXTRA_QS_EDIT); customiseButton.post { openQsEdit(place) } }
         intent?.getStringExtra(LiveReminders.EXTRA_PLAY)?.let { id -> intent.removeExtra(LiveReminders.EXTRA_PLAY); customiseButton.post { playLive(id) } }
         if (intent?.getBooleanExtra(RepairNotice.EXTRA_OPEN_STATUS, false) == true) customiseButton.post { openPanel { statusPage() } }
@@ -664,6 +674,9 @@ class LauncherActivity : Activity() {
     override fun onDestroy() {
         rescanRequested = false
         hideKidsLock()
+        phoneCode?.dismiss()
+        // A new Home may have taken over already.
+        if (PhoneLink.home === phoneHome) { PhoneLink.home = null; PhoneLink.onChange = null }
         ticker.removeCallbacks(reveal)
         atReveal.clear()
         // A settings read under way would go on building Customise pages for this closed screen.
@@ -691,6 +704,7 @@ class LauncherActivity : Activity() {
         if (intent.getBooleanExtra(EXTRA_OPEN_SWITCHER, false)) { intent.removeExtra(EXTRA_OPEN_SWITCHER); openSwitcher() }
         if (intent.getBooleanExtra(EXTRA_OPEN_LIVE, false)) { intent.removeExtra(EXTRA_OPEN_LIVE); openLiveGuide() }
         intent.getStringExtra(EXTRA_OPEN_KEY)?.let { key -> intent.removeExtra(EXTRA_OPEN_KEY); openByKey(key) }
+        if (intent.getBooleanExtra(EXTRA_OPEN_PHONE, false)) { intent.removeExtra(EXTRA_OPEN_PHONE); openPanel { phonePage() } }
         intent.getStringExtra(EXTRA_QS_EDIT)?.let { place -> intent.removeExtra(EXTRA_QS_EDIT); openQsEdit(place) }
         intent.getStringExtra(LiveReminders.EXTRA_PLAY)?.let { id -> intent.removeExtra(LiveReminders.EXTRA_PLAY); playLive(id) }
         if (intent.getBooleanExtra(RepairNotice.EXTRA_OPEN_STATUS, false)) openPanel { statusPage() }
@@ -1233,6 +1247,7 @@ class LauncherActivity : Activity() {
             }
             onCustomise = { openCustomise() }
             onRestart = { Restart.now(this@LauncherActivity) }
+            onPhone = { openPanel { phonePage() } }
             onSwitcher = { openSwitcher() }
             onLocked = { openByKey(it) }
             onEdit = { openQsEdit(it) }
@@ -4265,6 +4280,13 @@ class LauncherActivity : Activity() {
 
     private fun installedInOrder(): List<String> = apps.map { it.packageName }
 
+    /** The favourites in a new order, from the phone; what is on screen moves with it. */
+    internal fun orderFavourites(order: List<String>) {
+        LauncherPreferences.reorderFavourites(applicationContext, order, installedInOrder())
+        state = state.copy(favourites = order)
+        refreshApps()
+    }
+
     internal fun setFavourite(app: LaunchableApp, favourite: Boolean, announce: Boolean) {
         LauncherPreferences.setFavourite(applicationContext, app.packageName, favourite, installedInOrder())
         state = state.copy(favourites = if (favourite) state.favourites - app.packageName + app.packageName else state.favourites - app.packageName)
@@ -5849,6 +5871,7 @@ class LauncherActivity : Activity() {
         const val EXTRA_OPEN_SWITCHER = "tv.corebuilds.launcher.OPEN_SWITCHER"
         const val EXTRA_OPEN_LIVE = "tv.corebuilds.launcher.OPEN_LIVE"
         /** From Quick settings over another app: an app or input behind the PIN, and a place in its own Customise pages. */
+        const val EXTRA_OPEN_PHONE = "tv.corebuilds.launcher.OPEN_PHONE"
         const val EXTRA_OPEN_KEY = "tv.corebuilds.launcher.OPEN_KEY"
         const val EXTRA_QS_EDIT = "tv.corebuilds.launcher.QS_EDIT"
         /** Core Line: OK on a game Live TV cannot play opens its full board. */

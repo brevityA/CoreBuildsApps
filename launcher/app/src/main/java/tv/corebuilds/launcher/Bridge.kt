@@ -312,7 +312,7 @@ internal object Bridge {
      * answer. Blocks while Core starts: off the main thread.
      */
     fun alive(context: Context, leaving: IBinder): IBinder? = try {
-        call(context, BridgeProvider.ALIVE, null, Bundle().apply { putBinder("leaving", leaving) })?.getBinder("core")
+        call(context, BridgeProvider.ALIVE, null, Bundle().apply { putBinder("leaving", leaving); putBoolean("phone", true) })?.getBinder("core")
     } catch (e: RuntimeException) {
         Log.w(TAG, "Core did not answer", e)
         null
@@ -528,6 +528,9 @@ class BridgeProvider : ContentProvider() {
         context?.let(LastClosed::install)
         // The files the add-on reads from its first press, watched from the start.
         listOf(LauncherPreferences.FILE, KeyRemap.FILE, QuickSettings.PREFS, Bridge.PREFS).forEach(::watch)
+        // The phone link lives in this process: a new one starts without it, whatever the last one left behind.
+        // After watch: Core Keys hears of it.
+        context?.getSharedPreferences(Bridge.PREFS, Context.MODE_PRIVATE)?.let { if (it.getBoolean(PhoneLink.KEY_ON, false)) it.edit().putBoolean(PhoneLink.KEY_ON, false).apply() }
         return true
     }
 
@@ -603,6 +606,7 @@ class BridgeProvider : ContentProvider() {
                 Bundle().apply { s.leftMs?.let { putLong("left", it) }; putString("why", s.why?.name); putLong("again", s.again) }
             }
             ALIVE -> {
+                Restart.keysTakePhone = extras?.getBoolean("phone") == true
                 Restart.keys = extras?.getBinder("leaving")?.let(::Messenger)
                 Bundle().apply { putBinder("core", alive) }
             }

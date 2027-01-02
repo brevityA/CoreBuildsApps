@@ -79,6 +79,7 @@ internal fun LauncherActivity.showKidsLock(s: KidsLimits.State) {
     kidsLock = dialog
     kidsLockFor = why to s.again
     dialog.show()
+    CoreWindows.note(dialog.window?.decorView)
 }
 
 internal fun LauncherActivity.hideKidsLock() {

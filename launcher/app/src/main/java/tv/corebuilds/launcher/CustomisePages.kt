@@ -87,6 +87,8 @@ internal fun LauncherActivity.customisePage(): PanelPage {
     val inputs = PanelItem(getString(R.string.group_inputs), value = autoSwitchLabel(AutoInput.read(this).mode), meta = getString(R.string.group_inputs_meta),
         kind = ItemKind.NAV, icon = R.drawable.set_input, section = getString(R.string.section_controls)) { panel.push { inputsPage() } }
     val remote = PanelItem(getString(R.string.group_remote), value = if (mapped == 0) getString(R.string.setting_hidden_value_none) else resources.getQuantityString(R.plurals.remote_mapped, mapped, mapped), meta = getString(R.string.group_remote_meta), kind = ItemKind.NAV, icon = R.drawable.set_remote) { panel.push { remotePage() } }
+    val phone = PanelItem(getString(R.string.phone_title), value = getString(if (PhoneLink.on) R.string.setup_status_on else R.string.setup_status_off),
+        meta = getString(R.string.phone_menu_meta), kind = ItemKind.NAV, icon = R.drawable.phone_link) { panel.push { phonePage() } }
     val system = PanelItem(getString(R.string.group_system), meta = getString(R.string.group_system_meta), kind = ItemKind.NAV, icon = R.drawable.set_info, section = getString(R.string.section_about)) { panel.push { systemPage() } }
     val simple = PanelItem(getString(R.string.simple_title), value = getString(if (s.simple) R.string.setup_status_on else R.string.setup_status_off),
         meta = getString(if (s.simple) R.string.simple_meta_on else R.string.simple_meta_off)) {
@@ -114,7 +116,7 @@ internal fun LauncherActivity.customisePage(): PanelPage {
             search, yours, look, background, layoutItem(), topBarItem(), apps,
             PanelItem(getString(R.string.live_title), value = liveStatusLabel(), meta = getString(R.string.live_menu_meta), kind = ItemKind.NAV, icon = R.drawable.set_input) { panel.push { livePage() } },
             PanelItem(getString(R.string.profiles_title), value = profilesValue(), meta = getString(R.string.profiles_meta), kind = ItemKind.NAV, icon = R.drawable.set_profiles) { panel.push { profilesPage() } },
-            inputs, remote, system,
+            inputs, remote, phone, system,
             moreItem(R.string.more_customise_meta) { listOf(
                 PanelItem(getString(R.string.scores_title), value = scoresStatusLabel(), meta = getString(R.string.scores_menu_meta), kind = ItemKind.NAV, icon = R.drawable.set_info) { panel.push { scoresPage() } },
                 PanelItem(getString(R.string.group_startup), value = startupSummary(), meta = getString(R.string.group_startup_meta),

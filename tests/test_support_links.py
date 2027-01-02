@@ -108,11 +108,14 @@ class SupportLinks(unittest.TestCase):
         # copies; that holds only while they stay byte-identical.
         pack = ROOT / "app/src/main/java/io/nayuki/qrcodegen"
         coreeq = ROOT / "coreeq/app/src/main/java/io/nayuki/qrcodegen"
+        launcher = ROOT / "launcher/app/src/main/java/io/nayuki/qrcodegen"
         names = sorted(p.name for p in pack.glob("*.java"))
+        self.assertEqual(names, sorted(p.name for p in launcher.glob("*.java")))
         self.assertEqual(names, sorted(p.name for p in coreeq.glob("*.java")))
         for name in names:
             with self.subTest(file=name):
                 self.assertEqual((pack / name).read_bytes(), (coreeq / name).read_bytes())
+                self.assertEqual((pack / name).read_bytes(), (launcher / name).read_bytes())
 
     def test_core_eq_opens_support_from_capability(self):
         # The icon pack's entry is pinned by test_navigation_graph.py, which

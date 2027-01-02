@@ -47,6 +47,8 @@ internal object Restart {
     /** Core Keys, while it watches this process ([BridgeProvider.ALIVE]). */
     @Volatile var keys: Messenger? = null
     const val LEAVING = 1
+    /** It is new enough to take the phone's keys ([PhoneInput]); an older one takes any message for [LEAVING]. */
+    @Volatile var keysTakePhone = false
 
     private const val SETTLE_MS = 150L
     private const val WAIT_MS = 1_500L
