@@ -27,7 +27,7 @@ Core Builds leads with two things for Android TV and Google TV: the **[Core Buil
 > | **[Core Line](#-core-line)** | `v1.5.2` | Sports scores & channel RSS ticker (chyron) | `7375676` | [`coreline-v*` / `coreline`](../../releases) |
 > | **[Core Shift](#-core-shift)** | `v2.3.5` | Android TV screensaver + motion wallpaper browser | `8829421` | [`shift-v*` / `shift`](../../releases) |
 > | **[Core Motion](#-core-motion)** | `v1.0.0` | Projectivy wallpaper-provider plugin for Core Motion loops | none yet | [`motion-v*` / `motion`](../../releases) |
-> | **[Core EQ](#-core-eq)** | `v1.15.0` | Room EQ measured per TV audio output, with manual/content-mode tone controls | `7946159` | [`coreeq-v*` / `coreeq`](../../releases) |
+> | **[Core EQ](#-core-eq)** | `v1.15.0` | Room EQ measured per TV audio output, with manual/content-mode tone controls | `3795982` | [`coreeq-v*` / `coreeq`](../../releases) |
 >
 > The Icon Pack release also carries a glyphs-only pack — square art, no banners (`tv.corebuilds.iconpack.glyphs`) — Downloader `5804177`.
 <!-- suite-stamp:end -->
@@ -119,7 +119,7 @@ Icon Pack, Core Builds Launcher, Core Line, Core Shift and Core EQ check for the
 
 **Measure the room you sit in, with the remote you already hold.** A sweep through the remote's microphone builds a room correction for each TV output, with Movie / TV, Everyday and Gaming tone modes on top. Each sweep gets a 0–100 recording score. Android 11 and later.
 
-**Install:** Downloader **`7946159`** · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/coreeq/coreeq-release.apk) \\
+**Install:** Downloader **`3795982`** · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/coreeq/coreeq-release.apk) \\
 **More:** [guide](docs/apps/core-eq.md) · [changelog](coreeq/CHANGELOG.md)
 
 ---

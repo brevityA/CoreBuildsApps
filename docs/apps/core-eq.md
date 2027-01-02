@@ -74,7 +74,7 @@ Optional Extra effects, all off by default: **stereo speakers** (a speech lift a
 
 ## Install
 
-Downloader code **`7946159`**, or the permanent APK URL:
+Downloader code **`3795982`**, or the permanent APK URL:
 
 **https://github.com/brevityA/CoreBuildsApps/releases/download/coreeq/coreeq-release.apk**
 
