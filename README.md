@@ -49,21 +49,6 @@ The **[Core Builds Launcher](#-core-builds-launcher)** sits outside that table: 
 
 Start with the **Icon Pack** if you keep Projectivy Launcher, or the **Launcher** for a whole new home screen; it draws apps with any installed icon pack, this one included. If you want a more ambient home screen, add **Core Shift** and then **Core Motion**.
 
-## Repository map
-
-| Folder | Belongs to |
-|---|---|
-| `app/` | Core Builds Icon Pack |
-| `launcher/` | Core Builds Launcher (public beta; not a `suite.json` app) |
-| `ticker/` | Core Line |
-| `shift/` | Core Shift |
-| `motion-plugin/`, `motion-engine/`, `motion-shaders/` | Core Motion and its motion-feed infrastructure |
-| `doctor/` | Core Doctor (retired) |
-| `coreeq/` | Core EQ |
-| `docs/` | User guides, app documentation, and shared assets |
-| `tools/`, `tests/`, `patches/`, `gradle/` | Shared build, test, generation, and maintenance tooling |
-| `Wallpapers/`, `glyphs/`, `assets/`, `views/`, `image-search/`, `wu-pack/` | Icon-pack and wallpaper assets or supporting components |
-
 ## Install any app
 
 On a TV:
@@ -84,42 +69,42 @@ Icon Pack, Core Builds Launcher, Core Line, Core Shift and Core EQ check for the
 
 **Transparent icons and 16:9 banners for Projectivy Launcher, plus wallpapers.** Every icon is drawn in one style: original geometry, one accent colour, transparent background. The pack applies banners by default; a square glyph build is one switch away. Home's **Missing icons** row lists the apps on your TV that have no icon yet and prefills the request for you.
 
-**Install:** Downloader **`5270601`** · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/iconpack/iconpack-release.apk) · then press **Apply** in the app. \\
+**Install:** Downloader **`5270601`** · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/iconpack/iconpack-release.apk) · then press **Apply** in the app. \
 **More:** [browse and download every icon](https://brevitya.github.io/CoreBuildsApps/gallery/) · [guide](docs/apps/icon-pack.md) · [every mapped app](docs/IconPackList.md) · [wallpapers](Wallpapers/README.md) ([all 132 at a glance](docs/wallpapers-collection.jpg)) · [changelog](CHANGELOG.md)
 
 ## 🔷 Core Builds Launcher
 
-**A home screen for Android TV and Google TV, in public beta.** Pick a layout (Control Room, Rows, Now Line or Hive) and Core draws every app with the icon pack you choose, Core Builds banners included. Live TV signs in to an Xtream Codes or M3U provider and adds a guide with catch-up, reminders, search and PIN-locked channel groups. Scores, folders and Android widgets sit on Home too, and **Make it yours** sets Home up from four questions. Settings stay on the TV: no account, no analytics. Android 11 and later.
+**A home screen for Android TV and Google TV, in public beta.** Pick a layout (Control Room, Rows, Now Line or Hive) and Core draws every app with the icon pack you choose, Core Builds banners included. Live TV signs in to an Xtream Codes or M3U provider and adds a guide with catch-up, reminders, search and PIN-locked channel groups. Scores, folders and Android widgets sit on Home too, and **Make it yours** sets Home up from four questions. Settings stay on the TV: no account, no analytics. Android 9 and later.
 
-**Install:** Downloader **`9745273`** · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk) · then choose **Core Builds Launcher** in Android's Home app settings; it takes over Home only when you do. It updates itself from Customise › System › Updates. \\
+**Install:** Downloader **`9745273`** · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-builds-launcher.apk) · then choose **Core Builds Launcher** in Android's Home app settings; it takes over Home only when you do. It updates itself from Customise › System › Updates. \
 **More:** [release notes](../../releases/tag/launcher) · optional [Core Keys add-on](https://github.com/brevityA/CoreBuildsApps/releases/download/launcher/core-keys.apk) for Quick settings over any app, remote buttons and Now playing (Google Play Protect may block it: it carries an accessibility service)
 
 ## 🔷 Core Line
 
 **A TV-first sports and channel ticker.** It crawls the listings your channel apps already publish as RSS, with live ESPN, NHL and MLB scores. It is not a player and carries no streams. Pair it from your phone with a QR code, so a Fire TV remote never types a URL.
 
-**Install:** Downloader **`7375676`** · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/coreline/coreline-release.apk) \\
+**Install:** Downloader **`7375676`** · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/coreline/coreline-release.apk) \
 **More:** [guide](docs/apps/core-line.md) · [changelog](ticker/CHANGELOG.md)
 
 ## 🔷 Core Shift
 
 **An Android TV screensaver and motion wallpaper browser.** Browse, preview and download MP4 loops for Monet's video picker, or feed them to Projectivy through Core Motion and to Aerial Views as a screensaver. Works offline after the first sync.
 
-**Install:** Downloader **`8829421`** · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/shift/coreshift-release.apk) \\
+**Install:** Downloader **`8829421`** · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/shift/coreshift-release.apk) \
 **More:** [guide](docs/apps/core-shift.md)
 
 ## 🔷 Core Motion
 
 **The Projectivy wallpaper plugin for Core Motion loops.** It serves the motion feed and bundled loops to Projectivy Premium as launcher wallpapers.
 
-**Install:** no Downloader code yet · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/motion/coremotion-release.apk) · then pick **Core Motion** in Projectivy's wallpaper settings. \\
+**Install:** no Downloader code yet · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/motion/coremotion-release.apk) · then pick **Core Motion** in Projectivy's wallpaper settings. \
 **More:** [guide](docs/apps/core-motion.md)
 
 ## 🔷 Core EQ
 
 **Measure the room you sit in, with the remote you already hold.** A sweep through the remote's microphone builds a room correction for each TV output, with Movie / TV, Everyday and Gaming tone modes on top. Each sweep gets a 0–100 recording score. Android 11 and later.
 
-**Install:** Downloader **`3795982`** · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/coreeq/coreeq-release.apk) \\
+**Install:** Downloader **`3795982`** · [permanent APK](https://github.com/brevityA/CoreBuildsApps/releases/download/coreeq/coreeq-release.apk) \
 **More:** [guide](docs/apps/core-eq.md) · [changelog](coreeq/CHANGELOG.md)
 
 ---
@@ -168,6 +153,21 @@ Each app is its own Gradle root with its own CI workflow and release tag. Don't 
 The table at the top is generated from `suite.json` by `tools/build_readme_badge.py`, and `tools/check_suite_truth.py` fails CI when it drifts. Contributor guide: [AGENTS.md](AGENTS.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [publishing](PUBLISHING.md).
 
 ---
+
+### Repository map
+
+| Folder | Belongs to |
+|---|---|
+| `app/` | Core Builds Icon Pack |
+| `launcher/` | Core Builds Launcher (public beta; not a `suite.json` app) |
+| `ticker/` | Core Line |
+| `shift/` | Core Shift |
+| `motion-plugin/`, `motion-engine/`, `motion-shaders/` | Core Motion and its motion-feed infrastructure |
+| `doctor/` | Core Doctor (retired) |
+| `coreeq/` | Core EQ |
+| `docs/` | User guides, app documentation, and shared assets |
+| `tools/`, `tests/`, `patches/`, `gradle/` | Shared build, test, generation, and maintenance tooling |
+| `Wallpapers/`, `glyphs/`, `assets/`, `views/`, `image-search/`, `wu-pack/` | Icon-pack and wallpaper assets or supporting components |
 
 ## Credits
 
