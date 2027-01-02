@@ -78,7 +78,7 @@ internal object LaunchMotion {
     }
 
     /** The part of [v] that grows: a layout's tile leaves its name and frame behind. */
-    fun window(v: View): RectF = (v as? SourceTile)?.artWindow() ?: RectF(0f, 0f, v.width.toFloat(), v.height.toFloat())
+    fun window(v: View): RectF = (v as? SourceTile)?.artWindow() ?: (v as? HexCell)?.artWindow() ?: RectF(0f, 0f, v.width.toFloat(), v.height.toFloat())
 
     /**
      * The card's [window] without its focus mark, as drawing steps rather than pixels: it stays sharp at any
@@ -91,6 +91,7 @@ internal object LaunchMotion {
         return try {
             (v as? FocusCard)?.bare = true
             (v as? SourceTile)?.bare = true
+            (v as? HexCell)?.bare = true
             glide?.markAway = true
             val at = window(v)
             Picture().also { p ->
@@ -104,6 +105,7 @@ internal object LaunchMotion {
         } finally {
             (v as? FocusCard)?.bare = false
             (v as? SourceTile)?.bare = false
+            (v as? HexCell)?.bare = false
             if (away != null) glide.markAway = away
         }
     }

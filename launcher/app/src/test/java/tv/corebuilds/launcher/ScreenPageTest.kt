@@ -68,7 +68,8 @@ class ScreenPageTest {
         press(activity, KeyEvent.KEYCODE_MENU)
         val panel = panel(activity)
         assertTrue(panel.isOpen)
-        assertTrue(context.getString(R.string.app_section_app).lowercase() in texts(panel))
+        assertEquals(PanelForm.MENU, panel.form)
+        assertTrue(context.getString(R.string.app_more_title).lowercase() in texts(panel))
         assertEquals(card.app.label, panel.topTitle())
     }
 

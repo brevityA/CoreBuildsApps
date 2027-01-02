@@ -2254,6 +2254,8 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
 
     override val key get() = source?.key ?: "w:" + widget?.kind
     var onFocused: ((HexCell) -> Unit)? = null
+    /** Only the art, without its cell, name or glow: what an opening takes with it. */
+    var bare = false
     /** What its app has on, set as it takes focus: its picture fills the cell behind the logo. */
     var program: StageProgram? = null
         set(v) { field = v; invalidate() }
@@ -2305,6 +2307,13 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
         canvas.drawPath(path, paint)
     }
 
+    /** The part of the cell its art sits in: what grows when the app opens. */
+    fun artWindow(): RectF {
+        val cx = width / 2f
+        val cy = height / 2f
+        return RectF(cx - cy * 0.66f, cy - cy * 0.6f, cx + cy * 0.66f, cy + cy * 0.1f)
+    }
+
     /** A pointy-top hexagon filling [w] by [h], inset by [inset]. */
     private fun hex(inset: Float, w: Float = width.toFloat(), h: Float = height.toFloat()) {
         // A little under the cell: the honeycomb's seams.
@@ -2322,13 +2331,13 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
     }
 
     override fun onDraw(canvas: Canvas) {
-        val focused = isFocused
+        val focused = isFocused && !bare
         val lit = focused && !markAway
         val stroke = context.dp(if (lit) 3f else 1.5f).toFloat()
         // Clear pack art: no cell, outline or fill, only the art over the name; focus glows.
         val clear = IconFx.floats(source?.art, HomeStage.plate)
         hex(stroke)
-        if (!clear) {
+        if (!clear && !bare) {
             paint.style = Paint.Style.FILL
             // An app's cell follows Behind icons; with no plate, a faint fill marks the focused one.
             (widget?.fill ?: HomeStage.restFill() ?: if (focused) FOCUS_VEIL else null)?.let { paint.color = it; canvas.drawPath(path, paint) }
@@ -2384,6 +2393,7 @@ internal class HexCell(context: Context, val source: StageSource?, val widget: W
                 paint.color = source.art?.tint ?: 0xFF30363D.toInt()
                 canvas.drawRect(cx - box / 2, cy - r * 0.48f, cx + box / 2, cy - r * 0.48f + box, paint)
             }
+            if (bare) return
             val text = cutShort(source.label, label, r * 1.45f)
             canvas.drawText(text, cx, cy + r * 0.3f, label)
             if (source.playing) {

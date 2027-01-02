@@ -15,15 +15,7 @@ internal fun LauncherActivity.saverPage(): PanelPage {
     }
     val never = { m: Int -> if (m == 0) getString(R.string.saver_never) else saverMinutes(m) }
     val items = buildList {
-        add(cycle(getString(R.string.saver_show), SaverShow.entries, look.show, { getString(when (it) {
-            SaverShow.SHOWS -> R.string.saver_show_shows
-            SaverShow.BACKGROUND -> R.string.saver_show_background
-            SaverShow.FLOW -> R.string.saver_show_flow
-            SaverShow.HONEYCOMB -> R.string.setting_honeycomb
-            SaverShow.DOTS -> R.string.saver_show_dots
-            SaverShow.GLOW -> R.string.saver_show_glow
-            SaverShow.BLACK -> R.string.saver_show_black
-        }) }, default = d.show) { v -> set { it.copy(show = v) } })
+        add(cycle(getString(R.string.saver_show), SaverShow.entries, look.show, ::saverShowLabel, default = d.show) { v -> set { it.copy(show = v) } })
         if (look.show == SaverShow.SHOWS) add(cycle(getString(R.string.saver_change), SaverLook.CHANGE, look.change, ::saverMinutes, default = d.change) { v -> set { it.copy(change = v) } })
         add(cycle(getString(R.string.saver_clock), SaverClock.entries, look.clock, { getString(when (it) {
             SaverClock.LARGE -> R.string.saver_clock_large
@@ -74,4 +66,35 @@ internal fun LauncherActivity.saverPreview(on: Boolean) {
         })
         v.start(state.settings.saver, saverSource(), still = true)
     }
+}
+
+internal fun LauncherActivity.saverShowLabel(show: SaverShow) = getString(when (show) {
+    SaverShow.SHOWS -> R.string.saver_show_shows
+    SaverShow.BACKGROUND -> R.string.saver_show_background
+    SaverShow.DAY -> R.string.saver_show_day
+    SaverShow.RAIN -> R.string.saver_show_rain
+    SaverShow.FLOW -> R.string.saver_show_flow
+    SaverShow.HONEYCOMB -> R.string.setting_honeycomb
+    SaverShow.DOTS -> R.string.saver_show_dots
+    SaverShow.GLOW -> R.string.saver_show_glow
+    SaverShow.BLACK -> R.string.saver_show_black
+})
+
+/** Customise › Background › Moving background: which animation plays behind Home. */
+internal fun LauncherActivity.movingPage(): PanelPage {
+    live.showOff()
+    return choicePage(
+    getString(R.string.moving_choose),
+    LiveView.CHOICES.map { show ->
+        PanelItem(saverShowLabel(show), meta = when {
+            show == SaverShow.DAY -> getString(R.string.moving_day_meta)
+            show == SaverShow.RAIN -> getString(R.string.moving_rain_meta)
+            else -> null
+        }, selected = state.settings.backdrop == Backdrop.LIVE && state.settings.live == show) {
+            updateSettings { it.copy(backdrop = Backdrop.LIVE, live = show) }
+            live.showOff()
+            if (Performance.light) toast(getString(R.string.moving_light))
+        }
+    },
+    )
 }

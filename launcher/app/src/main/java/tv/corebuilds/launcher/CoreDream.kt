@@ -104,7 +104,10 @@ internal fun Context.saverSource(s: HomeSettings, shows: () -> List<WatchItem>):
         shows = { s.style.watch.keep(shows(), System.currentTimeMillis()) },
         wallpaper = { WallpaperStore.load(app) },
         motion = if (s.backdrop == Backdrop.MOTION && !Performance.light) CoreMotion.path(app) else null,
+        live = s.live.takeIf { s.backdrop == Backdrop.LIVE },
         unit = s.tempUnit,
         weather = s.weather,
+        place = { if (s.weather) WeatherStore.spot(app) else null },
+        sky = { if (s.weather) WeatherStore.recent(app)?.code else null },
     )
 }

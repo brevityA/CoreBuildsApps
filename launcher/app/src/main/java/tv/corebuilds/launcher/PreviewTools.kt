@@ -22,7 +22,7 @@ internal enum class SettingsGroup {
         return when (this) {
             LOOK -> s.copy(theme = d.theme, accent = d.accent, style = d.style, cardSize = d.cardSize, cardScale = d.cardScale, showNames = d.showNames,
                 cardOpacity = d.cardOpacity, iconPlate = d.iconPlate, bootIntro = d.bootIntro, hubLook = d.hubLook, widgetLooks = d.widgetLooks)
-            BACKGROUND -> s.copy(artwork = d.artwork, backdrop = d.backdrop, dim = d.dim, wallBlur = d.wallBlur, slideshow = d.slideshow, saver = d.saver)
+            BACKGROUND -> s.copy(artwork = d.artwork, backdrop = d.backdrop, live = d.live, dim = d.dim, wallBlur = d.wallBlur, slideshow = d.slideshow, saver = d.saver)
             LAYOUT -> s.copy(rowsTop = d.rowsTop, sideMargin = d.sideMargin, showHeadline = d.showHeadline, showHints = d.showHints,
                 livePreview = d.livePreview, rowSpacing = d.rowSpacing, rowsPlace = d.rowsPlace, rowsAlign = d.rowsAlign,
                 scrollMode = d.scrollMode, rowsAbove = d.rowsAbove, edgeFade = d.edgeFade, fadeBottom = d.fadeBottom,

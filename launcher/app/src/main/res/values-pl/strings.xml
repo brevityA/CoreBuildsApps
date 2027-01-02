@@ -439,6 +439,12 @@
     <string name="remote_action_mute">Wycisz</string>
     <string name="background_motion">Core Motion</string>
     <string name="background_motion_meta">Film Core Motion w pętli za Ekranem głównym</string>
+    <string name="background_moving">Ruchome tło</string>
+    <string name="background_moving_meta">Animacja Core za Ekranem głównym</string>
+    <string name="moving_choose">Wybierz animację</string>
+    <string name="moving_day_meta">Pora dnia w kolorach twojego nieba</string>
+    <string name="moving_rain_meta">Mocniejszy, gdy u ciebie pada</string>
+    <string name="moving_light">Ten telewizor działa w trybie lekkim, więc tło się nie rusza</string>
     <string name="motion_title">Core Motion</string>
     <string name="motion_body">Przejdź na pętlę, aby ją zobaczyć. OK pobiera ją raz (kilka MB); potem odtwarza się z tego telewizora, bez dźwięku.</string>
     <string name="motion_current">Obecna pętla</string>
@@ -1740,9 +1746,10 @@
         <item quantity="many">Folder %1$s, %2$d aplikacji</item>
         <item quantity="other">Folder %1$s, %2$d aplikacji</item>
     </plurals>
-    <string name="app_section_app">Ta aplikacja</string>
-    <string name="app_section_row">Jej rząd</string>
     <string name="app_section_every">Wszystkie karty</string>
+    <string name="app_more_title">Więcej ustawień</string>
+    <string name="app_more_meta">Wygląd, dodatki i rząd</string>
+    <string name="app_section_extras">Dodatki</string>
     <string name="app_name_title">Nazwa</string>
     <string name="app_name_meta">Jak nazywa ją karta i wyszukiwanie</string>
     <string name="app_name_ask">Zostaw puste, aby użyć własnej nazwy aplikacji.</string>
@@ -2122,6 +2129,8 @@
     <string name="saver_show">Co pokazywać</string>
     <string name="saver_show_shows">Twoje programy</string>
     <string name="saver_show_background">Twoje tło</string>
+    <string name="saver_show_day">Dzień Core</string>
+    <string name="saver_show_rain">Deszcz sygnałów</string>
     <string name="saver_show_flow">Płynące linie</string>
     <string name="saver_show_dots">Unoszące się kropki</string>
     <string name="saver_show_glow">Miękka poświata</string>

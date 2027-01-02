@@ -40,6 +40,16 @@ class LanguageFitTest(private val tag: String) {
                     HomeHarness.settle()
                     for (t in HomeHarness.descendants(panel).filterIsInstance<TextView>()) fault(t)?.let { cut += "${page.title} › $it" }
                 }
+                // An app's own menu and page are not under Customise.
+                panel.close(); HomeHarness.settle()
+                HomeHarness.cards(a).first { it is AppCard && it.kind == RowKind.FAVOURITES }.performLongClick(); HomeHarness.settle()
+                for (step in listOf("app menu", "app page")) {
+                    for (t in HomeHarness.descendants(panel).filterIsInstance<TextView>()) fault(t)?.let { cut += "$step › $it" }
+                    if (step == "app menu") HomeHarness.descendants(panel).first { it.contentDescription?.startsWith(a.getString(R.string.app_more_title)) == true }.performClick()
+                    HomeHarness.settle()
+                }
+                assertEquals(PanelForm.BOARD, panel.form)
+                HomeHarness.render(a, "app-page-$tag")
                 java.io.File("build/language-fit").apply { mkdirs() }.resolve("$tag.txt").writeText("${pages.size} pages\n" + cut.joinToString("\n"))
                 assertEquals("$tag:\n" + cut.joinToString("\n"), 0, cut.size)
             }

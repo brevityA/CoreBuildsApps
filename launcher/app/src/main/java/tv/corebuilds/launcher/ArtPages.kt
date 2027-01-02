@@ -313,6 +313,7 @@ internal fun LauncherActivity.backgroundLabel(mode: Backdrop) = getString(when (
     Backdrop.CORE_BUILDS -> R.string.background_core
     Backdrop.VOID -> R.string.background_void
     Backdrop.MOTION -> R.string.background_motion
+    Backdrop.LIVE -> R.string.background_moving
 })
 
 internal fun LauncherActivity.backgroundMeta(mode: Backdrop) = getString(when (mode) {
@@ -321,6 +322,7 @@ internal fun LauncherActivity.backgroundMeta(mode: Backdrop) = getString(when (m
     Backdrop.CORE_BUILDS -> R.string.background_core_meta
     Backdrop.VOID -> R.string.background_void_meta
     Backdrop.MOTION -> R.string.background_motion_meta
+    Backdrop.LIVE -> R.string.background_moving_meta
 })
 
 internal fun LauncherActivity.dimLabel(level: Dim) = getString(when (level) {

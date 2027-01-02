@@ -302,13 +302,17 @@ internal open class FocusCard(context: Context, val kind: RowKind) : FrameLayout
             outlinePath(path, 0f)
             canvas.drawPath(path, sweepPaint)
         }
-        if (!isFocused && !moving) {
+        if (!isFocused && !moving && !lit) {
             drawRest(canvas, look)
             return
         }
         // On its way here: FocusGlide draws it.
         if (!markAway || moving) drawMark(canvas, width.toFloat(), height.toFloat())
     }
+
+    /** Drawn as it looks with focus, without having it: an app's picture in its own menu. */
+    open var lit = false
+        set(value) { field = value; invalidate() }
 
     /** The focus mark is still gliding here from the last card. */
     override var markAway = false
@@ -614,6 +618,10 @@ internal class AppCard(
             start()
         }
     }
+
+    override var lit: Boolean
+        get() = super.lit
+        set(value) { super.lit = value; if (glows) { glow = if (value) 1f else 0f; fxView?.let { it.focus = glow } ?: invalidate() } }
 
     override fun dispatchDraw(canvas: Canvas) {
         if (glows && !fx && !bare && glow > 0f && width > 0) {
@@ -1198,9 +1206,9 @@ internal class BackdropView(context: Context) : View(context) {
         // Core Motion plays underneath: keep it visible. An opaque wallpaper covers the whole
         // view (cover fit; drift only enlarges it), so the base fill under it would be overdraw.
         val opaqueWall = mode == Backdrop.WALLPAPER && (oldWallpaper ?: wallpaper)?.hasAlpha() == false
-        if (mode != Backdrop.MOTION && !opaqueWall) canvas.drawColor(CardArtFactory.VOID)
+        if (mode != Backdrop.MOTION && mode != Backdrop.LIVE && !opaqueWall) canvas.drawColor(CardArtFactory.VOID)
         when (mode) {
-            Backdrop.MOTION -> canvas.drawColor(withAlpha(Color.BLACK, dim.scrimAlpha / 2))
+            Backdrop.MOTION, Backdrop.LIVE -> canvas.drawColor(withAlpha(Color.BLACK, dim.scrimAlpha / 2))
             Backdrop.FOCUSED_APP -> {
                 // A glow is see-through: the art it follows leaves as it comes, instead of staying under it.
                 previous?.let { drawLayer(canvas, it, if (current?.bitmap == null) ((1f - fade) * 255).toInt() else 255) }

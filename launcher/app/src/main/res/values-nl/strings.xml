@@ -417,6 +417,12 @@
     <string name="remote_action_mute">Dempen</string>
     <string name="background_motion">Core Motion</string>
     <string name="background_motion_meta">Een herhalende Core Motion-video achter Home</string>
+    <string name="background_moving">Bewegende achtergrond</string>
+    <string name="background_moving_meta">Een animatie van Core achter Home</string>
+    <string name="moving_choose">Animatie kiezen</string>
+    <string name="moving_day_meta">Het moment van de dag in de kleuren van jouw lucht</string>
+    <string name="moving_rain_meta">Zwaarder als het bij jou regent</string>
+    <string name="moving_light">Deze tv draait licht, dus de achtergrond staat stil</string>
     <string name="motion_title">Core Motion</string>
     <string name="motion_body">Ga op een loop staan voor een voorbeeld. OK downloadt hem één keer (een paar MB); daarna speelt hij vanaf de tv, zonder geluid.</string>
     <string name="motion_current">Huidige loop</string>
@@ -1682,9 +1688,10 @@
         <item quantity="one">Map %1$s, %2$d app</item>
         <item quantity="other">Map %1$s, %2$d apps</item>
     </plurals>
-    <string name="app_section_app">Deze app</string>
-    <string name="app_section_row">De rij</string>
     <string name="app_section_every">Elke kaart</string>
+    <string name="app_more_title">Meer instellingen</string>
+    <string name="app_more_meta">Uiterlijk, extra\'s en de rij</string>
+    <string name="app_section_extras">Extra\'s</string>
     <string name="app_name_title">Naam</string>
     <string name="app_name_meta">Hoe de kaart en zoeken hem noemen</string>
     <string name="app_name_ask">Laat leeg om de eigen naam van de app te gebruiken.</string>
@@ -2054,6 +2061,8 @@
     <string name="saver_show">Wat te tonen</string>
     <string name="saver_show_shows">Jouw programma\'s</string>
     <string name="saver_show_background">Jouw achtergrond</string>
+    <string name="saver_show_day">Core-dag</string>
+    <string name="saver_show_rain">Signaalregen</string>
     <string name="saver_show_flow">Vloeiende lijnen</string>
     <string name="saver_show_dots">Zwevende stippen</string>
     <string name="saver_show_glow">Zachte gloed</string>

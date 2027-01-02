@@ -26,7 +26,7 @@ internal sealed class ArtworkChoice {
     }
 }
 
-internal enum class Backdrop { FOCUSED_APP, WALLPAPER, CORE_BUILDS, VOID, MOTION }
+internal enum class Backdrop { FOCUSED_APP, WALLPAPER, CORE_BUILDS, VOID, MOTION, LIVE }
 
 /** Space between shelves. */
 internal enum class RowSpacing(val dp: Int) { TIGHT(0), STANDARD(6), ROOMY(20) }
@@ -191,6 +191,8 @@ internal data class HomeSettings(
     val layoutLooks: LayoutLooks = LayoutLooks(),
     /** Core's screensaver, over an idle Home and as the TV's own. */
     val saver: SaverLook = SaverLook(),
+    /** Which animation [Backdrop.LIVE] plays. */
+    val live: SaverShow = SaverShow.DAY,
     /** Simple: a plain Home and only the essential Customise items, with Show all settings below them ([Simple]). */
     val simple: Boolean = false,
     val widgets: List<WidgetKind> = WidgetKind.DEFAULTS,
@@ -283,6 +285,7 @@ internal object LauncherPreferences {
     private const val KEY_RECENTS = "recent_packages"
     private const val KEY_ARTWORK = "artwork"
     private const val KEY_BACKDROP = "backdrop"
+    private const val KEY_LIVE = "backdrop_live"
     private const val KEY_DIM = "backdrop_dim"
     private const val KEY_CARD_SIZE = "card_size"
     private const val KEY_CARD_SCALE = "card_scale"
@@ -490,6 +493,7 @@ internal object LauncherPreferences {
         return HomeSettings(
             artwork = ArtworkChoice.parse(preferences.getString(KEY_ARTWORK, null)),
             backdrop = enumValue(preferences.getString(KEY_BACKDROP, null), defaults.backdrop),
+            live = enumValue(preferences.getString(KEY_LIVE, null), defaults.live).takeIf { it in LiveView.CHOICES } ?: defaults.live,
             dim = enumValue(preferences.getString(KEY_DIM, null), defaults.dim),
             cardSize = enumValue(preferences.getString(KEY_CARD_SIZE, null), defaults.cardSize),
             cardScale = CardScale.valid(preferences.getInt(KEY_CARD_SCALE, 0)),
@@ -619,6 +623,7 @@ internal object LauncherPreferences {
         editor
             .putString(KEY_ARTWORK, settings.artwork.stored())
             .putString(KEY_BACKDROP, settings.backdrop.name)
+            .putString(KEY_LIVE, settings.live.name)
             .putString(KEY_DIM, settings.dim.name)
             .putString(KEY_CARD_SIZE, settings.cardSize.name)
             .putInt(KEY_CARD_SCALE, settings.cardScale)

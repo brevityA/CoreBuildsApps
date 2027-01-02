@@ -326,6 +326,7 @@ internal fun LauncherActivity.backgroundGroupPage(): PanelPage {
         when (s.backdrop) {
             Backdrop.WALLPAPER -> add(PanelItem(getString(R.string.wallpaper_choose), kind = ItemKind.NAV) { panel.push { wallpaperPage() } })
             Backdrop.MOTION -> add(PanelItem(getString(R.string.motion_choose), kind = ItemKind.NAV) { panel.push { motionPage() } })
+            Backdrop.LIVE -> add(PanelItem(getString(R.string.moving_choose), value = saverShowLabel(s.live), kind = ItemKind.NAV) { panel.push { movingPage() } })
             else -> Unit
         }
         add(PanelItem(getString(R.string.setting_dim), value = dimLabel(s.dim), kind = ItemKind.NAV) { panel.push { dimPage() } })

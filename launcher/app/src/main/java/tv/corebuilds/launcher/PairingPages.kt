@@ -407,6 +407,7 @@ internal fun LauncherActivity.backgroundPage(): PanelPage = choicePage(
             when (mode) {
                 Backdrop.WALLPAPER -> panel.push { wallpaperPage() }
                 Backdrop.MOTION -> panel.push { motionPage() }
+                Backdrop.LIVE -> panel.push { movingPage() }
                 else -> updateSettings { it.copy(backdrop = mode) }
             }
         }

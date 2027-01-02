@@ -7,6 +7,20 @@ first sentence after a lead is its detail line.
 
 ## [Unreleased]
 
+### New
+
+- **Core day screensaver.** Core's hexagon as a 24-hour dial, with the diamond where the day is now and the edge lit in the colours of your sunrise and sunset. Customise › Background › Screensaver › What to show.
+- **Moving background.** The same animations can play behind Home: Customise › Background. They are dimmer and slower there, and stop while an app or a menu is open.
+- **Signal rain screensaver.** Lines of light fall down the screen: a few on a dry day, and more, and faster, when it rains where you are.
+
+### Changed
+
+- **A shorter app menu.** Holding OK on an app opens a small menu beside its card. More settings opens one page with everything else in view: its look, its extras and its row.
+
+### Fixed
+
+- **App opening from Hive.** Apps now open the way you chose in Look. Before, Hive always used a plain fade.
+
 ## [0.16.0] — 2027-01-02
 
 ### New

@@ -443,6 +443,12 @@
     <string name="remote_action_mute">Mute</string>
     <string name="background_motion">Core Motion</string>
     <string name="background_motion_meta">A looping Core Motion video behind Home</string>
+    <string name="background_moving">Moving background</string>
+    <string name="background_moving_meta">An animation of Core\'s own behind Home</string>
+    <string name="moving_choose">Choose an animation</string>
+    <string name="moving_day_meta">The time of day, in the colours of your sky</string>
+    <string name="moving_rain_meta">Heavier when it rains where you are</string>
+    <string name="moving_light">This TV is set to run light, so Home shows a still background</string>
     <string name="motion_title">Core Motion</string>
     <string name="motion_body">Move over a loop to preview it. OK downloads it once (a few MB); it then plays from the TV, muted.</string>
     <string name="motion_current">Current loop</string>
@@ -1740,9 +1746,10 @@
         <item quantity="other">%1$s folder, %2$d apps</item>
     </plurals>
     <!-- An app's own page -->
-    <string name="app_section_app">This app</string>
-    <string name="app_section_row">Its row</string>
     <string name="app_section_every">Every card</string>
+    <string name="app_more_title">More settings</string>
+    <string name="app_more_meta">Look, extras and its row</string>
+    <string name="app_section_extras">Extras</string>
     <string name="app_name_title">Name</string>
     <string name="app_name_meta">What its card and search call it</string>
     <string name="app_name_ask">Leave it empty to use the app\'s own name.</string>
@@ -2115,6 +2122,8 @@
     <string name="saver_show">What to show</string>
     <string name="saver_show_shows">Your shows</string>
     <string name="saver_show_background">Your background</string>
+    <string name="saver_show_day">Core day</string>
+    <string name="saver_show_rain">Signal rain</string>
     <string name="saver_show_flow">Flowing lines</string>
     <string name="saver_show_dots">Drifting dots</string>
     <string name="saver_show_glow">Soft glow</string>

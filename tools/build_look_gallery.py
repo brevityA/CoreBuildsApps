@@ -35,7 +35,7 @@ META = ("name", "by", "rev", "needs", "wallpaper", "motion")
 # LookShare.KEYS in the launcher, less what a gallery look never changes: how well
 # someone can read the screen, and how far in their TV's picture has to sit.
 KEYS = {
-    "theme", "accent", "backdrop", "backdrop_dim", "wall_blur", "card_size", "card_scale", "card_opacity",
+    "theme", "accent", "backdrop", "backdrop_live", "backdrop_dim", "wall_blur", "card_size", "card_scale", "card_opacity",
     "icon_plate", "show_names", "all_apps_grid", "row_spacing", "rows_place", "rows_align", "rows_top_v2",
     "scroll_mode", "rows_above", "edge_fade", "fade_bottom", "show_headline", "clock_style", "watch_info",
     "font_headline", "font_body", "accent_color", "surface_tone", "text_tone", "colour_theme", "accent_gradient",

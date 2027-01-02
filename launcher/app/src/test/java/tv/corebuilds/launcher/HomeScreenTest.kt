@@ -158,8 +158,8 @@ class HomeScreenTest {
         val panel = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SidePanel>().single()
         assertTrue(panel.isOpen)
         val titles = HomeHarness.descendants(panel).filterIsInstance<android.widget.TextView>().map { it.text.toString() }.toList()
-        for (expected in listOf(R.string.option_open, R.string.option_remove_favourite, R.string.option_move, R.string.option_move_row, R.string.option_hide,
-                                R.string.option_change_artwork, R.string.option_app_info)) {
+        for (expected in listOf(R.string.option_open, R.string.option_remove_favourite, R.string.option_move, R.string.option_hide,
+                                R.string.folder_option_add, R.string.app_more_title)) {
             assertTrue("options lack ${context.getString(expected)}", context.getString(expected) in titles)
         }
         HomeHarness.render(activity, "04-app-options")
@@ -189,6 +189,8 @@ class HomeScreenTest {
         card.performLongClick()
         HomeHarness.settle()
         val panel = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SidePanel>().single()
+        HomeHarness.descendants(panel).first { it.contentDescription?.toString().orEmpty().startsWith(context.getString(R.string.app_more_title)) }.performClick()
+        HomeHarness.settle()
         HomeHarness.descendants(panel).first {
             it.contentDescription?.toString().orEmpty().startsWith(context.getString(R.string.option_move_row))
         }.performClick()
@@ -383,6 +385,7 @@ class HomeScreenTest {
         HomeHarness.settle()
         glide.performLongClick()
         HomeHarness.settle()
+        clickRow(activity, R.string.app_more_title)
         clickRow(activity, R.string.option_change_artwork)
         waitForPanelRow(activity, R.string.art_image)
         HomeHarness.render(activity, "13-change-artwork")

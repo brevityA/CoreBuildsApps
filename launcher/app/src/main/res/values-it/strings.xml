@@ -428,6 +428,12 @@
     <string name="remote_action_mute">Muto</string>
     <string name="background_motion">Core Motion</string>
     <string name="background_motion_meta">Un video Core Motion a ripetizione dietro Home</string>
+    <string name="background_moving">Sfondo animato</string>
+    <string name="background_moving_meta">Un\'animazione di Core dietro Home</string>
+    <string name="moving_choose">Scegli un\'animazione</string>
+    <string name="moving_day_meta">L\'ora del giorno con i colori del tuo cielo</string>
+    <string name="moving_rain_meta">Più intensa quando piove da te</string>
+    <string name="moving_light">Questa TV è in modalità leggera, quindi lo sfondo resta fermo</string>
     <string name="motion_title">Core Motion</string>
     <string name="motion_body">Scorri su un video per l\'anteprima. OK lo scarica una volta (pochi MB); poi si riproduce dalla TV, senza audio.</string>
     <string name="motion_current">Video attuale</string>
@@ -1711,9 +1717,10 @@
         <item quantity="many">Cartella %1$s, %2$d app</item>
         <item quantity="other">Cartella %1$s, %2$d app</item>
     </plurals>
-    <string name="app_section_app">Questa app</string>
-    <string name="app_section_row">La sua riga</string>
     <string name="app_section_every">Ogni scheda</string>
+    <string name="app_more_title">Altre impostazioni</string>
+    <string name="app_more_meta">Aspetto, extra e la sua riga</string>
+    <string name="app_section_extras">Extra</string>
     <string name="app_name_title">Nome</string>
     <string name="app_name_meta">Come la chiamano la sua scheda e la ricerca</string>
     <string name="app_name_ask">Lascia vuoto per usare il nome dell\'app.</string>
@@ -2088,6 +2095,8 @@
     <string name="saver_show">Cosa mostrare</string>
     <string name="saver_show_shows">I tuoi programmi</string>
     <string name="saver_show_background">Il tuo sfondo</string>
+    <string name="saver_show_day">Giornata Core</string>
+    <string name="saver_show_rain">Pioggia di segnali</string>
     <string name="saver_show_flow">Linee fluide</string>
     <string name="saver_show_dots">Punti alla deriva</string>
     <string name="saver_show_glow">Bagliore morbido</string>

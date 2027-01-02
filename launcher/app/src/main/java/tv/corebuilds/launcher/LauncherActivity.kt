@@ -116,6 +116,7 @@ class LauncherActivity : Activity() {
     private lateinit var nowText: TextView
     internal lateinit var statusIcons: StatusIcons
     internal lateinit var motion: MotionView
+    internal lateinit var live: LiveView
     internal val ticker = android.os.Handler(android.os.Looper.getMainLooper())
     internal var lastSlideAt = 0L
     internal var nowPlaying: NowPlaying? = null
@@ -383,6 +384,7 @@ class LauncherActivity : Activity() {
         // Android's confirmation was in front, or another app: the next in line starts now.
         updatesChanged()
         if (state.settings.backdrop == Backdrop.MOTION && !Performance.light) motion.resume()
+        live.resume()
         perfWatch.start()
         if (!showArt.covers) backdrop.startDrift()
         if (returningFromApp) {
@@ -588,6 +590,7 @@ class LauncherActivity : Activity() {
 
     override fun onPause() {
         paused = true
+        if (::live.isInitialized) live.suspend()
         inFront = false
         saver.end(now = true)
         saver.disarm()
@@ -904,6 +907,11 @@ class LauncherActivity : Activity() {
         if (!FirstDraw.done) root.firstDraw = FirstDraw(::firstScene)
         motion = MotionView(this)
         root.addView(motion, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        live = LiveView(this, SaverFacts(
+            place = { if (state.settings.weather) WeatherStore.spot(applicationContext) else null },
+            sky = { if (state.settings.weather) WeatherStore.recent(applicationContext)?.code else null },
+        )).apply { covered = { panel.isOpen && !panel.peeking && !shownOff || showArt.covers } }
+        root.addView(live, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         backdrop = BackdropView(this).apply { drift = Motion.full && Performance.drift }
         root.addView(backdrop, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         // Show art, over the background: once it covers the screen, nothing behind it is drawn.
@@ -1214,7 +1222,9 @@ class LauncherActivity : Activity() {
             onPage = { page -> if (page.title != getString(R.string.gallery_title)) hideLookPicture(); spotlight(spotFor(page)) }
             onItemFocus = { item -> if (staged) showCaption(item.title) }
             // The hero first: it hands back what it had hidden, which the panel's own dimming then takes over.
-            onOpened = { if (::perfWatch.isInitialized) perfWatch.paused = true; hideHero(); if (state.settings.livePreview && !bellOpened) stage(true) else recede(true) }
+            onOpened = { if (::perfWatch.isInitialized) perfWatch.paused = true; hideHero(); if (form == PanelForm.SHEET) besideSheet(true) }
+            // An app's own menu and page sit over Home as it is; Home steps back again beside a sheet opened from them.
+            onForm = { form -> if (isOpen) besideSheet(form == PanelForm.SHEET) }
             onClosed = {
                 // Customise may have changed what its pages hold: search reads them afresh next time.
                 dropSettingIndex()
@@ -1870,7 +1880,8 @@ class LauncherActivity : Activity() {
         if (::backdrop.isInitialized) backdrop.invalidate()
         // Light: the Core Motion video gives way to the still Core Builds backdrop.
         val motionOn = settings.backdrop == Backdrop.MOTION && !Performance.light
-        backdrop.mode = if (settings.backdrop == Backdrop.MOTION && !motionOn) Backdrop.CORE_BUILDS else settings.backdrop
+        val liveOn = settings.backdrop == Backdrop.LIVE && !Performance.light
+        backdrop.mode = if (settings.backdrop == Backdrop.MOTION && !motionOn || settings.backdrop == Backdrop.LIVE && !liveOn) Backdrop.CORE_BUILDS else settings.backdrop
         backdrop.dim = settings.dim
         backdrop.honeycomb = settings.honeycomb
         showArt.honeycomb = settings.style.watch.honeycomb
@@ -1895,6 +1906,8 @@ class LauncherActivity : Activity() {
         statusIcons.showNetwork = settings.statusNetwork
         statusIcons.showBluetooth = settings.statusBluetooth
         applyAccent()
+        // An accent that follows the focused app would have it made over on every step.
+        live.play(if (liveOn) settings.live else null, if (settings.accent == AccentMode.CUSTOM) Accent.primary else getColor(R.color.cb_cyan))
     }
 
     private fun applyClockStyle(style: ClockStyle) {
@@ -3899,7 +3912,7 @@ class LauncherActivity : Activity() {
     private fun launchOptions(): android.os.Bundle? = LaunchMotion.options(this, launchFrom())
 
     /** What an app opens from: the focused Home card, or a source tile in Control Room, Now Line or Hive. Never a menu row. */
-    private fun launchFrom(): View? = window.currentFocus?.takeIf { it is FocusCard || it is SourceTile }
+    internal fun launchFrom(): View? = window.currentFocus?.takeIf { it is FocusCard || it is SourceTile || (it is HexCell && it.source != null) }
 
     /** Cover, while it is on screen: taken away once Home is out of sight or back in front. */
     private var launchCover: View? = null
@@ -3991,10 +4004,12 @@ class LauncherActivity : Activity() {
         if (!::backdrop.isInitialized) return
         if (on) {
             motion.suspend()
+            live.suspend()
             backdrop.stopDrift()
             if (::perfWatch.isInitialized) perfWatch.paused = true
         } else if (!paused) {
             if (state.settings.backdrop == Backdrop.MOTION && !Performance.light) motion.resume()
+            live.resume()
             if (!showArt.covers) backdrop.startDrift()
             if (::perfWatch.isInitialized && !panel.isOpen) perfWatch.paused = false
         }
@@ -4553,16 +4568,26 @@ class LauncherActivity : Activity() {
 
     // ---------------------------------------------------------------- panels
 
-    /** [fromBell]: laid over Home at full size, as Quick settings is, and closing it goes back to the bell. */
-    internal fun openPanel(fromBell: Boolean = false, page: () -> PanelPage) {
+    /** Home makes room for a sheet: small beside it with the live preview on, a step back without. */
+    private fun besideSheet(on: Boolean) {
+        if (!on) { stage(false); recede(false) }
+        else if (state.settings.livePreview && !bellOpened) stage(true) else recede(true)
+    }
+
+    /**
+     * [fromBell]: laid over Home at full size, as Quick settings is, and closing it goes back to the bell.
+     * [anchor]: the card a small menu opens beside.
+     */
+    internal fun openPanel(fromBell: Boolean = false, anchor: (() -> View?)? = null, page: () -> PanelPage) {
         if (AppLock.customiseLocked(this) && !AppLock.unlocked) {
-            askPin(getString(R.string.customise_title)) { AppLock.unlocked = true; openPanel(fromBell, page) }
+            askPin(getString(R.string.customise_title)) { AppLock.unlocked = true; openPanel(fromBell, anchor, page) }
             return
         }
         // Nothing behind the panel can take focus while it is open.
         shelves.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         topBar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         bellOpened = fromBell
+        panel.anchor = anchor
         panel.open(page)
     }
 
@@ -4606,25 +4631,55 @@ class LauncherActivity : Activity() {
         window.decorView.post { goToTop() }
     }
 
-    private fun openAppOptions(card: AppCard) = openAppOptions(card.app, card.kind)
+    private fun openAppOptions(card: AppCard) = openAppOptions(card.app, card.kind, card)
 
     /**
-     * An app's own page, from any Home layout (a row card, or a source in Control Room,
-     * Now Line or Hive): what this app is called, looks like and does first, then the row
-     * it sits in, then the style every card shares.
+     * An app's own menu, from any Home layout (a row card, or a source in Control Room, Now Line or
+     * Hive): a few things to do with it, beside its card. More settings opens the page with the rest.
      */
-    private fun openAppOptions(app: LaunchableApp, kind: RowKind) {
+    private fun openAppOptions(app: LaunchableApp, kind: RowKind, card: View? = window.currentFocus) {
         lastCard = kind to app.packageName
-        openPanel { appPage(app.packageName, kind) ?: appPage(app, kind) }
+        // Its card as it is when asked: a rename or new art puts a new one in its place.
+        val from = card?.takeIf { it.isAttachedToWindow && !panel.hasFocus() }
+        openPanel(anchor = { from?.takeIf { it.isAttachedToWindow && it.isShown } ?: cardFor(kind to app.packageName) }) { appMenu(current(app), kind) }
     }
 
-    /** The app's page as it is now: a rename or new art redraws the card, so the app is looked up again. */
-    private fun appPage(packageName: String, kind: RowKind): PanelPage? = apps.firstOrNull { it.packageName == packageName }?.let { appPage(it, kind) }
+    /** The app as it is now: a rename or new art redraws the card, so it is looked up again. */
+    private fun current(app: LaunchableApp) = apps.firstOrNull { it.packageName == app.packageName } ?: app
 
-    private fun appPage(app: LaunchableApp, kind: RowKind): PanelPage {
+    /** What holding OK on an app opens: what people do with one, and the way to everything else about it. */
+    private fun appMenu(app: LaunchableApp, kind: RowKind): PanelPage {
         val pkg = app.packageName
         val favourite = pkg in state.favourites
-        val hidden = pkg in state.hidden
+        val items = buildList {
+            add(PanelItem(getString(R.string.option_open), icon = R.drawable.opt_open) { panel.close(); launchApp(app) })
+            add(PanelItem(getString(if (favourite) R.string.option_remove_favourite else R.string.option_add_favourite), icon = R.drawable.opt_star) {
+                panel.close(); setFavourite(app, !favourite, announce = true)
+            })
+            if ((kind == RowKind.FAVOURITES && state.favourites.size > 1) || kind == RowKind.ALL_APPS) {
+                add(PanelItem(getString(R.string.option_move), icon = R.drawable.qs_move) { (cardFor(kind to pkg) as? AppCard)?.let { startMove(it) } })
+            }
+            add(PanelItem(getString(R.string.folder_option_add), value = Folders.of(this@LauncherActivity, pkg)?.name, icon = R.drawable.opt_folder,
+                kind = ItemKind.NAV) { folderPickFrom = kind to pkg; panel.push { folderPickPage(app) } })
+            if (pkg in state.hidden) {
+                add(PanelItem(getString(R.string.option_unhide), icon = R.drawable.opt_show) { panel.close(); setHidden(app, false, announce = true) })
+            } else {
+                add(PanelItem(getString(R.string.option_hide), icon = R.drawable.opt_hide) { panel.close(); setHidden(app, true, announce = true) })
+            }
+            add(lockItem(pkg, app.label).copy(meta = null, icon = R.drawable.opt_lock))
+            add(PanelItem(getString(R.string.app_more_title), meta = getString(R.string.app_more_meta), icon = R.drawable.opt_more, section = "",
+                kind = ItemKind.NAV) { panel.push { appPage(app, kind) } })
+        }
+        return PanelPage(eyebrow = app.label, title = app.label, items = items, form = PanelForm.MENU, picture = { appCard(app, kind) })
+    }
+
+    /**
+     * The rest of an app's settings, all in view at once: what it is called and looks like, what else
+     * its card does, and the row it sits in.
+     */
+    private fun appPage(of: LaunchableApp, kind: RowKind): PanelPage {
+        val app = current(of)
+        val pkg = app.packageName
         val shortcut = CardShortcuts.find(this, pkg)
         val stack = AppStacks.of(this, pkg)
         val scene = Scenes.of(this, pkg)
@@ -4632,10 +4687,16 @@ class LauncherActivity : Activity() {
         val opening = AppTweaks.launch(this, pkg)
         val customArt = pkg in state.customArt
         val items = buildList {
-            add(PanelItem(getString(R.string.option_open)) { panel.close(); launchApp(app) })
-            // This app: its name, picture and opening, then where it lives and who may open it.
-            add(PanelItem(getString(R.string.app_name_title), value = app.label.takeIf { renamed }, meta = getString(R.string.app_name_meta),
-                section = getString(R.string.app_section_app), changed = renamed,
+            add(PanelItem(getString(R.string.option_open), icon = R.drawable.opt_open) { panel.close(); launchApp(app) })
+            add(PanelItem(getString(R.string.option_app_info), meta = getString(R.string.option_app_info_meta), icon = R.drawable.set_info) {
+                panel.close(); openAppInfo(app)
+            })
+            // From a card to the settings that shape every card.
+            add(PanelItem(getString(R.string.app_section_every), meta = getString(R.string.option_style_cards_meta), icon = R.drawable.set_cards,
+                kind = ItemKind.NAV) { panel.push { everyCardPage() } })
+            // How this app looks.
+            add(PanelItem(getString(R.string.app_name_title), value = app.label, meta = getString(R.string.app_name_meta),
+                icon = R.drawable.qs_picture, section = getString(R.string.group_look), changed = renamed,
                 reset = if (renamed) ({ renameApp(app, "") }) else null) {
                 askLiveText(R.string.app_name_title, R.string.app_name_ask, app.label, secret = false, plain = true) { typed -> renameApp(app, typed) }
             })
@@ -4651,49 +4712,26 @@ class LauncherActivity : Activity() {
                 changed = opening != null,
                 reset = if (opening != null) ({ AppTweaks.setLaunch(applicationContext, pkg, null); panel.refresh() }) else null,
             ))
-            add(PanelItem(getString(if (favourite) R.string.option_remove_favourite else R.string.option_add_favourite)) {
-                panel.close(); setFavourite(app, !favourite, announce = true)
+            // What is set here and under Extras, back to how the app comes.
+            val made = listOf(renamed, customArt, opening != null, shortcut != null, stack.isNotEmpty(), !scene.isEmpty).count { it }
+            if (made > 0) add(PanelItem(getString(R.string.app_reset_title), meta = resources.getQuantityString(R.plurals.app_reset_meta, made, made)) {
+                resetApp(app)
             })
-            val inFolder = Folders.of(this@LauncherActivity, pkg)
-            add(PanelItem(getString(R.string.folder_option_add), value = inFolder?.name,
-                meta = getString(R.string.folder_option_add_meta), kind = ItemKind.NAV) { folderPickFrom = kind to pkg; panel.push { folderPickPage(app) } })
-            add(lockItem(pkg, app.label))
-            add(toggle(getString(R.string.tidy_keep), IdleTidy.kept(this@LauncherActivity, pkg), getString(R.string.tidy_keep_meta)) { v ->
-                IdleTidy.setKept(applicationContext, pkg, v); panel.refresh()
-            })
-            if (hidden) {
-                add(PanelItem(getString(R.string.option_unhide)) { panel.close(); setHidden(app, false, announce = true) })
-            } else {
-                add(PanelItem(getString(R.string.option_hide), meta = getString(R.string.option_hide_meta)) {
-                    panel.close(); setHidden(app, true, announce = true)
-                })
-            }
+            // What else its card does.
             add(PanelItem(getString(R.string.option_double_press), value = shortcut?.let(this@LauncherActivity::actionLabel) ?: getString(R.string.value_off),
-                meta = getString(R.string.option_double_press_meta), kind = ItemKind.NAV, changed = shortcut != null) { panel.push { shortcutPage(app) } })
+                meta = getString(R.string.option_double_press_meta), kind = ItemKind.NAV, icon = R.drawable.opt_extras, section = getString(R.string.app_section_extras), changed = shortcut != null) { panel.push { shortcutPage(app) } })
             if (kind == RowKind.FAVOURITES) {
                 add(PanelItem(getString(R.string.option_stack), value = if (stack.isEmpty()) getString(R.string.value_off) else resources.getQuantityString(R.plurals.stack_apps, stack.size, stack.size),
                     meta = getString(R.string.option_stack_meta), kind = ItemKind.NAV, changed = stack.isNotEmpty()) { panel.push { stackPage(app) } })
             }
             add(PanelItem(getString(R.string.option_scene), value = getString(if (scene.isEmpty) R.string.value_off else R.string.value_on),
                 meta = getString(R.string.option_scene_meta), kind = ItemKind.NAV, changed = !scene.isEmpty) { panel.push { scenePage(app) } })
-            add(PanelItem(getString(R.string.option_app_info), meta = getString(R.string.option_app_info_meta)) {
-                panel.close(); openAppInfo(app)
-            })
-            // Everything above that is this app's alone, back to how the app comes.
-            val made = listOf(renamed, customArt, opening != null, shortcut != null, stack.isNotEmpty(), !scene.isEmpty).count { it }
-            if (made > 0) add(PanelItem(getString(R.string.app_reset_title), meta = resources.getQuantityString(R.plurals.app_reset_meta, made, made)) {
-                resetApp(app)
+            add(toggle(getString(R.string.tidy_keep_list), IdleTidy.kept(this@LauncherActivity, pkg), getString(R.string.tidy_keep_meta)) { v ->
+                IdleTidy.setKept(applicationContext, pkg, v); panel.refresh()
             })
             // The row this card sits in.
-            add(PanelItem(getString(R.string.row_settings), value = rowName(kind), meta = getString(R.string.option_row_settings_meta),
-                kind = ItemKind.NAV, section = getString(R.string.app_section_row)) { panel.push { rowStylePage(kind) } })
-            if ((kind == RowKind.FAVOURITES && state.favourites.size > 1) || kind == RowKind.ALL_APPS) {
-                val order = if (kind == RowKind.FAVOURITES) state.settings.favOrder else state.settings.appsOrder
-                add(PanelItem(getString(R.string.option_move), meta = getString(
-                    if (order == AppOrder.CUSTOM) R.string.option_move_meta else R.string.option_move_auto_meta)) {
-                    cardFor(kind to pkg)?.let { startMove(it as AppCard) }
-                })
-            }
+            add(PanelItem(getString(R.string.row_settings), meta = getString(R.string.option_row_settings_meta),
+                kind = ItemKind.NAV, icon = R.drawable.set_layout, section = rowName(kind)) { panel.push { rowStylePage(kind) } })
             if (kind == RowKind.FAVOURITES || kind == RowKind.ALL_APPS) {
                 val current = if (kind == RowKind.FAVOURITES) state.settings.favOrder else state.settings.appsOrder
                 add(PanelItem(getString(R.string.option_sort_row), value = orderLabel(current), meta = getString(R.string.option_sort_row_meta)) {
@@ -4705,18 +4743,22 @@ class LauncherActivity : Activity() {
             }
             add(PanelItem(getString(R.string.option_move_row), meta = getString(R.string.option_move_row_meta)) { startRowMove(kind) })
             add(removeRowItem(kind))
-            // From a card to the settings that shape every card.
-            add(PanelItem(getString(R.string.option_style_cards), meta = getString(R.string.option_style_cards_meta), kind = ItemKind.NAV,
-                section = getString(R.string.app_section_every)) { panel.push { cardsPage() } })
-            add(PanelItem(getString(R.string.option_style_rows), meta = getString(R.string.option_style_rows_meta), kind = ItemKind.NAV) { panel.push { rowsPage() } })
         }
         return PanelPage(
-            eyebrow = getString(R.string.options_eyebrow),
+            eyebrow = getString(if (app.tvOptimized) R.string.info_tv_app else R.string.info_app) + "  \u00B7  " + rowName(kind),
             title = app.label,
-            body = getString(if (app.tvOptimized) R.string.info_tv_app else R.string.info_app),
             items = items,
+            start = items.indexOfFirst { it.section != null },
+            form = PanelForm.BOARD,
+            picture = { appCard(app, kind) },
         )
     }
+
+    /** From one app's page to what every card shares. */
+    private fun everyCardPage(): PanelPage = PanelPage(getString(R.string.options_eyebrow), getString(R.string.app_section_every), items = buildList {
+            add(PanelItem(getString(R.string.option_style_cards), meta = getString(R.string.option_style_cards_meta), kind = ItemKind.NAV) { panel.push { cardsPage() } })
+            add(PanelItem(getString(R.string.option_style_rows), meta = getString(R.string.option_style_rows_meta), kind = ItemKind.NAV) { panel.push { rowsPage() } })
+    })
 
     /** Gives [app] the name [typed]; blank puts its own back. Home and the open page redraw with it. */
     private fun renameApp(app: LaunchableApp, typed: String) {

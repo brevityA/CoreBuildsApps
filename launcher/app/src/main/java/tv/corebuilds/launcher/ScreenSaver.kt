@@ -25,7 +25,7 @@ import java.util.Locale
 import tv.corebuilds.launcher.LauncherActivity.Companion.PREVIEW_TAG
 
 /** What the screensaver shows behind the clock. */
-internal enum class SaverShow { SHOWS, BACKGROUND, FLOW, HONEYCOMB, DOTS, GLOW, BLACK }
+internal enum class SaverShow { SHOWS, BACKGROUND, DAY, RAIN, FLOW, HONEYCOMB, DOTS, GLOW, BLACK }
 
 internal enum class SaverClock { LARGE, SMALL, OFF }
 
@@ -109,6 +109,12 @@ internal class SaverSource(
     val unit: TempUnit,
     /** Whether the user has weather on at all: Core asks for none otherwise. */
     val weather: Boolean,
+    /** Where the weather is for, which is also where the sun rises; null when Core has no place. */
+    val place: () -> WeatherSpot? = { null },
+    /** The weather now, as its code; null when Core has none. */
+    val sky: () -> Int? = { null },
+    /** The animation that is Home's background, if one is: what "Your background" shows then. */
+    val live: SaverShow? = null,
 )
 
 /**
@@ -185,10 +191,11 @@ internal class SaverView(context: Context) : FrameLayout(context) {
     }
 
     /**
-     * Starts, or starts over with a new [look]. A [preview] goes through each step in seconds; [still] keeps to the first one.
+     * Starts, or starts over with a new look. A [preview] goes through each step in seconds; [still] keeps to the first one.
      * [since] is when the screensaver it takes over from started ([SaverSpell]), so the screen stays as dark as it was.
      */
-    fun start(look: SaverLook, source: SaverSource, preview: Boolean = false, still: Boolean = false, since: Long? = null) {
+    fun start(wanted: SaverLook, source: SaverSource, preview: Boolean = false, still: Boolean = false, since: Long? = null) {
+        val look = if (wanted.show == SaverShow.BACKGROUND && source.live != null) wanted.copy(show = source.live) else wanted
         val sameShow = running && this.look.show == look.show
         this.look = if (still) look.copy(dim = 0, black = 0, off = 0) else look
         this.source = source
@@ -391,7 +398,7 @@ internal class SaverView(context: Context) : FrameLayout(context) {
         if (w <= 0f || h <= 0f) return
         val p = now
         if (flowing) {
-            if (scene == null || sceneFor != width) { scene = SaverScene.of(look.show, width, height, Accent.primary); sceneFor = width }
+            if (scene == null || sceneFor != width) { scene = SaverScene.of(look.show, width, height, Accent.primary, SaverFacts({ clock() }, { source?.place?.invoke() }, { source?.sky?.invoke() })); sceneFor = width }
             scene?.draw(canvas, (SystemClock.elapsedRealtime() - startedAt) / 1000f, picLevel)
             return
         }

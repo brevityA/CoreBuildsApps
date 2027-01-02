@@ -417,6 +417,12 @@
     <string name="remote_action_mute">Sesi kapat</string>
     <string name="background_motion">Core Motion</string>
     <string name="background_motion_meta">Ana ekranın arkasında döngüde bir Core Motion videosu</string>
+    <string name="background_moving">Hareketli arka plan</string>
+    <string name="background_moving_meta">Ana ekranın arkasında Core\'un kendi animasyonu</string>
+    <string name="moving_choose">Animasyon seç</string>
+    <string name="moving_day_meta">Gökyüzünün renkleriyle günün saati</string>
+    <string name="moving_rain_meta">Bulunduğun yerde yağmur yağınca güçlenir</string>
+    <string name="moving_light">Bu TV hafif modda çalışıyor, bu yüzden arka plan sabit kalır</string>
     <string name="motion_title">Core Motion</string>
     <string name="motion_body">İzlemek için bir döngüye git. OK bir kez indirir (birkaç MB); sonra bu TV\'den sessiz oynar.</string>
     <string name="motion_current">Geçerli döngü</string>
@@ -1682,9 +1688,10 @@
         <item quantity="one">%1$s klasörü, %2$d uygulama</item>
         <item quantity="other">%1$s klasörü, %2$d uygulama</item>
     </plurals>
-    <string name="app_section_app">Bu uygulama</string>
-    <string name="app_section_row">Satırı</string>
     <string name="app_section_every">Tüm kartlar</string>
+    <string name="app_more_title">Diğer ayarlar</string>
+    <string name="app_more_meta">Görünüm, ekstralar ve satırı</string>
+    <string name="app_section_extras">Ekstralar</string>
     <string name="app_name_title">Ad</string>
     <string name="app_name_meta">Kartın ve aramanın kullandığı ad</string>
     <string name="app_name_ask">Uygulamanın kendi adı için boş bırak.</string>
@@ -2054,6 +2061,8 @@
     <string name="saver_show">Ne gösterilsin</string>
     <string name="saver_show_shows">Programların</string>
     <string name="saver_show_background">Arka planın</string>
+    <string name="saver_show_day">Core günü</string>
+    <string name="saver_show_rain">Sinyal yağmuru</string>
     <string name="saver_show_flow">Akan çizgiler</string>
     <string name="saver_show_dots">Süzülen noktalar</string>
     <string name="saver_show_glow">Yumuşak parıltı</string>

@@ -417,6 +417,12 @@
     <string name="remote_action_mute">Stumm</string>
     <string name="background_motion">Core Motion</string>
     <string name="background_motion_meta">Ein Core Motion Video in Schleife hinter Start</string>
+    <string name="background_moving">Bewegter Hintergrund</string>
+    <string name="background_moving_meta">Eine Animation von Core hinter Home</string>
+    <string name="moving_choose">Animation wählen</string>
+    <string name="moving_day_meta">Die Tageszeit in den Farben deines Himmels</string>
+    <string name="moving_rain_meta">Stärker, wenn es bei dir regnet</string>
+    <string name="moving_light">Dieser TV läuft im leichten Modus, darum bleibt der Hintergrund still</string>
     <string name="motion_title">Core Motion</string>
     <string name="motion_body">Bewege dich über einen Loop, um ihn anzusehen. OK lädt ihn einmal herunter (einige MB); danach spielt er vom TV, stumm.</string>
     <string name="motion_current">Aktueller Loop</string>
@@ -1694,9 +1700,10 @@
         <item quantity="other">Ordner %1$s, %2$d Apps</item>
     </plurals>
     <!-- An app's own page -->
-    <string name="app_section_app">Diese App</string>
-    <string name="app_section_row">Ihre Reihe</string>
     <string name="app_section_every">Alle Karten</string>
+    <string name="app_more_title">Weitere Einstellungen</string>
+    <string name="app_more_meta">Aussehen, Extras und die Reihe</string>
+    <string name="app_section_extras">Extras</string>
     <string name="app_name_title">Name</string>
     <string name="app_name_meta">So heißt sie auf ihrer Karte und in der Suche</string>
     <string name="app_name_ask">Leer lassen, um den eigenen Namen der App zu verwenden.</string>
@@ -2069,6 +2076,8 @@
     <string name="saver_show">Was gezeigt wird</string>
     <string name="saver_show_shows">Deine Serien und Filme</string>
     <string name="saver_show_background">Dein Hintergrund</string>
+    <string name="saver_show_day">Core-Tag</string>
+    <string name="saver_show_rain">Signalregen</string>
     <string name="saver_show_flow">Fließende Linien</string>
     <string name="saver_show_dots">Schwebende Punkte</string>
     <string name="saver_show_glow">Sanftes Leuchten</string>

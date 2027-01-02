@@ -154,6 +154,102 @@ class ScreenSaverTest {
         }
     }
 
+    // ------------------------------------------------------------ Core day
+
+    /** Sun times as almanacs give them, to within ten minutes. */
+    @Test fun theSunKeepsToItsPlace() {
+        fun near(rise: Double, set: Double, s: SunTimes) {
+            assertEquals(rise, s.rise.toDouble(), 0.17)
+            assertEquals(set, s.set.toDouble(), 0.17)
+        }
+        near(5.8, 20.15, SunTimes.at(-33.9f, 151.2f, 3, 11f)) // Sydney, 3 January
+        near(4.72, 21.35, SunTimes.at(51.5f, -0.1f, 172, 1f)) // London, 21 June
+        near(7.27, 16.52, SunTimes.at(40.7f, -74f, 355, -5f)) // New York, 21 December
+        // No sunrise that day, or a place on the other side of the world from the TV's clock.
+        assertEquals(SunTimes.USUAL, SunTimes.at(69.6f, 18.9f, 172, 2f))
+        assertEquals(SunTimes.USUAL, SunTimes.at(-33.9f, 151.2f, 3, 0f))
+    }
+
+    @Test fun nightIsBelowZeroOnBothSidesOfMidnight() {
+        val s = SunTimes(6f, 18f)
+        assertEquals(6f, s.daylight(12f), 0.01f)
+        assertEquals(0f, s.daylight(18f), 0.01f)
+        assertEquals(-2f, s.daylight(20f), 0.01f)
+        assertEquals(s.daylight(23.99f), s.daylight(0.01f), 0.05f)
+        // A late sunset is still near just after midnight.
+        assertEquals(-1f, SunTimes(5f, 23.5f).daylight(0.5f), 0.01f)
+    }
+
+    @Test fun theDayGoesRoundTheHexagon() {
+        for ((hour, x, y) in listOf(Triple(0f, 0f, 1f), Triple(4f, -0.866f, 0.5f), Triple(6f, -0.866f, 0f), Triple(8f, -0.866f, -0.5f),
+            Triple(12f, 0f, -1f), Triple(18f, 0.866f, 0f), Triple(24f, 0f, 1f))) SaverDay.spot(hour).let { assertEquals("$hour", x, it.first, 0.01f); assertEquals("$hour", y, it.second, 0.01f) }
+        val round = (0..96).map { SaverDay.turn(it / 4f) }
+        assertEquals("always onward", round.sorted().distinct(), round)
+        assertEquals(0f, round.first(), 0.001f); assertEquals(1f, round.last(), 0.001f); assertEquals(0.5f, SaverDay.turn(12f), 0.001f)
+    }
+
+    /** The diamond is where the hour is, and no hour keeps a place lit. */
+    @Test fun theCoreDayFollowsTheClock() {
+        val b = Bitmap.createBitmap(480, 270, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        val zone = java.util.TimeZone.getDefault()
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
+            val midnight = 1_799_971_200_000L
+            var hour = 0f
+            val scene = SaverScene.of(SaverShow.DAY, 480, 270, 0xFF22D3EE.toInt(), SaverFacts({ midnight + (hour * 3_600_000f).toLong() }))
+            fun gem(h: Float): Pair<Int, Int> {
+                hour = h
+                b.eraseColor(Color.BLACK)
+                scene.draw(c, 0f, 1f)
+                val on = ArrayList<Pair<Int, Int>>()
+                for (y in 0 until 270) for (x in 0 until 480) b.getPixel(x, y).let { if (Color.red(it) > 200 && Color.green(it) > 200 && Color.blue(it) > 190) on += x to y }
+                assertTrue("no diamond at $h", on.isNotEmpty())
+                return on.sumOf { it.first } / on.size to on.sumOf { it.second } / on.size
+            }
+            val (night, morning, noon, evening) = listOf(0f, 6f, 12f, 18f).map { gem(it) }
+            assertTrue("noon over midnight: $noon $night", noon.second < night.second - 150 && kotlin.math.abs(noon.first - night.first) < 6)
+            assertTrue("morning left of evening: $morning $evening", morning.first < evening.first - 130 && kotlin.math.abs(morning.second - evening.second) < 6)
+            for (h in listOf(0f, 2f, 4f, 6.5f, 8f, 10f, 12f, 14f, 16f, 18.5f, 20f, 22f)) {
+                val least = IntArray(48 * 27) { 255 }
+                for (s in 0 until 600 step 9) {
+                    hour = h + s / 3600f
+                    b.eraseColor(Color.BLACK)
+                    scene.draw(c, s.toFloat(), 1f)
+                    for (y in 0 until 27) for (x in 0 until 48) b.getPixel(x * 10 + 5, y * 10 + 5).let { least[y * 48 + x] = minOf(least[y * 48 + x], maxOf(Color.red(it), Color.green(it), Color.blue(it))) }
+                }
+                assertTrue("at $h every place rests: ${least.max()}", least.max() < 60)
+            }
+        } finally { java.util.TimeZone.setDefault(zone) }
+    }
+
+    // ------------------------------------------------------------ Signal rain
+
+    @Test fun theRainIsTheWeathers() {
+        assertEquals(RainFall.DRY, RainFall.of(null))
+        for ((code, fall) in mapOf(0 to RainFall.DRY, 3 to RainFall.DRY, 45 to RainFall.DRY, 53 to RainFall.LIGHT, 61 to RainFall.LIGHT, 65 to RainFall.RAIN,
+            73 to RainFall.SNOW, 86 to RainFall.SNOW, 81 to RainFall.RAIN, 82 to RainFall.STORM, 95 to RainFall.STORM)) assertEquals("code $code", fall, RainFall.of(code))
+        // More of the screen in a storm than on a dry day, and still no place that stays lit.
+        fun run(code: Int): Pair<Int, Int> {
+            val b = Bitmap.createBitmap(480, 270, Bitmap.Config.ARGB_8888)
+            val c = Canvas(b)
+            val scene = SaverScene.of(SaverShow.RAIN, 480, 270, 0xFF22D3EE.toInt(), SaverFacts(sky = { code }))
+            val least = IntArray(48 * 27) { 255 }
+            var light = 0
+            for (s in 0 until 300 step 5) {
+                b.eraseColor(Color.BLACK)
+                scene.draw(c, s * 1.3f, 1f)
+                light += average(b)
+                for (y in 0 until 27) for (x in 0 until 48) b.getPixel(x * 10 + 5, y * 10 + 5).let { least[y * 48 + x] = minOf(least[y * 48 + x], maxOf(Color.red(it), Color.green(it), Color.blue(it))) }
+            }
+            return light to least.max()
+        }
+        val (dry, _) = run(0)
+        val (storm, rest) = run(95)
+        assertTrue("a storm is more than a dry day: $storm, $dry", storm > dry * 1.5)
+        assertTrue("every place rests in a storm: $rest", rest < 60)
+    }
+
     private fun average(b: Bitmap): Int { var s = 0L; var n = 0; for (y in 0 until b.height step 3) for (x in 0 until b.width step 3) { b.getPixel(x, y).let { s += maxOf(Color.red(it), Color.green(it), Color.blue(it)) }; n++ }; return (s / n).toInt() }
 
     @Test fun withNothingToShowTheLinesDo() {

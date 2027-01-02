@@ -19,6 +19,13 @@ import android.widget.TextView
  */
 internal enum class ItemKind { PLAIN, NAV, TOGGLE, CYCLE, SLIDER }
 
+/**
+ * How a page is laid out. SHEET is the right-hand sheet. MENU is a short list beside the card it is
+ * about. BOARD covers the screen: the rows before the first section are buttons along the top, and
+ * each section is a column of its own, so nothing has to be scrolled to.
+ */
+internal enum class PanelForm { SHEET, MENU, BOARD }
+
 /** One row in a panel. A [value] shows on the right; [selected] marks the current choice. */
 internal data class PanelItem(
     val title: String,
@@ -41,7 +48,7 @@ internal data class PanelItem(
     /** SLIDER: where the thumb sits, 0..1. CYCLE: the position among [steps] values. */
     val level: Float = 0f,
     val steps: Int = 0,
-    /** A small heading drawn above this row, starting a group. */
+    /** A small heading drawn above this row, starting a group; blank is a thin line alone. On a BOARD the group is a column, with this row's [icon]. */
     val section: String? = null,
     /** On a page with a letter rail: the letter this row files under. */
     val letter: Char? = null,
@@ -70,6 +77,9 @@ internal data class PanelPage(
     val rail: Boolean = false,
     /** The row that has focus when the page opens: the current choice, where there is one. */
     val start: Int = 0,
+    val form: PanelForm = PanelForm.SHEET,
+    /** What the page is about, drawn lit beside a MENU and at the top of a BOARD. */
+    val picture: (() -> FocusCard)? = null,
 )
 
 /**
@@ -98,7 +108,10 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     private val list = LinearLayout(context)
     private val scroller = ScrollView(context)
     private val footer: TextView
-    private val hints = LinearLayout(context)
+    private val hintLine = View(context)
+    private val sheetHints = LinearLayout(context)
+    private val boardHints = LinearLayout(context)
+    private val hints get() = if (form == PanelForm.BOARD) boardHints else sheetHints
     private val stack = ArrayList<() -> PanelPage>()
     /** The focused row of each page under the top one, so Back lands where you left. */
     private val focusStack = ArrayList<Int>()
@@ -125,6 +138,21 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     val rowCount: Int get() = rows.size
 
     private val scrim = View(context)
+    /** How the page on top is laid out. */
+    var form = PanelForm.SHEET
+        private set
+    /** The page on top is laid out another way than the one before it: Home shrinks beside a sheet only. */
+    var onForm: ((PanelForm) -> Unit)? = null
+    /** The card a MENU opens beside, asked each time it is drawn. Set before [open]; closing forgets it. */
+    var anchor: (() -> View?)? = null
+    /** The card a MENU is about, lit over the dimmed Home. */
+    private val litCard = FrameLayout(context)
+    private val board = LinearLayout(context)
+    private val boardNote: TextView
+    private val boardTop = LinearLayout(context)
+    private val boardColumns = LinearLayout(context)
+    /** On a BOARD, where each row is: its column (-1 for the buttons along the top) and its place there. */
+    private val spots = ArrayList<Pair<Int, Int>>()
     private var tuning = false
     /** Home sits beside the sheet as a live preview: nothing over it to lift or dim. */
     var beside = false
@@ -137,12 +165,12 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             if (isOpen) scrim.alpha = scrimFor(tuning)
         }
 
-    fun sheetWidthDp() = if (beside) BESIDE_WIDTH_DP else SHEET_WIDTH_DP
+    fun sheetWidthDp() = if (form == PanelForm.MENU) MENU_WIDTH_DP else if (beside) BESIDE_WIDTH_DP else SHEET_WIDTH_DP
 
     /** The row with focus, as it reads now (after a refresh, with its new value). */
     val focusedItem: PanelItem? get() = currentItems.getOrNull(focusedIndex)
 
-    private fun scrimFor(tune: Boolean) = when { beside || peeking -> 0f; tune -> 0.2f; else -> 1f }
+    private fun scrimFor(tune: Boolean) = when { beside || peeking || form == PanelForm.BOARD -> 0f; tune -> 0.2f; else -> 1f }
 
     /** Each page as it shows: the live preview lights the part of Home the page is about. */
     var onPage: ((PanelPage) -> Unit)? = null
@@ -175,6 +203,10 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         isClickable = true // swallow touches meant for the home behind
         addView(scrim.apply { setBackgroundColor(context.getColor(R.color.cb_scrim)) },
             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+
+        litCard.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        litCard.clipChildren = false
+        addView(litCard, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
         sheet.orientation = LinearLayout.VERTICAL
         sheet.defaultFocusHighlightEnabled = false
@@ -226,17 +258,133 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             topMargin = context.dp(14)
         })
         // Remote hints for the focused row: what OK, Left/Right and Back do here.
-        hints.orientation = LinearLayout.HORIZONTAL
-        hints.gravity = Gravity.CENTER_VERTICAL
-        hints.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        sheet.addView(View(context).apply { setBackgroundColor(context.getColor(R.color.cb_line)) },
+        for (strip in listOf(sheetHints, boardHints)) {
+            strip.orientation = LinearLayout.HORIZONTAL
+            strip.gravity = Gravity.CENTER_VERTICAL
+            strip.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        }
+        sheet.addView(hintLine.apply { setBackgroundColor(context.getColor(R.color.cb_line)) },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, context.dp(1)).apply { topMargin = context.dp(14) })
-        sheet.addView(hints, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+        sheet.addView(sheetHints, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = context.dp(12)
         })
         addView(sheet, LayoutParams(context.dp(SHEET_WIDTH_DP), LayoutParams.MATCH_PARENT, Gravity.END).apply {
             setMargins(0, context.dp(16), context.dp(16), context.dp(16))
         })
+
+        board.orientation = LinearLayout.VERTICAL
+        board.visibility = GONE
+        board.setPadding(context.dp(48), context.dp(36), context.dp(48), context.dp(22))
+        boardTop.orientation = LinearLayout.HORIZONTAL
+        boardTop.gravity = Gravity.CENTER_VERTICAL
+        boardTop.clipChildren = false
+        board.clipChildren = false
+        board.addView(boardTop, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        boardColumns.orientation = LinearLayout.HORIZONTAL
+        board.addView(ScrollView(context).apply {
+            isVerticalScrollBarEnabled = false
+            overScrollMode = OVER_SCROLL_NEVER
+            isFocusable = false
+            addView(boardColumns, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = context.dp(26) })
+        // What the focused row does, in one line: the rows themselves are only a name and a value.
+        boardNote = context.text("", 14f, context.getColor(R.color.cb_muted), maxLines = 2)
+        boardNote.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        board.addView(boardNote, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(12) })
+        board.addView(boardHints, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(10) })
+        addView(board, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+
+    /** Lays the panel out for [next]. Quiet when closing: Home is put back by [onClosed] then. */
+    private fun take(next: PanelForm, quiet: Boolean = false) {
+        if (next == form) return
+        form = next
+        val menu = next == PanelForm.MENU
+        sheet.visibility = if (next == PanelForm.BOARD) GONE else VISIBLE
+        board.visibility = if (next == PanelForm.BOARD) VISIBLE else GONE
+        if (next == PanelForm.BOARD) board.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Palette.mix(NIGHT, Accent.primary, 0.09f), NIGHT, NIGHT))
+        tuning = false
+        sheet.background?.alpha = 0xFF
+        if (menu) sheet.setPadding(context.dp(14), context.dp(18), context.dp(14), context.dp(14))
+        else sheet.setPadding(context.dp(32), context.dp(36), context.dp(32), context.dp(27))
+        title.visibility = if (menu) GONE else VISIBLE
+        hintLine.visibility = if (menu) GONE else VISIBLE
+        sheetHints.visibility = if (menu) GONE else VISIBLE
+        (eyebrow.layoutParams as LinearLayout.LayoutParams).leftMargin = if (menu) context.dp(12) else 0
+        ((scroller.parent as View).layoutParams as LinearLayout.LayoutParams).topMargin = context.dp(if (menu) 8 else 18)
+        sheet.animate().cancel()
+        sheet.translationX = 0f
+        sheet.scaleX = 1f; sheet.scaleY = 1f; sheet.alpha = 1f
+        if (!menu) {
+            litCard.removeAllViews()
+            sheet.layoutParams = LayoutParams(context.dp(sheetWidthDp()), LayoutParams.MATCH_PARENT, Gravity.END).apply {
+                setMargins(0, context.dp(16), context.dp(16), context.dp(16))
+            }
+        }
+        if (!quiet) onForm?.invoke(next)
+        scrim.alpha = scrimFor(false)
+    }
+
+    /** Where [v] rests in this panel's parent, leaving out any scale it has for focus or is still shrinking from. */
+    private fun restingPlace(v: View): android.graphics.Rect? {
+        if (v.width == 0 || !v.isAttachedToWindow) return null
+        var x = 0f
+        var y = 0f
+        var at = v
+        while (true) {
+            x += at.left + at.translationX
+            y += at.top + at.translationY
+            val up = at.parent as? View ?: return null
+            if (up === parent) break
+            x -= up.scrollX
+            y -= up.scrollY
+            at = up
+        }
+        return android.graphics.Rect(x.toInt() - left, y.toInt() - top, x.toInt() - left + v.width, y.toInt() - top + v.height)
+    }
+
+    /** Puts a MENU beside its card: on the right of it, or the left where there is no room, and always whole on the screen. */
+    private fun placeMenu(page: PanelPage) {
+        val w = if (width > 0) width else resources.displayMetrics.widthPixels
+        val h = if (height > 0) height else resources.displayMetrics.heightPixels
+        val edge = context.dp(24)
+        val wide = context.dp(MENU_WIDTH_DP)
+        sheet.measure(MeasureSpec.makeMeasureSpec(wide, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h - edge * 2, MeasureSpec.AT_MOST))
+        val tall = sheet.measuredHeight
+        val card = anchor?.invoke()
+        val spot = card?.let(::restingPlace)
+        litCard.removeAllViews()
+        // The layouts' own tiles (Hive's cells, Control Room's sources) are not cards: the menu opens beside them alone.
+        if (spot != null && card is AppCard) page.picture?.invoke()?.let { shown ->
+            shown.lit = true
+            shown.isFocusable = false
+            shown.isClickable = false
+            shown.radius = card.radius
+            litCard.addView(shown, LayoutParams(spot.width(), spot.height(), Gravity.TOP or Gravity.LEFT).apply { leftMargin = spot.left; topMargin = spot.top })
+        }
+        val gap = context.dp(18)
+        val x = when {
+            spot == null -> (w - wide) / 2
+            spot.right + gap + wide <= w - edge -> spot.right + gap
+            else -> spot.left - gap - wide
+        }.coerceIn(edge, maxOf(edge, w - edge - wide))
+        val y = (if (spot == null) (h - tall) / 2 else spot.centerY() - tall / 2).coerceIn(edge, maxOf(edge, h - edge - tall))
+        sheet.layoutParams = LayoutParams(wide, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.LEFT).apply { leftMargin = x; topMargin = y }
+        // It grows out of the card.
+        sheet.pivotX = if (spot != null && x < spot.left) wide.toFloat() else 0f
+        sheet.pivotY = (if (spot == null) tall / 2 else spot.centerY() - y).coerceIn(0, tall).toFloat()
+    }
+
+    /** A MENU grows out of its card, and a BOARD out of the menu: a short step, not a slide across the screen. */
+    private fun appear() {
+        if (Motion.off) return
+        val v = if (form == PanelForm.BOARD) board else sheet
+        v.animate().cancel()
+        v.alpha = 0f
+        val from = if (form == PanelForm.BOARD) 0.97f else 0.92f
+        v.scaleX = from; v.scaleY = from
+        v.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(Motion.ms(200)).setInterpolator(Motion.EASE).start()
     }
 
     /** Opens on [page], replacing whatever was open. */
@@ -252,6 +400,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         show(focus = null)
         if (!wasOpen) {
             onOpened?.invoke()
+            if (form != PanelForm.SHEET) { appear(); return }
             sheet.translationX = context.dp(SHEET_WIDTH_DP + 16).toFloat()
             sheet.alpha = 0.4f
             sheet.animate().translationX(0f).alpha(1f).setDuration(Motion.ms(Motion.SHEET_MS)).setInterpolator(Motion.EASE).start()
@@ -269,6 +418,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     /** A new page slides in from the side it came from: deeper pages from the right, Back from the left. */
     private fun slideIn(forward: Boolean) {
         if (Motion.off) return
+        if (form != PanelForm.SHEET) { appear(); return }
         content.animate().cancel()
         content.translationX = context.dp(if (forward) 28 else -28).toFloat()
         content.alpha = 0f
@@ -347,6 +497,10 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         rows.clear()
         list.removeAllViews()
         peeking = false; sheet.translationX = 0f; sheet.alpha = 1f
+        take(PanelForm.SHEET, quiet = true)
+        anchor = null
+        boardTop.removeAllViews()
+        boardColumns.removeAllViews()
         tuning = false; scrim.alpha = scrimFor(false)
         visibility = GONE
         // Let the home take focus again before handing it back.
@@ -455,6 +609,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
 
     /** Up and Down walk the rows and stop at the ends; Left and Right do nothing in a panel. */
     fun move(direction: Int) {
+        if (form == PanelForm.BOARD) { moveOnBoard(direction); return }
         val index = focusedIndex
         val item = currentItems.getOrNull(index)
         val step = item?.onDirection
@@ -479,12 +634,31 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         rows.getOrNull(next)?.requestFocus()
     }
 
+    /**
+     * A BOARD is walked as it looks: Left and Right between columns (and along the buttons), Up and
+     * Down within one. So they never change a value here; OK does.
+     */
+    private fun moveOnBoard(direction: Int) {
+        val (column, place) = spots.getOrNull(focusedIndex) ?: run { rows.firstOrNull()?.requestFocus(); return }
+        fun last(c: Int) = spots.count { it.first == c } - 1
+        val columns = (spots.maxOfOrNull { it.first } ?: -1) + 1
+        val to = when (direction) {
+            View.FOCUS_LEFT -> if (column < 0) -1 to place - 1 else if (column == 0) return else column - 1 to minOf(place, last(column - 1))
+            View.FOCUS_RIGHT -> if (column < 0) -1 to place + 1 else if (column == columns - 1) return else column + 1 to minOf(place, last(column + 1))
+            View.FOCUS_DOWN -> if (column < 0) minOf(place, columns - 1) to 0 else column to place + 1
+            View.FOCUS_UP -> if (column < 0) return else if (place > 0) column to place - 1 else -1 to minOf(column, last(-1))
+            else -> return
+        }
+        rows.getOrNull(spots.indexOf(to))?.requestFocus()
+    }
+
     /** Draws the page on top with focus on row [focus], or where the page says to start when null. */
     private fun show(focus: Int?) {
         val page: PanelPage = stack[stack.lastIndex].invoke()
         while (titles.size < stack.size) titles += ""
         while (titles.size > stack.size) titles.removeAt(titles.lastIndex)
         titles[titles.lastIndex] = page.title
+        take(page.form)
         // Breadcrumb: where this page sits (Customise › Look), the page's own eyebrow on the first page.
         // The first page's title is the menu itself, which the eyebrow already names.
         // A page and the one it came from can share a name (Background › Background): say it once.
@@ -492,11 +666,12 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         val parents = titles.drop(1).dropLast(1)
             .fold(emptyList<String>()) { acc, t -> if (acc.lastOrNull()?.equals(t, ignoreCase = true) == true) acc else acc + t }
             .takeLast(2)
-        val trail = parents.ifEmpty { listOf(page.eyebrow) }
+        // A MENU is small: its one heading is the name of what it is about.
+        val trail = if (form == PanelForm.MENU) listOf(page.title) else parents.ifEmpty { listOf(page.eyebrow) }
         eyebrow.text = trail.joinToString("  \u203A  ").uppercase(java.util.Locale.getDefault())
         title.text = page.title
         // TalkBack says the page's name when it changes, as it does for a new screen in Settings.
-        sheet.accessibilityPaneTitle = page.title
+        (if (form == PanelForm.BOARD) board else sheet).accessibilityPaneTitle = page.title
         body.text = page.body.orEmpty()
         body.visibility = if (page.body.isNullOrEmpty()) GONE else VISIBLE
         footer.text = page.footer.orEmpty()
@@ -505,6 +680,12 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         rows.clear()
         list.removeAllViews()
         currentItems = page.items
+        if (form == PanelForm.BOARD) {
+            railPage = false
+            buildBoard(page)
+            (rows.getOrNull((focus ?: page.start).coerceAtMost(rows.lastIndex)) ?: rows.firstOrNull())?.requestFocus()
+            return
+        }
         if (page.items.isEmpty() && page.empty != null) {
             list.addView(context.text(page.empty, 15f, context.getColor(R.color.cb_text), maxLines = 4).apply {
                 setPadding(context.dp(16), context.dp(12), context.dp(16), context.dp(12))
@@ -512,7 +693,9 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         }
         buildRail(page)
         page.items.forEachIndexed { i, item ->
-            item.section?.let { heading ->
+            if (item.section?.isEmpty() == true) list.addView(View(context).apply { setBackgroundColor(context.getColor(R.color.cb_line)) },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, context.dp(1)).apply { setMargins(context.dp(12), context.dp(5), context.dp(12), context.dp(7)) })
+            else item.section?.let { heading ->
                 // On a rail page a one-letter heading is drawn large, in the accent: the list's index.
                 val letterHeading = page.rail && heading.length == 1
                 val view = if (letterHeading) context.text(heading, 26f, Accent.primary, weight = 600).apply { typeface = Voice.display }
@@ -527,10 +710,11 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
             }
             val row = row(item)
             list.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = context.dp(4)
+                bottomMargin = context.dp(if (form == PanelForm.MENU) 1 else 4)
             })
             rows += row
         }
+        if (form == PanelForm.MENU) placeMenu(page)
         val target = rows.getOrNull((focus ?: page.start).coerceAtMost(rows.lastIndex)) ?: rows.firstOrNull()
         if (target == null) {
             // No rows yet (the app switcher while it asks the TV): the sheet holds focus itself, or OK
@@ -582,34 +766,25 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     private fun row(item: PanelItem): View = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = context.dp(56)
-        setPadding(context.dp(14), context.dp(10), context.dp(14), context.dp(10))
+        val menu = form == PanelForm.MENU
+        minimumHeight = context.dp(if (menu) 44 else 56)
+        setPadding(context.dp(if (menu) 12 else 14), context.dp(if (menu) 6 else 10), context.dp(if (menu) 12 else 14), context.dp(if (menu) 6 else 10))
         isFocusable = true
         isFocusableInTouchMode = true
         isClickable = true
         val accent = Accent.primary
-        background = StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_focused), GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(
-                Palette.mix(NIGHT, accent, 0.22f), Palette.mix(NIGHT, accent, 0.08f),
-            )).apply {
-                cornerRadius = context.dp(14).toFloat()
-                setStroke(context.dp(2), accent)
-            })
-            addState(intArrayOf(), GradientDrawable().apply {
-                cornerRadius = context.dp(14).toFloat()
-                setColor(0x00000000)
-            })
-        }
-        item.icon?.let { res -> addView(iconTile(res), LinearLayout.LayoutParams(context.dp(36), context.dp(36)).apply { marginEnd = context.dp(14) }) }
+        background = rowGround()
+        if (menu) item.icon?.let { res -> addView(plainIcon(res), LinearLayout.LayoutParams(context.dp(20), context.dp(20)).apply { marginEnd = context.dp(14) }) }
+        else item.icon?.let { res -> addView(iconTile(res), LinearLayout.LayoutParams(context.dp(36), context.dp(36)).apply { marginEnd = context.dp(14) }) }
         item.art?.let { art -> addView(thumbnail(art), LinearLayout.LayoutParams(context.dp(56), context.dp(32)).apply {
             marginEnd = context.dp(14)
         }) }
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        val name = context.text(item.title, 17f, context.getColor(R.color.cb_text), weight = 500, maxLines = 3)
+        val name = context.text(item.title, if (menu) 16f else 17f, context.getColor(R.color.cb_text), weight = 500, maxLines = 3)
         // What a value may take and still leave the name's longest word whole: German and Polish have long ones.
         val longest = item.title.split(' ').maxOf { name.paint.measureText(it) } + if (item.changed) context.dp(15) else 0
-        val beside = (if (item.icon != null) 50 else 0) + (if (item.art != null) 70 else 0)
-        val spare = context.dp(sheetWidthDp() - 64 - 28 - beside) - longest.toInt()
+        val beside = (if (item.icon != null) if (menu) 34 else 50 else 0) + (if (item.art != null) 70 else 0)
+        val spare = context.dp(sheetWidthDp() - (if (menu) 28 + 24 else 64 + 28) - beside) - longest.toInt()
         fun valueWidth(extra: Int) = (spare - context.dp(extra)).coerceIn(context.dp(56), context.dp(130))
         if (item.changed) {
             // A dot after the name: this one is set away from Core's default.
@@ -679,6 +854,41 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
                 }
             }
         }
+        speak(this, item)
+        setOnClickListener { act(item.title) { item.onSelect() } }
+        item.reset?.let { reset -> setOnLongClickListener { act(item.title) { reset() }; true } }
+        // The list keeps the focused row in the middle (Google TV's settings), so its neighbours are
+        // always whole or fading, never cut through the text at the edge.
+        revealOnFocusHint = false
+        setOnFocusChangeListener { row, focused ->
+            arrows.forEach { a -> a.animate().alpha(if (focused) 1f else 0f).setDuration(Motion.ms(160)).start() }
+            if (!focused) return@setOnFocusChangeListener
+            centre(row)
+            lightRail(item.letter)
+            setTuning(item.kind == ItemKind.CYCLE || item.kind == ItemKind.SLIDER || item.kind == ItemKind.TOGGLE)
+            showHints(item)
+            item.onFocus?.invoke()
+            if (item.onFocus != null) onItemFocus?.invoke(item)
+        }
+    }
+
+    /** Behind a row: clear ([rest]) until it has focus, then washed and ringed in the accent. */
+    private fun rowGround(radiusDp: Int = 14, rest: Int = 0): StateListDrawable = StateListDrawable().apply {
+        val accent = Accent.primary
+        addState(intArrayOf(android.R.attr.state_focused), GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(
+            Palette.mix(NIGHT, accent, 0.22f), Palette.mix(NIGHT, accent, 0.08f),
+        )).apply {
+            cornerRadius = context.dp(radiusDp).toFloat()
+            setStroke(context.dp(2), accent)
+        })
+        addState(intArrayOf(), GradientDrawable().apply {
+            cornerRadius = context.dp(radiusDp).toFloat()
+            setColor(rest)
+        })
+    }
+
+    /** What TalkBack says for [item], on its row [view]. */
+    private fun speak(view: View, item: PanelItem) = with(view) {
         contentDescription = listOfNotNull(
             item.title,
             item.meta,
@@ -700,17 +910,122 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
                 }
             }
         }
+    }
+
+    /** Fills the board: the picture, the name and the buttons along the top, then a column for each section. */
+    private fun buildBoard(page: PanelPage) {
+        boardTop.removeAllViews()
+        boardColumns.removeAllViews()
+        spots.clear()
+        page.picture?.invoke()?.let { shown ->
+            // The card's own shape, as large as the top allows.
+            val card = anchor?.invoke()?.takeIf { it is AppCard && it.width > 0 }
+            val shape = (if (card == null) 16f / 9f else card.width.toFloat() / card.height).coerceIn(0.66f, 1.8f)
+            shown.lit = true
+            shown.isFocusable = false
+            shown.isClickable = false
+            shown.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            boardTop.addView(shown, LinearLayout.LayoutParams(context.dp(BOARD_PICTURE_DP * shape), context.dp(BOARD_PICTURE_DP)).apply { marginEnd = context.dp(30) })
+        }
+        val buttons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        boardTop.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(context.eyebrow(page.eyebrow, Accent.primary, sizeSp = 11f))
+            addView(context.text(page.title, 38f, context.getColor(R.color.cb_text), weight = 700, maxLines = 1).apply {
+                typeface = Voice.display
+                letterSpacing = -0.03f
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(4); bottomMargin = context.dp(12) })
+            addView(buttons)
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+        val columns = page.items.count { it.section != null }.coerceAtLeast(1)
+        val gap = context.dp(14)
+        val across = if (width > 0) width else resources.displayMetrics.widthPixels
+        // Inside a column: its own padding, then a row's.
+        val room = (across - board.paddingLeft - board.paddingRight - gap * (columns - 1)) / columns - context.dp(8 * 2 + 12 * 2)
+        var column: LinearLayout? = null
+        var number = -1
+        var place = 0
+        for (item in page.items) {
+            item.section?.let { heading ->
+                number++
+                place = 0
+                column = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(context.dp(8), context.dp(12), context.dp(8), context.dp(10))
+                    val fill = intArrayOf(Palette.mix(NIGHT, Accent.primary, 0.05f), NIGHT)
+                    background = if (Look.current.cut) HexCutDrawable(fill, context.getColor(R.color.cb_line), context.dp(1).toFloat(), context.dp(14).toFloat())
+                    else GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, fill).apply {
+                        cornerRadius = context.dp(14).toFloat()
+                        setStroke(context.dp(1), context.getColor(R.color.cb_line))
+                    }
+                    addView(LinearLayout(context).apply {
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(context.dp(12), 0, context.dp(12), context.dp(6))
+                        item.icon?.let { addView(plainIcon(it), LinearLayout.LayoutParams(context.dp(20), context.dp(20)).apply { marginEnd = context.dp(10) }) }
+                        addView(context.text(heading, 17f, context.getColor(R.color.cb_text), weight = 600, maxLines = 2))
+                    })
+                }
+                boardColumns.addView(column, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { if (number > 0) leftMargin = gap })
+            }
+            val view = if (number < 0) boardButton(item) else boardRow(item, room)
+            (column ?: buttons).addView(view, if (number < 0) LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, context.dp(40)).apply { marginEnd = context.dp(10) }
+                else LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            spots += number to place++
+            rows += view
+        }
+    }
+
+    private fun boardButton(item: PanelItem): View = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(context.dp(16), 0, context.dp(18), 0)
+        background = rowGround(20, Palette.mix(NIGHT, 0xFFFFFFFF.toInt(), 0.07f))
+        item.icon?.let { addView(plainIcon(it), LinearLayout.LayoutParams(context.dp(18), context.dp(18)).apply { marginEnd = context.dp(9) }) }
+        addView(context.text(item.title, 15f, context.getColor(R.color.cb_text), weight = 500, maxLines = 1))
+        onBoard(this, item)
+    }
+
+    /** A name and its value, side by side where they fit in [room] and one above the other where they do not. */
+    private fun boardRow(item: PanelItem, room: Int): View = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = context.dp(40)
+        setPadding(context.dp(12), context.dp(5), context.dp(12), context.dp(5))
+        background = rowGround(12)
+        val said = item.value ?: if (item.kind == ItemKind.TOGGLE) context.getString(if (item.on) R.string.value_on else R.string.value_off) else null
+        val name = context.text(item.title, 15f, context.getColor(R.color.cb_text), weight = 500, maxLines = 2)
+        val value = said?.let { context.text(it, 14f, Palette.mix(Accent.primary, context.getColor(R.color.cb_text2), 0.25f), weight = 500, maxLines = 2) }
+        val marks = context.dp((if (item.changed) 15 else 0) + (if (item.kind == ItemKind.NAV) 20 else 0) + 14)
+        val stacked = value != null && name.paint.measureText(item.title) + value.paint.measureText(said) + marks > room
+        val line = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(name, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0f))
+            if (item.changed) addView(View(context).apply {
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Accent.primary) }
+            }, LinearLayout.LayoutParams(context.dp(7), context.dp(7)).apply { marginStart = context.dp(8) })
+        }
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(line)
+            if (stacked) addView(value)
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        if (value != null && !stacked) addView(value)
+        if (item.kind == ItemKind.NAV) addView(context.text("\u203A", 20f, context.getColor(R.color.cb_muted), weight = 400),
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = context.dp(8) })
+        onBoard(this, item)
+    }
+
+    /** What every button and row of a board does with OK, a held OK and focus. */
+    private fun onBoard(view: View, item: PanelItem) = with(view) {
+        isFocusable = true
+        isFocusableInTouchMode = true
+        isClickable = true
+        speak(this, item)
         setOnClickListener { act(item.title) { item.onSelect() } }
         item.reset?.let { reset -> setOnLongClickListener { act(item.title) { reset() }; true } }
-        // The list keeps the focused row in the middle (Google TV's settings), so its neighbours are
-        // always whole or fading, never cut through the text at the edge.
-        revealOnFocusHint = false
-        setOnFocusChangeListener { row, focused ->
-            arrows.forEach { a -> a.animate().alpha(if (focused) 1f else 0f).setDuration(Motion.ms(160)).start() }
+        setOnFocusChangeListener { _, focused ->
             if (!focused) return@setOnFocusChangeListener
-            centre(row)
-            lightRail(item.letter)
-            setTuning(item.kind == ItemKind.CYCLE || item.kind == ItemKind.SLIDER || item.kind == ItemKind.TOGGLE)
+            boardNote.text = item.meta.orEmpty()
             showHints(item)
             item.onFocus?.invoke()
             if (item.onFocus != null) onItemFocus?.invoke(item)
@@ -720,7 +1035,11 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
     /** The bottom strip: OK, Left/Right and Back, each with what it does on this row. */
     private fun showHints(item: PanelItem) {
         hints.removeAllViews()
+        if (form == PanelForm.MENU) return
+        val board = form == PanelForm.BOARD
         val ok = when {
+            // Left and Right walk the board, so OK is what changes a value there.
+            board && item.kind == ItemKind.CYCLE -> R.string.hint_change
             item.kind == ItemKind.TOGGLE -> R.string.hint_toggle
             item.kind == ItemKind.NAV -> R.string.hint_open
             item.kind == ItemKind.SLIDER -> null
@@ -730,14 +1049,14 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         }
         val all = ArrayList<Hint>()
         ok?.let { all += Hint(context.getString(R.string.key_ok), context.getString(it), 2) }
-        if (item.kind == ItemKind.CYCLE || item.kind == ItemKind.SLIDER) all += Hint("\u25C0 \u25B6", context.getString(R.string.hint_change), 1)
+        if (!board && (item.kind == ItemKind.CYCLE || item.kind == ItemKind.SLIDER)) all += Hint("\u25C0 \u25B6", context.getString(R.string.hint_change), 1)
         if (item.reset == null && beside && !railPage && item.onDirection == null && item.kind != ItemKind.CYCLE && item.kind != ItemKind.SLIDER)
             all += Hint("\u25C0", context.getString(R.string.hint_peek), 3)
         if (item.reset != null) all += Hint(context.getString(R.string.key_hold_ok), context.getString(item.resetHint), 0)
         else if (railPage) all += Hint("\u25C0 \u25B6", context.getString(R.string.hint_letter), 0)
         all += Hint(context.getString(R.string.key_back), context.getString(if (stack.size > 1) R.string.hint_back else R.string.hint_close), 0)
         // The words are longer in some languages: what matters least goes first, so that the last one, Back, is never cut.
-        val room = context.dp(sheetWidthDp()) - sheet.paddingLeft - sheet.paddingRight
+        val room = if (board) resources.displayMetrics.widthPixels - this.board.paddingLeft * 2 else context.dp(sheetWidthDp()) - sheet.paddingLeft - sheet.paddingRight
         val unbounded = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         while (true) {
             hints.removeAllViews()
@@ -766,6 +1085,12 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         ).apply { marginStart = context.dp(7); marginEnd = if (last) 0 else context.dp(18) })
     }
 
+    private fun plainIcon(res: Int): View = ImageView(context).apply {
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        setImageResource(res)
+        setColorFilter(Accent.primary)
+    }
+
     /** A rounded tile behind a row's icon, washed in the accent. */
     private fun iconTile(res: Int): View = FrameLayout(context).apply {
         background = GradientDrawable().apply {
@@ -785,7 +1110,7 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
      * change shows on Home while you step through it. Page links bring the full sheet back.
      */
     private fun setTuning(on: Boolean) {
-        if (on == tuning) return
+        if (on == tuning || form != PanelForm.SHEET) return
         tuning = on
         scrim.animate().alpha(scrimFor(on)).setDuration(Motion.ms(220)).start()
         sheet.background?.alpha = if (on) 0xF0 else 0xFF
@@ -867,6 +1192,9 @@ internal class SidePanel(context: Context) : FrameLayout(context) {
         const val SHEET_WIDTH_DP = 420
         /** The sheet beside the live preview: narrower, so Home shows larger. */
         const val BESIDE_WIDTH_DP = 372
+        /** The short menu beside a card. */
+        const val MENU_WIDTH_DP = 312
+        private const val BOARD_PICTURE_DP = 128
         private const val NIGHT = 0xFF0D1217.toInt()
         /** The longest one slice of [crawlInSlices] runs: under a frame at 60 Hz with room to draw it. */
         const val SLICE_MS = 12L

@@ -111,8 +111,10 @@ class StyleShots {
             card.performLongClick()
             HomeHarness.settle()
             val panel = HomeHarness.descendants(activity.window.decorView).filterIsInstance<SidePanel>().single()
+            HomeHarness.descendants(panel).first { it.contentDescription?.toString().orEmpty().startsWith(context.getString(R.string.app_more_title)) }.performClick()
+            HomeHarness.settle()
             val row = HomeHarness.descendants(panel).first { it.isFocusable && it.contentDescription?.startsWith(context.getString(R.string.row_settings)) == true }
-            assertTrue("names the row", row.contentDescription!!.contains(context.getString(R.string.row_all_apps)))
+            assertTrue("names the row", HomeHarness.descendants(panel).filterIsInstance<android.widget.TextView>().any { it.text.toString() == context.getString(R.string.row_all_apps) })
             row.performClick()
             HomeHarness.settle()
             val texts = HomeHarness.descendants(panel).filterIsInstance<android.widget.TextView>().map { it.text.toString() }

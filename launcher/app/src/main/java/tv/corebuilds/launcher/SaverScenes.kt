@@ -17,6 +17,14 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
+/** What an animation may know about the world outside it. Cheap to ask: nothing here goes to the network. */
+internal class SaverFacts(
+    val clock: () -> Long = System::currentTimeMillis,
+    val place: () -> WeatherSpot? = { null },
+    /** The weather's code now. */
+    val sky: () -> Int? = { null },
+)
+
 /**
  * One of the screensaver's own animations. Each draws its shapes once, when it is made, and a
  * frame only moves them: that keeps the work a few pictures a frame, on any TV. All of them
@@ -28,12 +36,16 @@ internal interface SaverScene {
 
     companion object {
         /** The choices that are drawn, and not a picture. */
-        val DRAWN = setOf(SaverShow.FLOW, SaverShow.HONEYCOMB, SaverShow.DOTS, SaverShow.GLOW)
+        val DRAWN = setOf(SaverShow.DAY, SaverShow.RAIN, SaverShow.FLOW, SaverShow.HONEYCOMB, SaverShow.DOTS, SaverShow.GLOW)
+
+        private val SLOW = setOf(SaverShow.DAY, SaverShow.GLOW, SaverShow.HONEYCOMB)
 
         /** [show]'s animation in [accent]; anything that is not one gets the flowing lines. */
-        fun of(show: SaverShow, width: Int, height: Int, accent: Int): SaverScene {
+        fun of(show: SaverShow, width: Int, height: Int, accent: Int, facts: SaverFacts = SaverFacts()): SaverScene {
             val next = ShowTone.neighbour(accent)
             return when (show) {
+                SaverShow.DAY -> SaverDay(width, height, accent, next, facts)
+                SaverShow.RAIN -> SaverRain(width, height, accent, next, facts)
                 SaverShow.HONEYCOMB -> SaverHoneycomb(width, height, accent, next)
                 SaverShow.DOTS -> SaverDots(width, height, accent, next)
                 SaverShow.GLOW -> SaverGlow(width, height, accent, next)
@@ -41,8 +53,8 @@ internal interface SaverScene {
             }
         }
 
-        /** Between frames: these drift slowly, so 30 a second is smooth, and 15 will do on a light TV or once it has dimmed. The glow and the honeycomb only change in brightness, so 15 is enough for them. */
-        fun frameMs(show: SaverShow, light: Boolean, dim: Boolean) = if (light || dim || show == SaverShow.GLOW || show == SaverShow.HONEYCOMB) 66L else 33L
+        /** Between frames: these drift slowly, so 30 a second is smooth, and 15 will do on a light TV or once it has dimmed. The glow and the honeycomb only change in brightness, and the day arc hardly moves, so 15 is enough for them. */
+        fun frameMs(show: SaverShow, light: Boolean, dim: Boolean) = if (light || dim || show in SLOW) 66L else 33L
 
         internal fun wave(seconds: Float, every: Float, from: Float = 0f): Float = sin(2 * PI * (seconds / every + from)).toFloat()
     }

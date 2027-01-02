@@ -112,6 +112,14 @@ internal object WeatherStore {
         return p.contains("tc") && !old && WallClock.within(System.currentTimeMillis(), p.getLong("at", 0), FRESH_MS)
     }
 
+    /** The place the last reading was for, or null before there has been one. */
+    fun spot(context: Context): WeatherSpot? {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val lat = p.getFloat("lat", Float.NaN)
+        val lon = p.getFloat("lon", Float.NaN)
+        return if (lat.isNaN() || lon.isNaN()) null else WeatherSpot(p.getString("label", null).orEmpty(), lat, lon)
+    }
+
     /** The last reading, unless it is too old to call the weather now. */
     fun recent(context: Context): Weather? = cached(context)?.takeIf {
         System.currentTimeMillis() - context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("at", 0) < RECENT_MS

@@ -417,6 +417,12 @@
     <string name="remote_action_mute">Slå lyd fra</string>
     <string name="background_motion">Core Motion</string>
     <string name="background_motion_meta">En Core Motion-video, der kører i loop bag Hjem</string>
+    <string name="background_moving">Levende baggrund</string>
+    <string name="background_moving_meta">En af Cores egne animationer bag Hjem</string>
+    <string name="moving_choose">Vælg en animation</string>
+    <string name="moving_day_meta">Tiden på dagen i din himmels farver</string>
+    <string name="moving_rain_meta">Kraftigere, når det regner hos dig</string>
+    <string name="moving_light">Dette TV kører let, så baggrunden står stille</string>
     <string name="motion_title">Core Motion</string>
     <string name="motion_body">Gå til et loop for at se det. OK henter det én gang (få MB); derefter afspilles det fra dette tv, uden lyd.</string>
     <string name="motion_current">Nuværende loop</string>
@@ -1682,9 +1688,10 @@
         <item quantity="one">Mappen %1$s, %2$d app</item>
         <item quantity="other">Mappen %1$s, %2$d apps</item>
     </plurals>
-    <string name="app_section_app">Denne app</string>
-    <string name="app_section_row">Dens række</string>
     <string name="app_section_every">Alle kort</string>
+    <string name="app_more_title">Flere indstillinger</string>
+    <string name="app_more_meta">Udseende, ekstra og rækken</string>
+    <string name="app_section_extras">Ekstra</string>
     <string name="app_name_title">Navn</string>
     <string name="app_name_meta">Hvad kortet og søgningen kalder den</string>
     <string name="app_name_ask">Lad feltet være tomt for at bruge appens eget navn.</string>
@@ -2054,6 +2061,8 @@
     <string name="saver_show">Hvad der vises</string>
     <string name="saver_show_shows">Dine programmer</string>
     <string name="saver_show_background">Din baggrund</string>
+    <string name="saver_show_day">Core-dag</string>
+    <string name="saver_show_rain">Signalregn</string>
     <string name="saver_show_flow">Flydende linjer</string>
     <string name="saver_show_dots">Svævende prikker</string>
     <string name="saver_show_glow">Blødt skær</string>

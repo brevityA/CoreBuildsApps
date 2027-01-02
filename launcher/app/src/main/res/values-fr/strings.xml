@@ -428,6 +428,12 @@
     <string name="remote_action_mute">Muet</string>
     <string name="background_motion">Core Motion</string>
     <string name="background_motion_meta">Une vidéo Core Motion en boucle derrière l\'accueil</string>
+    <string name="background_moving">Fond animé</string>
+    <string name="background_moving_meta">Une animation de Core derrière l\'accueil</string>
+    <string name="moving_choose">Choisir une animation</string>
+    <string name="moving_day_meta">L\'heure du jour aux couleurs de votre ciel</string>
+    <string name="moving_rain_meta">Plus forte quand il pleut chez vous</string>
+    <string name="moving_light">Cette TV est en mode léger, le fond reste donc immobile</string>
     <string name="motion_title">Core Motion</string>
     <string name="motion_body">Passez sur une boucle pour la prévisualiser. OK la télécharge une fois (quelques Mo) ; elle est ensuite lue depuis le téléviseur, sans son.</string>
     <string name="motion_current">Boucle actuelle</string>
@@ -1723,9 +1729,10 @@
         <item quantity="other">Dossier %1$s, %2$d apps</item>
     </plurals>
     <!-- An app's own page -->
-    <string name="app_section_app">Cette appli</string>
-    <string name="app_section_row">Sa rangée</string>
     <string name="app_section_every">Toutes les cartes</string>
+    <string name="app_more_title">Plus de réglages</string>
+    <string name="app_more_meta">Apparence, extras et sa rangée</string>
+    <string name="app_section_extras">Extras</string>
     <string name="app_name_title">Nom</string>
     <string name="app_name_meta">Le nom sur sa carte et dans la recherche</string>
     <string name="app_name_ask">Laissez vide pour utiliser le nom de l\'appli.</string>
@@ -2102,6 +2109,8 @@
     <string name="saver_show">Que montrer</string>
     <string name="saver_show_shows">Vos séries et films</string>
     <string name="saver_show_background">Votre fond</string>
+    <string name="saver_show_day">Jour Core</string>
+    <string name="saver_show_rain">Pluie de signaux</string>
     <string name="saver_show_flow">Lignes fluides</string>
     <string name="saver_show_dots">Points flottants</string>
     <string name="saver_show_glow">Lueur douce</string>
